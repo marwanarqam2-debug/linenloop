@@ -79,7 +79,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE stock_balances (
             item_id INTEGER NOT NULL REFERENCES items(id),
             location TEXT NOT NULL,
-            customer_id INTEGER REFERENCES customers(id),
+            -- 0 means "not at a customer site"; a sentinel rather than NULL
+            -- so the primary key actually deduplicates plant-side pools.
+            customer_id INTEGER NOT NULL DEFAULT 0,
             quantity INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (item_id, location, customer_id)
         );

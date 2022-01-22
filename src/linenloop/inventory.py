@@ -26,8 +26,8 @@ def _balance(db: Database, item_id: int, location: str,
              customer_id: int | None) -> int:
     row = db.query_one(
         "SELECT quantity FROM stock_balances"
-        " WHERE item_id = ? AND location = ? AND customer_id IS ?",
-        (item_id, location, customer_id),
+        " WHERE item_id = ? AND location = ? AND customer_id = ?",
+        (item_id, location, customer_id or 0),
     )
     return int(row["quantity"]) if row else 0
 
@@ -45,7 +45,7 @@ def _apply(db: Database, item_id: int, location: str,
         " VALUES (?, ?, ?, ?)"
         " ON CONFLICT(item_id, location, customer_id)"
         " DO UPDATE SET quantity = excluded.quantity",
-        (item_id, location, customer_id, new_quantity),
+        (item_id, location, customer_id or 0, new_quantity),
     )
     return new_quantity
 
