@@ -25,3 +25,16 @@ def test_actor_required() -> None:
         require_actor("  ")
     with pytest.raises(ValidationError):
         require_actor(None)
+
+
+def test_migration_script_may_contain_semicolons_in_comments() -> None:
+    # The stock_balances DDL carries an explanatory comment containing a
+    # semicolon; a naive split on ';' would truncate that statement.
+    database = Database(":memory:")
+    try:
+        assert database.migrate() == 1
+        tables = {row["name"] for row in database.query(
+            "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        assert "stock_balances" in tables
+    finally:
+        database.close()

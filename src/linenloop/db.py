@@ -233,9 +233,20 @@ class Database:
                 continue
             try:
                 self._conn.execute("BEGIN IMMEDIATE")
-                for statement in script.split(";"):
-                    if statement.strip():
-                        self._conn.execute(statement)
+                # Split with sqlite3.complete_statement, not on ';', so
+                # semicolons inside comments or strings cannot truncate a
+                # statement mid-way.
+                pending = ""
+                for line in script.splitlines(keepends=True):
+                    pending += line
+                    if sqlite3.complete_statement(pending):
+                        if pending.strip().strip(";").strip():
+                            self._conn.execute(pending)
+                        pending = ""
+                if pending.strip():
+                    raise EnvironmentError_(
+                        f"migration {version} has an incomplete final statement"
+                    )
                 self._conn.execute("DELETE FROM schema_version")
                 self._conn.execute(
                     "INSERT INTO schema_version (version) VALUES (?)", (version,)
