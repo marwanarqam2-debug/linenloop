@@ -1,0 +1,165 @@
+"""Import, export, backup and restore.
+
+Export is a complete JSON snapshot of the operational tables. Import
+applies a snapshot in one transaction with a savepoint per row: a bad row
+is reported by position and skipped, a crash rolls the whole file back,
+and partial success is reported as partial -- never as success. Unknown
+fields in imported rows are refused, so a typo cannot silently drop data.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from linenloop.db import Database, require_actor
+from linenloop.errors import EnvironmentError_, PartialError, ValidationError
+
+TABLES: dict[str, tuple[str, ...]] = {
+    "customers": ("id", "code", "name", "kind", "email", "phone", "address",
+                  "status", "credit_limit_cents", "payment_terms_days", "created_at"),
+    "items": ("id", "code", "name", "category", "size_label", "fabric",
+              "weight_grams", "rental_cents", "replacement_cents", "wash_program",
+              "status", "created_at"),
+    "contracts": ("id", "code", "customer_id", "starts_on", "ends_on", "status",
+                  "delivery_weekdays", "minimum_charge_cents", "created_at"),
+    "contract_lines": ("contract_id", "item_id", "par_level", "rental_cents"),
+    "stock_balances": ("item_id", "location", "customer_id", "quantity"),
+    "invoices": ("id", "code", "customer_id", "period_start", "period_end", "status",
+                 "subtotal_cents", "tax_cents", "total_cents", "issued_on", "due_on",
+                 "created_at"),
+    "invoice_lines": ("id", "invoice_id", "item_id", "description", "quantity",
+                      "unit_cents", "amount_cents"),
+    "payments": ("id", "invoice_id", "amount_cents", "method", "reference",
+                 "paid_on", "created_at"),
+}
+EXPORT_FORMAT = "linenloop-export"
+EXPORT_VERSION = 1
+
+
+def export_snapshot(db: Database) -> dict[str, Any]:
+    snapshot: dict[str, Any] = {"format": EXPORT_FORMAT, "version": EXPORT_VERSION}
+    for table, columns in TABLES.items():
+        snapshot[table] = db.query(
+            f"SELECT {', '.join(columns)} FROM {table}"  # noqa: S608 - closed allowlist
+        )
+    return snapshot
+
+
+def write_export(db: Database, path: str | Path) -> Path:
+    target = Path(path)
+    try:
+        target.write_text(json.dumps(export_snapshot(db), indent=2, sort_keys=True),
+                          encoding="utf-8")
+        os.chmod(target, 0o600)
+    except OSError as exc:
+        raise EnvironmentError_(f"cannot write export {path}: {exc}") from exc
+    return target
+
+
+def import_snapshot(db: Database, actor: str, snapshot: dict[str, Any]) -> dict[str, Any]:
+    actor = require_actor(actor)
+    if snapshot.get("format") != EXPORT_FORMAT:
+        raise ValidationError("not a linenloop export file")
+    if snapshot.get("version") != EXPORT_VERSION:
+        raise ValidationError(f"unsupported export version: {snapshot.get('version')!r}")
+    unknown_tables = set(snapshot) - set(TABLES) - {"format", "version"}
+    if unknown_tables:
+        raise ValidationError(f"unknown tables in export: {sorted(unknown_tables)}")
+    imported: dict[str, int] = {}
+    failures: list[str] = []
+    with db.write():
+        for table, columns in TABLES.items():
+            rows = snapshot.get(table, [])
+            if not isinstance(rows, list):
+                raise ValidationError(f"{table} must be a list of rows")
+            imported[table] = 0
+            for index, row in enumerate(rows):
+                if not isinstance(row, dict):
+                    failures.append(f"{table}[{index}]: row is not an object")
+                    continue
+                unknown = set(row) - set(columns)
+                if unknown:
+                    failures.append(
+                        f"{table}[{index}]: unknown fields {sorted(unknown)}")
+                    continue
+                present = [column for column in columns if column in row]
+                placeholders = ", ".join("?" for _ in present)
+                sql = (f"INSERT INTO {table} ({', '.join(present)})"  # noqa: S608
+                       f" VALUES ({placeholders})")
+                db.execute("SAVEPOINT import_row")
+                try:
+                    db.execute(sql, [row[column] for column in present])
+                except sqlite3.Error as exc:
+                    db.execute("ROLLBACK TO import_row")
+                    failures.append(f"{table}[{index}]: {exc}")
+                else:
+                    imported[table] += 1
+                finally:
+                    db.execute("RELEASE import_row")
+        db.audit(actor, "data.import", "database", None,
+                 {"imported": imported, "failures": len(failures)})
+    result: dict[str, Any] = {"imported": imported, "failures": failures}
+    if failures:
+        raise PartialError(
+            f"import partially applied: {sum(imported.values())} rows imported,"
+            f" {len(failures)} failed: " + "; ".join(failures[:5])
+        )
+    return result
+
+
+def read_import(db: Database, actor: str, path: str | Path) -> dict[str, Any]:
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise EnvironmentError_(f"cannot read import {path}: {exc}") from exc
+    try:
+        snapshot = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValidationError(f"import file is not valid JSON: {exc}") from exc
+    if not isinstance(snapshot, dict):
+        raise ValidationError("import file must contain a JSON object")
+    return import_snapshot(db, actor, snapshot)
+
+
+def backup_database(db: Database, path: str | Path) -> Path:
+    """Copy the database file (0600). Refuses to overwrite an existing file."""
+    target = Path(path)
+    if target.exists():
+        raise EnvironmentError_(f"backup target already exists: {path}")
+    if str(db.path) == ":memory:":
+        raise EnvironmentError_("an in-memory database cannot be backed up")
+    db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    try:
+        shutil.copyfile(db.path, target)
+        os.chmod(target, 0o600)
+    except OSError as exc:
+        raise EnvironmentError_(f"cannot write backup {path}: {exc}") from exc
+    return target
+
+
+def restore_database(backup: str | Path, target: str | Path) -> Path:
+    """Restore a backup over ``target`` after verifying it opens cleanly."""
+    source = Path(backup)
+    destination = Path(target)
+    if not source.exists():
+        raise EnvironmentError_(f"backup not found: {backup}")
+    probe = Database(source)
+    try:
+        integrity = probe.query_one("PRAGMA integrity_check")
+        if not integrity or list(integrity.values())[0] != "ok":
+            raise EnvironmentError_(f"backup {backup} fails its integrity check")
+        probe.migrate()
+    finally:
+        probe.close()
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+        os.chmod(destination, 0o600)
+    except OSError as exc:
+        raise EnvironmentError_(f"cannot restore to {target}: {exc}") from exc
+    return destination
