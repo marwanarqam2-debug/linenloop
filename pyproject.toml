@@ -33,6 +33,7 @@ packages = ["src/linenloop"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+pythonpath = ["src"]
 
 [tool.mypy]
 python_version = "3.10"

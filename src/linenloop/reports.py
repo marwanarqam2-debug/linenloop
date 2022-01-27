@@ -1,0 +1,126 @@
+"""Operational reports: derivations over the ledger, computed in SQL.
+
+Reports never write. Each returns plain rows the CLI renders as text or
+JSON, so the same numbers feed a terminal, a spreadsheet, or a scheduler.
+"""
+
+from __future__ import annotations
+
+from linenloop.billing import outstanding_cents
+from linenloop.customers import get_customer
+from linenloop.db import Database, Row
+from linenloop.validation import parse_date
+
+
+def par_shortages(db: Database) -> list[Row]:
+    """Active contract lines where on-site stock is below par level."""
+    return db.query(
+        "SELECT cu.code AS customer_code, c.code AS contract_code,"
+        " i.code AS item_code, cl.par_level,"
+        " COALESCE(b.quantity, 0) AS on_site,"
+        " cl.par_level - COALESCE(b.quantity, 0) AS shortage"
+        " FROM contract_lines cl"
+        " JOIN contracts c ON c.id = cl.contract_id AND c.status = 'active'"
+        " JOIN customers cu ON cu.id = c.customer_id"
+        " JOIN items i ON i.id = cl.item_id"
+        " LEFT JOIN stock_balances b ON b.item_id = cl.item_id"
+        "   AND b.location = 'customer' AND b.customer_id = cu.id"
+        " WHERE COALESCE(b.quantity, 0) < cl.par_level"
+        " ORDER BY shortage DESC, cu.code, i.code"
+    )
+
+
+def customer_balances(db: Database) -> list[Row]:
+    rows = db.query(
+        "SELECT cu.code AS customer_code, cu.name AS customer_name,"
+        " cu.credit_limit_cents,"
+        " COALESCE(SUM(CASE WHEN inv.status IN ('issued', 'overdue')"
+        "   THEN inv.total_cents - COALESCE(p.paid, 0) END), 0) AS outstanding_cents,"
+        " COALESCE(SUM(CASE WHEN inv.status = 'overdue'"
+        "   THEN inv.total_cents - COALESCE(p.paid, 0) END), 0) AS overdue_cents"
+        " FROM customers cu"
+        " LEFT JOIN invoices inv ON inv.customer_id = cu.id"
+        " LEFT JOIN (SELECT invoice_id, SUM(amount_cents) AS paid"
+        "            FROM payments GROUP BY invoice_id) p ON p.invoice_id = inv.id"
+        " GROUP BY cu.id ORDER BY outstanding_cents DESC, cu.code"
+    )
+    return rows
+
+
+def revenue_by_customer(db: Database, period_start: str, period_end: str) -> list[Row]:
+    start = parse_date(period_start, "period start")
+    end = parse_date(period_end, "period end")
+    return db.query(
+        "SELECT cu.code AS customer_code,"
+        " COUNT(inv.id) AS invoices,"
+        " COALESCE(SUM(inv.subtotal_cents), 0) AS subtotal_cents,"
+        " COALESCE(SUM(inv.tax_cents), 0) AS tax_cents,"
+        " COALESCE(SUM(inv.total_cents), 0) AS total_cents"
+        " FROM invoices inv JOIN customers cu ON cu.id = inv.customer_id"
+        " WHERE inv.status IN ('issued', 'paid', 'overdue')"
+        "   AND inv.period_start >= ? AND inv.period_end <= ?"
+        " GROUP BY cu.id ORDER BY total_cents DESC, cu.code",
+        (start.isoformat(), end.isoformat()),
+    )
+
+
+def delivery_variance(db: Database, period_start: str, period_end: str) -> list[Row]:
+    """Planned versus actual per item: where routes lose or gain stock."""
+    start = parse_date(period_start, "period start")
+    end = parse_date(period_end, "period end")
+    return db.query(
+        "SELECT i.code AS item_code, dl.kind,"
+        " SUM(dl.quantity_planned) AS planned,"
+        " COALESCE(SUM(dl.quantity_actual), 0) AS actual,"
+        " COALESCE(SUM(dl.quantity_actual), 0) - SUM(dl.quantity_planned) AS variance"
+        " FROM delivery_lines dl"
+        " JOIN deliveries d ON d.id = dl.delivery_id AND d.status = 'delivered'"
+        " JOIN items i ON i.id = dl.item_id"
+        " WHERE d.scheduled_on BETWEEN ? AND ?"
+        " GROUP BY i.id, dl.kind ORDER BY i.code, dl.kind",
+        (start.isoformat(), end.isoformat()),
+    )
+
+
+def wash_throughput(db: Database) -> list[Row]:
+    return db.query(
+        "SELECT program, status, COUNT(*) AS batches FROM wash_batches"
+        " GROUP BY program, status ORDER BY program, status"
+    )
+
+
+def stock_value(db: Database) -> list[Row]:
+    """Replacement value of stock by pool: what the circulating asset is worth."""
+    return db.query(
+        "SELECT b.location, SUM(b.quantity) AS pieces,"
+        " SUM(b.quantity * i.replacement_cents) AS replacement_value_cents"
+        " FROM stock_balances b JOIN items i ON i.id = b.item_id"
+        " WHERE b.quantity != 0 GROUP BY b.location ORDER BY b.location"
+    )
+
+
+def customer_position(db: Database, customer_code: str) -> Row:
+    customer = get_customer(db, customer_code)
+    contracts = db.query_one(
+        "SELECT COUNT(*) AS n FROM contracts WHERE customer_id = ? AND status = 'active'",
+        (customer["id"],),
+    )
+    return {
+        "customer_code": customer_code,
+        "status": customer["status"],
+        "active_contracts": int(contracts["n"]) if contracts else 0,
+        "outstanding_cents": outstanding_cents(db, int(customer["id"])),
+        "credit_limit_cents": int(customer["credit_limit_cents"]),
+    }
+
+
+def list_audit(
+    db: Database, entity: str | None = None, actor: str | None = None, limit: int = 100
+) -> list[Row]:
+    return db.query(
+        "SELECT id, actor, action, entity, entity_id, detail, created_at"
+        " FROM audit_log"
+        " WHERE (? IS NULL OR entity = ?) AND (? IS NULL OR actor = ?)"
+        " ORDER BY id DESC LIMIT ?",
+        (entity, entity, actor, actor, limit),
+    )

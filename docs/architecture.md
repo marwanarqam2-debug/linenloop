@@ -1,0 +1,32 @@
+# Architecture
+
+Linenloop is layered so rules are testable without a terminal:
+
+1. **Declarations** — `errors`, `money`, `validation`: typed errors with
+   stable codes, exact USD-cent arithmetic, and input validators that fail
+   loudly instead of clamping or defaulting.
+2. **Store** — `db`: SQLite connection, append-only contiguity-checked
+   migrations, one transaction boundary per multi-row write
+   (`BEGIN IMMEDIATE`, nested calls join the outer transaction), and the
+   audit trail every mutation writes to.
+3. **Domain** — `customers`, `items`, `contracts`, `inventory`,
+   `deliveries`, `laundry`, `billing`, `reports`, `portability`: state
+   machines, cross-entity rules (a delivery needs an active contract on a
+   contract delivery day; a wash line's program must match the batch;
+   issuing an invoice checks the credit limit), and set-based SQL
+   reporting. No queries in loops for aggregation SQL can do.
+4. **CLI** — `cli`: parse, call, format. Text or JSON, one exit-code
+   contract (0 answered, 1 negative/partial, 2 unusable input).
+
+Stock lives in pools (`plant`, `customer`, `transit`, `wash`, `repair`,
+`retired`) with materialised balances plus an append-only movement ledger,
+so any balance can be explained. Balances never go negative; an overdrawing
+movement is refused inside its transaction and rolls back whole.
+
+Money is integer USD cents everywhere. Prices enter as decimal strings and
+fractional cents are refused. Tax is computed once on an invoice subtotal,
+rounded half-up, so lines always sum to the invoice total.
+
+The runtime has no third-party dependencies: Python 3.10+ standard library
+and one SQLite file. Development tools (pytest, ruff, mypy, pip-audit) are
+pinned in `uv.lock` and installed in CI with `pip install -e ".[dev]"`.
