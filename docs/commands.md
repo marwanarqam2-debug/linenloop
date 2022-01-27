@@ -1,0 +1,55 @@
+# Command reference
+
+Global options come before the command group:
+
+```bash
+linenloop --db plant.db --actor sam --json customer list
+```
+
+- `--db PATH` — SQLite database (default `linenloop.db`, or `LINENLOOP_DB`).
+- `--actor NAME` — who is making a change; required for mutations, recorded
+  in the audit trail (or set `LINENLOOP_ACTOR`).
+- `--json` — machine-readable output; errors are JSON on stderr too.
+
+Exit codes: `0` answered, `1` negative or partial answer (for example
+`report par-shortages` finding shortages), `2` unusable input or
+environment. Money is entered as decimal amounts (`1.85`) and stored as USD
+cents; fractional cents are refused.
+
+## Groups
+
+| Group | Commands |
+|---|---|
+| (top level) | `init`, `doctor` |
+| `customer` | `add`, `list`, `show`, `suspend`, `activate`, `close`, `position`, `stock` |
+| `item` | `add`, `list`, `show`, `price`, `retire` |
+| `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
+| `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
+| `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
+| `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
+| `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
+| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value` |
+| `audit` | `list` |
+| `data` | `export`, `import`, `backup`, `restore` |
+
+Run `linenloop <group> <command> --help` for the exact flags of any command.
+
+## A working day
+
+```bash
+linenloop --db plant.db init
+linenloop --db plant.db --actor sam customer add --code HTL-01 --name "Harbour Hotel" --kind hotel --credit-limit 5000.00
+linenloop --db plant.db --actor sam item add --code SHT-Q --name "Queen sheet" --category sheet --rental 1.85 --replacement 24.00 --weight-grams 650
+linenloop --db plant.db --actor sam contract add --code C-100 --customer HTL-01 --starts 2027-01-01 --weekdays mon,thu
+linenloop --db plant.db --actor sam contract line C-100 --item SHT-Q --par 120
+linenloop --db plant.db --actor sam contract activate C-100
+linenloop --db plant.db --actor sam stock receive --item SHT-Q --quantity 300
+linenloop --db plant.db --actor sam delivery plan --code D-1 --contract C-100 --on 2027-01-04
+linenloop --db plant.db --actor sam delivery line D-1 --item SHT-Q --kind deliver --quantity 120
+linenloop --db plant.db --actor sam delivery pick D-1
+linenloop --db plant.db --actor sam delivery dispatch D-1
+linenloop --db plant.db --actor sam delivery complete D-1
+linenloop --db plant.db report par-shortages
+linenloop --db plant.db --actor sam invoice generate --code INV-1 --customer HTL-01 --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db --actor sam invoice issue INV-1 --on 2027-02-01
+```
