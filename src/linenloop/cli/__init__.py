@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 from linenloop import __version__
@@ -26,6 +26,16 @@ from linenloop.billing import (
     mark_overdue,
     record_payment,
     void_invoice,
+)
+from linenloop.cli.common import (
+    Handler,
+    actor_from,
+    add_group,
+    add_leaf,
+    code_handler,
+    parse_quantities,
+    render,
+    status_handler,
 )
 from linenloop.contracts import (
     add_contract,
@@ -41,7 +51,7 @@ from linenloop.customers import (
     list_customers,
     set_customer_status,
 )
-from linenloop.db import Database, Row
+from linenloop.db import Database
 from linenloop.deliveries import (
     add_delivery_line,
     cancel_delivery,
@@ -53,7 +63,7 @@ from linenloop.deliveries import (
     pick_delivery,
     plan_delivery,
 )
-from linenloop.errors import LinenloopError, ValidationError
+from linenloop.errors import LinenloopError
 from linenloop.inventory import (
     adjust_stock,
     customer_stock,
@@ -72,7 +82,7 @@ from linenloop.laundry import (
     list_batch_lines,
     list_batches,
 )
-from linenloop.money import format_cents, parse_cents
+from linenloop.money import parse_cents
 from linenloop.portability import backup_database, read_import, restore_database, write_export
 from linenloop.reports import (
     customer_balances,
@@ -84,72 +94,6 @@ from linenloop.reports import (
     stock_value,
     wash_throughput,
 )
-
-Handler = Callable[[Database, argparse.Namespace], tuple[Any, int]]
-
-
-def _render(value: Any, as_json: bool) -> None:
-    if as_json:
-        print(json.dumps(value, indent=2, sort_keys=True, default=str))
-        return
-    if isinstance(value, list):
-        if not value:
-            print("(none)")
-            return
-        for row in value:
-            print(_render_row(row))
-        return
-    if isinstance(value, dict):
-        print(_render_row(value))
-        return
-    print(value)
-
-
-def _render_row(row: dict[str, Any]) -> str:
-    parts = []
-    for key, value in row.items():
-        if value is None:
-            shown = "-"
-        elif key.endswith("_cents") and isinstance(value, int):
-            shown = format_cents(value)
-        else:
-            shown = str(value)
-        parts.append(f"{key}={shown}")
-    return "  ".join(parts)
-
-
-def _parse_quantities(text: str | None, field: str) -> dict[str, int]:
-    result: dict[str, int] = {}
-    if not text:
-        return result
-    for part in text.split(","):
-        if "=" not in part:
-            raise ValidationError(f"{field} entries look like ITEM=qty: {part!r}")
-        code, _, quantity = part.partition("=")
-        try:
-            result[code.strip()] = int(quantity.strip())
-        except ValueError:
-            raise ValidationError(f"{field} quantity is not a number: {part!r}") from None
-    return result
-
-
-def _actor(args: argparse.Namespace) -> str:
-    return str(args.actor or os.environ.get("LINENLOOP_ACTOR", ""))
-
-
-def _status_handler(fn: Callable[[Database, str, str, str], Row], status: str) -> Handler:
-    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-        return fn(db, _actor(args), str(args.code), status), 0
-
-    return handle
-
-
-def _delivery_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
-    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-        return fn(db, _actor(args), str(args.code)), 0
-
-    return handle
-
 
 # --- handlers ---------------------------------------------------------------
 
@@ -171,7 +115,7 @@ def _doctor(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
 def _customer_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
     return add_customer(
         db,
-        _actor(args),
+        actor_from(args),
         args.code,
         args.name,
         args.kind,
@@ -186,7 +130,7 @@ def _customer_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
 def _item_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
     return add_item(
         db,
-        _actor(args),
+        actor_from(args),
         args.code,
         args.name,
         args.category,
@@ -202,7 +146,7 @@ def _item_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
 def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
     return add_contract(
         db,
-        _actor(args),
+        actor_from(args),
         args.code,
         args.customer,
         args.starts,
@@ -215,17 +159,17 @@ def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
 def _delivery_complete(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
     return complete_delivery(
         db,
-        _actor(args),
+        actor_from(args),
         args.code,
-        delivered=_parse_quantities(args.delivered, "delivered"),
-        collected=_parse_quantities(args.collected, "collected"),
+        delivered=parse_quantities(args.delivered, "delivered"),
+        collected=parse_quantities(args.collected, "collected"),
     ), 0
 
 
 def _invoice_generate(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
     return generate_invoice(
         db,
-        _actor(args),
+        actor_from(args),
         args.code,
         args.customer,
         args.period_start,
@@ -240,7 +184,7 @@ def _report_shortages(db: Database, args: argparse.Namespace) -> tuple[Any, int]
 
 
 def _mark_overdue(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-    rows = mark_overdue(db, _actor(args), args.as_of)
+    rows = mark_overdue(db, actor_from(args), args.as_of)
     return rows, 1 if rows else 0
 
 
@@ -261,21 +205,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     groups = parser.add_subparsers(dest="group", required=True)
 
-    def group(name: str, help_text: str) -> argparse._SubParsersAction[Any]:
-        return groups.add_parser(name, help=help_text).add_subparsers(dest="command", required=True)
+    add_leaf(groups, "init", "create or migrate the database", _init)
+    add_leaf(groups, "doctor", "check database integrity and record counts", _doctor)
 
-    def leaf(
-        sub: argparse._SubParsersAction[Any], name: str, help_text: str, handler: Handler
-    ) -> argparse.ArgumentParser:
-        child: argparse.ArgumentParser = sub.add_parser(name, help=help_text)
-        child.set_defaults(handler=handler)
-        return child
-
-    leaf(groups, "init", "create or migrate the database", _init)
-    leaf(groups, "doctor", "check database integrity and record counts", _doctor)
-
-    customer = group("customer", "customers that rent linen")
-    p = leaf(customer, "add", "add a customer", _customer_add)
+    customer = add_group(groups, "customer", "customers that rent linen")
+    p = add_leaf(customer, "add", "add a customer", _customer_add)
     p.add_argument("--code", required=True)
     p.add_argument("--name", required=True)
     p.add_argument(
@@ -286,7 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--address", default="")
     p.add_argument("--credit-limit", default="0")
     p.add_argument("--terms-days", type=int, default=30)
-    p = leaf(
+    p = add_leaf(
         customer,
         "list",
         "list customers",
@@ -295,31 +229,31 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--status")
     p.add_argument("--kind")
     p.add_argument("--limit", type=int, default=500)
-    p = leaf(customer, "show", "show one customer", lambda db, a: (get_customer(db, a.code), 0))
+    p = add_leaf(customer, "show", "show one customer", lambda db, a: (get_customer(db, a.code), 0))
     p.add_argument("code")
     for verb in ("suspend", "activate", "close"):
         status = {"suspend": "suspended", "activate": "active", "close": "closed"}[verb]
-        p = leaf(
+        p = add_leaf(
             customer,
             verb,
             f"mark a customer {status}",
-            _status_handler(set_customer_status, status),
+            status_handler(set_customer_status, status),
         )
         p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         customer,
         "position",
         "contracts, balance and credit headroom",
         lambda db, a: (customer_position(db, a.code), 0),
     )
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         customer, "stock", "stock currently on site", lambda db, a: (customer_stock(db, a.code), 0)
     )
     p.add_argument("code")
 
-    item = group("item", "the rentable item catalogue")
-    p = leaf(item, "add", "add an item", _item_add)
+    item = add_group(groups, "item", "the rentable item catalogue")
+    p = add_leaf(item, "add", "add an item", _item_add)
     p.add_argument("--code", required=True)
     p.add_argument("--name", required=True)
     p.add_argument("--category", required=True)
@@ -329,22 +263,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fabric", default="")
     p.add_argument("--weight-grams", type=int, default=0)
     p.add_argument("--wash-program", default="standard")
-    p = leaf(
+    p = add_leaf(
         item, "list", "list items", lambda db, a: (list_items(db, a.category, a.status, a.limit), 0)
     )
     p.add_argument("--category")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = leaf(item, "show", "show one item", lambda db, a: (get_item(db, a.code), 0))
+    p = add_leaf(item, "show", "show one item", lambda db, a: (get_item(db, a.code), 0))
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         item,
         "price",
         "change catalogue prices",
         lambda db, a: (
             set_item_price(
                 db,
-                _actor(a),
+                actor_from(a),
                 a.code,
                 parse_cents(a.rental, "rental price") if a.rental else None,
                 parse_cents(a.replacement, "replacement price") if a.replacement else None,
@@ -355,20 +289,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("code")
     p.add_argument("--rental")
     p.add_argument("--replacement")
-    p = leaf(
-        item, "retire", "retire an item", lambda db, a: (retire_item(db, _actor(a), a.code), 0)
+    p = add_leaf(
+        item, "retire", "retire an item", lambda db, a: (retire_item(db, actor_from(a), a.code), 0)
     )
     p.add_argument("code")
 
-    contract = group("contract", "rental contracts and par levels")
-    p = leaf(contract, "add", "add a contract", _contract_add)
+    contract = add_group(groups, "contract", "rental contracts and par levels")
+    p = add_leaf(contract, "add", "add a contract", _contract_add)
     p.add_argument("--code", required=True)
     p.add_argument("--customer", required=True)
     p.add_argument("--starts", required=True)
     p.add_argument("--ends")
     p.add_argument("--weekdays", default="mon,wed,fri")
     p.add_argument("--minimum", default="0")
-    p = leaf(
+    p = add_leaf(
         contract,
         "list",
         "list contracts",
@@ -377,24 +311,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--customer")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = leaf(contract, "show", "show one contract", lambda db, a: (get_contract(db, a.code), 0))
+    p = add_leaf(contract, "show", "show one contract", lambda db, a: (get_contract(db, a.code), 0))
     p.add_argument("code")
     for verb, status in (("activate", "active"), ("pause", "paused"), ("end", "ended")):
-        p = leaf(
+        p = add_leaf(
             contract,
             verb,
             f"mark a contract {status}",
-            _status_handler(set_contract_status, status),
+            status_handler(set_contract_status, status),
         )
         p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         contract,
         "line",
         "set a par-level line (par 0 removes it)",
         lambda db, a: (
             set_contract_line(
                 db,
-                _actor(a),
+                actor_from(a),
                 a.code,
                 a.item,
                 a.par,
@@ -407,7 +341,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--item", required=True)
     p.add_argument("--par", type=int, required=True)
     p.add_argument("--rental")
-    p = leaf(
+    p = add_leaf(
         contract,
         "lines",
         "list par-level lines",
@@ -415,22 +349,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("code")
 
-    stock = group("stock", "stock pools and movements")
-    p = leaf(
+    stock = add_group(groups, "stock", "stock pools and movements")
+    p = add_leaf(
         stock,
         "receive",
         "receive new stock into the plant",
-        lambda db, a: (receive_stock(db, _actor(a), a.item, a.quantity, a.reason), 0),
+        lambda db, a: (receive_stock(db, actor_from(a), a.item, a.quantity, a.reason), 0),
     )
     p.add_argument("--item", required=True)
     p.add_argument("--quantity", type=int, required=True)
     p.add_argument("--reason", default="purchase")
-    p = leaf(
+    p = add_leaf(
         stock,
         "move",
         "move stock between pools",
         lambda db, a: (
-            move_stock(db, _actor(a), a.item, a.source, a.target, a.quantity, a.customer, a.reason),
+            move_stock(
+                db, actor_from(a), a.item, a.source, a.target, a.quantity, a.customer, a.reason
+            ),
             0,
         ),
     )
@@ -440,12 +376,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quantity", type=int, required=True)
     p.add_argument("--customer")
     p.add_argument("--reason", default="move")
-    p = leaf(
+    p = add_leaf(
         stock,
         "adjust",
         "correct a pool after a count",
         lambda db, a: (
-            adjust_stock(db, _actor(a), a.item, a.location, a.delta, a.customer, a.reason),
+            adjust_stock(db, actor_from(a), a.item, a.location, a.delta, a.customer, a.reason),
             0,
         ),
     )
@@ -454,9 +390,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--delta", type=int, required=True)
     p.add_argument("--customer")
     p.add_argument("--reason", default="stocktake")
-    p = leaf(stock, "summary", "stock totals by pool", lambda db, a: (stock_summary(db, a.item), 0))
+    p = add_leaf(
+        stock, "summary", "stock totals by pool", lambda db, a: (stock_summary(db, a.item), 0)
+    )
     p.add_argument("--item")
-    p = leaf(
+    p = add_leaf(
         stock,
         "movements",
         "recent stock movements",
@@ -465,14 +403,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--item")
     p.add_argument("--limit", type=int, default=100)
 
-    delivery = group("delivery", "deliveries and collections")
-    p = leaf(
+    delivery = add_group(groups, "delivery", "deliveries and collections")
+    p = add_leaf(
         delivery,
         "plan",
         "plan a delivery",
         lambda db, a: (
             plan_delivery(
-                db, _actor(a), a.code, a.contract, a.on, a.route, a.driver, a.allow_off_day
+                db, actor_from(a), a.code, a.contract, a.on, a.route, a.driver, a.allow_off_day
             ),
             0,
         ),
@@ -483,17 +421,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--route", default="")
     p.add_argument("--driver", default="")
     p.add_argument("--allow-off-day", action="store_true")
-    p = leaf(
+    p = add_leaf(
         delivery,
         "line",
         "add a deliver/collect line",
-        lambda db, a: (add_delivery_line(db, _actor(a), a.code, a.item, a.kind, a.quantity), 0),
+        lambda db, a: (add_delivery_line(db, actor_from(a), a.code, a.item, a.kind, a.quantity), 0),
     )
     p.add_argument("code")
     p.add_argument("--item", required=True)
     p.add_argument("--kind", required=True, choices=("deliver", "collect"))
     p.add_argument("--quantity", type=int, required=True)
-    p = leaf(
+    p = add_leaf(
         delivery,
         "list",
         "list deliveries",
@@ -502,9 +440,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--status")
     p.add_argument("--contract")
     p.add_argument("--limit", type=int, default=500)
-    p = leaf(delivery, "show", "show one delivery", lambda db, a: (get_delivery(db, a.code), 0))
+    p = add_leaf(delivery, "show", "show one delivery", lambda db, a: (get_delivery(db, a.code), 0))
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         delivery, "lines", "list delivery lines", lambda db, a: (list_delivery_lines(db, a.code), 0)
     )
     p.add_argument("code")
@@ -513,20 +451,20 @@ def build_parser() -> argparse.ArgumentParser:
         ("dispatch", dispatch_delivery),
         ("cancel", cancel_delivery),
     ):
-        p = leaf(delivery, verb, f"{verb} a delivery", _delivery_handler(fn))
+        p = add_leaf(delivery, verb, f"{verb} a delivery", code_handler(fn))
         p.add_argument("code")
-    p = leaf(delivery, "complete", "complete with actual quantities", _delivery_complete)
+    p = add_leaf(delivery, "complete", "complete with actual quantities", _delivery_complete)
     p.add_argument("code")
     p.add_argument("--delivered", help="actuals as ITEM=qty,ITEM=qty")
     p.add_argument("--collected", help="actuals as ITEM=qty,ITEM=qty")
 
-    wash = group("wash", "wash batches")
-    p = leaf(
+    wash = add_group(groups, "wash", "wash batches")
+    p = add_leaf(
         wash,
         "create",
         "create a wash batch",
         lambda db, a: (
-            create_batch(db, _actor(a), a.code, a.program, a.capacity_grams, a.machine),
+            create_batch(db, actor_from(a), a.code, a.program, a.capacity_grams, a.machine),
             0,
         ),
     )
@@ -534,16 +472,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--program", required=True)
     p.add_argument("--capacity-grams", type=int, required=True)
     p.add_argument("--machine", default="")
-    p = leaf(
+    p = add_leaf(
         wash,
         "line",
         "add pieces to a queued batch",
-        lambda db, a: (add_batch_line(db, _actor(a), a.code, a.item, a.quantity), 0),
+        lambda db, a: (add_batch_line(db, actor_from(a), a.code, a.item, a.quantity), 0),
     )
     p.add_argument("code")
     p.add_argument("--item", required=True)
     p.add_argument("--quantity", type=int, required=True)
-    p = leaf(
+    p = add_leaf(
         wash,
         "list",
         "list wash batches",
@@ -552,41 +490,41 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--status")
     p.add_argument("--program")
     p.add_argument("--limit", type=int, default=500)
-    p = leaf(wash, "show", "show one batch", lambda db, a: (get_batch(db, a.code), 0))
+    p = add_leaf(wash, "show", "show one batch", lambda db, a: (get_batch(db, a.code), 0))
     p.add_argument("code")
-    p = leaf(wash, "lines", "list batch lines", lambda db, a: (list_batch_lines(db, a.code), 0))
+    p = add_leaf(wash, "lines", "list batch lines", lambda db, a: (list_batch_lines(db, a.code), 0))
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         wash,
         "advance",
         "advance a batch one stage",
-        lambda db, a: (advance_batch(db, _actor(a), a.code), 0),
+        lambda db, a: (advance_batch(db, actor_from(a), a.code), 0),
     )
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         wash,
         "fail",
         "fail a batch to repair",
-        lambda db, a: (fail_batch(db, _actor(a), a.code, a.reason), 0),
+        lambda db, a: (fail_batch(db, actor_from(a), a.code, a.reason), 0),
     )
     p.add_argument("code")
     p.add_argument("--reason", default="failed inspection")
 
-    invoice = group("invoice", "invoicing and payments")
-    p = leaf(invoice, "generate", "generate from delivered quantities", _invoice_generate)
+    invoice = add_group(groups, "invoice", "invoicing and payments")
+    p = add_leaf(invoice, "generate", "generate from delivered quantities", _invoice_generate)
     p.add_argument("--code", required=True)
     p.add_argument("--customer", required=True)
     p.add_argument("--period-start", required=True)
     p.add_argument("--period-end", required=True)
     p.add_argument("--tax-bps", type=int, default=0, help="tax rate in basis points")
-    p = leaf(
+    p = add_leaf(
         invoice,
         "line",
         "add a manual line to a draft",
         lambda db, a: (
             add_invoice_line(
                 db,
-                _actor(a),
+                actor_from(a),
                 a.code,
                 a.description,
                 a.quantity,
@@ -603,7 +541,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--unit", required=True)
     p.add_argument("--item")
     p.add_argument("--tax-bps", type=int, default=0)
-    p = leaf(
+    p = add_leaf(
         invoice,
         "list",
         "list invoices",
@@ -612,28 +550,28 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--customer")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = leaf(invoice, "show", "show one invoice", lambda db, a: (get_invoice(db, a.code), 0))
+    p = add_leaf(invoice, "show", "show one invoice", lambda db, a: (get_invoice(db, a.code), 0))
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         invoice, "lines", "list invoice lines", lambda db, a: (list_invoice_lines(db, a.code), 0)
     )
     p.add_argument("code")
-    p = leaf(
+    p = add_leaf(
         invoice,
         "issue",
         "issue a draft invoice",
-        lambda db, a: (issue_invoice(db, _actor(a), a.code, a.on), 0),
+        lambda db, a: (issue_invoice(db, actor_from(a), a.code, a.on), 0),
     )
     p.add_argument("code")
     p.add_argument("--on", required=True)
-    p = leaf(
+    p = add_leaf(
         invoice,
         "pay",
         "record a payment",
         lambda db, a: (
             record_payment(
                 db,
-                _actor(a),
+                actor_from(a),
                 a.code,
                 parse_cents(a.amount, "payment amount"),
                 a.method,
@@ -648,25 +586,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--method", required=True)
     p.add_argument("--on", required=True)
     p.add_argument("--reference", default="")
-    p = leaf(
+    p = add_leaf(
         invoice,
         "void",
         "void an unpaid invoice",
-        lambda db, a: (void_invoice(db, _actor(a), a.code), 0),
+        lambda db, a: (void_invoice(db, actor_from(a), a.code), 0),
     )
     p.add_argument("code")
-    p = leaf(invoice, "mark-overdue", "flip past-due invoices to overdue", _mark_overdue)
+    p = add_leaf(invoice, "mark-overdue", "flip past-due invoices to overdue", _mark_overdue)
     p.add_argument("--as-of", required=True)
 
-    report = group("report", "operational reports")
-    leaf(report, "par-shortages", "sites below par level", _report_shortages)
-    leaf(
+    report = add_group(groups, "report", "operational reports")
+    add_leaf(report, "par-shortages", "sites below par level", _report_shortages)
+    add_leaf(
         report,
         "customer-balances",
         "outstanding and overdue by customer",
         lambda db, a: (customer_balances(db), 0),
     )
-    p = leaf(
+    p = add_leaf(
         report,
         "revenue",
         "invoiced revenue by customer",
@@ -674,7 +612,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--period-start", required=True)
     p.add_argument("--period-end", required=True)
-    p = leaf(
+    p = add_leaf(
         report,
         "delivery-variance",
         "planned versus actual by item",
@@ -682,16 +620,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--period-start", required=True)
     p.add_argument("--period-end", required=True)
-    leaf(
+    add_leaf(
         report,
         "wash-throughput",
         "batches by program and status",
         lambda db, a: (wash_throughput(db), 0),
     )
-    leaf(report, "stock-value", "replacement value by pool", lambda db, a: (stock_value(db), 0))
+    add_leaf(report, "stock-value", "replacement value by pool", lambda db, a: (stock_value(db), 0))
 
-    audit = group("audit", "the audit trail")
-    p = leaf(
+    audit = add_group(groups, "audit", "the audit trail")
+    p = add_leaf(
         audit,
         "list",
         "list audit entries",
@@ -701,29 +639,29 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--actor-filter", dest="actor_filter")
     p.add_argument("--limit", type=int, default=100)
 
-    data = group("data", "import, export, backup, restore")
-    p = leaf(
+    data = add_group(groups, "data", "import, export, backup, restore")
+    p = add_leaf(
         data,
         "export",
         "export a JSON snapshot",
         lambda db, a: ({"exported_to": str(write_export(db, a.path))}, 0),
     )
     p.add_argument("path")
-    p = leaf(
+    p = add_leaf(
         data,
         "import",
         "import a JSON snapshot",
-        lambda db, a: (read_import(db, _actor(a), a.path), 0),
+        lambda db, a: (read_import(db, actor_from(a), a.path), 0),
     )
     p.add_argument("path")
-    p = leaf(
+    p = add_leaf(
         data,
         "backup",
         "back up the database file",
         lambda db, a: ({"backup": str(backup_database(db, a.path))}, 0),
     )
     p.add_argument("path")
-    p = leaf(
+    p = add_leaf(
         data,
         "restore",
         "restore a backup over the --db file",
@@ -752,7 +690,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         if db is not None:
             db.close()
-    _render(value, args.json)
+    render(value, args.json)
     return status
 
 
