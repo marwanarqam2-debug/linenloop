@@ -223,9 +223,7 @@ class Database:
         versions = [version for version, _ in MIGRATIONS]
         if versions != list(range(1, len(versions) + 1)):
             raise EnvironmentError_("migration versions are not contiguous from 1")
-        self._conn.execute(
-            "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)"
-        )
+        self._conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
         row = self._conn.execute("SELECT version FROM schema_version").fetchone()
         current = int(row[0]) if row else 0
         for version, script in MIGRATIONS:
@@ -248,9 +246,7 @@ class Database:
                         f"migration {version} has an incomplete final statement"
                     )
                 self._conn.execute("DELETE FROM schema_version")
-                self._conn.execute(
-                    "INSERT INTO schema_version (version) VALUES (?)", (version,)
-                )
+                self._conn.execute("INSERT INTO schema_version (version) VALUES (?)", (version,))
                 self._conn.execute("COMMIT")
             except sqlite3.Error as exc:
                 self._conn.execute("ROLLBACK")
@@ -290,11 +286,23 @@ class Database:
         row = self._conn.execute(sql, params).fetchone()
         return dict(row) if row is not None else None
 
-    def audit(self, actor: str, action: str, entity: str,
-              entity_id: int | None, detail: dict[str, Any] | None = None) -> None:
+    def audit(
+        self,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: int | None,
+        detail: dict[str, Any] | None = None,
+    ) -> None:
         self._conn.execute(
             "INSERT INTO audit_log (actor, action, entity, entity_id, detail, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (require_actor(actor), action, entity, entity_id,
-             json.dumps(detail or {}, sort_keys=True), utc_now()),
+            (
+                require_actor(actor),
+                action,
+                entity,
+                entity_id,
+                json.dumps(detail or {}, sort_keys=True),
+                utc_now(),
+            ),
         )

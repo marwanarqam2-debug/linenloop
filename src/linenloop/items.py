@@ -13,8 +13,17 @@ from linenloop.validation import (
 )
 
 ITEM_CATEGORIES = (
-    "sheet", "duvet_cover", "pillowcase", "towel", "bath_mat", "tablecloth",
-    "napkin", "uniform", "gown", "blanket", "other",
+    "sheet",
+    "duvet_cover",
+    "pillowcase",
+    "towel",
+    "bath_mat",
+    "tablecloth",
+    "napkin",
+    "uniform",
+    "gown",
+    "blanket",
+    "other",
 )
 WASH_PROGRAMS = ("standard", "whites_hot", "colours", "delicate", "thermal_disinfect")
 ITEM_STATUSES = ("active", "retired")
@@ -67,8 +76,9 @@ def get_item(db: Database, code: str) -> Row:
     return row
 
 
-def list_items(db: Database, category: str | None = None,
-               status: str | None = None, limit: int = 500) -> list[Row]:
+def list_items(
+    db: Database, category: str | None = None, status: str | None = None, limit: int = 500
+) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
         "SELECT * FROM items"
@@ -78,27 +88,40 @@ def list_items(db: Database, category: str | None = None,
     )
 
 
-def set_item_price(db: Database, actor: str, code: str,
-                   rental_cents: int | None = None,
-                   replacement_cents: int | None = None) -> Row:
+def set_item_price(
+    db: Database,
+    actor: str,
+    code: str,
+    rental_cents: int | None = None,
+    replacement_cents: int | None = None,
+) -> Row:
     """Change catalogue prices. Existing contract-line overrides are untouched."""
     actor = require_actor(actor)
     if rental_cents is None and replacement_cents is None:
         raise StateError("nothing to change: pass a rental and/or replacement price")
     with db.write():
         item = get_item(db, code)
-        new_rental = item["rental_cents"] if rental_cents is None else require_int(
-            rental_cents, "rental price", minimum=0)
+        new_rental = (
+            item["rental_cents"]
+            if rental_cents is None
+            else require_int(rental_cents, "rental price", minimum=0)
+        )
         new_replacement = (
-            item["replacement_cents"] if replacement_cents is None else require_int(
-                replacement_cents, "replacement price", minimum=0)
+            item["replacement_cents"]
+            if replacement_cents is None
+            else require_int(replacement_cents, "replacement price", minimum=0)
         )
         db.execute(
             "UPDATE items SET rental_cents = ?, replacement_cents = ? WHERE id = ?",
             (new_rental, new_replacement, item["id"]),
         )
-        db.audit(actor, "item.price", "item", int(item["id"]),
-                 {"rental_cents": new_rental, "replacement_cents": new_replacement})
+        db.audit(
+            actor,
+            "item.price",
+            "item",
+            int(item["id"]),
+            {"rental_cents": new_rental, "replacement_cents": new_replacement},
+        )
     return get_item(db, code)
 
 

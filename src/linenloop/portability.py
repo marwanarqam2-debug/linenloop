@@ -20,22 +20,78 @@ from linenloop.db import Database, require_actor
 from linenloop.errors import EnvironmentError_, PartialError, ValidationError
 
 TABLES: dict[str, tuple[str, ...]] = {
-    "customers": ("id", "code", "name", "kind", "email", "phone", "address",
-                  "status", "credit_limit_cents", "payment_terms_days", "created_at"),
-    "items": ("id", "code", "name", "category", "size_label", "fabric",
-              "weight_grams", "rental_cents", "replacement_cents", "wash_program",
-              "status", "created_at"),
-    "contracts": ("id", "code", "customer_id", "starts_on", "ends_on", "status",
-                  "delivery_weekdays", "minimum_charge_cents", "created_at"),
+    "customers": (
+        "id",
+        "code",
+        "name",
+        "kind",
+        "email",
+        "phone",
+        "address",
+        "status",
+        "credit_limit_cents",
+        "payment_terms_days",
+        "created_at",
+    ),
+    "items": (
+        "id",
+        "code",
+        "name",
+        "category",
+        "size_label",
+        "fabric",
+        "weight_grams",
+        "rental_cents",
+        "replacement_cents",
+        "wash_program",
+        "status",
+        "created_at",
+    ),
+    "contracts": (
+        "id",
+        "code",
+        "customer_id",
+        "starts_on",
+        "ends_on",
+        "status",
+        "delivery_weekdays",
+        "minimum_charge_cents",
+        "created_at",
+    ),
     "contract_lines": ("contract_id", "item_id", "par_level", "rental_cents"),
     "stock_balances": ("item_id", "location", "customer_id", "quantity"),
-    "invoices": ("id", "code", "customer_id", "period_start", "period_end", "status",
-                 "subtotal_cents", "tax_cents", "total_cents", "issued_on", "due_on",
-                 "created_at"),
-    "invoice_lines": ("id", "invoice_id", "item_id", "description", "quantity",
-                      "unit_cents", "amount_cents"),
-    "payments": ("id", "invoice_id", "amount_cents", "method", "reference",
-                 "paid_on", "created_at"),
+    "invoices": (
+        "id",
+        "code",
+        "customer_id",
+        "period_start",
+        "period_end",
+        "status",
+        "subtotal_cents",
+        "tax_cents",
+        "total_cents",
+        "issued_on",
+        "due_on",
+        "created_at",
+    ),
+    "invoice_lines": (
+        "id",
+        "invoice_id",
+        "item_id",
+        "description",
+        "quantity",
+        "unit_cents",
+        "amount_cents",
+    ),
+    "payments": (
+        "id",
+        "invoice_id",
+        "amount_cents",
+        "method",
+        "reference",
+        "paid_on",
+        "created_at",
+    ),
 }
 EXPORT_FORMAT = "linenloop-export"
 EXPORT_VERSION = 1
@@ -53,8 +109,9 @@ def export_snapshot(db: Database) -> dict[str, Any]:
 def write_export(db: Database, path: str | Path) -> Path:
     target = Path(path)
     try:
-        target.write_text(json.dumps(export_snapshot(db), indent=2, sort_keys=True),
-                          encoding="utf-8")
+        target.write_text(
+            json.dumps(export_snapshot(db), indent=2, sort_keys=True), encoding="utf-8"
+        )
         os.chmod(target, 0o600)
     except OSError as exc:
         raise EnvironmentError_(f"cannot write export {path}: {exc}") from exc
@@ -84,13 +141,14 @@ def import_snapshot(db: Database, actor: str, snapshot: dict[str, Any]) -> dict[
                     continue
                 unknown = set(row) - set(columns)
                 if unknown:
-                    failures.append(
-                        f"{table}[{index}]: unknown fields {sorted(unknown)}")
+                    failures.append(f"{table}[{index}]: unknown fields {sorted(unknown)}")
                     continue
                 present = [column for column in columns if column in row]
                 placeholders = ", ".join("?" for _ in present)
-                sql = (f"INSERT INTO {table} ({', '.join(present)})"  # noqa: S608
-                       f" VALUES ({placeholders})")
+                sql = (
+                    f"INSERT INTO {table} ({', '.join(present)})"  # noqa: S608
+                    f" VALUES ({placeholders})"
+                )
                 db.execute("SAVEPOINT import_row")
                 try:
                     db.execute(sql, [row[column] for column in present])
@@ -101,8 +159,13 @@ def import_snapshot(db: Database, actor: str, snapshot: dict[str, Any]) -> dict[
                     imported[table] += 1
                 finally:
                     db.execute("RELEASE import_row")
-        db.audit(actor, "data.import", "database", None,
-                 {"imported": imported, "failures": len(failures)})
+        db.audit(
+            actor,
+            "data.import",
+            "database",
+            None,
+            {"imported": imported, "failures": len(failures)},
+        )
     result: dict[str, Any] = {"imported": imported, "failures": failures}
     if failures:
         raise PartialError(
@@ -151,7 +214,7 @@ def restore_database(backup: str | Path, target: str | Path) -> Path:
     probe = Database(source)
     try:
         integrity = probe.query_one("PRAGMA integrity_check")
-        if not integrity or list(integrity.values())[0] != "ok":
+        if not integrity or next(iter(integrity.values())) != "ok":
             raise EnvironmentError_(f"backup {backup} fails its integrity check")
         probe.migrate()
     finally:

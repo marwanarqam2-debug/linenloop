@@ -23,8 +23,16 @@ def seeded(db: Database) -> Database:
 
 
 def test_pools_and_movements(seeded: Database) -> None:
-    move_stock(seeded, "sam", "SHT-Q", "plant", "customer", 120,
-               customer_code="HTL-01", reason="initial par")
+    move_stock(
+        seeded,
+        "sam",
+        "SHT-Q",
+        "plant",
+        "customer",
+        120,
+        customer_code="HTL-01",
+        reason="initial par",
+    )
     summary = stock_summary(seeded, "SHT-Q")[0]
     assert (summary["total"], summary["plant"], summary["customer"]) == (200, 80, 120)
     assert customer_stock(seeded, "HTL-01")[0]["quantity"] == 120

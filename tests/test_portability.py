@@ -28,11 +28,11 @@ def test_export_import_round_trip(db: Database) -> None:
 
 def test_import_reports_partial_and_unknown_fields(db: Database) -> None:
     snapshot = {
-        "format": "linenloop-export", "version": 1,
+        "format": "linenloop-export",
+        "version": 1,
         "customers": [
             {"code": "A1", "name": "A", "kind": "hotel", "created_at": "2026-12-24"},
-            {"code": "A2", "name": "B", "kind": "hotel", "bogus": 1,
-             "created_at": "2026-12-24"},
+            {"code": "A2", "name": "B", "kind": "hotel", "bogus": 1, "created_at": "2026-12-24"},
         ],
     }
     with pytest.raises(PartialError):

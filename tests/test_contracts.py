@@ -20,8 +20,7 @@ def seeded(db: Database) -> Database:
 
 
 def test_contract_lifecycle(seeded: Database) -> None:
-    add_contract(seeded, "sam", "C-100", "HTL-01", "2027-01-01",
-                 delivery_weekdays="mon,thu")
+    add_contract(seeded, "sam", "C-100", "HTL-01", "2027-01-01", delivery_weekdays="mon,thu")
     with pytest.raises(StateError):  # no lines yet
         set_contract_status(seeded, "sam", "C-100", "active")
     set_contract_line(seeded, "sam", "C-100", "SHT-Q", 120)
@@ -43,5 +42,4 @@ def test_contract_validation(seeded: Database) -> None:
     with pytest.raises(ValidationError):
         add_contract(seeded, "sam", "C-1", "HTL-01", "2027-02-01", ends_on="2027-01-01")
     with pytest.raises(ValidationError):
-        add_contract(seeded, "sam", "C-1", "HTL-01", "2027-01-01",
-                     delivery_weekdays="funday")
+        add_contract(seeded, "sam", "C-1", "HTL-01", "2027-01-01", delivery_weekdays="funday")

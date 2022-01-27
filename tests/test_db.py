@@ -33,8 +33,10 @@ def test_migration_script_may_contain_semicolons_in_comments() -> None:
     database = Database(":memory:")
     try:
         assert database.migrate() == 1
-        tables = {row["name"] for row in database.query(
-            "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        tables = {
+            row["name"]
+            for row in database.query("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
         assert "stock_balances" in tables
     finally:
         database.close()

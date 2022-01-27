@@ -32,22 +32,26 @@ PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "direct_debit", "o
 
 def _recompute(db: Database, invoice_id: int, tax_rate_bps: int) -> None:
     row = db.query_one(
-        "SELECT COALESCE(SUM(amount_cents), 0) AS subtotal FROM invoice_lines"
-        " WHERE invoice_id = ?",
+        "SELECT COALESCE(SUM(amount_cents), 0) AS subtotal FROM invoice_lines WHERE invoice_id = ?",
         (invoice_id,),
     )
     subtotal = int(row["subtotal"]) if row else 0
     tax = tax_cents(subtotal, tax_rate_bps)
     db.execute(
-        "UPDATE invoices SET subtotal_cents = ?, tax_cents = ?, total_cents = ?"
-        " WHERE id = ?",
+        "UPDATE invoices SET subtotal_cents = ?, tax_cents = ?, total_cents = ? WHERE id = ?",
         (subtotal, tax, subtotal + tax, invoice_id),
     )
 
 
-def generate_invoice(db: Database, actor: str, code: str, customer_code: str,
-                     period_start: str, period_end: str,
-                     tax_rate_bps: int = 0) -> Row:
+def generate_invoice(
+    db: Database,
+    actor: str,
+    code: str,
+    customer_code: str,
+    period_start: str,
+    period_end: str,
+    tax_rate_bps: int = 0,
+) -> Row:
     actor = require_actor(actor)
     code = require_code(code)
     start = parse_date(period_start, "period start")
@@ -89,9 +93,14 @@ def generate_invoice(db: Database, actor: str, code: str, customer_code: str,
             db.execute(
                 "INSERT INTO invoice_lines (invoice_id, item_id, description,"
                 " quantity, unit_cents, amount_cents) VALUES (?, ?, ?, ?, ?, ?)",
-                (invoice_id, line["item_id"],
-                 f"Rental {line['item_code']} {line['item_name']}",
-                 line["quantity"], line["unit_cents"], amount),
+                (
+                    invoice_id,
+                    line["item_id"],
+                    f"Rental {line['item_code']} {line['item_name']}",
+                    line["quantity"],
+                    line["unit_cents"],
+                    amount,
+                ),
             )
         minimum = db.query_one(
             "SELECT COALESCE(SUM(minimum_charge_cents), 0) AS total FROM contracts"
@@ -103,12 +112,21 @@ def generate_invoice(db: Database, actor: str, code: str, customer_code: str,
             db.execute(
                 "INSERT INTO invoice_lines (invoice_id, item_id, description,"
                 " quantity, unit_cents, amount_cents) VALUES (?, NULL, ?, 1, ?, ?)",
-                (invoice_id, "Contract minimum charge adjustment",
-                 minimum_total - subtotal, minimum_total - subtotal),
+                (
+                    invoice_id,
+                    "Contract minimum charge adjustment",
+                    minimum_total - subtotal,
+                    minimum_total - subtotal,
+                ),
             )
         _recompute(db, invoice_id, tax_rate_bps)
-        db.audit(actor, "invoice.generate", "invoice", invoice_id,
-                 {"code": code, "customer": customer_code})
+        db.audit(
+            actor,
+            "invoice.generate",
+            "invoice",
+            invoice_id,
+            {"code": code, "customer": customer_code},
+        )
     return get_invoice(db, code)
 
 
@@ -127,8 +145,9 @@ def get_invoice(db: Database, code: str) -> Row:
     return row
 
 
-def list_invoices(db: Database, customer_code: str | None = None,
-                  status: str | None = None, limit: int = 500) -> list[Row]:
+def list_invoices(
+    db: Database, customer_code: str | None = None, status: str | None = None, limit: int = 500
+) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     rows = db.query(
         "SELECT inv.*, cu.code AS customer_code,"
@@ -154,9 +173,16 @@ def list_invoice_lines(db: Database, code: str) -> list[Row]:
     )
 
 
-def add_invoice_line(db: Database, actor: str, code: str, description: str,
-                     quantity: int, unit_cents: int, item_code: str | None = None,
-                     tax_rate_bps: int = 0) -> Row:
+def add_invoice_line(
+    db: Database,
+    actor: str,
+    code: str,
+    description: str,
+    quantity: int,
+    unit_cents: int,
+    item_code: str | None = None,
+    tax_rate_bps: int = 0,
+) -> Row:
     """Add a manual line (loss, damage, delivery fee) to a draft invoice."""
     actor = require_actor(actor)
     require_int(quantity, "quantity", 1, 1000000)
@@ -169,12 +195,17 @@ def add_invoice_line(db: Database, actor: str, code: str, description: str,
         db.execute(
             "INSERT INTO invoice_lines (invoice_id, item_id, description,"
             " quantity, unit_cents, amount_cents) VALUES (?, ?, ?, ?, ?, ?)",
-            (invoice["id"], item_id, require_text(description, "description"),
-             quantity, unit_cents, quantity * unit_cents),
+            (
+                invoice["id"],
+                item_id,
+                require_text(description, "description"),
+                quantity,
+                unit_cents,
+                quantity * unit_cents,
+            ),
         )
         _recompute(db, int(invoice["id"]), tax_rate_bps)
-        db.audit(actor, "invoice.line", "invoice", int(invoice["id"]),
-                 {"description": description})
+        db.audit(actor, "invoice.line", "invoice", int(invoice["id"]), {"description": description})
     return get_invoice(db, code)
 
 
@@ -204,8 +235,7 @@ def issue_invoice(db: Database, actor: str, code: str, issued_on: str) -> Row:
             raise StateError(f"customer {invoice['customer_code']} is closed")
         credit_limit = int(customer["credit_limit_cents"])
         if credit_limit > 0:
-            exposure = outstanding_cents(db, int(customer["id"])) + int(
-                invoice["total_cents"])
+            exposure = outstanding_cents(db, int(customer["id"])) + int(invoice["total_cents"])
             if exposure > credit_limit:
                 raise ConflictError(
                     f"issuing {code} would take {invoice['customer_code']} to"
@@ -214,17 +244,22 @@ def issue_invoice(db: Database, actor: str, code: str, issued_on: str) -> Row:
                 )
         due = issued + timedelta(days=int(customer["payment_terms_days"]))
         db.execute(
-            "UPDATE invoices SET status = 'issued', issued_on = ?, due_on = ?"
-            " WHERE id = ?",
+            "UPDATE invoices SET status = 'issued', issued_on = ?, due_on = ? WHERE id = ?",
             (issued.isoformat(), due.isoformat(), invoice["id"]),
         )
-        db.audit(actor, "invoice.issue", "invoice", int(invoice["id"]),
-                 {"due_on": due.isoformat()})
+        db.audit(actor, "invoice.issue", "invoice", int(invoice["id"]), {"due_on": due.isoformat()})
     return get_invoice(db, code)
 
 
-def record_payment(db: Database, actor: str, code: str, amount_cents: int,
-                   method: str, paid_on: str, reference: str = "") -> Row:
+def record_payment(
+    db: Database,
+    actor: str,
+    code: str,
+    amount_cents: int,
+    method: str,
+    paid_on: str,
+    reference: str = "",
+) -> Row:
     actor = require_actor(actor)
     require_int(amount_cents, "payment amount", minimum=1)
     method = require_choice(method, PAYMENT_METHODS, "payment method")
@@ -243,15 +278,25 @@ def record_payment(db: Database, actor: str, code: str, amount_cents: int,
         db.execute(
             "INSERT INTO payments (invoice_id, amount_cents, method, reference,"
             " paid_on, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (invoice["id"], amount_cents, method,
-             optional_text(reference, "reference", 100), paid.isoformat(), utc_now()),
+            (
+                invoice["id"],
+                amount_cents,
+                method,
+                optional_text(reference, "reference", 100),
+                paid.isoformat(),
+                utc_now(),
+            ),
         )
         settled = amount_cents == int(invoice["balance_cents"])
         if settled:
-            db.execute("UPDATE invoices SET status = 'paid' WHERE id = ?",
-                       (invoice["id"],))
-        db.audit(actor, "invoice.payment", "invoice", int(invoice["id"]),
-                 {"amount_cents": amount_cents, "method": method})
+            db.execute("UPDATE invoices SET status = 'paid' WHERE id = ?", (invoice["id"],))
+        db.audit(
+            actor,
+            "invoice.payment",
+            "invoice",
+            int(invoice["id"]),
+            {"amount_cents": amount_cents, "method": method},
+        )
     return get_invoice(db, code)
 
 
@@ -281,6 +326,7 @@ def mark_overdue(db: Database, actor: str, as_of: str) -> list[Row]:
         )
         for row in rows:
             db.execute("UPDATE invoices SET status = 'overdue' WHERE id = ?", (row["id"],))
-            db.audit(actor, "invoice.overdue", "invoice", int(row["id"]),
-                     {"as_of": day.isoformat()})
+            db.audit(
+                actor, "invoice.overdue", "invoice", int(row["id"]), {"as_of": day.isoformat()}
+            )
     return [get_invoice(db, str(row["code"])) for row in rows]

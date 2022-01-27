@@ -114,8 +114,9 @@ def customer_position(db: Database, customer_code: str) -> Row:
     }
 
 
-def list_audit(db: Database, entity: str | None = None,
-               actor: str | None = None, limit: int = 100) -> list[Row]:
+def list_audit(
+    db: Database, entity: str | None = None, actor: str | None = None, limit: int = 100
+) -> list[Row]:
     return db.query(
         "SELECT id, actor, action, entity, entity_id, detail, created_at"
         " FROM audit_log"

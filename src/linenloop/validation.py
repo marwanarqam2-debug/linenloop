@@ -59,8 +59,9 @@ def require_choice(value: str, choices: tuple[str, ...], field: str) -> str:
     return cleaned
 
 
-def require_int(value: int, field: str, minimum: int | None = None,
-                maximum: int | None = None) -> int:
+def require_int(
+    value: int, field: str, minimum: int | None = None, maximum: int | None = None
+) -> int:
     if minimum is not None and value < minimum:
         raise ValidationError(f"{field} must be at least {minimum}: {value}")
     if maximum is not None and value > maximum:

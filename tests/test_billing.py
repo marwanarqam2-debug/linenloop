@@ -24,11 +24,25 @@ from linenloop.items import add_item
 
 @pytest.fixture()
 def seeded(db: Database) -> Database:
-    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel",
-                 credit_limit_cents=100000, payment_terms_days=14)
+    add_customer(
+        db,
+        "sam",
+        "HTL-01",
+        "Harbour Hotel",
+        "hotel",
+        credit_limit_cents=100000,
+        payment_terms_days=14,
+    )
     add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
-    add_contract(db, "sam", "C-100", "HTL-01", "2026-12-01",
-                 delivery_weekdays="mon", minimum_charge_cents=5000)
+    add_contract(
+        db,
+        "sam",
+        "C-100",
+        "HTL-01",
+        "2026-12-01",
+        delivery_weekdays="mon",
+        minimum_charge_cents=5000,
+    )
     set_contract_line(db, "sam", "C-100", "SHT-Q", 120, rental_cents=150)
     set_contract_status(db, "sam", "C-100", "active")
     receive_stock(db, "sam", "SHT-Q", 100)
@@ -41,8 +55,9 @@ def seeded(db: Database) -> Database:
 
 
 def test_invoice_from_deliveries_with_tax(seeded: Database) -> None:
-    invoice = generate_invoice(seeded, "sam", "INV-1", "HTL-01",
-                               "2026-12-01", "2026-12-31", tax_rate_bps=1000)
+    invoice = generate_invoice(
+        seeded, "sam", "INV-1", "HTL-01", "2026-12-01", "2026-12-31", tax_rate_bps=1000
+    )
     # 40 sheets at the 150c contract rate = 6000c, above the 5000c minimum.
     assert invoice["subtotal_cents"] == 6000
     assert invoice["tax_cents"] == 600

@@ -25,8 +25,9 @@ _NEXT: dict[str, str] = {
 }
 
 
-def create_batch(db: Database, actor: str, code: str, program: str,
-                 capacity_grams: int, machine: str = "") -> Row:
+def create_batch(
+    db: Database, actor: str, code: str, program: str, capacity_grams: int, machine: str = ""
+) -> Row:
     actor = require_actor(actor)
     code = require_code(code)
     program = require_choice(program, WASH_PROGRAMS, "wash program")
@@ -37,8 +38,7 @@ def create_batch(db: Database, actor: str, code: str, program: str,
         cursor = db.execute(
             "INSERT INTO wash_batches (code, program, machine, capacity_grams, created_at)"
             " VALUES (?, ?, ?, ?, ?)",
-            (code, program, optional_text(machine, "machine", 100),
-             capacity_grams, utc_now()),
+            (code, program, optional_text(machine, "machine", 100), capacity_grams, utc_now()),
         )
         batch_id = int(cursor.lastrowid or 0)
         db.audit(actor, "wash.create", "wash_batch", batch_id, {"code": code})
@@ -60,8 +60,9 @@ def get_batch(db: Database, code: str) -> Row:
     return row
 
 
-def list_batches(db: Database, status: str | None = None,
-                 program: str | None = None, limit: int = 500) -> list[Row]:
+def list_batches(
+    db: Database, status: str | None = None, program: str | None = None, limit: int = 500
+) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
         "SELECT * FROM wash_batches"
@@ -82,16 +83,13 @@ def list_batch_lines(db: Database, code: str) -> list[Row]:
     )
 
 
-def add_batch_line(db: Database, actor: str, batch_code: str, item_code: str,
-                   quantity: int) -> Row:
+def add_batch_line(db: Database, actor: str, batch_code: str, item_code: str, quantity: int) -> Row:
     actor = require_actor(actor)
     require_int(quantity, "quantity", 1, 1000000)
     with db.write():
         batch = get_batch(db, batch_code)
         if batch["status"] != "queued":
-            raise StateError(
-                f"batch {batch_code} is {batch['status']}; lines join while queued"
-            )
+            raise StateError(f"batch {batch_code} is {batch['status']}; lines join while queued")
         item = get_item(db, item_code)
         if item["wash_program"] != batch["program"]:
             raise ConflictError(
@@ -106,16 +104,20 @@ def add_batch_line(db: Database, actor: str, batch_code: str, item_code: str,
         new_load = int(batch["load_grams"]) + quantity * int(item["weight_grams"])
         if new_load > int(batch["capacity_grams"]):
             raise ConflictError(
-                f"batch {batch_code} capacity exceeded: {new_load}g"
-                f" over {batch['capacity_grams']}g"
+                f"batch {batch_code} capacity exceeded: {new_load}g over {batch['capacity_grams']}g"
             )
         db.execute(
             "INSERT INTO wash_lines (batch_id, item_id, quantity) VALUES (?, ?, ?)"
             " ON CONFLICT(batch_id, item_id) DO UPDATE SET quantity = excluded.quantity",
             (batch["id"], item["id"], already + quantity),
         )
-        db.audit(actor, "wash.line", "wash_batch", int(batch["id"]),
-                 {"item": item_code, "quantity": quantity})
+        db.audit(
+            actor,
+            "wash.line",
+            "wash_batch",
+            int(batch["id"]),
+            {"item": item_code, "quantity": quantity},
+        )
     return get_batch(db, batch_code)
 
 
@@ -132,17 +134,24 @@ def advance_batch(db: Database, actor: str, code: str) -> Row:
         target = _NEXT[current]
         if target == "done":
             for line in list_batch_lines(db, code):
-                move_stock(db, actor, str(line["item_code"]), "wash", "plant",
-                           int(line["quantity"]), reason=f"wash {code}")
+                move_stock(
+                    db,
+                    actor,
+                    str(line["item_code"]),
+                    "wash",
+                    "plant",
+                    int(line["quantity"]),
+                    reason=f"wash {code}",
+                )
             db.execute(
                 "UPDATE wash_batches SET status = 'done', finished_at = ? WHERE id = ?",
                 (utc_now(), batch["id"]),
             )
         else:
-            db.execute("UPDATE wash_batches SET status = ? WHERE id = ?",
-                       (target, batch["id"]))
-        db.audit(actor, "wash.advance", "wash_batch", int(batch["id"]),
-                 {"from": current, "to": target})
+            db.execute("UPDATE wash_batches SET status = ? WHERE id = ?", (target, batch["id"]))
+        db.audit(
+            actor, "wash.advance", "wash_batch", int(batch["id"]), {"from": current, "to": target}
+        )
     return get_batch(db, code)
 
 
@@ -153,8 +162,15 @@ def fail_batch(db: Database, actor: str, code: str, reason: str = "failed inspec
         if batch["status"] in ("done", "failed"):
             raise StateError(f"batch {code} is already {batch['status']}")
         for line in list_batch_lines(db, code):
-            move_stock(db, actor, str(line["item_code"]), "wash", "repair",
-                       int(line["quantity"]), reason=f"{code}: {reason}")
+            move_stock(
+                db,
+                actor,
+                str(line["item_code"]),
+                "wash",
+                "repair",
+                int(line["quantity"]),
+                reason=f"{code}: {reason}",
+            )
         db.execute(
             "UPDATE wash_batches SET status = 'failed', finished_at = ? WHERE id = ?",
             (utc_now(), batch["id"]),

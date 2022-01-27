@@ -6,8 +6,15 @@ from linenloop.errors import ConflictError, NotFoundError, StateError, Validatio
 
 
 def test_add_and_get(db: Database) -> None:
-    row = add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel",
-                       email="ops@harbour.example", credit_limit_cents=500000)
+    row = add_customer(
+        db,
+        "sam",
+        "HTL-01",
+        "Harbour Hotel",
+        "hotel",
+        email="ops@harbour.example",
+        credit_limit_cents=500000,
+    )
     assert row["code"] == "HTL-01"
     assert row["status"] == "active"
     assert get_customer(db, "HTL-01")["name"] == "Harbour Hotel"

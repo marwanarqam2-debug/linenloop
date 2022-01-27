@@ -71,8 +71,9 @@ def get_customer(db: Database, code: str) -> Row:
     return row
 
 
-def list_customers(db: Database, status: str | None = None,
-                   kind: str | None = None, limit: int = 500) -> list[Row]:
+def list_customers(
+    db: Database, status: str | None = None, kind: str | None = None, limit: int = 500
+) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
         "SELECT * FROM customers"
@@ -104,6 +105,11 @@ def set_customer_status(db: Database, actor: str, code: str, status: str) -> Row
                     " settle or void them before closing"
                 )
         db.execute("UPDATE customers SET status = ? WHERE id = ?", (status, customer["id"]))
-        db.audit(actor, "customer.status", "customer", int(customer["id"]),
-                 {"from": current, "to": status})
+        db.audit(
+            actor,
+            "customer.status",
+            "customer",
+            int(customer["id"]),
+            {"from": current, "to": status},
+        )
     return get_customer(db, code)

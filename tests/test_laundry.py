@@ -10,8 +10,17 @@ from linenloop.laundry import add_batch_line, advance_batch, create_batch, fail_
 @pytest.fixture()
 def seeded(db: Database) -> Database:
     add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400, weight_grams=650)
-    add_item(db, "sam", "GWN-1", "Patient gown", "gown", 140, 1800,
-             weight_grams=300, wash_program="thermal_disinfect")
+    add_item(
+        db,
+        "sam",
+        "GWN-1",
+        "Patient gown",
+        "gown",
+        140,
+        1800,
+        weight_grams=300,
+        wash_program="thermal_disinfect",
+    )
     receive_stock(db, "sam", "SHT-Q", 100)
     move_stock(db, "sam", "SHT-Q", "plant", "wash", 40, reason="collected soiled")
     return db

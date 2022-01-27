@@ -56,13 +56,24 @@ def add_contract(
             "INSERT INTO contracts (code, customer_id, starts_on, ends_on,"
             " delivery_weekdays, minimum_charge_cents, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (code, customer["id"], start.isoformat(),
-             end.isoformat() if end else None, weekdays,
-             require_int(minimum_charge_cents, "minimum charge", minimum=0), utc_now()),
+            (
+                code,
+                customer["id"],
+                start.isoformat(),
+                end.isoformat() if end else None,
+                weekdays,
+                require_int(minimum_charge_cents, "minimum charge", minimum=0),
+                utc_now(),
+            ),
         )
         contract_id = int(cursor.lastrowid or 0)
-        db.audit(actor, "contract.add", "contract", contract_id,
-                 {"code": code, "customer": customer_code})
+        db.audit(
+            actor,
+            "contract.add",
+            "contract",
+            contract_id,
+            {"code": code, "customer": customer_code},
+        )
     return get_contract(db, code)
 
 
@@ -78,8 +89,9 @@ def get_contract(db: Database, code: str) -> Row:
     return row
 
 
-def list_contracts(db: Database, customer_code: str | None = None,
-                   status: str | None = None, limit: int = 500) -> list[Row]:
+def list_contracts(
+    db: Database, customer_code: str | None = None, status: str | None = None, limit: int = 500
+) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
         "SELECT c.*, cu.code AS customer_code FROM contracts c"
@@ -112,13 +124,24 @@ def set_contract_status(db: Database, actor: str, code: str, status: str) -> Row
             if not lines or int(lines["n"]) == 0:
                 raise StateError(f"contract {code} has no lines; add par levels first")
         db.execute("UPDATE contracts SET status = ? WHERE id = ?", (status, contract["id"]))
-        db.audit(actor, "contract.status", "contract", int(contract["id"]),
-                 {"from": current, "to": status})
+        db.audit(
+            actor,
+            "contract.status",
+            "contract",
+            int(contract["id"]),
+            {"from": current, "to": status},
+        )
     return get_contract(db, code)
 
 
-def set_contract_line(db: Database, actor: str, contract_code: str, item_code: str,
-                      par_level: int, rental_cents: int | None = None) -> Row:
+def set_contract_line(
+    db: Database,
+    actor: str,
+    contract_code: str,
+    item_code: str,
+    par_level: int,
+    rental_cents: int | None = None,
+) -> Row:
     """Create or replace a par-level line. A par of zero removes the line."""
     actor = require_actor(actor)
     require_int(par_level, "par level", 0, 1000000)
@@ -144,8 +167,13 @@ def set_contract_line(db: Database, actor: str, contract_code: str, item_code: s
                 " par_level = excluded.par_level, rental_cents = excluded.rental_cents",
                 (contract["id"], item["id"], par_level, rental_cents),
             )
-        db.audit(actor, "contract.line", "contract", int(contract["id"]),
-                 {"item": item_code, "par_level": par_level})
+        db.audit(
+            actor,
+            "contract.line",
+            "contract",
+            int(contract["id"]),
+            {"item": item_code, "par_level": par_level},
+        )
     return get_contract(db, contract_code)
 
 

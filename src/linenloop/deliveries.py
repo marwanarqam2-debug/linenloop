@@ -26,9 +26,16 @@ DELIVERY_STATUSES = ("planned", "picked", "dispatched", "delivered", "cancelled"
 LINE_KINDS = ("deliver", "collect")
 
 
-def plan_delivery(db: Database, actor: str, code: str, contract_code: str,
-                  scheduled_on: str, route_name: str = "", driver: str = "",
-                  allow_off_day: bool = False) -> Row:
+def plan_delivery(
+    db: Database,
+    actor: str,
+    code: str,
+    contract_code: str,
+    scheduled_on: str,
+    route_name: str = "",
+    driver: str = "",
+    allow_off_day: bool = False,
+) -> Row:
     actor = require_actor(actor)
     code = require_code(code)
     day = parse_date(scheduled_on, "scheduled date")
@@ -51,13 +58,23 @@ def plan_delivery(db: Database, actor: str, code: str, contract_code: str,
         cursor = db.execute(
             "INSERT INTO deliveries (code, contract_id, scheduled_on, route_name,"
             " driver, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (code, contract["id"], day.isoformat(),
-             optional_text(route_name, "route", 100),
-             optional_text(driver, "driver", 100), utc_now()),
+            (
+                code,
+                contract["id"],
+                day.isoformat(),
+                optional_text(route_name, "route", 100),
+                optional_text(driver, "driver", 100),
+                utc_now(),
+            ),
         )
         delivery_id = int(cursor.lastrowid or 0)
-        db.audit(actor, "delivery.plan", "delivery", delivery_id,
-                 {"code": code, "contract": contract_code})
+        db.audit(
+            actor,
+            "delivery.plan",
+            "delivery",
+            delivery_id,
+            {"code": code, "contract": contract_code},
+        )
     return get_delivery(db, code)
 
 
@@ -73,8 +90,9 @@ def get_delivery(db: Database, code: str) -> Row:
     return row
 
 
-def list_deliveries(db: Database, status: str | None = None,
-                    contract_code: str | None = None, limit: int = 500) -> list[Row]:
+def list_deliveries(
+    db: Database, status: str | None = None, contract_code: str | None = None, limit: int = 500
+) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
         "SELECT d.*, c.code AS contract_code, cu.code AS customer_code"
@@ -86,8 +104,9 @@ def list_deliveries(db: Database, status: str | None = None,
     )
 
 
-def add_delivery_line(db: Database, actor: str, delivery_code: str, item_code: str,
-                      kind: str, quantity: int) -> Row:
+def add_delivery_line(
+    db: Database, actor: str, delivery_code: str, item_code: str, kind: str, quantity: int
+) -> Row:
     actor = require_actor(actor)
     kind = require_choice(kind, LINE_KINDS, "line kind")
     require_int(quantity, "quantity", 1, 1000000)
@@ -106,8 +125,13 @@ def add_delivery_line(db: Database, actor: str, delivery_code: str, item_code: s
             " DO UPDATE SET quantity_planned = excluded.quantity_planned",
             (delivery["id"], item["id"], kind, quantity),
         )
-        db.audit(actor, "delivery.line", "delivery", int(delivery["id"]),
-                 {"item": item_code, "kind": kind, "quantity": quantity})
+        db.audit(
+            actor,
+            "delivery.line",
+            "delivery",
+            int(delivery["id"]),
+            {"item": item_code, "kind": kind, "quantity": quantity},
+        )
     return get_delivery(db, delivery_code)
 
 
@@ -123,8 +147,13 @@ def list_delivery_lines(db: Database, delivery_code: str) -> list[Row]:
 
 def _set_status(db: Database, actor: str, delivery: Row, status: str) -> None:
     db.execute("UPDATE deliveries SET status = ? WHERE id = ?", (status, delivery["id"]))
-    db.audit(actor, "delivery.status", "delivery", int(delivery["id"]),
-             {"from": delivery["status"], "to": status})
+    db.audit(
+        actor,
+        "delivery.status",
+        "delivery",
+        int(delivery["id"]),
+        {"from": delivery["status"], "to": status},
+    )
 
 
 def pick_delivery(db: Database, actor: str, code: str) -> Row:
@@ -134,13 +163,19 @@ def pick_delivery(db: Database, actor: str, code: str) -> Row:
         delivery = get_delivery(db, code)
         if delivery["status"] != "planned":
             raise StateError(f"delivery {code} is {delivery['status']}, not planned")
-        lines = [line for line in list_delivery_lines(db, code)
-                 if line["kind"] == "deliver"]
+        lines = [line for line in list_delivery_lines(db, code) if line["kind"] == "deliver"]
         if not lines and not list_delivery_lines(db, code):
             raise StateError(f"delivery {code} has no lines")
         for line in lines:
-            move_stock(db, actor, str(line["item_code"]), "plant", "transit",
-                       int(line["quantity_planned"]), reason=f"pick {code}")
+            move_stock(
+                db,
+                actor,
+                str(line["item_code"]),
+                "plant",
+                "transit",
+                int(line["quantity_planned"]),
+                reason=f"pick {code}",
+            )
         _set_status(db, actor, delivery, "picked")
     return get_delivery(db, code)
 
@@ -155,9 +190,13 @@ def dispatch_delivery(db: Database, actor: str, code: str) -> Row:
     return get_delivery(db, code)
 
 
-def complete_delivery(db: Database, actor: str, code: str,
-                      delivered: dict[str, int] | None = None,
-                      collected: dict[str, int] | None = None) -> Row:
+def complete_delivery(
+    db: Database,
+    actor: str,
+    code: str,
+    delivered: dict[str, int] | None = None,
+    collected: dict[str, int] | None = None,
+) -> Row:
     """Record actuals and settle stock: clean in, soiled out to wash.
 
     ``delivered``/``collected`` map item codes to actual quantities; items
@@ -184,20 +223,45 @@ def complete_delivery(db: Database, actor: str, code: str,
             item_code = str(line["item_code"])
             planned = int(line["quantity_planned"])
             if line["kind"] == "deliver":
-                actual = require_int(delivered.get(item_code, planned),
-                                     "delivered quantity", 0, planned)
+                actual = require_int(
+                    delivered.get(item_code, planned), "delivered quantity", 0, planned
+                )
                 if actual:
-                    move_stock(db, actor, item_code, "transit", "customer", actual,
-                               customer_code=customer_code, reason=f"deliver {code}")
+                    move_stock(
+                        db,
+                        actor,
+                        item_code,
+                        "transit",
+                        "customer",
+                        actual,
+                        customer_code=customer_code,
+                        reason=f"deliver {code}",
+                    )
                 if planned - actual:
-                    move_stock(db, actor, item_code, "transit", "plant",
-                               planned - actual, reason=f"undelivered {code}")
+                    move_stock(
+                        db,
+                        actor,
+                        item_code,
+                        "transit",
+                        "plant",
+                        planned - actual,
+                        reason=f"undelivered {code}",
+                    )
             else:
-                actual = require_int(collected.get(item_code, planned),
-                                     "collected quantity", 0, 1000000)
+                actual = require_int(
+                    collected.get(item_code, planned), "collected quantity", 0, 1000000
+                )
                 if actual:
-                    move_stock(db, actor, item_code, "customer", "wash", actual,
-                               customer_code=customer_code, reason=f"collect {code}")
+                    move_stock(
+                        db,
+                        actor,
+                        item_code,
+                        "customer",
+                        "wash",
+                        actual,
+                        customer_code=customer_code,
+                        reason=f"collect {code}",
+                    )
             item = get_item(db, item_code)
             db.execute(
                 "UPDATE delivery_lines SET quantity_actual = ?"
@@ -220,8 +284,14 @@ def cancel_delivery(db: Database, actor: str, code: str) -> Row:
         if delivery["status"] == "picked":
             for line in list_delivery_lines(db, code):
                 if line["kind"] == "deliver":
-                    move_stock(db, actor, str(line["item_code"]), "transit", "plant",
-                               int(line["quantity_planned"]),
-                               reason=f"cancel {code}")
+                    move_stock(
+                        db,
+                        actor,
+                        str(line["item_code"]),
+                        "transit",
+                        "plant",
+                        int(line["quantity_planned"]),
+                        reason=f"cancel {code}",
+                    )
         _set_status(db, actor, delivery, "cancelled")
     return get_delivery(db, code)

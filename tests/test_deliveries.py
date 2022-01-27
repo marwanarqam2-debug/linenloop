@@ -21,13 +21,13 @@ from linenloop.items import add_item
 def seeded(db: Database) -> Database:
     add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel")
     add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
-    add_contract(db, "sam", "C-100", "HTL-01", "2026-12-01",
-                 delivery_weekdays="mon,wed,fri")
+    add_contract(db, "sam", "C-100", "HTL-01", "2026-12-01", delivery_weekdays="mon,wed,fri")
     set_contract_line(db, "sam", "C-100", "SHT-Q", 120)
     set_contract_status(db, "sam", "C-100", "active")
     receive_stock(db, "sam", "SHT-Q", 300)
-    move_stock(db, "sam", "SHT-Q", "plant", "customer", 100,
-               customer_code="HTL-01", reason="initial par")
+    move_stock(
+        db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01", reason="initial par"
+    )
     return db
 
 
@@ -38,15 +38,15 @@ def test_full_route_cycle(seeded: Database) -> None:
     add_delivery_line(seeded, "sam", "D-1", "SHT-Q", "collect", 35)
     pick_delivery(seeded, "sam", "D-1")
     dispatch_delivery(seeded, "sam", "D-1")
-    complete_delivery(seeded, "sam", "D-1",
-                      delivered={"SHT-Q": 38}, collected={"SHT-Q": 35})
+    complete_delivery(seeded, "sam", "D-1", delivered={"SHT-Q": 38}, collected={"SHT-Q": 35})
     summary = stock_summary(seeded, "SHT-Q")[0]
     assert summary["customer"] == 100 + 38 - 35
     assert summary["wash"] == 35
     assert summary["plant"] == 300 - 100 - 40 + 2
     assert summary["transit"] == 0
-    actuals = {(line["kind"]): line["quantity_actual"]
-               for line in list_delivery_lines(seeded, "D-1")}
+    actuals = {
+        (line["kind"]): line["quantity_actual"] for line in list_delivery_lines(seeded, "D-1")
+    }
     assert actuals == {"deliver": 38, "collect": 35}
 
 
