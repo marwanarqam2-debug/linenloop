@@ -27,45 +27,10 @@ from linenloop.billing import (
     record_payment,
     void_invoice,
 )
-from linenloop.cli import catalogue
-from linenloop.cli.common import (
-    Handler,
-    actor_from,
-    add_group,
-    add_leaf,
-    code_handler,
-    parse_quantities,
-    render,
-)
+from linenloop.cli import catalogue, operations
+from linenloop.cli.common import Handler, actor_from, add_group, add_leaf, render
 from linenloop.db import Database
-from linenloop.deliveries import (
-    add_delivery_line,
-    cancel_delivery,
-    complete_delivery,
-    dispatch_delivery,
-    get_delivery,
-    list_deliveries,
-    list_delivery_lines,
-    pick_delivery,
-    plan_delivery,
-)
 from linenloop.errors import LinenloopError
-from linenloop.inventory import (
-    adjust_stock,
-    list_movements,
-    move_stock,
-    receive_stock,
-    stock_summary,
-)
-from linenloop.laundry import (
-    add_batch_line,
-    advance_batch,
-    create_batch,
-    fail_batch,
-    get_batch,
-    list_batch_lines,
-    list_batches,
-)
 from linenloop.money import parse_cents
 from linenloop.portability import backup_database, read_import, restore_database, write_export
 from linenloop.reports import (
@@ -93,16 +58,6 @@ def _doctor(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
         row = db.query_one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
         counts[table] = int(row["n"]) if row else 0
     return {"integrity": "ok" if ok else "FAILED", "counts": counts}, 0 if ok else 1
-
-
-def _delivery_complete(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-    return complete_delivery(
-        db,
-        actor_from(args),
-        args.code,
-        delivered=parse_quantities(args.delivered, "delivered"),
-        collected=parse_quantities(args.collected, "collected"),
-    ), 0
 
 
 def _invoice_generate(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
@@ -148,167 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_leaf(groups, "doctor", "check database integrity and record counts", _doctor)
 
     catalogue.register(groups)
-    stock = add_group(groups, "stock", "stock pools and movements")
-    p = add_leaf(
-        stock,
-        "receive",
-        "receive new stock into the plant",
-        lambda db, a: (receive_stock(db, actor_from(a), a.item, a.quantity, a.reason), 0),
-    )
-    p.add_argument("--item", required=True)
-    p.add_argument("--quantity", type=int, required=True)
-    p.add_argument("--reason", default="purchase")
-    p = add_leaf(
-        stock,
-        "move",
-        "move stock between pools",
-        lambda db, a: (
-            move_stock(
-                db, actor_from(a), a.item, a.source, a.target, a.quantity, a.customer, a.reason
-            ),
-            0,
-        ),
-    )
-    p.add_argument("--item", required=True)
-    p.add_argument("--from", dest="source", required=True)
-    p.add_argument("--to", dest="target", required=True)
-    p.add_argument("--quantity", type=int, required=True)
-    p.add_argument("--customer")
-    p.add_argument("--reason", default="move")
-    p = add_leaf(
-        stock,
-        "adjust",
-        "correct a pool after a count",
-        lambda db, a: (
-            adjust_stock(db, actor_from(a), a.item, a.location, a.delta, a.customer, a.reason),
-            0,
-        ),
-    )
-    p.add_argument("--item", required=True)
-    p.add_argument("--location", required=True)
-    p.add_argument("--delta", type=int, required=True)
-    p.add_argument("--customer")
-    p.add_argument("--reason", default="stocktake")
-    p = add_leaf(
-        stock, "summary", "stock totals by pool", lambda db, a: (stock_summary(db, a.item), 0)
-    )
-    p.add_argument("--item")
-    p = add_leaf(
-        stock,
-        "movements",
-        "recent stock movements",
-        lambda db, a: (list_movements(db, a.item, a.limit), 0),
-    )
-    p.add_argument("--item")
-    p.add_argument("--limit", type=int, default=100)
-
-    delivery = add_group(groups, "delivery", "deliveries and collections")
-    p = add_leaf(
-        delivery,
-        "plan",
-        "plan a delivery",
-        lambda db, a: (
-            plan_delivery(
-                db, actor_from(a), a.code, a.contract, a.on, a.route, a.driver, a.allow_off_day
-            ),
-            0,
-        ),
-    )
-    p.add_argument("--code", required=True)
-    p.add_argument("--contract", required=True)
-    p.add_argument("--on", required=True, help="scheduled date YYYY-MM-DD")
-    p.add_argument("--route", default="")
-    p.add_argument("--driver", default="")
-    p.add_argument("--allow-off-day", action="store_true")
-    p = add_leaf(
-        delivery,
-        "line",
-        "add a deliver/collect line",
-        lambda db, a: (add_delivery_line(db, actor_from(a), a.code, a.item, a.kind, a.quantity), 0),
-    )
-    p.add_argument("code")
-    p.add_argument("--item", required=True)
-    p.add_argument("--kind", required=True, choices=("deliver", "collect"))
-    p.add_argument("--quantity", type=int, required=True)
-    p = add_leaf(
-        delivery,
-        "list",
-        "list deliveries",
-        lambda db, a: (list_deliveries(db, a.status, a.contract, a.limit), 0),
-    )
-    p.add_argument("--status")
-    p.add_argument("--contract")
-    p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(delivery, "show", "show one delivery", lambda db, a: (get_delivery(db, a.code), 0))
-    p.add_argument("code")
-    p = add_leaf(
-        delivery, "lines", "list delivery lines", lambda db, a: (list_delivery_lines(db, a.code), 0)
-    )
-    p.add_argument("code")
-    for verb, fn in (
-        ("pick", pick_delivery),
-        ("dispatch", dispatch_delivery),
-        ("cancel", cancel_delivery),
-    ):
-        p = add_leaf(delivery, verb, f"{verb} a delivery", code_handler(fn))
-        p.add_argument("code")
-    p = add_leaf(delivery, "complete", "complete with actual quantities", _delivery_complete)
-    p.add_argument("code")
-    p.add_argument("--delivered", help="actuals as ITEM=qty,ITEM=qty")
-    p.add_argument("--collected", help="actuals as ITEM=qty,ITEM=qty")
-
-    wash = add_group(groups, "wash", "wash batches")
-    p = add_leaf(
-        wash,
-        "create",
-        "create a wash batch",
-        lambda db, a: (
-            create_batch(db, actor_from(a), a.code, a.program, a.capacity_grams, a.machine),
-            0,
-        ),
-    )
-    p.add_argument("--code", required=True)
-    p.add_argument("--program", required=True)
-    p.add_argument("--capacity-grams", type=int, required=True)
-    p.add_argument("--machine", default="")
-    p = add_leaf(
-        wash,
-        "line",
-        "add pieces to a queued batch",
-        lambda db, a: (add_batch_line(db, actor_from(a), a.code, a.item, a.quantity), 0),
-    )
-    p.add_argument("code")
-    p.add_argument("--item", required=True)
-    p.add_argument("--quantity", type=int, required=True)
-    p = add_leaf(
-        wash,
-        "list",
-        "list wash batches",
-        lambda db, a: (list_batches(db, a.status, a.program, a.limit), 0),
-    )
-    p.add_argument("--status")
-    p.add_argument("--program")
-    p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(wash, "show", "show one batch", lambda db, a: (get_batch(db, a.code), 0))
-    p.add_argument("code")
-    p = add_leaf(wash, "lines", "list batch lines", lambda db, a: (list_batch_lines(db, a.code), 0))
-    p.add_argument("code")
-    p = add_leaf(
-        wash,
-        "advance",
-        "advance a batch one stage",
-        lambda db, a: (advance_batch(db, actor_from(a), a.code), 0),
-    )
-    p.add_argument("code")
-    p = add_leaf(
-        wash,
-        "fail",
-        "fail a batch to repair",
-        lambda db, a: (fail_batch(db, actor_from(a), a.code, a.reason), 0),
-    )
-    p.add_argument("code")
-    p.add_argument("--reason", default="failed inspection")
-
+    operations.register(groups)
     invoice = add_group(groups, "invoice", "invoicing and payments")
     p = add_leaf(invoice, "generate", "generate from delivered quantities", _invoice_generate)
     p.add_argument("--code", required=True)
