@@ -123,5 +123,5 @@ def add_leaf(
     sub: SubParsers, name: str, help_text: str, handler: Handler
 ) -> argparse.ArgumentParser:
     child: argparse.ArgumentParser = sub.add_parser(name, help=help_text)
-    child.set_defaults(handler=handler)
+    child.set_defaults(handler=handler, leaf=name)
     return child
