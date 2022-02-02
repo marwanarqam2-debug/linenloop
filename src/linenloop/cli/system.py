@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from linenloop.cli.common import actor_from, add_group, add_leaf
 from linenloop.db import Database
+from linenloop.health import health_report, quick_health
 from linenloop.portability import backup_database, read_import, restore_database, write_export
 from linenloop.reports import (
     customer_balances,
@@ -100,3 +101,24 @@ def register_reports(groups: SubParsers) -> None:
         lambda db, a: ({"restored_to": str(restore_database(a.path, db.path))}, 0),
     )
     p.add_argument("path")
+
+
+def _init(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+    return {"database": str(db.path), "schema_version": db.migrate()}, 0
+
+
+def _doctor(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+    report = health_report(db)
+    return report, 0 if report["status"] == "ok" else 1
+
+
+def _health(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+    report = quick_health(db)
+    return report, 0 if report["status"] == "ok" else 1
+
+
+def register_top(groups: SubParsers) -> None:
+    """Top-level commands that belong to no group: init, doctor, health."""
+    add_leaf(groups, "init", "create or migrate the database", _init)
+    add_leaf(groups, "doctor", "deep database checks and record counts", _doctor)
+    add_leaf(groups, "health", "quick liveness probe for healthchecks", _health)

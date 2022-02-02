@@ -15,11 +15,10 @@ import os
 import sys
 import time
 from collections.abc import Sequence
-from typing import Any
 
 from linenloop import __version__
 from linenloop.cli import accounts, catalogue, operations, system
-from linenloop.cli.common import Handler, actor_from, add_leaf, render
+from linenloop.cli.common import Handler, actor_from, render
 from linenloop.db import Database
 from linenloop.errors import LinenloopError
 from linenloop.observability import (
@@ -31,20 +30,6 @@ from linenloop.observability import (
 )
 
 # --- handlers ---------------------------------------------------------------
-
-
-def _init(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-    return {"database": str(db.path), "schema_version": db.migrate()}, 0
-
-
-def _doctor(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-    integrity = db.query_one("PRAGMA integrity_check")
-    ok = integrity is not None and next(iter(integrity.values())) == "ok"
-    counts = {}
-    for table in ("customers", "items", "contracts", "deliveries", "invoices"):
-        row = db.query_one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
-        counts[table] = int(row["n"]) if row else 0
-    return {"integrity": "ok" if ok else "FAILED", "counts": counts}, 0 if ok else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -76,8 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     groups = parser.add_subparsers(dest="group", required=True)
 
-    add_leaf(groups, "init", "create or migrate the database", _init)
-    add_leaf(groups, "doctor", "check database integrity and record counts", _doctor)
+    system.register_top(groups)
 
     catalogue.register(groups)
     operations.register(groups)

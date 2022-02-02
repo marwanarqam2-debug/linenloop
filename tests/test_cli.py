@@ -139,7 +139,7 @@ def test_doctor_text_output_renders_nested_counts(
     capsys.readouterr()
     assert run(db, "doctor") == 0
     out = capsys.readouterr().out
-    assert "integrity=ok" in out
+    assert "name=integrity  status=ok" in out
     assert "counts:" in out
     assert "customers=0" in out
     assert "{" not in out
