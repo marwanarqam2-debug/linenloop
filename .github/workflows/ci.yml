@@ -23,7 +23,7 @@ jobs:
       - name: Typecheck (strict)
         run: mypy
       - name: Duplication gate
-        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 32 --max-repeated-blocks 5
+        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 29 --max-repeated-blocks 2
       - name: Dependency audit
         run: pip-audit
 
@@ -43,4 +43,16 @@ jobs:
       - name: Install locked dependencies
         run: pip install -e ".[dev]"
       - name: Tests with coverage gate
-        run: pytest --cov=linenloop --cov-fail-under=85
+        run: pytest --cov=linenloop --cov-fail-under=88
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Build image from locked dependencies
+        run: docker build -t linenloop:ci .
+      - name: Smoke test the image
+        run: |
+          docker run --rm linenloop:ci --version
+          docker run --rm linenloop:ci health
+          docker run --rm linenloop:ci --actor ci customer add --code HTL-01 --name "Harbour Hotel" --kind hotel
