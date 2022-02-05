@@ -10,6 +10,12 @@ linenloop --db plant.db --actor sam --json customer list
 - `--actor NAME` — who is making a change; required for mutations, recorded
   in the audit trail (or set `LINENLOOP_ACTOR`).
 - `--json` — machine-readable output; errors are JSON on stderr too.
+- `--log-level LEVEL` — diagnostic log level on stderr (`DEBUG`, `INFO`,
+  `WARNING`, `ERROR`, `CRITICAL`; default `WARNING`, or
+  `LINENLOOP_LOG_LEVEL`).
+- `--log-format text|json` — diagnostic log format (default `text`, or
+  `LINENLOOP_LOG_FORMAT`). Logs never go to stdout, so `--json` output
+  stays parseable while logging is on.
 
 Exit codes: `0` answered, `1` negative or partial answer (for example
 `report par-shortages` finding shortages), `2` unusable input or
@@ -20,7 +26,7 @@ cents; fractional cents are refused.
 
 | Group | Commands |
 |---|---|
-| (top level) | `init`, `doctor` |
+| (top level) | `init`, `doctor`, `health` |
 | `customer` | `add`, `list`, `show`, `suspend`, `activate`, `close`, `position`, `stock` |
 | `item` | `add`, `list`, `show`, `price`, `retire` |
 | `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
@@ -33,6 +39,11 @@ cents; fractional cents are refused.
 | `data` | `export`, `import`, `backup`, `restore` |
 
 Run `linenloop <group> <command> --help` for the exact flags of any command.
+
+`health` is the cheap liveness probe (integrity and schema version) used
+by the container healthcheck. `doctor` runs the deeper checks — foreign
+keys, negative stock balances, invoice totals, overpayments — and prints
+a record count for every table. Both exit `1` when a check fails or warns.
 
 ## A working day
 
