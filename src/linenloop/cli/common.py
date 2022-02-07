@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
@@ -116,7 +116,8 @@ def code_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
 
 def add_group(groups: SubParsers, name: str, help_text: str) -> SubParsers:
     """Register a command group whose leaves are added by its module."""
-    return groups.add_parser(name, help=help_text).add_subparsers(dest="command", required=True)
+    sub = groups.add_parser(name, help=help_text).add_subparsers(dest="command", required=True)
+    return cast("SubParsers", sub)
 
 
 def add_leaf(
