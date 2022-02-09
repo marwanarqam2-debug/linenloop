@@ -6,6 +6,28 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2023-12-24
+
+### Added
+
+- Structured logging (`--log-level`, `--log-format text|json`) on stderr,
+  with command, actor, exit status and duration fields.
+- `health` liveness probe and a deeper `doctor` report with named checks
+  (integrity, schema, foreign keys, negative stock, invoice totals,
+  overpayments) and per-table counts.
+- Container image built from the locked dependency set, running as a
+  non-root user with a healthcheck, plus a compose file with a persistent
+  data volume.
+- Release workflow: tag/version verification, tests, sdist/wheel build,
+  container smoke test, and PyPI publishing via OIDC trusted publishing.
+
+### Changed
+
+- The CLI is now a package with one module per command group
+  (`catalogue`, `operations`, `accounts`, `system`) over shared rendering
+  and registration helpers. Duplicate item quantities in delivery actuals
+  are refused instead of silently keeping the last value.
+
 ## [0.1.0] - 2023-12-24
 
 ### Added
