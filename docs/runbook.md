@@ -10,7 +10,13 @@
 3. Wash collected stock: `wash create`, `wash line`, then `wash advance`
    through washing, drying, finishing. A failed batch goes to repair with
    `wash fail`, never back to the shelf.
-4. `linenloop --db plant.db doctor` — integrity check and record counts.
+4. `linenloop --db plant.db doctor` — deep checks (foreign keys, negative
+   stock, invoice arithmetic) and record counts. Exit `1` means a check
+   failed or warned; the output names which one. `linenloop health` is the
+   cheap probe for schedulers and container healthchecks.
+5. For unattended runs, add `--log-level INFO --log-format json` so each
+   command leaves one structured line on stderr with its exit status and
+   duration, while stdout stays clean for scripts.
 
 ## Weekly / monthly
 
@@ -38,3 +44,12 @@ off the plant machine; the database file is the business.
 - `stock movements --item SHT-Q` explains any balance from the ledger.
 - Errors carry stable codes (`error[conflict]: ...`); nothing is silently
   corrected, clamped, or skipped. Fix the input or the state, then retry.
+
+## Container operation
+
+The image keeps the database on the `/data` volume and runs as a non-root
+user. `docker compose run --rm linenloop <command>` is the normal way in;
+the healthcheck runs `linenloop health`, which also proves the volume is
+writable. Upgrade by rebuilding the image — the volume is untouched.
+Back up with `data backup`/`data export` from inside a run, not by copying
+volume files while a command may be writing.

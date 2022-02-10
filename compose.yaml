@@ -1,0 +1,24 @@
+# Run Linenloop against a persistent volume:
+#
+#   docker compose run --rm linenloop init
+#   docker compose run --rm linenloop --actor sam customer list
+#
+# The database lives in the linenloop-data volume, not in the container,
+# so rebuilding the image never touches business data. Back it up with
+# `linenloop data backup` (see docs/runbook.md), not by copying the volume
+# while a command is running.
+services:
+  linenloop:
+    build: .
+    image: linenloop:local
+    environment:
+      LINENLOOP_DB: /data/linenloop.db
+      LINENLOOP_LOG_FORMAT: json
+    volumes:
+      - linenloop-data:/data
+    # One-shot CLI: no long-running process, so no restart policy. The
+    # image healthcheck still applies to `docker compose run` sessions.
+    command: ["health"]
+
+volumes:
+  linenloop-data:

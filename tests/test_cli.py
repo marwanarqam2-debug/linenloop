@@ -124,3 +124,22 @@ def test_exit_codes_for_bad_input(tmp_path: Path) -> None:
         main(["--db", str(db), "customer", "add", "--code", "X1", "--name", "X", "--kind", "hotel"])
         == 2
     )  # no actor
+
+
+def test_duplicate_actual_quantities_are_refused(tmp_path: Path) -> None:
+    db = tmp_path / "plant.db"
+    assert run(db, "delivery", "complete", "D-1", "--delivered", "SHT-Q=1,SHT-Q=2") == 2
+
+
+def test_doctor_text_output_renders_nested_counts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "plant.db"
+    assert run(db, "init") == 0
+    capsys.readouterr()
+    assert run(db, "doctor") == 0
+    out = capsys.readouterr().out
+    assert "name=integrity  status=ok" in out
+    assert "counts:" in out
+    assert "customers=0" in out
+    assert "{" not in out

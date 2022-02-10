@@ -11,7 +11,9 @@ def tracked_files() -> list[str]:
     root = pathlib.Path(__file__).resolve().parents[1]
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files"],
-        capture_output=True, text=True, check=False,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if result.returncode != 0:  # not a git checkout (e.g. installed sdist)
         return []
@@ -20,7 +22,8 @@ def tracked_files() -> list[str]:
 
 def test_no_internal_or_private_files_tracked() -> None:
     offenders = [
-        path for path in tracked_files()
+        path
+        for path in tracked_files()
         if pathlib.Path(path).name in FORBIDDEN_NAMES
         or path.endswith(FORBIDDEN_SUFFIXES)
         or "__pycache__" in path

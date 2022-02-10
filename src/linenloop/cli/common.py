@@ -1,0 +1,128 @@
+"""Shared CLI plumbing: rendering, argument helpers, parser registration.
+
+Every command group module registers its leaves through :func:`add_group`
+and :func:`add_leaf` and returns plain values; rendering lives here so text
+and JSON output behave identically for every command. Handlers return
+``(value, exit_status)`` following the contract in :mod:`linenloop.errors`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, cast
+
+from linenloop.db import Database, Row
+from linenloop.errors import ValidationError
+from linenloop.money import format_cents
+
+Handler = Callable[[Database, argparse.Namespace], tuple[Any, int]]
+if TYPE_CHECKING:
+    SubParsers = argparse._SubParsersAction[Any]
+
+
+def render(value: Any, as_json: bool) -> None:
+    """Print a handler result as JSON or as ``key=value`` text rows."""
+    if as_json:
+        print(json.dumps(value, indent=2, sort_keys=True, default=str))
+        return
+    if isinstance(value, list):
+        if not value:
+            print("(none)")
+            return
+        for row in value:
+            print(render_row(row) if isinstance(row, dict) else row)
+        return
+    if isinstance(value, dict):
+        # Nested mappings (for example doctor counts) render as indented
+        # sub-rows instead of a Python repr leaking into terminal output.
+        for key, item in value.items():
+            if isinstance(item, dict):
+                print(f"{key}:")
+                for sub_key, sub_value in item.items():
+                    print(f"  {sub_key}={sub_value}")
+            elif isinstance(item, list):
+                print(f"{key}:")
+                for entry in item:
+                    print(f"  {render_row(entry) if isinstance(entry, dict) else entry}")
+            else:
+                print(render_row({key: item}))
+        return
+    print(value)
+
+
+def render_row(row: dict[str, Any]) -> str:
+    parts = []
+    for key, value in row.items():
+        if value is None:
+            shown = "-"
+        elif key.endswith("_cents") and isinstance(value, int):
+            shown = format_cents(value)
+        else:
+            shown = str(value)
+        parts.append(f"{key}={shown}")
+    return "  ".join(parts)
+
+
+def parse_quantities(text: str | None, field: str) -> dict[str, int]:
+    """Parse ``ITEM=qty,ITEM=qty`` actuals; duplicates are refused.
+
+    Silently keeping the last of two quantities for one item would settle
+    stock on a number the operator may not have meant, so it fails loudly.
+    """
+    result: dict[str, int] = {}
+    if not text:
+        return result
+    for part in text.split(","):
+        if "=" not in part:
+            raise ValidationError(f"{field} entries look like ITEM=qty: {part!r}")
+        code, _, quantity = part.partition("=")
+        code = code.strip()
+        if not code:
+            raise ValidationError(f"{field} entries look like ITEM=qty: {part!r}")
+        if code in result:
+            raise ValidationError(f"{field} names item {code} twice")
+        try:
+            result[code] = int(quantity.strip())
+        except ValueError:
+            raise ValidationError(f"{field} quantity is not a number: {part!r}") from None
+    return result
+
+
+def actor_from(args: argparse.Namespace) -> str:
+    """The audit actor: ``--actor`` wins over ``LINENLOOP_ACTOR``."""
+    return str(args.actor or os.environ.get("LINENLOOP_ACTOR", ""))
+
+
+def status_handler(fn: Callable[[Database, str, str, str], Row], status: str) -> Handler:
+    """Adapt a ``(db, actor, code, status)`` domain call to a leaf handler."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return fn(db, actor_from(args), str(args.code), status), 0
+
+    return handle
+
+
+def code_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
+    """Adapt a ``(db, actor, code)`` domain call to a leaf handler."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return fn(db, actor_from(args), str(args.code)), 0
+
+    return handle
+
+
+def add_group(groups: SubParsers, name: str, help_text: str) -> SubParsers:
+    """Register a command group whose leaves are added by its module."""
+    sub = groups.add_parser(name, help=help_text).add_subparsers(dest="command", required=True)
+    return cast("SubParsers", sub)
+
+
+def add_leaf(
+    sub: SubParsers, name: str, help_text: str, handler: Handler
+) -> argparse.ArgumentParser:
+    child: argparse.ArgumentParser = sub.add_parser(name, help=help_text)
+    child.set_defaults(handler=handler, leaf=name)
+    return child

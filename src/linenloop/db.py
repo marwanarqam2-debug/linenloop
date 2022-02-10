@@ -15,6 +15,7 @@ Design rules enforced here:
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 from collections.abc import Iterator, Sequence
@@ -24,6 +25,9 @@ from pathlib import Path
 from typing import Any
 
 from linenloop.errors import EnvironmentError_, ValidationError
+from linenloop.observability import get_logger, log_event
+
+logger = get_logger("db")
 
 Row = dict[str, Any]
 
@@ -252,6 +256,7 @@ class Database:
                 self._conn.execute("ROLLBACK")
                 raise EnvironmentError_(f"migration {version} failed: {exc}") from exc
             current = version
+            log_event(logger, logging.INFO, "schema.migrated", f"applied migration {version}")
         return current
 
     @contextmanager

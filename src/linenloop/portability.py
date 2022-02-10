@@ -10,6 +10,7 @@ fields in imported rows are refused, so a typo cannot silently drop data.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import sqlite3
@@ -18,6 +19,9 @@ from typing import Any
 
 from linenloop.db import Database, require_actor
 from linenloop.errors import EnvironmentError_, PartialError, ValidationError
+from linenloop.observability import get_logger, log_event
+
+logger = get_logger("portability")
 
 TABLES: dict[str, tuple[str, ...]] = {
     "customers": (
@@ -168,6 +172,15 @@ def import_snapshot(db: Database, actor: str, snapshot: dict[str, Any]) -> dict[
         )
     result: dict[str, Any] = {"imported": imported, "failures": failures}
     if failures:
+        log_event(
+            logger,
+            logging.WARNING,
+            "import.partial",
+            f"import partially applied: {len(failures)} row(s) failed",
+            actor=actor,
+            exit_status=1,
+            error_code="partial",
+        )
         raise PartialError(
             f"import partially applied: {sum(imported.values())} rows imported,"
             f" {len(failures)} failed: " + "; ".join(failures[:5])

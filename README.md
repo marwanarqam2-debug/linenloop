@@ -2,37 +2,97 @@
 
 Linenloop is an operations CLI for industrial linen rental and commercial
 laundry businesses: the companies that rent sheets, towels, table linen and
-uniforms to hotels, hospitals and restaurants, collect the soiled stock, wash
-it, and deliver clean stock back on a route.
+uniforms to hotels, hospitals and restaurants, collect the soiled stock,
+wash it, and deliver clean stock back on a route.
 
 It tracks customers and contracts with par levels, the item catalogue and
 stock pools (plant, customer site, in transit, in wash, repair, retired),
-planned deliveries and collections, wash batches, invoicing and payments in
-USD cents, and a full audit trail of every mutation. Data lives in a single
-SQLite database file you own.
+planned deliveries and collections with planned-versus-actual quantities,
+wash batches, invoicing and payments in USD cents, and a full audit trail
+of every mutation. Data lives in a single SQLite database file you own —
+no server, no account, no third-party runtime dependencies.
 
 ## Quick start
 
 ```bash
 pip install .
 linenloop --db plant.db init
-linenloop --db plant.db --actor sam customer add --code HTL-01 --name "Harbour Hotel" --kind hotel
+linenloop --db plant.db --actor sam customer add --code HTL-01 --name "Harbour Hotel" --kind hotel --credit-limit 5000.00
 linenloop --db plant.db --actor sam item add --code SHT-Q --name "Queen sheet" --category sheet --rental 1.85 --replacement 24.00 --weight-grams 650
 linenloop --db plant.db customer list
-linenloop --db plant.db --json report stock-summary
+linenloop --db plant.db --json report stock-value
+linenloop --db plant.db health
+linenloop --db plant.db doctor
 ```
 
 Every command accepts `--json` for machine-readable output. Exit codes are
-consistent: `0` answered, `1` negative or partial answer, `2` unusable input
-or environment. Mutations require an actor (`--actor` or `LINENLOOP_ACTOR`)
-and are written to the audit trail.
+consistent: `0` answered, `1` negative or partial answer (for example a
+par-shortage report that found shortages), `2` unusable input or
+environment. Mutations require an actor (`--actor` or `LINENLOOP_ACTOR`)
+and are written to the audit trail. Money is entered as decimal amounts
+(`1.85`) and stored as integer USD cents; fractional cents are refused
+rather than rounded.
+
+## Concepts
+
+- **Par levels.** A contract line states how many pieces of an item must be
+  on site at the customer at all times. `report par-shortages` lists every
+  active contract line below par and exits `1` when any exist, so a
+  scheduler can alert on it.
+- **Stock pools.** Every piece sits in exactly one pool: `plant`,
+  `customer`, `transit`, `wash`, `repair` or `retired`. Balances are
+  materialised for reporting, but every change also writes a movement
+  ledger row, so any balance can be explained. Balances never go negative.
+- **Variance is data.** Deliveries record planned and actual quantities for
+  both clean deliveries and soiled collections. Undelivered stock returns
+  to the plant; short collections stay visible in
+  `report delivery-variance` instead of being smoothed over.
+- **Wash programs.** A batch runs one program (standard, whites hot,
+  colours, delicate, thermal disinfect) and refuses items from another
+  program or loads over its machine capacity. A failed batch goes to
+  repair, never silently back to the shelf.
+- **Billing from actuals.** Invoices are generated from what was actually
+  delivered in the period, priced at the contract-line rate or the
+  catalogue price, topped up to contract minimums, with tax computed once
+  on the subtotal. Issuing checks the customer's credit limit against
+  everything outstanding.
+
+## Logging and health
+
+Diagnostics go to stderr, separate from command output, so JSON on stdout
+stays parseable in scripts:
+
+```bash
+linenloop --db plant.db --log-level INFO --log-format json customer list
+```
+
+`LINENLOOP_LOG_LEVEL` and `LINENLOOP_LOG_FORMAT` set the defaults.
+`linenloop health` is a cheap liveness probe (integrity and schema
+version) suitable for container healthchecks; `linenloop doctor` runs the
+deeper checks — foreign keys, negative stock, invoice arithmetic,
+overpayments — and prints record counts for every table.
+
+## Docker
+
+```bash
+docker build -t linenloop:local .
+docker run --rm -v linenloop-data:/data linenloop:local init
+docker compose run --rm linenloop --actor sam customer list
+```
+
+The image installs from the committed lockfile, runs as a non-root user,
+and keeps the database on the `/data` volume. See `compose.yaml`.
 
 ## Documentation
 
-- [Command reference](docs/commands.md)
-- [Architecture](docs/architecture.md)
-- [Operations runbook](docs/runbook.md)
-- [Security](docs/security.md)
+- [Command reference](docs/commands.md) — every group, command and flag,
+  with a worked example day.
+- [Architecture](docs/architecture.md) — layering, transaction boundaries,
+  and the rules each module owns.
+- [Operations runbook](docs/runbook.md) — daily and monthly routines,
+  backup and restore, and what to check when something looks wrong.
+- [Security](docs/security.md) — file permissions, the actor model, and
+  what the audit trail does and does not prove.
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
@@ -43,7 +103,11 @@ pip install -e ".[dev]"
 pytest
 ruff check . && ruff format --check .
 mypy
+python3 scripts/check_duplication.py src tests
 ```
+
+Python 3.10 or newer. The runtime is standard-library only; development
+tools are pinned in `uv.lock` and audited in CI with pip-audit.
 
 ## Licence
 

@@ -15,8 +15,16 @@ Linenloop is layered so rules are testable without a terminal:
    contract delivery day; a wash line's program must match the batch;
    issuing an invoice checks the credit limit), and set-based SQL
    reporting. No queries in loops for aggregation SQL can do.
-4. **CLI** — `cli`: parse, call, format. Text or JSON, one exit-code
-   contract (0 answered, 1 negative/partial, 2 unusable input).
+4. **CLI** — the `cli` package: parse, call, format. `cli.common` owns
+   rendering and parser registration; one module per command group
+   (`catalogue`, `operations`, `accounts`, `system`) registers its leaves.
+   Text or JSON, one exit-code contract (0 answered, 1 negative/partial,
+   2 unusable input).
+5. **Observability** — `observability` (structured logging, text or
+   one-JSON-object-per-line, on stderr only) and `health` (the liveness
+   probe and the deeper doctor checks). The domain never prints;
+   diagnostics go through the `linenloop` logger tree with a closed set of
+   structured fields.
 
 Stock lives in pools (`plant`, `customer`, `transit`, `wash`, `repair`,
 `retired`) with materialised balances plus an append-only movement ledger,
@@ -29,4 +37,8 @@ rounded half-up, so lines always sum to the invoice total.
 
 The runtime has no third-party dependencies: Python 3.10+ standard library
 and one SQLite file. Development tools (pytest, ruff, mypy, pip-audit) are
-pinned in `uv.lock` and installed in CI with `pip install -e ".[dev]"`.
+pinned in `uv.lock` and installed in CI with `pip install -e ".[dev]"`. The
+container image installs from the same lockfile, runs as a non-root user,
+and healthchecks with `linenloop health` against the data volume. Releases
+are built and smoke-tested by the release workflow and published to PyPI
+through OIDC trusted publishing — there is no API token to leak.

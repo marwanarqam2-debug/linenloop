@@ -1,0 +1,143 @@
+"""Health and doctor checks: is this database safe to operate on?
+
+``health`` is the cheap liveness probe a container healthcheck runs:
+integrity plus schema version. ``doctor`` is the deeper audit an operator
+runs when something feels wrong: foreign keys, negative stock, invoice
+arithmetic, and record counts for every table. Both report each check
+explicitly instead of collapsing to a bare pass/fail, and neither writes.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from linenloop.db import MIGRATIONS, Database
+
+LATEST_SCHEMA = MIGRATIONS[-1][0]
+
+
+def _check(name: str, status: str, detail: str) -> dict[str, Any]:
+    return {"name": name, "status": status, "detail": detail}
+
+
+def _schema_version(db: Database) -> int:
+    exists = db.query_one(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'"
+    )
+    if exists is None:
+        return 0
+    row = db.query_one("SELECT version FROM schema_version")
+    return int(row["version"]) if row else 0
+
+
+def _user_tables(db: Database) -> list[str]:
+    rows = db.query(
+        "SELECT name FROM sqlite_master WHERE type = 'table'"
+        " AND name NOT LIKE 'sqlite_%' AND name != 'schema_version' ORDER BY name"
+    )
+    return [str(row["name"]) for row in rows]
+
+
+def _integrity(db: Database) -> dict[str, Any]:
+    row = db.query_one("PRAGMA integrity_check")
+    result = str(next(iter(row.values()))) if row else "no result"
+    return _check("integrity", "ok" if result == "ok" else "fail", result)
+
+
+def _schema(db: Database) -> dict[str, Any]:
+    version = _schema_version(db)
+    if version == 0:
+        return _check("schema", "fail", "database is not initialised; run init")
+    if version < LATEST_SCHEMA:
+        return _check(
+            "schema", "warn", f"schema version {version}, latest is {LATEST_SCHEMA}; run init"
+        )
+    if version > LATEST_SCHEMA:
+        return _check(
+            "schema",
+            "fail",
+            f"schema version {version} is newer than this build understands ({LATEST_SCHEMA})",
+        )
+    return _check("schema", "ok", f"schema version {version}")
+
+
+def quick_health(db: Database) -> dict[str, Any]:
+    """Liveness probe: integrity and schema, nothing expensive."""
+    checks = [_integrity(db), _schema(db)]
+    status = "ok" if all(check["status"] == "ok" for check in checks) else "fail"
+    return {
+        "status": status,
+        "schema_version": _schema_version(db),
+        "checks": checks,
+    }
+
+
+def health_report(db: Database) -> dict[str, Any]:
+    """Full doctor report: every check, counts, and an overall status."""
+    tables = _user_tables(db)
+    table_set = set(tables)
+    checks = [_integrity(db), _schema(db)]
+
+    violations = db.query("PRAGMA foreign_key_check")
+    checks.append(
+        _check(
+            "foreign_keys",
+            "ok" if not violations else "fail",
+            "no violations" if not violations else f"{len(violations)} violation(s)",
+        )
+    )
+
+    if "stock_balances" in table_set:
+        row = db.query_one("SELECT COUNT(*) AS n FROM stock_balances WHERE quantity < 0")
+        negative = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "stock_balances",
+                "ok" if negative == 0 else "fail",
+                "no negative balances" if negative == 0 else f"{negative} negative balance(s)",
+            )
+        )
+    if "invoices" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM invoices WHERE total_cents != subtotal_cents + tax_cents"
+        )
+        mismatched = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "invoice_totals",
+                "ok" if mismatched == 0 else "fail",
+                "totals reconcile" if mismatched == 0 else f"{mismatched} invoice(s) do not add up",
+            )
+        )
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM invoices inv"
+            " WHERE (SELECT COALESCE(SUM(amount_cents), 0) FROM payments p"
+            "        WHERE p.invoice_id = inv.id) > inv.total_cents"
+        )
+        overpaid = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "payments",
+                "ok" if overpaid == 0 else "fail",
+                "no overpayments" if overpaid == 0 else f"{overpaid} overpaid invoice(s)",
+            )
+        )
+
+    counts: dict[str, int] = {}
+    for table in tables:
+        # Table names come from sqlite_master, never from user input.
+        row = db.query_one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
+        counts[table] = int(row["n"]) if row else 0
+
+    if any(check["status"] == "fail" for check in checks):
+        status = "fail"
+    elif any(check["status"] == "warn" for check in checks):
+        status = "warn"
+    else:
+        status = "ok"
+    return {
+        "status": status,
+        "schema_version": _schema_version(db),
+        "checks": checks,
+        "counts": counts,
+    }
