@@ -81,7 +81,7 @@ docker compose run --rm linenloop --actor sam customer list
 ```
 
 The image installs from the committed lockfile, runs as a non-root user,
-and keeps the database on the `/data` volume. See `compose.yaml`.
+and keeps the database on the `/data` volume. See `docker-compose.yaml`.
 
 ## Documentation
 
