@@ -12,7 +12,9 @@ from linenloop.health import health_report, quick_health
 def test_fresh_database_is_healthy(db: Database) -> None:
     report = health_report(db)
     assert report["status"] == "ok"
-    assert report["schema_version"] == 1
+    from linenloop.migrations import MIGRATIONS
+
+    assert report["schema_version"] == MIGRATIONS[-1][0]
     assert report["counts"]["customers"] == 0
     assert {c["name"] for c in report["checks"]} >= {
         "integrity",

@@ -51,10 +51,25 @@ TABLES: dict[str, tuple[str, ...]] = {
         "status",
         "created_at",
     ),
+    "customer_sites": (
+        "id",
+        "customer_id",
+        "code",
+        "name",
+        "address",
+        "access_notes",
+        "window_start",
+        "window_end",
+        "latitude",
+        "longitude",
+        "status",
+        "created_at",
+    ),
     "contracts": (
         "id",
         "code",
         "customer_id",
+        "site_id",
         "starts_on",
         "ends_on",
         "status",
@@ -98,7 +113,7 @@ TABLES: dict[str, tuple[str, ...]] = {
     ),
 }
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 1
+EXPORT_VERSION = 2
 
 
 def export_snapshot(db: Database) -> dict[str, Any]:
@@ -126,8 +141,11 @@ def import_snapshot(db: Database, actor: str, snapshot: dict[str, Any]) -> dict[
     actor = require_actor(actor)
     if snapshot.get("format") != EXPORT_FORMAT:
         raise ValidationError("not a linenloop export file")
-    if snapshot.get("version") != EXPORT_VERSION:
-        raise ValidationError(f"unsupported export version: {snapshot.get('version')!r}")
+    version = snapshot.get("version")
+    # Older exports import cleanly: tables they predate simply stay empty,
+    # while a newer export may carry data this build cannot represent.
+    if not isinstance(version, int) or not 1 <= version <= EXPORT_VERSION:
+        raise ValidationError(f"unsupported export version: {version!r}")
     unknown_tables = set(snapshot) - set(TABLES) - {"format", "version"}
     if unknown_tables:
         raise ValidationError(f"unknown tables in export: {sorted(unknown_tables)}")

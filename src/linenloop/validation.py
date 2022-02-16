@@ -7,6 +7,7 @@ clamps, defaults, or skips: bad input fails loudly at the boundary.
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import date
 
@@ -100,3 +101,22 @@ def parse_weekdays(value: str, field: str = "weekdays") -> tuple[int, ...]:
 def format_weekdays(days: tuple[int, ...]) -> str:
     names = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
     return ",".join(names[day] for day in days)
+
+
+_TIME_RE = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+
+
+def require_time(value: str, field: str = "time") -> str:
+    """A 24-hour ``HH:MM`` wall-clock time, stored exactly as entered."""
+    cleaned = value.strip()
+    if not _TIME_RE.match(cleaned):
+        raise ValidationError(f"{field} must be a 24-hour time (HH:MM): {value!r}")
+    return cleaned
+
+
+def require_coordinate(value: float, field: str, minimum: float, maximum: float) -> float:
+    if not math.isfinite(value):
+        raise ValidationError(f"{field} must be a finite number: {value!r}")
+    if value < minimum or value > maximum:
+        raise ValidationError(f"{field} must be between {minimum} and {maximum}: {value}")
+    return value

@@ -161,4 +161,27 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_audit_entity ON audit_log(entity, entity_id);
         """,
     ),
+    (
+        2,
+        """
+        CREATE TABLE customer_sites (
+            id INTEGER PRIMARY KEY,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            address TEXT NOT NULL DEFAULT '',
+            access_notes TEXT NOT NULL DEFAULT '',
+            window_start TEXT NOT NULL DEFAULT '',
+            window_end TEXT NOT NULL DEFAULT '',
+            latitude REAL,
+            longitude REAL,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL,
+            UNIQUE (customer_id, code)
+        );
+        ALTER TABLE contracts ADD COLUMN site_id INTEGER REFERENCES customer_sites(id);
+        CREATE INDEX idx_sites_customer ON customer_sites(customer_id, status);
+        CREATE INDEX idx_contracts_site ON contracts(site_id);
+        """,
+    ),
 )
