@@ -23,6 +23,7 @@ from linenloop.inventory import customer_stock
 from linenloop.items import add_item, get_item, list_items, retire_item, set_item_price
 from linenloop.money import parse_cents
 from linenloop.reports import customer_position
+from linenloop.sites import add_site, get_site, list_sites, set_site_status
 
 
 def _customer_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
@@ -66,6 +67,7 @@ def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
         ends_on=args.ends,
         delivery_weekdays=args.weekdays,
         minimum_charge_cents=parse_cents(args.minimum, "minimum charge"),
+        site_code=args.site,
     ), 0
 
 
@@ -164,6 +166,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--ends")
     p.add_argument("--weekdays", default="mon,wed,fri")
     p.add_argument("--minimum", default="0")
+    p.add_argument("--site", help="customer site code this contract serves")
     p = add_leaf(
         contract,
         "list",
@@ -210,3 +213,59 @@ def register(groups: SubParsers) -> None:
         lambda db, a: (list_contract_lines(db, a.code), 0),
     )
     p.add_argument("code")
+
+    site = add_group(groups, "site", "customer sites deliveries serve")
+    p = add_leaf(
+        site,
+        "add",
+        "add a customer site",
+        lambda db, a: (
+            add_site(
+                db,
+                actor_from(a),
+                a.customer,
+                a.code,
+                a.name,
+                address=a.address,
+                access_notes=a.access_notes,
+                window_start=a.window_start,
+                window_end=a.window_end,
+                latitude=a.latitude,
+                longitude=a.longitude,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--customer", required=True)
+    p.add_argument("--code", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--address", default="")
+    p.add_argument("--access-notes", default="")
+    p.add_argument("--window-start", default="", help="delivery window start HH:MM")
+    p.add_argument("--window-end", default="", help="delivery window end HH:MM")
+    p.add_argument("--latitude", type=float)
+    p.add_argument("--longitude", type=float)
+    p = add_leaf(
+        site,
+        "list",
+        "list customer sites",
+        lambda db, a: (list_sites(db, a.customer, a.status, a.limit), 0),
+    )
+    p.add_argument("--customer")
+    p.add_argument("--status")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(site, "show", "show one site", lambda db, a: (get_site(db, a.customer, a.code), 0))
+    p.add_argument("--customer", required=True)
+    p.add_argument("code")
+    for verb, status in (("close", "closed"), ("activate", "active")):
+        p = add_leaf(
+            site,
+            verb,
+            f"mark a site {status}",
+            lambda db, a, status=status: (
+                set_site_status(db, actor_from(a), a.customer, a.code, status),
+                0,
+            ),
+        )
+        p.add_argument("--customer", required=True)
+        p.add_argument("code")

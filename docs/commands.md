@@ -28,6 +28,7 @@ cents; fractional cents are refused.
 |---|---|
 | (top level) | `init`, `doctor`, `health` |
 | `customer` | `add`, `list`, `show`, `suspend`, `activate`, `close`, `position`, `stock` |
+| `site` | `add`, `list`, `show`, `close`, `activate` |
 | `item` | `add`, `list`, `show`, `price`, `retire` |
 | `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
 | `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
