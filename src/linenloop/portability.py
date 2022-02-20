@@ -65,6 +65,18 @@ TABLES: dict[str, tuple[str, ...]] = {
         "status",
         "created_at",
     ),
+    "contacts": (
+        "id",
+        "customer_id",
+        "site_id",
+        "name",
+        "role",
+        "email",
+        "phone",
+        "is_primary",
+        "status",
+        "created_at",
+    ),
     "contracts": (
         "id",
         "code",
@@ -113,7 +125,7 @@ TABLES: dict[str, tuple[str, ...]] = {
     ),
 }
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 2
+EXPORT_VERSION = 3
 
 
 def export_snapshot(db: Database) -> dict[str, Any]:

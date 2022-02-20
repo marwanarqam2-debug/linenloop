@@ -184,4 +184,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_contracts_site ON contracts(site_id);
         """,
     ),
+    (
+        3,
+        """
+        CREATE TABLE contacts (
+            id INTEGER PRIMARY KEY,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            site_id INTEGER REFERENCES customer_sites(id),
+            name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'general',
+            email TEXT NOT NULL DEFAULT '',
+            phone TEXT NOT NULL DEFAULT '',
+            is_primary INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_contacts_customer ON contacts(customer_id, role, status);
+        """,
+    ),
 )
