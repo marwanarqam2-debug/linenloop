@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from linenloop.customers import add_customer
@@ -110,8 +112,7 @@ def test_contract_rejects_site_of_another_customer(db: Database, hotel: None) ->
         add_contract(db, "sam", "C-1", "HTL-01", "2027-01-01", site_code="north")
 
 
-def test_site_cli_round_trip(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from pathlib import Path
+def test_site_cli_round_trip(tmp_path: Path) -> None:
 
     from linenloop.cli import main
 

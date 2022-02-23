@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from linenloop.contacts import (
@@ -70,3 +72,38 @@ def test_contact_site_link_and_validation(db: Database, hotel: None) -> None:
         add_contact(db, "sam", "HTL-01", "Jo", "chef", email="jo@example.com")
     with pytest.raises(ValidationError):
         add_contact(db, "sam", "HTL-01", "Jo", "general", email="not-an-email")
+
+
+def test_contact_cli_round_trip(tmp_path: Path) -> None:
+
+    from linenloop.cli import main
+
+    path = Path(tmp_path) / "plant.db"
+    base = ["--db", str(path), "--actor", "sam"]
+    assert (
+        main([*base, "customer", "add", "--code", "HTL-01", "--name", "Harbour", "--kind", "hotel"])
+        == 0
+    )
+    assert (
+        main(
+            [
+                *base,
+                "contact",
+                "add",
+                "--customer",
+                "HTL-01",
+                "--name",
+                "Jo",
+                "--role",
+                "operations",
+                "--email",
+                "jo@example.com",
+                "--primary",
+            ]
+        )
+        == 0
+    )
+    assert main([*base, "contact", "primary", "--customer", "HTL-01", "--role", "operations"]) == 0
+    assert main([*base, "contact", "list", "--customer", "HTL-01"]) == 0
+    assert main([*base, "contact", "deactivate", "1"]) == 0
+    assert main([*base, "contact", "primary", "--customer", "HTL-01", "--role", "operations"]) == 2
