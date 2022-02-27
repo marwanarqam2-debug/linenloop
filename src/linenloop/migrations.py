@@ -202,4 +202,33 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_contacts_customer ON contacts(customer_id, role, status);
         """,
     ),
+    (
+        4,
+        """
+        CREATE TABLE rate_cards (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE rate_card_lines (
+            card_id INTEGER NOT NULL REFERENCES rate_cards(id),
+            item_id INTEGER NOT NULL REFERENCES items(id),
+            min_quantity INTEGER NOT NULL,
+            rental_cents INTEGER NOT NULL,
+            PRIMARY KEY (card_id, item_id, min_quantity)
+        );
+        CREATE TABLE contract_rate_cards (
+            contract_id INTEGER NOT NULL REFERENCES contracts(id),
+            rate_card_id INTEGER NOT NULL REFERENCES rate_cards(id),
+            effective_from TEXT NOT NULL,
+            effective_to TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (contract_id, effective_from)
+        );
+        CREATE INDEX idx_contract_rate_cards ON contract_rate_cards(contract_id, effective_from);
+        """,
+    ),
 )

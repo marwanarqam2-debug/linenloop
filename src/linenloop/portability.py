@@ -90,6 +90,16 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "contract_lines": ("contract_id", "item_id", "par_level", "rental_cents"),
+    "rate_cards": ("id", "code", "name", "status", "created_at"),
+    "rate_card_lines": ("card_id", "item_id", "min_quantity", "rental_cents"),
+    "contract_rate_cards": (
+        "contract_id",
+        "rate_card_id",
+        "effective_from",
+        "effective_to",
+        "note",
+        "created_at",
+    ),
     "stock_balances": ("item_id", "location", "customer_id", "quantity"),
     "invoices": (
         "id",
@@ -125,7 +135,7 @@ TABLES: dict[str, tuple[str, ...]] = {
     ),
 }
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 3
+EXPORT_VERSION = 4
 
 
 def export_snapshot(db: Database) -> dict[str, Any]:
