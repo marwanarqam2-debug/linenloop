@@ -19,6 +19,17 @@ from linenloop.billing import (
 from linenloop.cli.common import actor_from, add_group, add_leaf
 from linenloop.db import Database
 from linenloop.money import parse_cents
+from linenloop.rate_cards import (
+    assign_card,
+    create_card,
+    get_card,
+    list_assignments,
+    list_card_lines,
+    list_cards,
+    remove_card_line,
+    set_card_line,
+    set_card_status,
+)
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -127,3 +138,82 @@ def register(groups: SubParsers) -> None:
     p.add_argument("code")
     p = add_leaf(invoice, "mark-overdue", "flip past-due invoices to overdue", _mark_overdue)
     p.add_argument("--as-of", required=True)
+
+    card = add_group(groups, "rate-card", "negotiated pricing with volume tiers")
+    p = add_leaf(
+        card,
+        "create",
+        "create a draft rate card",
+        lambda db, a: (create_card(db, actor_from(a), a.code, a.name), 0),
+    )
+    p.add_argument("--code", required=True)
+    p.add_argument("--name", required=True)
+    p = add_leaf(
+        card,
+        "line",
+        "set a tier price on a draft card",
+        lambda db, a: (
+            set_card_line(
+                db,
+                actor_from(a),
+                a.code,
+                a.item,
+                a.min_quantity,
+                parse_cents(a.rental, "rental price"),
+            ),
+            0,
+        ),
+    )
+    p.add_argument("code")
+    p.add_argument("--item", required=True)
+    p.add_argument("--min-quantity", type=int, required=True)
+    p.add_argument("--rental", required=True, help="rental price per piece at this tier")
+    p = add_leaf(
+        card,
+        "remove-line",
+        "remove a tier from a draft card",
+        lambda db, a: (remove_card_line(db, actor_from(a), a.code, a.item, a.min_quantity), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--item", required=True)
+    p.add_argument("--min-quantity", type=int, required=True)
+    p = add_leaf(
+        card, "list", "list rate cards", lambda db, a: (list_cards(db, a.status, a.limit), 0)
+    )
+    p.add_argument("--status")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(card, "show", "show one rate card", lambda db, a: (get_card(db, a.code), 0))
+    p.add_argument("code")
+    p = add_leaf(card, "lines", "list tier prices", lambda db, a: (list_card_lines(db, a.code), 0))
+    p.add_argument("code")
+    for verb, status in (("activate", "active"), ("retire", "retired")):
+        p = add_leaf(
+            card,
+            verb,
+            f"mark a rate card {status}",
+            lambda db, a, status=status: (set_card_status(db, actor_from(a), a.code, status), 0),
+        )
+        p.add_argument("code")
+    p = add_leaf(
+        card,
+        "assign",
+        "assign a card to a contract from an effective date",
+        lambda db, a: (
+            assign_card(
+                db, actor_from(a), a.contract, a.code, a.effective_from, a.effective_to, a.note
+            ),
+            0,
+        ),
+    )
+    p.add_argument("code")
+    p.add_argument("--contract", required=True)
+    p.add_argument("--effective-from", required=True)
+    p.add_argument("--effective-to")
+    p.add_argument("--note", default="")
+    p = add_leaf(
+        card,
+        "assignments",
+        "list a contract's rate-card assignments",
+        lambda db, a: (list_assignments(db, a.contract), 0),
+    )
+    p.add_argument("--contract", required=True)
