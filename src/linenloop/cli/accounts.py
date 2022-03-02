@@ -16,6 +16,15 @@ from linenloop.billing import (
     record_payment,
     void_invoice,
 )
+from linenloop.charges import (
+    add_charge,
+    dispute_charge,
+    generate_charges,
+    get_charge,
+    list_charges,
+    reinstate_charge,
+    waive_charge,
+)
 from linenloop.cli.common import actor_from, add_group, add_leaf
 from linenloop.db import Database
 from linenloop.money import parse_cents
@@ -217,3 +226,89 @@ def register(groups: SubParsers) -> None:
         lambda db, a: (list_assignments(db, a.contract), 0),
     )
     p.add_argument("--contract", required=True)
+
+    charge = add_group(groups, "charge", "loss and damage charges")
+    p = add_leaf(
+        charge,
+        "generate",
+        "generate charges from a delivery's variance",
+        lambda db, a: (
+            generate_charges(
+                db,
+                actor_from(a),
+                a.delivery,
+                tolerance=a.tolerance,
+                damage_unit_cents=(
+                    parse_cents(a.damage_unit, "damage unit price") if a.damage_unit else None
+                ),
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--delivery", required=True)
+    p.add_argument(
+        "--tolerance", type=int, default=0, help="collected shortfall forgiven before charging"
+    )
+    p.add_argument("--damage-unit", help="unit price for damaged pieces, e.g. 6.00")
+    p = add_leaf(
+        charge,
+        "add",
+        "record a manual charge",
+        lambda db, a: (
+            add_charge(
+                db,
+                actor_from(a),
+                a.code,
+                a.customer,
+                a.item,
+                a.kind,
+                a.quantity,
+                a.incurred_on,
+                unit_cents=parse_cents(a.unit, "unit price") if a.unit else None,
+                reason=a.reason,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--code", required=True)
+    p.add_argument("--customer", required=True)
+    p.add_argument("--item", required=True)
+    p.add_argument("--kind", required=True, choices=("loss", "damage"))
+    p.add_argument("--quantity", type=int, required=True)
+    p.add_argument("--incurred-on", required=True)
+    p.add_argument("--unit", help="unit price; loss defaults to replacement price")
+    p.add_argument("--reason", default="")
+    p = add_leaf(
+        charge,
+        "list",
+        "list charges",
+        lambda db, a: (list_charges(db, a.customer, a.status, a.limit), 0),
+    )
+    p.add_argument("--customer")
+    p.add_argument("--status")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(charge, "show", "show one charge", lambda db, a: (get_charge(db, a.code), 0))
+    p.add_argument("code")
+    p = add_leaf(
+        charge,
+        "waive",
+        "write a charge off with a reason",
+        lambda db, a: (waive_charge(db, actor_from(a), a.code, a.reason), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--reason", required=True)
+    p = add_leaf(
+        charge,
+        "dispute",
+        "park a charge while the customer queries it",
+        lambda db, a: (dispute_charge(db, actor_from(a), a.code, a.reason), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--reason", default="")
+    p = add_leaf(
+        charge,
+        "reinstate",
+        "return a disputed charge to pending",
+        lambda db, a: (reinstate_charge(db, actor_from(a), a.code), 0),
+    )
+    p.add_argument("code")

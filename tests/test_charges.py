@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from linenloop.charges import (
@@ -129,3 +131,62 @@ def test_damaged_pieces_go_to_repair_and_generate_damage_charge(db: Database) ->
     assert len(result["created"]) == 1
     assert result["created"][0]["kind"] == "damage"
     assert result["created"][0]["amount_cents"] == 4 * 600
+
+
+def test_charge_cli_round_trip(tmp_path: Path) -> None:
+
+    from linenloop.cli import main
+
+    path = Path(tmp_path) / "plant.db"
+    base = ["--db", str(path), "--actor", "sam"]
+    assert (
+        main([*base, "customer", "add", "--code", "HTL-01", "--name", "Harbour", "--kind", "hotel"])
+        == 0
+    )
+    assert (
+        main(
+            [
+                *base,
+                "item",
+                "add",
+                "--code",
+                "SHT-Q",
+                "--name",
+                "Sheet",
+                "--category",
+                "sheet",
+                "--rental",
+                "1.85",
+                "--replacement",
+                "24.00",
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                *base,
+                "charge",
+                "add",
+                "--code",
+                "CH-1",
+                "--customer",
+                "HTL-01",
+                "--item",
+                "SHT-Q",
+                "--kind",
+                "loss",
+                "--quantity",
+                "2",
+                "--incurred-on",
+                "2027-02-15",
+            ]
+        )
+        == 0
+    )
+    assert main([*base, "charge", "list", "--customer", "HTL-01", "--status", "pending"]) == 0
+    assert main([*base, "charge", "dispute", "CH-1", "--reason", "querying"]) == 0
+    assert main([*base, "charge", "reinstate", "CH-1"]) == 0
+    assert main([*base, "charge", "waive", "CH-1", "--reason", "found"]) == 0
+    assert main([*base, "charge", "show", "CH-1"]) == 0

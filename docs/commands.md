@@ -36,6 +36,7 @@ cents; fractional cents are refused.
 | `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
 | `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
 | `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
+| `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
 | `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value` |
 | `audit` | `list` |
