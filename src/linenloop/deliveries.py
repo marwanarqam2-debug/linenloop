@@ -197,16 +197,21 @@ def complete_delivery(
     code: str,
     delivered: dict[str, int] | None = None,
     collected: dict[str, int] | None = None,
+    damaged: dict[str, int] | None = None,
 ) -> Row:
     """Record actuals and settle stock: clean in, soiled out to wash.
 
     ``delivered``/``collected`` map item codes to actual quantities; items
-    not named default to their planned quantity. Undelivered clean stock
-    returns transit -> plant. Unknown item codes are refused, never ignored.
+    not named default to their planned quantity. ``damaged`` counts pieces
+    within the collected quantity that are damaged: they go to repair
+    instead of wash and are recorded for damage charges. Undelivered clean
+    stock returns transit -> plant. Unknown item codes are refused, never
+    ignored.
     """
     actor = require_actor(actor)
     delivered = delivered or {}
     collected = collected or {}
+    damaged = damaged or {}
     with db.write():
         delivery = get_delivery(db, code)
         if delivery["status"] != "dispatched":
@@ -219,10 +224,14 @@ def complete_delivery(
         for item_code in collected:
             if (item_code, "collect") not in known:
                 raise ValidationError(f"no collect line for item {item_code} on {code}")
+        for item_code in damaged:
+            if (item_code, "collect") not in known:
+                raise ValidationError(f"no collect line for item {item_code} on {code}")
         customer_code = str(delivery["customer_code"])
         for line in lines:
             item_code = str(line["item_code"])
             planned = int(line["quantity_planned"])
+            damaged_qty = 0
             if line["kind"] == "deliver":
                 actual = require_int(
                     delivered.get(item_code, planned), "delivered quantity", 0, planned
@@ -252,22 +261,34 @@ def complete_delivery(
                 actual = require_int(
                     collected.get(item_code, planned), "collected quantity", 0, 1000000
                 )
-                if actual:
+                damaged_qty = require_int(damaged.get(item_code, 0), "damaged quantity", 0, actual)
+                if actual - damaged_qty:
                     move_stock(
                         db,
                         actor,
                         item_code,
                         "customer",
                         "wash",
-                        actual,
+                        actual - damaged_qty,
                         customer_code=customer_code,
                         reason=f"collect {code}",
                     )
+                if damaged_qty:
+                    move_stock(
+                        db,
+                        actor,
+                        item_code,
+                        "customer",
+                        "repair",
+                        damaged_qty,
+                        customer_code=customer_code,
+                        reason=f"damaged on {code}",
+                    )
             item = get_item(db, item_code)
             db.execute(
-                "UPDATE delivery_lines SET quantity_actual = ?"
+                "UPDATE delivery_lines SET quantity_actual = ?, quantity_damaged = ?"
                 " WHERE delivery_id = ? AND item_id = ? AND kind = ?",
-                (actual, delivery["id"], item["id"], line["kind"]),
+                (actual, damaged_qty, delivery["id"], item["id"], line["kind"]),
             )
         _set_status(db, actor, delivery, "delivered")
     return get_delivery(db, code)

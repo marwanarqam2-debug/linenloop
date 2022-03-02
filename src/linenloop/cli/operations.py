@@ -52,6 +52,7 @@ def _delivery_complete(db: Database, args: argparse.Namespace) -> tuple[Any, int
         args.code,
         delivered=parse_quantities(args.delivered, "delivered"),
         collected=parse_quantities(args.collected, "collected"),
+        damaged=parse_quantities(args.damaged, "damaged"),
     ), 0
 
 
@@ -164,6 +165,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("code")
     p.add_argument("--delivered", help="actuals as ITEM=qty,ITEM=qty")
     p.add_argument("--collected", help="actuals as ITEM=qty,ITEM=qty")
+    p.add_argument("--damaged", help="damaged within collected, as ITEM=qty,ITEM=qty")
 
     wash = add_group(groups, "wash", "wash batches")
     p = add_leaf(

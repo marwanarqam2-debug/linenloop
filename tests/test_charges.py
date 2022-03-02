@@ -101,3 +101,31 @@ def test_generate_requires_delivered_delivery(db: Database, delivered: None) -> 
     with pytest.raises(StateError):
         generate_charges(db, "sam", "D-2")
     assert customer_stock(db, "HTL-01")[0]["quantity"] == 8
+
+
+def test_damaged_pieces_go_to_repair_and_generate_damage_charge(db: Database) -> None:
+    from linenloop.inventory import stock_summary
+
+    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel")
+    add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
+    add_contract(db, "sam", "C-1", "HTL-01", "2027-01-01")
+    set_contract_line(db, "sam", "C-1", "SHT-Q", 100)
+    set_contract_status(db, "sam", "C-1", "active")
+    receive_stock(db, "sam", "SHT-Q", 100)
+    move_stock(db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01")
+    plan_delivery(db, "sam", "D-9", "C-1", "2027-02-01")
+    add_delivery_line(db, "sam", "D-9", "SHT-Q", "collect", 100)
+    pick_delivery(db, "sam", "D-9")
+    dispatch_delivery(db, "sam", "D-9")
+    with pytest.raises(ValidationError):
+        complete_delivery(db, "sam", "D-9", collected={"SHT-Q": 90}, damaged={"SHT-Q": 91})
+    complete_delivery(db, "sam", "D-9", collected={"SHT-Q": 100}, damaged={"SHT-Q": 4})
+    summary = stock_summary(db, "SHT-Q")[0]
+    assert summary["wash"] == 96
+    assert summary["repair"] == 4
+    with pytest.raises(ValidationError):
+        generate_charges(db, "sam", "D-9")  # damage needs an explicit unit price
+    result = generate_charges(db, "sam", "D-9", damage_unit_cents=600)
+    assert len(result["created"]) == 1
+    assert result["created"][0]["kind"] == "damage"
+    assert result["created"][0]["amount_cents"] == 4 * 600
