@@ -231,4 +231,28 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_contract_rate_cards ON contract_rate_cards(contract_id, effective_from);
         """,
     ),
+    (
+        5,
+        """
+        CREATE TABLE charges (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            delivery_id INTEGER REFERENCES deliveries(id),
+            item_id INTEGER NOT NULL REFERENCES items(id),
+            kind TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            unit_cents INTEGER NOT NULL,
+            amount_cents INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            reason TEXT NOT NULL DEFAULT '',
+            incurred_on TEXT NOT NULL,
+            invoice_id INTEGER REFERENCES invoices(id),
+            created_at TEXT NOT NULL,
+            UNIQUE (delivery_id, item_id, kind)
+        );
+        ALTER TABLE delivery_lines ADD COLUMN quantity_damaged INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX idx_charges_customer ON charges(customer_id, status, incurred_on);
+        """,
+    ),
 )

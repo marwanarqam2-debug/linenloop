@@ -138,7 +138,8 @@ def add_delivery_line(
 def list_delivery_lines(db: Database, delivery_code: str) -> list[Row]:
     delivery = get_delivery(db, delivery_code)
     return db.query(
-        "SELECT i.code AS item_code, dl.kind, dl.quantity_planned, dl.quantity_actual"
+        "SELECT i.code AS item_code, dl.kind, dl.quantity_planned, dl.quantity_actual,"
+        " dl.quantity_damaged"
         " FROM delivery_lines dl JOIN items i ON i.id = dl.item_id"
         " WHERE dl.delivery_id = ? ORDER BY dl.kind, i.code",
         (delivery["id"],),

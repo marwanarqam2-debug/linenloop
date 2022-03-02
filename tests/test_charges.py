@@ -1,0 +1,103 @@
+import pytest
+
+from linenloop.charges import (
+    add_charge,
+    dispute_charge,
+    generate_charges,
+    list_charges,
+    reinstate_charge,
+    waive_charge,
+)
+from linenloop.contracts import add_contract, set_contract_line, set_contract_status
+from linenloop.customers import add_customer
+from linenloop.db import Database
+from linenloop.deliveries import (
+    add_delivery_line,
+    complete_delivery,
+    dispatch_delivery,
+    pick_delivery,
+    plan_delivery,
+)
+from linenloop.errors import StateError, ValidationError
+from linenloop.inventory import customer_stock, move_stock, receive_stock
+from linenloop.items import add_item
+
+
+@pytest.fixture()
+def delivered(db: Database) -> None:
+    """A delivered route: 100 planned collected, 92 actually collected."""
+    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel")
+    add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
+    add_contract(db, "sam", "C-1", "HTL-01", "2027-01-01")
+    set_contract_line(db, "sam", "C-1", "SHT-Q", 100)
+    set_contract_status(db, "sam", "C-1", "active")
+    receive_stock(db, "sam", "SHT-Q", 200)
+    move_stock(db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01")
+    plan_delivery(db, "sam", "D-1", "C-1", "2027-02-01")
+    add_delivery_line(db, "sam", "D-1", "SHT-Q", "collect", 100)
+    pick_delivery(db, "sam", "D-1")
+    dispatch_delivery(db, "sam", "D-1")
+    complete_delivery(db, "sam", "D-1", collected={"SHT-Q": 92})
+
+
+def test_generate_loss_charge_from_shortfall(db: Database, delivered: None) -> None:
+    result = generate_charges(db, "sam", "D-1")
+    assert len(result["created"]) == 1
+    charge = result["created"][0]
+    assert charge["kind"] == "loss"
+    assert charge["quantity"] == 8
+    assert charge["unit_cents"] == 2400
+    assert charge["amount_cents"] == 8 * 2400
+    assert charge["status"] == "pending"
+    assert charge["incurred_on"] == "2027-02-01"
+
+
+def test_tolerance_absorbs_small_shortfalls(db: Database, delivered: None) -> None:
+    result = generate_charges(db, "sam", "D-1", tolerance=10)
+    assert result["created"] == []
+    assert list_charges(db, "HTL-01") == []
+
+
+def test_regeneration_updates_pending_and_respects_tolerance(db: Database, delivered: None) -> None:
+    generate_charges(db, "sam", "D-1")
+    result = generate_charges(db, "sam", "D-1", tolerance=3)
+    assert result["created"] == []
+    assert result["updated"][0]["quantity"] == 5
+    generate_charges(db, "sam", "D-1", tolerance=10)
+    assert list_charges(db, "HTL-01") == []
+
+
+def test_waived_charge_is_skipped_on_regeneration(db: Database, delivered: None) -> None:
+    generate_charges(db, "sam", "D-1")
+    code = list_charges(db, "HTL-01")[0]["code"]
+    waive_charge(db, "sam", code, "found in the annex")
+    result = generate_charges(db, "sam", "D-1")
+    assert [c["code"] for c in result["skipped"]] == [code]
+    assert list_charges(db, "HTL-01", status="pending") == []
+
+
+def test_dispute_and_reinstate(db: Database, delivered: None) -> None:
+    generate_charges(db, "sam", "D-1")
+    code = list_charges(db, "HTL-01")[0]["code"]
+    assert dispute_charge(db, "sam", code, "customer querying")["status"] == "disputed"
+    assert reinstate_charge(db, "sam", code)["status"] == "pending"
+    with pytest.raises(StateError):
+        reinstate_charge(db, "sam", code)
+
+
+def test_manual_charge_defaults_and_damage_rule(db: Database, delivered: None) -> None:
+    loss = add_charge(db, "sam", "CH-1", "HTL-01", "SHT-Q", "loss", 2, "2027-02-15")
+    assert loss["amount_cents"] == 2 * 2400
+    with pytest.raises(ValidationError):
+        add_charge(db, "sam", "CH-2", "HTL-01", "SHT-Q", "damage", 1, "2027-02-15")
+    damage = add_charge(
+        db, "sam", "CH-2", "HTL-01", "SHT-Q", "damage", 3, "2027-02-15", unit_cents=600
+    )
+    assert damage["amount_cents"] == 1800
+
+
+def test_generate_requires_delivered_delivery(db: Database, delivered: None) -> None:
+    plan_delivery(db, "sam", "D-2", "C-1", "2027-02-03")
+    with pytest.raises(StateError):
+        generate_charges(db, "sam", "D-2")
+    assert customer_stock(db, "HTL-01")[0]["quantity"] == 8
