@@ -149,13 +149,42 @@ def generate_invoice(
                     minimum_total - subtotal,
                 ),
             )
+        # Pending loss/damage charges incurred in the period ride on this
+        # invoice. They are added after the minimum-charge adjustment:
+        # charges are not rental revenue and must not satisfy a minimum.
+        pending = db.query(
+            "SELECT ch.id, ch.code, ch.kind, ch.quantity, ch.unit_cents,"
+            " ch.amount_cents, ch.item_id, i.code AS item_code FROM charges ch"
+            " JOIN items i ON i.id = ch.item_id"
+            " WHERE ch.customer_id = ? AND ch.status = 'pending'"
+            " AND ch.incurred_on BETWEEN ? AND ? ORDER BY ch.incurred_on, ch.code",
+            (customer["id"], start.isoformat(), end.isoformat()),
+        )
+        for charge in pending:
+            db.execute(
+                "INSERT INTO invoice_lines (invoice_id, item_id, description,"
+                " quantity, unit_cents, amount_cents) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    invoice_id,
+                    charge["item_id"],
+                    f"{str(charge['kind']).capitalize()} charge {charge['code']}"
+                    f" {charge['item_code']}",
+                    charge["quantity"],
+                    charge["unit_cents"],
+                    charge["amount_cents"],
+                ),
+            )
+            db.execute(
+                "UPDATE charges SET status = 'invoiced', invoice_id = ? WHERE id = ?",
+                (invoice_id, charge["id"]),
+            )
         _recompute(db, invoice_id, tax_rate_bps)
         db.audit(
             actor,
             "invoice.generate",
             "invoice",
             invoice_id,
-            {"code": code, "customer": customer_code},
+            {"code": code, "customer": customer_code, "charges": len(pending)},
         )
     return get_invoice(db, code)
 
@@ -339,6 +368,13 @@ def void_invoice(db: Database, actor: str, code: str) -> Row:
         if int(invoice["paid_cents"]) > 0:
             raise ConflictError(f"invoice {code} has payments; refund before voiding")
         db.execute("UPDATE invoices SET status = 'void' WHERE id = ?", (invoice["id"],))
+        # Charges that rode on this invoice return to pending so the next
+        # invoice can pick them up; voiding must not make them vanish.
+        db.execute(
+            "UPDATE charges SET status = 'pending', invoice_id = NULL"
+            " WHERE invoice_id = ? AND status = 'invoiced'",
+            (invoice["id"],),
+        )
         db.audit(actor, "invoice.void", "invoice", int(invoice["id"]), {})
     return get_invoice(db, code)
 

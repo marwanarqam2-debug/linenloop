@@ -190,3 +190,26 @@ def test_charge_cli_round_trip(tmp_path: Path) -> None:
     assert main([*base, "charge", "reinstate", "CH-1"]) == 0
     assert main([*base, "charge", "waive", "CH-1", "--reason", "found"]) == 0
     assert main([*base, "charge", "show", "CH-1"]) == 0
+
+
+def test_invoice_picks_up_pending_charges_and_void_releases_them(
+    db: Database, delivered: None
+) -> None:
+    from linenloop.billing import generate_invoice, list_invoice_lines, void_invoice
+    from linenloop.charges import get_charge
+
+    generate_charges(db, "sam", "D-1")  # 8 lost sheets at 2400 = 19200
+    dispute_code = add_charge(db, "sam", "CH-D", "HTL-01", "SHT-Q", "loss", 1, "2027-02-10")["code"]
+    dispute_charge(db, "sam", dispute_code, "querying")
+    invoice = generate_invoice(db, "sam", "INV-1", "HTL-01", "2027-02-01", "2027-02-28")
+    assert invoice["total_cents"] == 19200
+    descriptions = [line["description"] for line in list_invoice_lines(db, "INV-1")]
+    assert any("Loss charge" in d for d in descriptions)
+    charge = list_charges(db, "HTL-01", status="invoiced")[0]
+    assert charge["invoice_id"] == invoice["id"]
+    # The disputed charge was skipped and stays disputed.
+    assert get_charge(db, dispute_code)["status"] == "disputed"
+    void_invoice(db, "sam", "INV-1")
+    released = get_charge(db, charge["code"])
+    assert released["status"] == "pending"
+    assert released["invoice_id"] is None
