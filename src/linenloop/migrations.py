@@ -255,4 +255,19 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_charges_customer ON charges(customer_id, status, incurred_on);
         """,
     ),
+    (
+        6,
+        """
+        CREATE TABLE vehicles (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            registration TEXT NOT NULL DEFAULT '',
+            capacity_grams INTEGER NOT NULL,
+            capacity_pieces INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
