@@ -270,4 +270,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        7,
+        """
+        CREATE TABLE routes (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            scheduled_on TEXT NOT NULL,
+            vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
+            driver TEXT NOT NULL DEFAULT '',
+            depot_latitude REAL,
+            depot_longitude REAL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE route_stops (
+            id INTEGER PRIMARY KEY,
+            route_id INTEGER NOT NULL REFERENCES routes(id),
+            delivery_id INTEGER NOT NULL UNIQUE REFERENCES deliveries(id),
+            sequence INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            notes TEXT NOT NULL DEFAULT '',
+            UNIQUE (route_id, sequence)
+        );
+        CREATE INDEX idx_routes_day ON routes(scheduled_on, status);
+        """,
+    ),
 )

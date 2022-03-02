@@ -86,6 +86,17 @@ def set_vehicle_status(db: Database, actor: str, code: str, status: str) -> Row:
         current = str(vehicle["status"])
         if status not in _TRANSITIONS[current]:
             raise StateError(f"vehicle {code} cannot move from {current} to {status}")
+        if status != "active":
+            open_routes = db.query_one(
+                "SELECT COUNT(*) AS n FROM routes WHERE vehicle_id = ?"
+                " AND status IN ('planned', 'dispatched')",
+                (vehicle["id"],),
+            )
+            if open_routes and int(open_routes["n"]) > 0:
+                raise ConflictError(
+                    f"vehicle {code} has {open_routes['n']} open route(s);"
+                    " finish or cancel them first"
+                )
         db.execute("UPDATE vehicles SET status = ? WHERE id = ?", (status, vehicle["id"]))
         db.audit(
             actor,
