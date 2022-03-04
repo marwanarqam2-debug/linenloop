@@ -35,6 +35,8 @@ cents; fractional cents are refused.
 | `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
 | `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
 | `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
+| `vehicle` | `add`, `list`, `show`, `activate`, `maintenance`, `retire` |
+| `route` | `create`, `list`, `show`, `stops`, `add-stop`, `remove-stop`, `reorder`, `optimise`, `load`, `dispatch`, `complete`, `cancel`, `complete-stop` |
 | `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
 | `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
 | `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
