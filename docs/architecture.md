@@ -9,12 +9,17 @@ Linenloop is layered so rules are testable without a terminal:
    migrations, one transaction boundary per multi-row write
    (`BEGIN IMMEDIATE`, nested calls join the outer transaction), and the
    audit trail every mutation writes to.
-3. **Domain** — `customers`, `items`, `contracts`, `inventory`,
-   `deliveries`, `laundry`, `billing`, `reports`, `portability`: state
-   machines, cross-entity rules (a delivery needs an active contract on a
-   contract delivery day; a wash line's program must match the batch;
-   issuing an invoice checks the credit limit), and set-based SQL
-   reporting. No queries in loops for aggregation SQL can do.
+3. **Domain** — `customers`, `sites`, `contacts`, `items`, `contracts`,
+   `inventory`, `deliveries`, `laundry`, `rate_cards`, `pricing`,
+   `charges`, `billing`, `vehicles`, `routes`, `route_planning`,
+   `route_execution`, `reports`, `portability`: state machines,
+   cross-entity rules (a delivery needs an active contract on a contract
+   delivery day; a wash line's program must match the batch; issuing an
+   invoice checks the credit limit; route dispatch checks simulated load
+   against vehicle capacity), and set-based SQL reporting. No queries in
+   loops for aggregation SQL can do; the pricing resolver preloads its
+   tables in four queries. Schema migrations live in `migrations` and are
+   append-only.
 4. **CLI** — the `cli` package: parse, call, format. `cli.common` owns
    rendering and parser registration; one module per command group
    (`catalogue`, `operations`, `accounts`, `system`) registers its leaves.
