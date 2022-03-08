@@ -78,6 +78,13 @@ def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
     ), 0
 
 
+def _site_status_handler(status: str) -> Any:
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return set_site_status(db, actor_from(args), args.customer, args.code, status), 0
+
+    return handle
+
+
 def register(groups: SubParsers) -> None:
     customer = add_group(groups, "customer", "customers that rent linen")
     p = add_leaf(customer, "add", "add a customer", _customer_add)
@@ -269,10 +276,7 @@ def register(groups: SubParsers) -> None:
             site,
             verb,
             f"mark a site {status}",
-            lambda db, a, status=status: (
-                set_site_status(db, actor_from(a), a.customer, a.code, status),
-                0,
-            ),
+            _site_status_handler(status),
         )
         p.add_argument("--customer", required=True)
         p.add_argument("code")

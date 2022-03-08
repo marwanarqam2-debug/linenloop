@@ -11,6 +11,7 @@ from linenloop.cli.common import (
     add_leaf,
     code_handler,
     parse_quantities,
+    status_handler,
 )
 from linenloop.db import Database
 from linenloop.deliveries import (
@@ -279,7 +280,7 @@ def register(groups: SubParsers) -> None:
             vehicle,
             verb,
             f"mark a vehicle {status}",
-            lambda db, a, status=status: (set_vehicle_status(db, actor_from(a), a.code, status), 0),
+            status_handler(set_vehicle_status, status),
         )
         p.add_argument("code")
 
