@@ -16,13 +16,14 @@ def par_shortages(db: Database) -> list[Row]:
     """Active contract lines where on-site stock is below par level."""
     return db.query(
         "SELECT cu.code AS customer_code, c.code AS contract_code,"
-        " i.code AS item_code, cl.par_level,"
+        " s.code AS site_code, i.code AS item_code, cl.par_level,"
         " COALESCE(b.quantity, 0) AS on_site,"
         " cl.par_level - COALESCE(b.quantity, 0) AS shortage"
         " FROM contract_lines cl"
         " JOIN contracts c ON c.id = cl.contract_id AND c.status = 'active'"
         " JOIN customers cu ON cu.id = c.customer_id"
         " JOIN items i ON i.id = cl.item_id"
+        " LEFT JOIN customer_sites s ON s.id = c.site_id"
         " LEFT JOIN stock_balances b ON b.item_id = cl.item_id"
         "   AND b.location = 'customer' AND b.customer_id = cu.id"
         " WHERE COALESCE(b.quantity, 0) < cl.par_level"
@@ -123,4 +124,34 @@ def list_audit(
         " WHERE (? IS NULL OR entity = ?) AND (? IS NULL OR actor = ?)"
         " ORDER BY id DESC LIMIT ?",
         (entity, entity, actor, actor, limit),
+    )
+
+
+def open_charges(db: Database) -> list[Row]:
+    """Pending and disputed loss/damage charges by customer and kind."""
+    return db.query(
+        "SELECT cu.code AS customer_code, ch.kind, ch.status,"
+        " COUNT(*) AS charges, SUM(ch.amount_cents) AS amount_cents"
+        " FROM charges ch JOIN customers cu ON cu.id = ch.customer_id"
+        " WHERE ch.status IN ('pending', 'disputed')"
+        " GROUP BY cu.id, ch.kind, ch.status"
+        " ORDER BY amount_cents DESC, cu.code, ch.kind"
+    )
+
+
+def route_day_summary(db: Database, scheduled_on: str) -> list[Row]:
+    """Routes for one day with stop counts and planned pieces."""
+    day = parse_date(scheduled_on, "scheduled date")
+    return db.query(
+        "SELECT r.code AS route_code, r.name AS route_name, r.status,"
+        " v.code AS vehicle_code, r.driver, COUNT(DISTINCT rs.id) AS stops,"
+        " COALESCE(SUM(CASE WHEN dl.kind = 'deliver' THEN dl.quantity_planned END), 0)"
+        "   AS deliver_pieces,"
+        " COALESCE(SUM(CASE WHEN dl.kind = 'collect' THEN dl.quantity_planned END), 0)"
+        "   AS collect_pieces"
+        " FROM routes r JOIN vehicles v ON v.id = r.vehicle_id"
+        " LEFT JOIN route_stops rs ON rs.route_id = r.id"
+        " LEFT JOIN delivery_lines dl ON dl.delivery_id = rs.delivery_id"
+        " WHERE r.scheduled_on = ? GROUP BY r.id ORDER BY r.code",
+        (day.isoformat(),),
     )

@@ -51,10 +51,37 @@ TABLES: dict[str, tuple[str, ...]] = {
         "status",
         "created_at",
     ),
+    "customer_sites": (
+        "id",
+        "customer_id",
+        "code",
+        "name",
+        "address",
+        "access_notes",
+        "window_start",
+        "window_end",
+        "latitude",
+        "longitude",
+        "status",
+        "created_at",
+    ),
+    "contacts": (
+        "id",
+        "customer_id",
+        "site_id",
+        "name",
+        "role",
+        "email",
+        "phone",
+        "is_primary",
+        "status",
+        "created_at",
+    ),
     "contracts": (
         "id",
         "code",
         "customer_id",
+        "site_id",
         "starts_on",
         "ends_on",
         "status",
@@ -63,6 +90,39 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "contract_lines": ("contract_id", "item_id", "par_level", "rental_cents"),
+    "rate_cards": ("id", "code", "name", "status", "created_at"),
+    "rate_card_lines": ("card_id", "item_id", "min_quantity", "rental_cents"),
+    "contract_rate_cards": (
+        "contract_id",
+        "rate_card_id",
+        "effective_from",
+        "effective_to",
+        "note",
+        "created_at",
+    ),
+    "vehicles": (
+        "id",
+        "code",
+        "name",
+        "registration",
+        "capacity_grams",
+        "capacity_pieces",
+        "status",
+        "created_at",
+    ),
+    "routes": (
+        "id",
+        "code",
+        "name",
+        "scheduled_on",
+        "vehicle_id",
+        "driver",
+        "depot_latitude",
+        "depot_longitude",
+        "status",
+        "created_at",
+    ),
+    "route_stops": ("id", "route_id", "delivery_id", "sequence", "status", "notes"),
     "stock_balances": ("item_id", "location", "customer_id", "quantity"),
     "invoices": (
         "id",
@@ -87,6 +147,22 @@ TABLES: dict[str, tuple[str, ...]] = {
         "unit_cents",
         "amount_cents",
     ),
+    "charges": (
+        "id",
+        "code",
+        "customer_id",
+        "delivery_id",
+        "item_id",
+        "kind",
+        "quantity",
+        "unit_cents",
+        "amount_cents",
+        "status",
+        "reason",
+        "incurred_on",
+        "invoice_id",
+        "created_at",
+    ),
     "payments": (
         "id",
         "invoice_id",
@@ -98,7 +174,7 @@ TABLES: dict[str, tuple[str, ...]] = {
     ),
 }
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 1
+EXPORT_VERSION = 7
 
 
 def export_snapshot(db: Database) -> dict[str, Any]:
@@ -126,8 +202,11 @@ def import_snapshot(db: Database, actor: str, snapshot: dict[str, Any]) -> dict[
     actor = require_actor(actor)
     if snapshot.get("format") != EXPORT_FORMAT:
         raise ValidationError("not a linenloop export file")
-    if snapshot.get("version") != EXPORT_VERSION:
-        raise ValidationError(f"unsupported export version: {snapshot.get('version')!r}")
+    version = snapshot.get("version")
+    # Older exports import cleanly: tables they predate simply stay empty,
+    # while a newer export may carry data this build cannot represent.
+    if not isinstance(version, int) or not 1 <= version <= EXPORT_VERSION:
+        raise ValidationError(f"unsupported export version: {version!r}")
     unknown_tables = set(snapshot) - set(TABLES) - {"format", "version"}
     if unknown_tables:
         raise ValidationError(f"unknown tables in export: {sorted(unknown_tables)}")

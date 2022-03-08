@@ -6,6 +6,23 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2023-12-24
+
+### Added
+
+- Customer sites with delivery windows and coordinates; contracts can
+  serve a named site. Contacts by role with one primary per role.
+- Rate cards with volume tiers, assigned to contracts from an effective
+  date; invoice pricing resolves contract override, then rate-card tier,
+  then catalogue, per delivery date and quantity.
+- Loss and damage charges generated from delivery variance (with a
+  tolerance), damaged pieces recorded at collection into the repair pool,
+  and pending charges collected by the next invoice.
+- Vehicles with gram and piece capacities, routes with ordered stops,
+  load simulation against capacity, capacity-checked dispatch, and
+  nearest-neighbour stop optimisation from site coordinates.
+- Open-charges and route-day reports; par shortages name the site.
+
 ## [0.2.0] - 2023-12-24
 
 ### Added

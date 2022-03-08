@@ -28,13 +28,19 @@ cents; fractional cents are refused.
 |---|---|
 | (top level) | `init`, `doctor`, `health` |
 | `customer` | `add`, `list`, `show`, `suspend`, `activate`, `close`, `position`, `stock` |
+| `site` | `add`, `list`, `show`, `close`, `activate` |
+| `contact` | `add`, `list`, `primary`, `set-primary`, `deactivate` |
 | `item` | `add`, `list`, `show`, `price`, `retire` |
 | `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
 | `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
 | `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
 | `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
+| `vehicle` | `add`, `list`, `show`, `activate`, `maintenance`, `retire` |
+| `route` | `create`, `list`, `show`, `stops`, `add-stop`, `remove-stop`, `reorder`, `optimise`, `load`, `dispatch`, `complete`, `cancel`, `complete-stop` |
 | `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
-| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value` |
+| `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
+| `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
+| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
 

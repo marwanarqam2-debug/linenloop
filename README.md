@@ -52,10 +52,27 @@ rather than rounded.
   program or loads over its machine capacity. A failed batch goes to
   repair, never silently back to the shelf.
 - **Billing from actuals.** Invoices are generated from what was actually
-  delivered in the period, priced at the contract-line rate or the
-  catalogue price, topped up to contract minimums, with tax computed once
-  on the subtotal. Issuing checks the customer's credit limit against
-  everything outstanding.
+  delivered in the period, topped up to contract minimums, with tax
+  computed once on the subtotal. Issuing checks the customer's credit
+  limit against everything outstanding.
+- **Sites and contacts.** A customer has sites (address, access notes,
+  delivery window, coordinates) that contracts serve, and contacts by role
+  — operations, billing, housekeeping — with one primary per role.
+- **Rate cards.** Negotiated pricing lives on rate cards with volume
+  tiers, assigned to contracts from an effective date. Price precedence is
+  contract-line override, then the assigned card's tier for the delivered
+  quantity, then the catalogue. Active cards are immutable; a price change
+  is a new card.
+- **Loss and damage charges.** Collection shortfalls beyond a tolerance
+  and pieces recorded damaged generate pending charges, which the next
+  invoice picks up. Charges can be waived with a reason or disputed while
+  the customer queries them; voiding an invoice releases its charges back
+  to pending.
+- **Routes.** Deliveries for a day group onto a vehicle in visit order.
+  The load is simulated stop by stop — clean out, soiled in — against
+  both gram and piece capacity, and dispatch refuses an overloaded van.
+  Stops can be ordered by nearest neighbour from the depot using site
+  coordinates.
 
 ## Logging and health
 

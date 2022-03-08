@@ -5,8 +5,11 @@
 1. `linenloop --db plant.db report par-shortages` — sites below par need a
    delivery planned. Exit code 1 means shortages exist (script-friendly).
 2. Plan, pick, dispatch and complete deliveries with actual quantities:
-   `delivery complete D-1 --delivered SHT-Q=118 --collected SHT-Q=110`.
-   Variances are recorded, not smoothed over.
+   `delivery complete D-1 --delivered SHT-Q=118 --collected SHT-Q=110
+   --damaged SHT-Q=2`. Variances are recorded, not smoothed over. Group
+   the day's deliveries onto a route (`route create`, `route add-stop`,
+   `route optimise`, `route load`) and dispatch the route once every
+   delivery is picked; an overloaded van refuses to dispatch.
 3. Wash collected stock: `wash create`, `wash line`, then `wash advance`
    through washing, drying, finishing. A failed batch goes to repair with
    `wash fail`, never back to the shelf.
@@ -20,8 +23,13 @@
 
 ## Weekly / monthly
 
-- `invoice generate` per customer for the period, review `invoice lines`,
-  then `invoice issue`. Issuing refuses to breach a credit limit.
+- Generate loss/damage charges from delivery variance
+  (`charge generate --delivery D-1 --tolerance 2 --damage-unit 6.00`),
+  review `report open-charges`, waive or dispute as needed.
+- `invoice generate` per customer for the period — it prices deliveries
+  through contract overrides and rate-card tiers and picks up pending
+  charges — review `invoice lines`, then `invoice issue`. Issuing refuses
+  to breach a credit limit.
 - `invoice mark-overdue --as-of YYYY-MM-DD`, then
   `report customer-balances` for collections calls.
 - `report delivery-variance` and `report stock-value` for loss review.

@@ -9,6 +9,13 @@ from linenloop.cli.common import actor_from, add_group, add_leaf, status_handler
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
+from linenloop.contacts import (
+    add_contact,
+    deactivate_contact,
+    list_contacts,
+    primary_contact,
+    set_primary_contact,
+)
 from linenloop.contracts import (
     add_contract,
     get_contract,
@@ -23,6 +30,7 @@ from linenloop.inventory import customer_stock
 from linenloop.items import add_item, get_item, list_items, retire_item, set_item_price
 from linenloop.money import parse_cents
 from linenloop.reports import customer_position
+from linenloop.sites import add_site, get_site, list_sites, set_site_status
 
 
 def _customer_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
@@ -66,7 +74,15 @@ def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
         ends_on=args.ends,
         delivery_weekdays=args.weekdays,
         minimum_charge_cents=parse_cents(args.minimum, "minimum charge"),
+        site_code=args.site,
     ), 0
+
+
+def _site_status_handler(status: str) -> Any:
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return set_site_status(db, actor_from(args), args.customer, args.code, status), 0
+
+    return handle
 
 
 def register(groups: SubParsers) -> None:
@@ -164,6 +180,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--ends")
     p.add_argument("--weekdays", default="mon,wed,fri")
     p.add_argument("--minimum", default="0")
+    p.add_argument("--site", help="customer site code this contract serves")
     p = add_leaf(
         contract,
         "list",
@@ -210,3 +227,116 @@ def register(groups: SubParsers) -> None:
         lambda db, a: (list_contract_lines(db, a.code), 0),
     )
     p.add_argument("code")
+
+    site = add_group(groups, "site", "customer sites deliveries serve")
+    p = add_leaf(
+        site,
+        "add",
+        "add a customer site",
+        lambda db, a: (
+            add_site(
+                db,
+                actor_from(a),
+                a.customer,
+                a.code,
+                a.name,
+                address=a.address,
+                access_notes=a.access_notes,
+                window_start=a.window_start,
+                window_end=a.window_end,
+                latitude=a.latitude,
+                longitude=a.longitude,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--customer", required=True)
+    p.add_argument("--code", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--address", default="")
+    p.add_argument("--access-notes", default="")
+    p.add_argument("--window-start", default="", help="delivery window start HH:MM")
+    p.add_argument("--window-end", default="", help="delivery window end HH:MM")
+    p.add_argument("--latitude", type=float)
+    p.add_argument("--longitude", type=float)
+    p = add_leaf(
+        site,
+        "list",
+        "list customer sites",
+        lambda db, a: (list_sites(db, a.customer, a.status, a.limit), 0),
+    )
+    p.add_argument("--customer")
+    p.add_argument("--status")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(site, "show", "show one site", lambda db, a: (get_site(db, a.customer, a.code), 0))
+    p.add_argument("--customer", required=True)
+    p.add_argument("code")
+    for verb, status in (("close", "closed"), ("activate", "active")):
+        p = add_leaf(
+            site,
+            verb,
+            f"mark a site {status}",
+            _site_status_handler(status),
+        )
+        p.add_argument("--customer", required=True)
+        p.add_argument("code")
+
+    contact = add_group(groups, "contact", "customer contacts by role")
+    p = add_leaf(
+        contact,
+        "add",
+        "add a contact",
+        lambda db, a: (
+            add_contact(
+                db,
+                actor_from(a),
+                a.customer,
+                a.name,
+                role=a.role,
+                email=a.email,
+                phone=a.phone,
+                site_code=a.site,
+                primary=a.primary,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--customer", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--role", default="general", help="operations, billing, housekeeping or general")
+    p.add_argument("--email", default="")
+    p.add_argument("--phone", default="")
+    p.add_argument("--site", help="site code this contact belongs to")
+    p.add_argument("--primary", action="store_true", help="make primary for the role")
+    p = add_leaf(
+        contact,
+        "list",
+        "list contacts",
+        lambda db, a: (list_contacts(db, a.customer, a.role, a.status, a.limit), 0),
+    )
+    p.add_argument("--customer")
+    p.add_argument("--role")
+    p.add_argument("--status", default="active")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(
+        contact,
+        "primary",
+        "show the primary contact for a role",
+        lambda db, a: (primary_contact(db, a.customer, a.role), 0),
+    )
+    p.add_argument("--customer", required=True)
+    p.add_argument("--role", required=True)
+    p = add_leaf(
+        contact,
+        "set-primary",
+        "make a contact primary for its role",
+        lambda db, a: (set_primary_contact(db, actor_from(a), a.contact_id), 0),
+    )
+    p.add_argument("contact_id", type=int)
+    p = add_leaf(
+        contact,
+        "deactivate",
+        "deactivate a contact",
+        lambda db, a: (deactivate_contact(db, actor_from(a), a.contact_id), 0),
+    )
+    p.add_argument("contact_id", type=int)

@@ -13,8 +13,10 @@ from linenloop.reports import (
     customer_balances,
     delivery_variance,
     list_audit,
+    open_charges,
     par_shortages,
     revenue_by_customer,
+    route_day_summary,
     stock_value,
     wash_throughput,
 )
@@ -60,6 +62,19 @@ def register_reports(groups: SubParsers) -> None:
         lambda db, a: (wash_throughput(db), 0),
     )
     add_leaf(report, "stock-value", "replacement value by pool", lambda db, a: (stock_value(db), 0))
+    add_leaf(
+        report,
+        "open-charges",
+        "pending and disputed loss/damage charges",
+        lambda db, a: (open_charges(db), 0),
+    )
+    p = add_leaf(
+        report,
+        "route-day",
+        "routes and planned pieces for one day",
+        lambda db, a: (route_day_summary(db, a.on), 0),
+    )
+    p.add_argument("--on", required=True)
 
     audit = add_group(groups, "audit", "the audit trail")
     p = add_leaf(

@@ -11,12 +11,14 @@ credit limit against everything still outstanding.
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.money import tax_cents
+from linenloop.pricing import PricingResolver
 from linenloop.validation import (
     optional_text,
     parse_date,
@@ -63,23 +65,50 @@ def generate_invoice(
         customer = get_customer(db, customer_code)
         if db.query_one("SELECT id FROM invoices WHERE code = ?", (code,)):
             raise ConflictError(f"invoice code already exists: {code}")
-        usage = db.query(
-            "SELECT i.id AS item_id, i.code AS item_code, i.name AS item_name,"
-            " SUM(dl.quantity_actual) AS quantity,"
-            " COALESCE(cl.rental_cents, i.rental_cents) AS unit_cents"
+        deliveries = db.query(
+            "SELECT c.id AS contract_id, i.id AS item_id, i.code AS item_code,"
+            " i.name AS item_name, dl.quantity_actual AS quantity,"
+            " d.scheduled_on AS scheduled_on"
             " FROM delivery_lines dl"
             " JOIN deliveries d ON d.id = dl.delivery_id"
             " JOIN contracts c ON c.id = d.contract_id"
             " JOIN items i ON i.id = dl.item_id"
-            " LEFT JOIN contract_lines cl"
-            "   ON cl.contract_id = c.id AND cl.item_id = i.id"
             " WHERE c.customer_id = ? AND dl.kind = 'deliver'"
             "   AND d.status = 'delivered'"
             "   AND d.scheduled_on BETWEEN ? AND ?"
             "   AND COALESCE(dl.quantity_actual, 0) > 0"
-            " GROUP BY i.id, unit_cents ORDER BY i.code",
+            " ORDER BY i.code, d.scheduled_on",
             (customer["id"], start.isoformat(), end.isoformat()),
         )
+        # Price each delivery on its own date and quantity: rate-card
+        # tiers and effective dates make period-level aggregation wrong.
+        # Lines then group by item and unit price for a readable invoice.
+        resolver = PricingResolver.from_db(db)
+        grouped: dict[tuple[int, int, str], dict[str, Any]] = {}
+        for line in deliveries:
+            quote = resolver.resolve(
+                int(line["contract_id"]),
+                int(line["item_id"]),
+                parse_date(str(line["scheduled_on"])),
+                int(line["quantity"]),
+            )
+            key = (int(line["item_id"]), quote.cents, quote.card_code or "")
+            entry = grouped.setdefault(
+                key,
+                {
+                    "item_id": line["item_id"],
+                    "item_code": line["item_code"],
+                    "item_name": line["item_name"],
+                    "quantity": 0,
+                    "unit_cents": quote.cents,
+                    "card_code": quote.card_code,
+                },
+            )
+            entry["quantity"] = int(entry["quantity"]) + int(line["quantity"])
+        usage = [
+            grouped[key]
+            for key in sorted(grouped, key=lambda k: (str(grouped[k]["item_code"]), k[1]))
+        ]
         cursor = db.execute(
             "INSERT INTO invoices (code, customer_id, period_start, period_end, created_at)"
             " VALUES (?, ?, ?, ?, ?)",
@@ -96,7 +125,8 @@ def generate_invoice(
                 (
                     invoice_id,
                     line["item_id"],
-                    f"Rental {line['item_code']} {line['item_name']}",
+                    f"Rental {line['item_code']} {line['item_name']}"
+                    + (f" ({line['card_code']})" if line["card_code"] else ""),
                     line["quantity"],
                     line["unit_cents"],
                     amount,
@@ -119,13 +149,42 @@ def generate_invoice(
                     minimum_total - subtotal,
                 ),
             )
+        # Pending loss/damage charges incurred in the period ride on this
+        # invoice. They are added after the minimum-charge adjustment:
+        # charges are not rental revenue and must not satisfy a minimum.
+        pending = db.query(
+            "SELECT ch.id, ch.code, ch.kind, ch.quantity, ch.unit_cents,"
+            " ch.amount_cents, ch.item_id, i.code AS item_code FROM charges ch"
+            " JOIN items i ON i.id = ch.item_id"
+            " WHERE ch.customer_id = ? AND ch.status = 'pending'"
+            " AND ch.incurred_on BETWEEN ? AND ? ORDER BY ch.incurred_on, ch.code",
+            (customer["id"], start.isoformat(), end.isoformat()),
+        )
+        for charge in pending:
+            db.execute(
+                "INSERT INTO invoice_lines (invoice_id, item_id, description,"
+                " quantity, unit_cents, amount_cents) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    invoice_id,
+                    charge["item_id"],
+                    f"{str(charge['kind']).capitalize()} charge {charge['code']}"
+                    f" {charge['item_code']}",
+                    charge["quantity"],
+                    charge["unit_cents"],
+                    charge["amount_cents"],
+                ),
+            )
+            db.execute(
+                "UPDATE charges SET status = 'invoiced', invoice_id = ? WHERE id = ?",
+                (invoice_id, charge["id"]),
+            )
         _recompute(db, invoice_id, tax_rate_bps)
         db.audit(
             actor,
             "invoice.generate",
             "invoice",
             invoice_id,
-            {"code": code, "customer": customer_code},
+            {"code": code, "customer": customer_code, "charges": len(pending)},
         )
     return get_invoice(db, code)
 
@@ -309,6 +368,13 @@ def void_invoice(db: Database, actor: str, code: str) -> Row:
         if int(invoice["paid_cents"]) > 0:
             raise ConflictError(f"invoice {code} has payments; refund before voiding")
         db.execute("UPDATE invoices SET status = 'void' WHERE id = ?", (invoice["id"],))
+        # Charges that rode on this invoice return to pending so the next
+        # invoice can pick them up; voiding must not make them vanish.
+        db.execute(
+            "UPDATE charges SET status = 'pending', invoice_id = NULL"
+            " WHERE invoice_id = ? AND status = 'invoiced'",
+            (invoice["id"],),
+        )
         db.audit(actor, "invoice.void", "invoice", int(invoice["id"]), {})
     return get_invoice(db, code)
 

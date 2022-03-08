@@ -11,6 +11,7 @@ from linenloop.cli.common import (
     add_leaf,
     code_handler,
     parse_quantities,
+    status_handler,
 )
 from linenloop.db import Database
 from linenloop.deliveries import (
@@ -40,6 +41,24 @@ from linenloop.laundry import (
     list_batch_lines,
     list_batches,
 )
+from linenloop.route_execution import (
+    cancel_route,
+    complete_route,
+    complete_stop,
+    dispatch_route,
+    route_load,
+)
+from linenloop.route_planning import optimise_route
+from linenloop.routes import (
+    add_stop,
+    create_route,
+    get_route,
+    list_routes,
+    list_stops,
+    remove_stop,
+    reorder_stops,
+)
+from linenloop.vehicles import add_vehicle, get_vehicle, list_vehicles, set_vehicle_status
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -52,6 +71,7 @@ def _delivery_complete(db: Database, args: argparse.Namespace) -> tuple[Any, int
         args.code,
         delivered=parse_quantities(args.delivered, "delivered"),
         collected=parse_quantities(args.collected, "collected"),
+        damaged=parse_quantities(args.damaged, "damaged"),
     ), 0
 
 
@@ -164,6 +184,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("code")
     p.add_argument("--delivered", help="actuals as ITEM=qty,ITEM=qty")
     p.add_argument("--collected", help="actuals as ITEM=qty,ITEM=qty")
+    p.add_argument("--damaged", help="damaged within collected, as ITEM=qty,ITEM=qty")
 
     wash = add_group(groups, "wash", "wash batches")
     p = add_leaf(
@@ -216,3 +237,154 @@ def register(groups: SubParsers) -> None:
     )
     p.add_argument("code")
     p.add_argument("--reason", default="failed inspection")
+
+    vehicle = add_group(groups, "vehicle", "vans that run routes")
+    p = add_leaf(
+        vehicle,
+        "add",
+        "add a vehicle",
+        lambda db, a: (
+            add_vehicle(
+                db,
+                actor_from(a),
+                a.code,
+                a.name,
+                a.capacity_grams,
+                a.capacity_pieces,
+                a.registration,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--code", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--capacity-grams", type=int, required=True)
+    p.add_argument("--capacity-pieces", type=int, required=True)
+    p.add_argument("--registration", default="")
+    p = add_leaf(
+        vehicle,
+        "list",
+        "list vehicles",
+        lambda db, a: (list_vehicles(db, a.status, a.limit), 0),
+    )
+    p.add_argument("--status")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(vehicle, "show", "show one vehicle", lambda db, a: (get_vehicle(db, a.code), 0))
+    p.add_argument("code")
+    for verb, status in (
+        ("activate", "active"),
+        ("maintenance", "maintenance"),
+        ("retire", "retired"),
+    ):
+        p = add_leaf(
+            vehicle,
+            verb,
+            f"mark a vehicle {status}",
+            status_handler(set_vehicle_status, status),
+        )
+        p.add_argument("code")
+
+    route = add_group(groups, "route", "delivery routes and stops")
+    p = add_leaf(
+        route,
+        "create",
+        "create a route for a day and vehicle",
+        lambda db, a: (
+            create_route(
+                db,
+                actor_from(a),
+                a.code,
+                a.name,
+                a.on,
+                a.vehicle,
+                a.driver,
+                depot_latitude=a.depot_latitude,
+                depot_longitude=a.depot_longitude,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("--code", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--on", required=True, help="scheduled date YYYY-MM-DD")
+    p.add_argument("--vehicle", required=True)
+    p.add_argument("--driver", default="")
+    p.add_argument("--depot-latitude", type=float)
+    p.add_argument("--depot-longitude", type=float)
+    p = add_leaf(
+        route,
+        "list",
+        "list routes",
+        lambda db, a: (list_routes(db, a.status, a.on, a.limit), 0),
+    )
+    p.add_argument("--status")
+    p.add_argument("--on")
+    p.add_argument("--limit", type=int, default=500)
+    p = add_leaf(route, "show", "show one route", lambda db, a: (get_route(db, a.code), 0))
+    p.add_argument("code")
+    p = add_leaf(
+        route, "stops", "list stops in visit order", lambda db, a: (list_stops(db, a.code), 0)
+    )
+    p.add_argument("code")
+    p = add_leaf(
+        route,
+        "add-stop",
+        "add a delivery as a stop",
+        lambda db, a: (add_stop(db, actor_from(a), a.code, a.delivery, a.sequence), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--delivery", required=True)
+    p.add_argument("--sequence", type=int, help="insert position; default appends")
+    p = add_leaf(
+        route,
+        "remove-stop",
+        "remove a stop",
+        lambda db, a: (remove_stop(db, actor_from(a), a.code, a.delivery), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--delivery", required=True)
+    p = add_leaf(
+        route,
+        "reorder",
+        "set the full stop order as D-1,D-2,D-3",
+        lambda db, a: (
+            reorder_stops(
+                db, actor_from(a), a.code, [c.strip() for c in a.order.split(",") if c.strip()]
+            ),
+            0,
+        ),
+    )
+    p.add_argument("code")
+    p.add_argument("--order", required=True)
+    p = add_leaf(
+        route,
+        "optimise",
+        "order stops by nearest neighbour from the depot",
+        lambda db, a: (optimise_route(db, actor_from(a), a.code, apply=not a.preview), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--preview", action="store_true", help="show the order without saving it")
+
+    def _route_load(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
+        load = route_load(db, a.code)
+        return load, 1 if load["over_capacity"] else 0
+
+    p = add_leaf(route, "load", "simulate the van load against capacity", _route_load)
+    p.add_argument("code")
+    for verb, fn in (
+        ("dispatch", dispatch_route),
+        ("complete", complete_route),
+        ("cancel", cancel_route),
+    ):
+        p = add_leaf(route, verb, f"{verb} a route", code_handler(fn))
+        p.add_argument("code")
+    p = add_leaf(
+        route,
+        "complete-stop",
+        "close a stop after its delivery completes",
+        lambda db, a: (complete_stop(db, actor_from(a), a.code, a.delivery, a.skip, a.notes), 0),
+    )
+    p.add_argument("code")
+    p.add_argument("--delivery", required=True)
+    p.add_argument("--skip", action="store_true")
+    p.add_argument("--notes", default="")

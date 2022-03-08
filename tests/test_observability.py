@@ -91,7 +91,7 @@ def test_cli_json_logging_goes_to_stderr_not_stdout(
     )
     captured = capsys.readouterr()
     assert status == 0
-    assert "schema_version=1" in captured.out
+    assert "schema_version=" in captured.out
     events = [json.loads(line) for line in captured.err.splitlines() if line.strip()]
     completed = [e for e in events if e.get("event") == "command.completed"]
     assert completed and completed[0]["command"] == "init"

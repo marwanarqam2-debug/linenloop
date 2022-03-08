@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from linenloop.db import MIGRATIONS, Database
+from linenloop.db import Database
+from linenloop.migrations import MIGRATIONS
 
 LATEST_SCHEMA = MIGRATIONS[-1][0]
 
