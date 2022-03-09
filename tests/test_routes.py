@@ -1,7 +1,6 @@
-from pathlib import Path
-
 import pytest
 
+from conftest import Cli
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
@@ -168,53 +167,42 @@ def test_optimise_refuses_missing_coordinates(db: Database, seeded: None) -> Non
         optimise_route(db, "sam", "R-1")
 
 
-def test_vehicle_and_route_cli_round_trip(tmp_path: Path) -> None:
-
-    from linenloop.cli import main
-
-    path = Path(tmp_path) / "plant.db"
-    base = ["--db", str(path), "--actor", "sam"]
+def test_vehicle_and_route_cli_round_trip(cli: Cli) -> None:
     assert (
-        main(
-            [
-                *base,
-                "vehicle",
-                "add",
-                "--code",
-                "VAN-1",
-                "--name",
-                "Sprinter",
-                "--capacity-grams",
-                "800000",
-                "--capacity-pieces",
-                "2000",
-            ]
+        cli(
+            "vehicle",
+            "add",
+            "--code",
+            "VAN-1",
+            "--name",
+            "Sprinter",
+            "--capacity-grams",
+            "800000",
+            "--capacity-pieces",
+            "2000",
         )
         == 0
     )
-    assert main([*base, "vehicle", "list"]) == 0
+    assert cli("vehicle", "list") == 0
     assert (
-        main(
-            [
-                *base,
-                "route",
-                "create",
-                "--code",
-                "R-1",
-                "--name",
-                "Monday",
-                "--on",
-                "2027-02-01",
-                "--vehicle",
-                "VAN-1",
-                "--driver",
-                "Jo",
-            ]
+        cli(
+            "route",
+            "create",
+            "--code",
+            "R-1",
+            "--name",
+            "Monday",
+            "--on",
+            "2027-02-01",
+            "--vehicle",
+            "VAN-1",
+            "--driver",
+            "Jo",
         )
         == 0
     )
-    assert main([*base, "route", "show", "R-1"]) == 0
-    assert main([*base, "route", "load", "R-1"]) == 0
-    assert main([*base, "route", "cancel", "R-1"]) == 0
-    assert main([*base, "vehicle", "maintenance", "VAN-1"]) == 0
-    assert main([*base, "vehicle", "activate", "VAN-1"]) == 0
+    assert cli("route", "show", "R-1") == 0
+    assert cli("route", "load", "R-1") == 0
+    assert cli("route", "cancel", "R-1") == 0
+    assert cli("vehicle", "maintenance", "VAN-1") == 0
+    assert cli("vehicle", "activate", "VAN-1") == 0
