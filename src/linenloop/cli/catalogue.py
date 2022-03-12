@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop.cli.common import actor_from, add_group, add_leaf, status_handler
+from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -109,15 +109,12 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--limit", type=int, default=500)
     p = add_leaf(customer, "show", "show one customer", lambda db, a: (get_customer(db, a.code), 0))
     p.add_argument("code")
-    for verb in ("suspend", "activate", "close"):
-        status = {"suspend": "suspended", "activate": "active", "close": "closed"}[verb]
-        p = add_leaf(
-            customer,
-            verb,
-            f"mark a customer {status}",
-            status_handler(set_customer_status, status),
-        )
-        p.add_argument("code")
+    register_status_verbs(
+        customer,
+        "customer",
+        (("suspend", "suspended"), ("activate", "active"), ("close", "closed")),
+        set_customer_status,
+    )
     p = add_leaf(
         customer,
         "position",
@@ -192,14 +189,12 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--limit", type=int, default=500)
     p = add_leaf(contract, "show", "show one contract", lambda db, a: (get_contract(db, a.code), 0))
     p.add_argument("code")
-    for verb, status in (("activate", "active"), ("pause", "paused"), ("end", "ended")):
-        p = add_leaf(
-            contract,
-            verb,
-            f"mark a contract {status}",
-            status_handler(set_contract_status, status),
-        )
-        p.add_argument("code")
+    register_status_verbs(
+        contract,
+        "contract",
+        (("activate", "active"), ("pause", "paused"), ("end", "ended")),
+        set_contract_status,
+    )
     p = add_leaf(
         contract,
         "line",

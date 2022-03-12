@@ -126,3 +126,26 @@ def add_leaf(
     child: argparse.ArgumentParser = sub.add_parser(name, help=help_text)
     child.set_defaults(handler=handler, leaf=name)
     return child
+
+
+def register_status_verbs(
+    group: SubParsers,
+    noun: str,
+    verbs: tuple[tuple[str, str], ...],
+    fn: Callable[[Database, str, str, str], Row],
+) -> None:
+    """Register ``verb CODE`` leaves that move a record to a status."""
+    for verb, status in verbs:
+        leaf = add_leaf(group, verb, f"mark a {noun} {status}", status_handler(fn, status))
+        leaf.add_argument("code")
+
+
+def register_code_verbs(
+    group: SubParsers,
+    noun: str,
+    verbs: tuple[tuple[str, Callable[[Database, str, str], Row]], ...],
+) -> None:
+    """Register ``verb CODE`` leaves for actor-and-code domain calls."""
+    for verb, fn in verbs:
+        leaf = add_leaf(group, verb, f"{verb} a {noun}", code_handler(fn))
+        leaf.add_argument("code")
