@@ -133,7 +133,7 @@ def test_cli_fuzz_never_tracebacks(cli: Cli, capsys: pytest.CaptureFixture[str])
         "..",
         "'; DROP TABLE--",
     ]
-    for _ in range(250):
+    for _ in range(80):
         argv = [rng.choice(tokens) for _ in range(rng.randint(1, 6))]
         try:
             status = cli(*argv, actor=None)
@@ -149,7 +149,7 @@ def test_cli_fuzz_never_tracebacks(cli: Cli, capsys: pytest.CaptureFixture[str])
 def test_cli_money_fuzz(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
     rng = random.Random(SEED + 6)
     cli.add_customer()
-    for _ in range(60):
+    for _ in range(30):
         amount = "".join(rng.choice("0123456789.-+eE, ") for _ in range(rng.randint(1, 10)))
         try:
             status = cli(
