@@ -37,21 +37,14 @@ def test_listing_past_default_page_size_is_explicit(db: Database) -> None:
 
 
 def test_cli_listing_limit_reaches_everything(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
-    for index in range(520):
-        assert (
-            cli(
-                "customer",
-                "add",
-                "--code",
-                f"C{index:04d}",
-                "--name",
-                f"Customer {index}",
-                "--kind",
-                "hotel",
-            )
-            == 0
-        )
-    capsys.readouterr()
+    # Seed through the domain into the CLI's database file in one
+    # transaction: 520 CLI invocations would test startup, not listing.
+    seed = Database(cli.path)
+    seed.migrate()
+    with seed.write():
+        for index in range(520):
+            add_customer(seed, "sam", f"C{index:04d}", f"Customer {index}", "hotel")
+    seed.close()
     assert cli("--json", "customer", "list", "--limit", "10000") == 0
     import json
 
