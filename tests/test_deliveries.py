@@ -57,3 +57,33 @@ def test_off_day_and_state_rules(seeded: Database) -> None:
     with pytest.raises(StateError):
         dispatch_delivery(seeded, "sam", "D-2")
     assert cancel_delivery(seeded, "sam", "D-2")["status"] == "cancelled"
+
+
+def test_cancel_picked_delivery_returns_stock(seeded: Database) -> None:
+    from linenloop.deliveries import cancel_delivery
+    from linenloop.inventory import stock_summary
+
+    plan_delivery(seeded, "sam", "D-2", "C-100", "2026-12-28")
+    add_delivery_line(seeded, "sam", "D-2", "SHT-Q", "deliver", 30)
+    pick_delivery(seeded, "sam", "D-2")
+    picked = stock_summary(seeded, "SHT-Q")[0]
+    assert picked["transit"] == 30
+    assert cancel_delivery(seeded, "sam", "D-2")["status"] == "cancelled"
+    summary = stock_summary(seeded, "SHT-Q")[0]
+    assert summary["transit"] == 0
+    assert summary["plant"] == picked["plant"] + 30
+
+
+def test_delivery_unknown_items_and_lines_refused(seeded: Database) -> None:
+    from linenloop.errors import NotFoundError, ValidationError
+
+    plan_delivery(seeded, "sam", "D-3", "C-100", "2026-12-28")
+    with pytest.raises(NotFoundError):
+        add_delivery_line(seeded, "sam", "D-3", "NOPE", "deliver", 1)
+    add_delivery_line(seeded, "sam", "D-3", "SHT-Q", "deliver", 10)
+    pick_delivery(seeded, "sam", "D-3")
+    dispatch_delivery(seeded, "sam", "D-3")
+    with pytest.raises(ValidationError):
+        complete_delivery(seeded, "sam", "D-3", delivered={"TWL-B": 1})
+    with pytest.raises(ValidationError):
+        complete_delivery(seeded, "sam", "D-3", delivered={"SHT-Q": 11})

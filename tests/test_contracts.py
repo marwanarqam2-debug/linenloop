@@ -43,3 +43,23 @@ def test_contract_validation(seeded: Database) -> None:
         add_contract(seeded, "sam", "C-1", "HTL-01", "2027-02-01", ends_on="2027-01-01")
     with pytest.raises(ValidationError):
         add_contract(seeded, "sam", "C-1", "HTL-01", "2027-01-01", delivery_weekdays="funday")
+
+
+def test_contract_activation_rules(seeded: Database) -> None:
+    from linenloop.customers import set_customer_status
+    from linenloop.errors import ConflictError
+
+    add_contract(seeded, "sam", "C-2", "HTL-01", "2027-01-01")
+    with pytest.raises(StateError):
+        set_contract_status(seeded, "sam", "C-2", "active")  # no lines
+    set_contract_line(seeded, "sam", "C-2", "SHT-Q", 50)
+    set_customer_status(seeded, "sam", "HTL-01", "suspended")
+    with pytest.raises(StateError):
+        set_contract_status(seeded, "sam", "C-2", "active")
+    set_customer_status(seeded, "sam", "HTL-01", "active")
+    assert set_contract_status(seeded, "sam", "C-2", "active")["status"] == "active"
+    with pytest.raises(ConflictError):
+        add_contract(seeded, "sam", "C-2", "HTL-01", "2027-01-01")
+    set_contract_status(seeded, "sam", "C-2", "ended")
+    with pytest.raises(StateError):
+        set_contract_line(seeded, "sam", "C-2", "SHT-Q", 10)

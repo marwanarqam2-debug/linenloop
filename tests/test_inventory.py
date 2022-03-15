@@ -49,3 +49,21 @@ def test_adjustment_records_loss(seeded: Database) -> None:
     adjust_stock(seeded, "sam", "SHT-Q", "plant", -3, reason="stocktake shortage")
     assert stock_summary(seeded, "SHT-Q")[0]["total"] == 197
     assert list_movements(seeded)[0]["reason"] == "stocktake shortage"
+
+
+def test_stock_move_validation(seeded: Database) -> None:
+    from linenloop.errors import ConflictError, ValidationError
+    from linenloop.inventory import adjust_stock, list_movements, move_stock
+
+    with pytest.raises(ValidationError):
+        move_stock(seeded, "sam", "SHT-Q", "plant", "plant", 1)
+    with pytest.raises(ValidationError):
+        move_stock(seeded, "sam", "SHT-Q", "plant", "customer", 1)  # no customer
+    with pytest.raises(ConflictError):
+        move_stock(seeded, "sam", "SHT-Q", "retired", "plant", 1)
+    with pytest.raises(ValidationError):
+        adjust_stock(seeded, "sam", "SHT-Q", "plant", 0)
+    move_stock(seeded, "sam", "SHT-Q", "plant", "wash", 5)
+    movements = list_movements(seeded, "SHT-Q", limit=2)
+    assert len(movements) == 2
+    assert movements[0]["id"] > movements[1]["id"]
