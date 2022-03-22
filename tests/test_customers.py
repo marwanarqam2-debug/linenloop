@@ -43,3 +43,16 @@ def test_status_transitions(db: Database) -> None:
     assert set_customer_status(db, "sam", "HTL-01", "closed")["status"] == "closed"
     with pytest.raises(StateError):
         set_customer_status(db, "sam", "HTL-01", "active")
+
+
+def test_customer_close_blocked_by_open_invoice(db: Database) -> None:
+    from conftest import make_customer, make_item
+    from linenloop.billing import add_invoice_line, generate_invoice
+    from linenloop.errors import ConflictError
+
+    make_customer(db)
+    make_item(db)
+    generate_invoice(db, "sam", "INV-1", "HTL-01", "2027-01-01", "2027-01-31")
+    add_invoice_line(db, "sam", "INV-1", "Fee", 1, 1000)
+    with pytest.raises(ConflictError):
+        set_customer_status(db, "sam", "HTL-01", "closed")
