@@ -143,3 +143,37 @@ def test_doctor_text_output_renders_nested_counts(
     assert "counts:" in out
     assert "customers=0" in out
     assert "{" not in out
+
+
+def test_render_variants(capsys: pytest.CaptureFixture[str]) -> None:
+    from linenloop.cli.common import parse_quantities, render
+    from linenloop.errors import ValidationError
+
+    render([], as_json=False)
+    assert capsys.readouterr().out == "(none)\n"
+    render([{"code": "A", "total_cents": 12345, "note": None}], as_json=False)
+    assert "total_cents=123.45" in capsys.readouterr().out
+    render({"checks": [{"name": "integrity", "status": "ok"}]}, as_json=False)
+    out = capsys.readouterr().out
+    assert "checks:" in out and "name=integrity" in out
+    render("plain", as_json=False)
+    assert capsys.readouterr().out == "plain\n"
+    assert parse_quantities(None, "delivered") == {}
+    assert parse_quantities("SHT-Q=3, TWL-B=2", "delivered") == {"SHT-Q": 3, "TWL-B": 2}
+    with pytest.raises(ValidationError):
+        parse_quantities("SHT-Q", "delivered")
+    with pytest.raises(ValidationError):
+        parse_quantities("=3", "delivered")
+    with pytest.raises(ValidationError):
+        parse_quantities("SHT-Q=many", "delivered")
+
+
+def test_json_error_shape(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    db = tmp_path / "plant.db"
+    assert main(["--db", str(db), "--json", "customer", "show", "NOPE"]) == 2
+    # A WARNING log line precedes it on stderr; the JSON error is last.
+    payload = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
+    assert payload["error"] == "not_found"
+    assert "NOPE" in payload["message"]

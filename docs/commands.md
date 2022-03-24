@@ -9,7 +9,8 @@ linenloop --db plant.db --actor sam --json customer list
 - `--db PATH` — SQLite database (default `linenloop.db`, or `LINENLOOP_DB`).
 - `--actor NAME` — who is making a change; required for mutations, recorded
   in the audit trail (or set `LINENLOOP_ACTOR`).
-- `--json` — machine-readable output; errors are JSON on stderr too.
+- `--json` — machine-readable output on stdout; errors are JSON on
+  stderr, after any log lines at the configured level.
 - `--log-level LEVEL` — diagnostic log level on stderr (`DEBUG`, `INFO`,
   `WARNING`, `ERROR`, `CRITICAL`; default `WARNING`, or
   `LINENLOOP_LOG_LEVEL`).
