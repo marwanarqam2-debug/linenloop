@@ -106,3 +106,14 @@ def test_health_and_doctor_cli_exit_codes(
     assert main(["--db", str(path), "--json", "doctor"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["counts"]["audit_log"] == 0
+
+
+def test_schema_behind_latest_warns(db: Database) -> None:
+    from linenloop.migrations import MIGRATIONS
+
+    db.execute("UPDATE schema_version SET version = ?", (MIGRATIONS[-1][0] - 1,))
+    report = health_report(db)
+    assert report["status"] == "warn"
+    schema = next(c for c in report["checks"] if c["name"] == "schema")
+    assert schema["status"] == "warn"
+    assert quick_health(db)["status"] == "fail"

@@ -95,3 +95,17 @@ def test_contact_cli_round_trip(cli: Cli) -> None:
     assert cli("contact", "list", "--customer", "HTL-01") == 0
     assert cli("contact", "deactivate", "1") == 0
     assert cli("contact", "primary", "--customer", "HTL-01", "--role", "operations") == 2
+
+
+def test_contact_listing_filters_and_closed_customer(db: Database, hotel: None) -> None:
+    from linenloop.customers import set_customer_status
+    from linenloop.errors import ValidationError
+
+    add_contact(db, "sam", "HTL-01", "Jo", "operations", email="jo@example.com")
+    add_contact(db, "sam", "HTL-01", "Pat", "billing", email="pat@example.com")
+    assert [c["name"] for c in list_contacts(db, role="billing")] == ["Pat"]
+    with pytest.raises(ValidationError):
+        list_contacts(db, role="chef")
+    set_customer_status(db, "sam", "HTL-01", "closed")
+    with pytest.raises(StateError):
+        add_contact(db, "sam", "HTL-01", "Late", "general", email="late@example.com")

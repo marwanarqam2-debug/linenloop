@@ -104,3 +104,15 @@ def test_rate_card_cli_round_trip(cli: Cli) -> None:
     )
     assert cli("rate-card", "assignments", "--contract", "C-1") == 0
     assert cli("rate-card", "lines", "RC-1") == 0
+
+
+def test_card_listing_and_retire(db: Database, seeded: None) -> None:
+    from linenloop.rate_cards import get_card, list_cards
+
+    active_card(db, "RC-A")
+    create_card(db, "sam", "RC-DRAFT", "Draft")
+    assert [c["code"] for c in list_cards(db, status="active")] == ["RC-A"]
+    assert get_card(db, "RC-A")["lines"] == 2
+    assert set_card_status(db, "sam", "RC-A", "retired")["status"] == "retired"
+    with pytest.raises(StateError):
+        assign_card(db, "sam", "C-1", "RC-A", "2027-01-01")
