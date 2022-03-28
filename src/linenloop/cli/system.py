@@ -10,14 +10,19 @@ from linenloop.db import Database
 from linenloop.health import health_report, quick_health
 from linenloop.portability import backup_database, read_import, restore_database, write_export
 from linenloop.reports import (
+    contracts_expiring,
     customer_balances,
+    customer_statement,
     delivery_variance,
+    item_loss_rates,
     list_audit,
     open_charges,
     par_shortages,
     revenue_by_customer,
     route_day_summary,
     stock_value,
+    vehicle_utilisation,
+    wash_backlog,
     wash_throughput,
 )
 
@@ -75,6 +80,40 @@ def register_reports(groups: SubParsers) -> None:
         lambda db, a: (route_day_summary(db, a.on), 0),
     )
     p.add_argument("--on", required=True)
+    p = add_leaf(
+        report,
+        "statement",
+        "customer ledger for a period",
+        lambda db, a: (customer_statement(db, a.customer, a.period_start, a.period_end), 0),
+    )
+    p.add_argument("--customer", required=True)
+    p.add_argument("--period-start", required=True)
+    p.add_argument("--period-end", required=True)
+    p = add_leaf(
+        report,
+        "loss-rates",
+        "collection shortfall and damage by item",
+        lambda db, a: (item_loss_rates(db, a.period_start, a.period_end), 0),
+    )
+    p.add_argument("--period-start", required=True)
+    p.add_argument("--period-end", required=True)
+    add_leaf(report, "wash-backlog", "unfinished wash work", lambda db, a: (wash_backlog(db), 0))
+    p = add_leaf(
+        report,
+        "contracts-expiring",
+        "active contracts ending soon",
+        lambda db, a: (contracts_expiring(db, a.on, a.within_days), 0),
+    )
+    p.add_argument("--on", required=True)
+    p.add_argument("--within-days", type=int, default=90)
+    p = add_leaf(
+        report,
+        "vehicle-utilisation",
+        "routes and pieces per vehicle",
+        lambda db, a: (vehicle_utilisation(db, a.period_start, a.period_end), 0),
+    )
+    p.add_argument("--period-start", required=True)
+    p.add_argument("--period-end", required=True)
 
     audit = add_group(groups, "audit", "the audit trail")
     p = add_leaf(

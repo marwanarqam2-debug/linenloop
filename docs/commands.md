@@ -41,7 +41,7 @@ cents; fractional cents are refused.
 | `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
 | `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
 | `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
-| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day` |
+| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
 
@@ -97,4 +97,9 @@ linenloop --db plant.db --actor sam route complete R-1
 linenloop --db plant.db --actor sam charge generate --delivery D-2 --tolerance 1 --damage-unit 6.00
 linenloop --db plant.db report open-charges
 linenloop --db plant.db report route-day --on 2027-01-07
+linenloop --db plant.db report statement --customer HTL-01 --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db report loss-rates --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db report wash-backlog
+linenloop --db plant.db report contracts-expiring --on 2027-01-07 --within-days 365
+linenloop --db plant.db report vehicle-utilisation --period-start 2027-01-01 --period-end 2027-01-31
 ```

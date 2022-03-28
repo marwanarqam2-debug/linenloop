@@ -130,3 +130,89 @@ def test_wash_throughput_and_audit_filters(db: Database) -> None:
     assert list_audit(db, entity="wash_batch")
     assert list_audit(db, actor="nobody") == []
     assert len(list_audit(db, limit=2)) == 2
+
+
+def test_customer_statement_ledger(db: Database) -> None:
+    from conftest import make_contract, make_customer, make_item
+    from linenloop.billing import (
+        add_invoice_line,
+        generate_invoice,
+        issue_invoice,
+        record_payment,
+    )
+    from linenloop.charges import add_charge
+    from linenloop.reports import customer_statement
+
+    make_customer(db)
+    make_item(db)
+    make_contract(db)
+    generate_invoice(db, "sam", "INV-1", "HTL-01", "2027-01-01", "2027-01-31")
+    add_invoice_line(db, "sam", "INV-1", "Rental", 10, 185)
+    issue_invoice(db, "sam", "INV-1", "2027-02-01")
+    record_payment(db, "sam", "INV-1", 1000, "bank_transfer", "2027-02-05")
+    add_charge(db, "sam", "CHG-1", "HTL-01", "SHT-Q", "loss", 2, "2027-02-03")
+    statement = customer_statement(db, "HTL-01", "2027-02-01", "2027-02-28")
+    entries = statement["entries"]
+    assert [e["kind"] for e in entries] == ["invoice", "payment"]
+    assert entries[0]["balance_cents"] == 1850
+    assert entries[1]["balance_cents"] == 850
+    assert statement["closing_balance_cents"] == 850
+    assert statement["pending_charges_cents"] == 4800
+
+
+def test_loss_backlog_expiry_and_utilisation_reports(db: Database) -> None:
+    from conftest import make_contract, make_customer, make_item
+    from linenloop.contracts import add_contract, set_contract_line, set_contract_status
+    from linenloop.deliveries import (
+        add_delivery_line,
+        complete_delivery,
+        dispatch_delivery,
+        pick_delivery,
+        plan_delivery,
+    )
+    from linenloop.inventory import move_stock, receive_stock
+    from linenloop.laundry import add_batch_line, create_batch
+    from linenloop.reports import (
+        contracts_expiring,
+        item_loss_rates,
+        vehicle_utilisation,
+        wash_backlog,
+    )
+    from linenloop.routes import add_stop, create_route
+    from linenloop.vehicles import add_vehicle
+
+    make_customer(db)
+    make_item(db, weight_grams=650)
+    make_contract(db)
+    add_contract(db, "sam", "C-END", "HTL-01", "2026-06-01", ends_on="2027-03-01")
+    set_contract_line(db, "sam", "C-END", "SHT-Q", 10)
+    set_contract_status(db, "sam", "C-END", "active")
+    receive_stock(db, "sam", "SHT-Q", 200)
+    move_stock(db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01")
+    plan_delivery(db, "sam", "D-1", "C-1", "2027-02-01")
+    add_delivery_line(db, "sam", "D-1", "SHT-Q", "deliver", 50)
+    add_delivery_line(db, "sam", "D-1", "SHT-Q", "collect", 50)
+    pick_delivery(db, "sam", "D-1")
+    dispatch_delivery(db, "sam", "D-1")
+    complete_delivery(db, "sam", "D-1", collected={"SHT-Q": 45}, damaged={"SHT-Q": 5})
+    loss = item_loss_rates(db, "2027-02-01", "2027-02-28")
+    assert loss[0]["shortfall"] == 5
+    assert loss[0]["shortfall_basis_points"] == 1000
+    assert loss[0]["damaged"] == 5
+    create_batch(db, "sam", "W-1", "standard", 100_000)
+    add_batch_line(db, "sam", "W-1", "SHT-Q", 40)
+    backlog = wash_backlog(db)
+    assert backlog[0]["pieces"] == 40
+    assert backlog[0]["grams"] == 40 * 650
+    expiring = contracts_expiring(db, "2027-02-01", within_days=60)
+    assert [c["contract_code"] for c in expiring] == ["C-END"]
+    assert expiring[0]["days_left"] == 28
+    add_vehicle(db, "sam", "VAN-1", "Sprinter", 800_000, 2000)
+    plan_delivery(db, "sam", "D-2", "C-1", "2027-02-03")
+    add_delivery_line(db, "sam", "D-2", "SHT-Q", "deliver", 30)
+    create_route(db, "sam", "R-1", "Wednesday", "2027-02-03", "VAN-1")
+    add_stop(db, "sam", "R-1", "D-2")
+    utilisation = vehicle_utilisation(db, "2027-02-01", "2027-02-28")
+    assert utilisation[0]["vehicle_code"] == "VAN-1"
+    assert utilisation[0]["routes"] == 1
+    assert utilisation[0]["planned_pieces"] == 30
