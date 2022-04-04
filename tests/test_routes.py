@@ -1,7 +1,6 @@
-from pathlib import Path
-
 import pytest
 
+from conftest import Cli
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
@@ -168,53 +167,83 @@ def test_optimise_refuses_missing_coordinates(db: Database, seeded: None) -> Non
         optimise_route(db, "sam", "R-1")
 
 
-def test_vehicle_and_route_cli_round_trip(tmp_path: Path) -> None:
-
-    from linenloop.cli import main
-
-    path = Path(tmp_path) / "plant.db"
-    base = ["--db", str(path), "--actor", "sam"]
+def test_vehicle_and_route_cli_round_trip(cli: Cli) -> None:
     assert (
-        main(
-            [
-                *base,
-                "vehicle",
-                "add",
-                "--code",
-                "VAN-1",
-                "--name",
-                "Sprinter",
-                "--capacity-grams",
-                "800000",
-                "--capacity-pieces",
-                "2000",
-            ]
+        cli(
+            "vehicle",
+            "add",
+            "--code",
+            "VAN-1",
+            "--name",
+            "Sprinter",
+            "--capacity-grams",
+            "800000",
+            "--capacity-pieces",
+            "2000",
         )
         == 0
     )
-    assert main([*base, "vehicle", "list"]) == 0
+    assert cli("vehicle", "list") == 0
     assert (
-        main(
-            [
-                *base,
-                "route",
-                "create",
-                "--code",
-                "R-1",
-                "--name",
-                "Monday",
-                "--on",
-                "2027-02-01",
-                "--vehicle",
-                "VAN-1",
-                "--driver",
-                "Jo",
-            ]
+        cli(
+            "route",
+            "create",
+            "--code",
+            "R-1",
+            "--name",
+            "Monday",
+            "--on",
+            "2027-02-01",
+            "--vehicle",
+            "VAN-1",
+            "--driver",
+            "Jo",
         )
         == 0
     )
-    assert main([*base, "route", "show", "R-1"]) == 0
-    assert main([*base, "route", "load", "R-1"]) == 0
-    assert main([*base, "route", "cancel", "R-1"]) == 0
-    assert main([*base, "vehicle", "maintenance", "VAN-1"]) == 0
-    assert main([*base, "vehicle", "activate", "VAN-1"]) == 0
+    assert cli("route", "show", "R-1") == 0
+    assert cli("route", "load", "R-1") == 0
+    assert cli("route", "cancel", "R-1") == 0
+    assert cli("vehicle", "maintenance", "VAN-1") == 0
+    assert cli("vehicle", "activate", "VAN-1") == 0
+
+
+def test_skip_stop_and_complete_route_rules(db: Database, seeded: None) -> None:
+    from linenloop.route_execution import cancel_route
+
+    make_delivery(db, "D-1", "HTL-01", 50, 40)
+    make_delivery(db, "D-2", "HTL-02", 20, 10)
+    create_route(db, "sam", "R-1", "Monday", "2027-02-01", "VAN-1")
+    add_stop(db, "sam", "R-1", "D-1")
+    add_stop(db, "sam", "R-1", "D-2")
+    pick_delivery(db, "sam", "D-1")
+    pick_delivery(db, "sam", "D-2")
+    dispatch_route(db, "sam", "R-1")
+    with pytest.raises(StateError):
+        complete_route(db, "sam", "R-1")
+    with pytest.raises(ValidationError):
+        complete_stop(db, "sam", "R-1", "D-2", skipped=True)
+    complete_stop(db, "sam", "R-1", "D-2", skipped=True, notes="site closed")
+    dispatch_delivery(db, "sam", "D-1")
+    complete_delivery(db, "sam", "D-1")
+    complete_stop(db, "sam", "R-1", "D-1")
+    assert complete_route(db, "sam", "R-1")["status"] == "completed"
+    with pytest.raises(StateError):
+        cancel_route(db, "sam", "R-1")
+
+
+def test_route_creation_validation(db: Database, seeded: None) -> None:
+    from linenloop.errors import NotFoundError
+    from linenloop.routes import get_route, list_routes
+
+    with pytest.raises(NotFoundError):
+        create_route(db, "sam", "R-X", "X", "2027-02-01", "VAN-99")
+    with pytest.raises(ValidationError):
+        create_route(db, "sam", "R-X", "X", "2027-02-01", "VAN-1", depot_latitude=51.5)
+    create_route(db, "sam", "R-1", "Monday", "2027-02-01", "VAN-1")
+    with pytest.raises(ConflictError):
+        create_route(db, "sam", "R-1", "Again", "2027-02-01", "VAN-1")
+    assert [r["code"] for r in list_routes(db, scheduled_on="2027-02-01")] == ["R-1"]
+    assert get_route(db, "R-1")["stops"] == 0
+    with pytest.raises(StateError):
+        dispatch_route(db, "sam", "R-1")  # no stops

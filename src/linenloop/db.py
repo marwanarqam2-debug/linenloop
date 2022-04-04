@@ -64,8 +64,14 @@ class Database:
         except (OSError, sqlite3.Error) as exc:
             raise EnvironmentError_(f"cannot open database {path}: {exc}") from exc
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA foreign_keys = ON")
-        self._conn.execute("PRAGMA journal_mode = WAL")
+        try:
+            self._conn.execute("PRAGMA foreign_keys = ON")
+            self._conn.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.Error as exc:
+            # A corrupt or non-SQLite file only fails here, on first use;
+            # surface it as the typed environment error, not a traceback.
+            self._conn.close()
+            raise EnvironmentError_(f"cannot open database {path}: {exc}") from exc
 
     def close(self) -> None:
         self._conn.close()

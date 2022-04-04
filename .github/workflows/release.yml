@@ -31,7 +31,7 @@ jobs:
           ruff format --check .
           mypy
       - name: Tests with coverage gate
-        run: pytest --cov=linenloop --cov-fail-under=90
+        run: pytest --cov=linenloop --cov-fail-under=95
       - name: Build sdist and wheel
         run: uv build
       - name: Container smoke test

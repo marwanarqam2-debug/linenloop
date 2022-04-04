@@ -1,7 +1,6 @@
-from pathlib import Path
-
 import pytest
 
+from conftest import Cli
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -112,41 +111,30 @@ def test_contract_rejects_site_of_another_customer(db: Database, hotel: None) ->
         add_contract(db, "sam", "C-1", "HTL-01", "2027-01-01", site_code="north")
 
 
-def test_site_cli_round_trip(tmp_path: Path) -> None:
-
-    from linenloop.cli import main
-
-    path = Path(tmp_path) / "plant.db"
-    base = ["--db", str(path), "--actor", "sam"]
+def test_site_cli_round_trip(cli: Cli) -> None:
+    cli.add_customer()
     assert (
-        main([*base, "customer", "add", "--code", "HTL-01", "--name", "Harbour", "--kind", "hotel"])
-        == 0
-    )
-    assert (
-        main(
-            [
-                *base,
-                "site",
-                "add",
-                "--customer",
-                "HTL-01",
-                "--code",
-                "north",
-                "--name",
-                "North Wing",
-                "--window-start",
-                "06:00",
-                "--window-end",
-                "09:00",
-                "--latitude",
-                "51.5",
-                "--longitude",
-                "-0.12",
-            ]
+        cli(
+            "site",
+            "add",
+            "--customer",
+            "HTL-01",
+            "--code",
+            "north",
+            "--name",
+            "North Wing",
+            "--window-start",
+            "06:00",
+            "--window-end",
+            "09:00",
+            "--latitude",
+            "51.5",
+            "--longitude",
+            "-0.12",
         )
         == 0
     )
-    assert main([*base, "site", "show", "--customer", "HTL-01", "north"]) == 0
-    assert main([*base, "site", "list", "--customer", "HTL-01"]) == 0
-    assert main([*base, "site", "close", "--customer", "HTL-01", "north"]) == 0
-    assert main([*base, "site", "activate", "--customer", "HTL-01", "north"]) == 0
+    assert cli("site", "show", "--customer", "HTL-01", "north") == 0
+    assert cli("site", "list", "--customer", "HTL-01") == 0
+    assert cli("site", "close", "--customer", "HTL-01", "north") == 0
+    assert cli("site", "activate", "--customer", "HTL-01", "north") == 0

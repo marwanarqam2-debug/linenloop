@@ -9,9 +9,9 @@ from linenloop.cli.common import (
     actor_from,
     add_group,
     add_leaf,
-    code_handler,
     parse_quantities,
-    status_handler,
+    register_code_verbs,
+    register_status_verbs,
 )
 from linenloop.db import Database
 from linenloop.deliveries import (
@@ -173,13 +173,11 @@ def register(groups: SubParsers) -> None:
         delivery, "lines", "list delivery lines", lambda db, a: (list_delivery_lines(db, a.code), 0)
     )
     p.add_argument("code")
-    for verb, fn in (
-        ("pick", pick_delivery),
-        ("dispatch", dispatch_delivery),
-        ("cancel", cancel_delivery),
-    ):
-        p = add_leaf(delivery, verb, f"{verb} a delivery", code_handler(fn))
-        p.add_argument("code")
+    register_code_verbs(
+        delivery,
+        "delivery",
+        (("pick", pick_delivery), ("dispatch", dispatch_delivery), ("cancel", cancel_delivery)),
+    )
     p = add_leaf(delivery, "complete", "complete with actual quantities", _delivery_complete)
     p.add_argument("code")
     p.add_argument("--delivered", help="actuals as ITEM=qty,ITEM=qty")
@@ -271,18 +269,12 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--limit", type=int, default=500)
     p = add_leaf(vehicle, "show", "show one vehicle", lambda db, a: (get_vehicle(db, a.code), 0))
     p.add_argument("code")
-    for verb, status in (
-        ("activate", "active"),
-        ("maintenance", "maintenance"),
-        ("retire", "retired"),
-    ):
-        p = add_leaf(
-            vehicle,
-            verb,
-            f"mark a vehicle {status}",
-            status_handler(set_vehicle_status, status),
-        )
-        p.add_argument("code")
+    register_status_verbs(
+        vehicle,
+        "vehicle",
+        (("activate", "active"), ("maintenance", "maintenance"), ("retire", "retired")),
+        set_vehicle_status,
+    )
 
     route = add_group(groups, "route", "delivery routes and stops")
     p = add_leaf(
@@ -371,13 +363,11 @@ def register(groups: SubParsers) -> None:
 
     p = add_leaf(route, "load", "simulate the van load against capacity", _route_load)
     p.add_argument("code")
-    for verb, fn in (
-        ("dispatch", dispatch_route),
-        ("complete", complete_route),
-        ("cancel", cancel_route),
-    ):
-        p = add_leaf(route, verb, f"{verb} a route", code_handler(fn))
-        p.add_argument("code")
+    register_code_verbs(
+        route,
+        "route",
+        (("dispatch", dispatch_route), ("complete", complete_route), ("cancel", cancel_route)),
+    )
     p = add_leaf(
         route,
         "complete-stop",

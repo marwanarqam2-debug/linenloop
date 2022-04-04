@@ -110,6 +110,25 @@ TABLES: dict[str, tuple[str, ...]] = {
         "status",
         "created_at",
     ),
+    "stock_balances": ("item_id", "location", "customer_id", "quantity"),
+    "deliveries": (
+        "id",
+        "code",
+        "contract_id",
+        "scheduled_on",
+        "route_name",
+        "driver",
+        "status",
+        "created_at",
+    ),
+    "delivery_lines": (
+        "delivery_id",
+        "item_id",
+        "kind",
+        "quantity_planned",
+        "quantity_actual",
+        "quantity_damaged",
+    ),
     "routes": (
         "id",
         "code",
@@ -123,7 +142,28 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "route_stops": ("id", "route_id", "delivery_id", "sequence", "status", "notes"),
-    "stock_balances": ("item_id", "location", "customer_id", "quantity"),
+    "wash_batches": (
+        "id",
+        "code",
+        "program",
+        "machine",
+        "capacity_grams",
+        "status",
+        "created_at",
+        "finished_at",
+    ),
+    "wash_lines": ("batch_id", "item_id", "quantity"),
+    "stock_movements": (
+        "id",
+        "item_id",
+        "from_location",
+        "to_location",
+        "customer_id",
+        "quantity",
+        "reason",
+        "actor",
+        "created_at",
+    ),
     "invoices": (
         "id",
         "code",
@@ -172,9 +212,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "paid_on",
         "created_at",
     ),
+    "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
 }
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 7
+EXPORT_VERSION = 8
 
 
 def export_snapshot(db: Database) -> dict[str, Any]:
@@ -305,7 +346,10 @@ def restore_database(backup: str | Path, target: str | Path) -> Path:
         raise EnvironmentError_(f"backup not found: {backup}")
     probe = Database(source)
     try:
-        integrity = probe.query_one("PRAGMA integrity_check")
+        try:
+            integrity = probe.query_one("PRAGMA integrity_check")
+        except sqlite3.Error as exc:
+            raise EnvironmentError_(f"backup {backup} is not a readable database: {exc}") from exc
         if not integrity or next(iter(integrity.values())) != "ok":
             raise EnvironmentError_(f"backup {backup} fails its integrity check")
         probe.migrate()

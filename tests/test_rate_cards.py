@@ -1,7 +1,6 @@
-from pathlib import Path
-
 import pytest
 
+from conftest import Cli
 from linenloop.contracts import add_contract
 from linenloop.customers import add_customer
 from linenloop.db import Database
@@ -76,85 +75,44 @@ def test_assignment_requires_active_card_and_sane_dates(db: Database, seeded: No
         assign_card(db, "sam", "C-1", "RC-2027", "2027-06-01", "2027-01-01")
 
 
-def test_rate_card_cli_round_trip(tmp_path: Path) -> None:
+def test_rate_card_cli_round_trip(cli: Cli) -> None:
+    cli.add_customer()
+    cli.add_item()
+    assert (
+        cli("contract", "add", "--code", "C-1", "--customer", "HTL-01", "--starts", "2027-01-01")
+        == 0
+    )
+    assert cli("rate-card", "create", "--code", "RC-1", "--name", "Rates") == 0
+    assert (
+        cli(
+            "rate-card",
+            "line",
+            "RC-1",
+            "--item",
+            "SHT-Q",
+            "--min-quantity",
+            "100",
+            "--rental",
+            "1.50",
+        )
+        == 0
+    )
+    assert cli("rate-card", "activate", "RC-1") == 0
+    assert (
+        cli("rate-card", "assign", "RC-1", "--contract", "C-1", "--effective-from", "2027-02-01")
+        == 0
+    )
+    assert cli("rate-card", "assignments", "--contract", "C-1") == 0
+    assert cli("rate-card", "lines", "RC-1") == 0
 
-    from linenloop.cli import main
 
-    path = Path(tmp_path) / "plant.db"
-    base = ["--db", str(path), "--actor", "sam"]
-    assert (
-        main([*base, "customer", "add", "--code", "HTL-01", "--name", "Harbour", "--kind", "hotel"])
-        == 0
-    )
-    assert (
-        main(
-            [
-                *base,
-                "item",
-                "add",
-                "--code",
-                "SHT-Q",
-                "--name",
-                "Sheet",
-                "--category",
-                "sheet",
-                "--rental",
-                "1.85",
-                "--replacement",
-                "24.00",
-            ]
-        )
-        == 0
-    )
-    assert (
-        main(
-            [
-                *base,
-                "contract",
-                "add",
-                "--code",
-                "C-1",
-                "--customer",
-                "HTL-01",
-                "--starts",
-                "2027-01-01",
-            ]
-        )
-        == 0
-    )
-    assert main([*base, "rate-card", "create", "--code", "RC-1", "--name", "Rates"]) == 0
-    assert (
-        main(
-            [
-                *base,
-                "rate-card",
-                "line",
-                "RC-1",
-                "--item",
-                "SHT-Q",
-                "--min-quantity",
-                "100",
-                "--rental",
-                "1.50",
-            ]
-        )
-        == 0
-    )
-    assert main([*base, "rate-card", "activate", "RC-1"]) == 0
-    assert (
-        main(
-            [
-                *base,
-                "rate-card",
-                "assign",
-                "RC-1",
-                "--contract",
-                "C-1",
-                "--effective-from",
-                "2027-02-01",
-            ]
-        )
-        == 0
-    )
-    assert main([*base, "rate-card", "assignments", "--contract", "C-1"]) == 0
-    assert main([*base, "rate-card", "lines", "RC-1"]) == 0
+def test_card_listing_and_retire(db: Database, seeded: None) -> None:
+    from linenloop.rate_cards import get_card, list_cards
+
+    active_card(db, "RC-A")
+    create_card(db, "sam", "RC-DRAFT", "Draft")
+    assert [c["code"] for c in list_cards(db, status="active")] == ["RC-A"]
+    assert get_card(db, "RC-A")["lines"] == 2
+    assert set_card_status(db, "sam", "RC-A", "retired")["status"] == "retired"
+    with pytest.raises(StateError):
+        assign_card(db, "sam", "C-1", "RC-A", "2027-01-01")

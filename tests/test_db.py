@@ -1,3 +1,6 @@
+import sqlite3
+from pathlib import Path
+
 import pytest
 
 from linenloop.db import Database, require_actor
@@ -43,3 +46,31 @@ def test_migration_script_may_contain_semicolons_in_comments() -> None:
         assert "stock_balances" in tables
     finally:
         database.close()
+
+
+def test_migration_upgrade_from_v1_preserves_data(tmp_path: Path) -> None:
+    """A database created by the first release migrates to latest intact."""
+    path = tmp_path / "old.db"
+    database = Database(path)
+    # Apply only migration 1, as the v0.1.0 build would have.
+    with database.write():
+        database.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
+        pending = ""
+        for line in MIGRATIONS[0][1].splitlines(keepends=True):
+            pending += line
+            if sqlite3.complete_statement(pending):
+                if pending.strip().strip(";").strip():
+                    database.execute(pending)
+                pending = ""
+        database.execute("INSERT INTO schema_version (version) VALUES (1)")
+        database.execute(
+            "INSERT INTO customers (code, name, kind, created_at)"
+            " VALUES ('HTL-01', 'Harbour Hotel', 'hotel', '2026-12-24')"
+        )
+    assert database.migrate() == LATEST
+    assert database.query("SELECT code FROM customers")[0]["code"] == "HTL-01"
+    tables = {
+        row["name"] for row in database.query("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    assert {"customer_sites", "rate_cards", "charges", "routes"} <= tables
+    database.close()

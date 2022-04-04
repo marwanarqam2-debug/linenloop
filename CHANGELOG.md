@@ -6,6 +6,32 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2023-12-24
+
+### Added
+
+- Statement, loss-rate, wash-backlog, contracts-expiring and
+  vehicle-utilisation reports.
+- Property/fuzz tests for money, parsers and CLI input; a
+  documentation test that executes every documented command and checks
+  the command reference against the real parser; listing-completeness,
+  crash-rollback and layering guards.
+
+### Fixed
+
+- JSON export now includes every operational table (deliveries, wash
+  batches, stock movements, audit log and the rest); previously several
+  tables were silently omitted from the "complete snapshot".
+- A corrupt database file now produces a typed environment error
+  instead of a raw sqlite traceback.
+
+### Changed
+
+- Coverage raised to 96% with the CI floor at 95; duplication is
+  measured raw, filtered, by repeated blocks and by near-duplicate
+  function pairs, with CI ceilings re-baselined under the fuller
+  measure.
+
 ## [0.3.0] - 2023-12-24
 
 ### Added

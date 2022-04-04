@@ -25,7 +25,7 @@ from linenloop.charges import (
     reinstate_charge,
     waive_charge,
 )
-from linenloop.cli.common import actor_from, add_group, add_leaf, status_handler
+from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs
 from linenloop.db import Database
 from linenloop.money import parse_cents
 from linenloop.rate_cards import (
@@ -195,14 +195,9 @@ def register(groups: SubParsers) -> None:
     p.add_argument("code")
     p = add_leaf(card, "lines", "list tier prices", lambda db, a: (list_card_lines(db, a.code), 0))
     p.add_argument("code")
-    for verb, status in (("activate", "active"), ("retire", "retired")):
-        p = add_leaf(
-            card,
-            verb,
-            f"mark a rate card {status}",
-            status_handler(set_card_status, status),
-        )
-        p.add_argument("code")
+    register_status_verbs(
+        card, "rate card", (("activate", "active"), ("retire", "retired")), set_card_status
+    )
     p = add_leaf(
         card,
         "assign",

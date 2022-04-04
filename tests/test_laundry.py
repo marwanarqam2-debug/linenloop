@@ -50,3 +50,18 @@ def test_failed_batch_goes_to_repair(seeded: Database) -> None:
     add_batch_line(seeded, "sam", "W-3", "SHT-Q", 10)
     assert fail_batch(seeded, "sam", "W-3")["status"] == "failed"
     assert stock_summary(seeded, "SHT-Q")[0]["repair"] == 10
+
+
+def test_batch_state_rules(seeded: Database) -> None:
+    from linenloop.errors import ConflictError, StateError
+    from linenloop.laundry import advance_batch, create_batch, fail_batch, list_batches
+
+    create_batch(seeded, "sam", "W-EMPTY", "standard", 10_000)
+    with pytest.raises(StateError):
+        advance_batch(seeded, "sam", "W-EMPTY")
+    with pytest.raises(ConflictError):
+        create_batch(seeded, "sam", "W-EMPTY", "standard", 10_000)
+    assert fail_batch(seeded, "sam", "W-EMPTY")["status"] == "failed"
+    with pytest.raises(StateError):
+        fail_batch(seeded, "sam", "W-EMPTY")
+    assert [b["code"] for b in list_batches(seeded, status="failed")] == ["W-EMPTY"]

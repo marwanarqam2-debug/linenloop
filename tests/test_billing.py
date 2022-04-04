@@ -83,3 +83,84 @@ def test_overpayment_and_credit_limit_refused(seeded: Database) -> None:
     issue_invoice(seeded, "sam", "INV-1", "2027-01-01")
     with pytest.raises(ConflictError):
         record_payment(seeded, "sam", "INV-1", 999999, "cash", "2027-01-02")
+
+
+def test_minimum_charge_tops_up_light_period(seeded: Database) -> None:
+    # January has no deliveries: the 5000c contract minimum still applies.
+    invoice = generate_invoice(seeded, "sam", "INV-JAN", "HTL-01", "2027-01-01", "2027-01-31")
+    assert invoice["subtotal_cents"] == 5000
+    descriptions = [line["description"] for line in list_invoice_lines(seeded, "INV-JAN")]
+    assert descriptions == ["Contract minimum charge adjustment"]
+
+
+def test_manual_lines_only_on_drafts(seeded: Database) -> None:
+    from linenloop.billing import add_invoice_line
+    from linenloop.errors import StateError
+
+    generate_invoice(seeded, "sam", "INV-1", "HTL-01", "2026-12-01", "2026-12-31")
+    updated = add_invoice_line(seeded, "sam", "INV-1", "Delivery fee", 1, 2500, tax_rate_bps=1000)
+    assert updated["subtotal_cents"] == 8500
+    assert updated["tax_cents"] == 850
+    issue_invoice(seeded, "sam", "INV-1", "2027-01-01")
+    with pytest.raises(StateError):
+        add_invoice_line(seeded, "sam", "INV-1", "Late fee", 1, 100)
+
+
+def test_issue_refuses_empty_and_credit_breach(db: Database) -> None:
+    from conftest import make_customer, make_item
+    from linenloop.billing import add_invoice_line
+    from linenloop.errors import StateError
+
+    make_customer(db, credit_limit_cents=1000)
+    make_item(db)
+    empty = generate_invoice(db, "sam", "INV-E", "HTL-01", "2027-01-01", "2027-01-31")
+    assert empty["total_cents"] == 0
+    with pytest.raises(StateError):
+        issue_invoice(db, "sam", "INV-E", "2027-02-01")
+    add_invoice_line(db, "sam", "INV-E", "Big charge", 1, 5000)
+    with pytest.raises(ConflictError):
+        issue_invoice(db, "sam", "INV-E", "2027-02-01")
+
+
+def test_void_rules(seeded: Database) -> None:
+    from linenloop.billing import void_invoice
+    from linenloop.errors import StateError
+
+    generate_invoice(seeded, "sam", "INV-1", "HTL-01", "2026-12-01", "2026-12-31")
+    issue_invoice(seeded, "sam", "INV-1", "2027-01-01")
+    record_payment(seeded, "sam", "INV-1", 1000, "cash", "2027-01-02")
+    with pytest.raises(ConflictError):
+        void_invoice(seeded, "sam", "INV-1")
+    generate_invoice(seeded, "sam", "INV-2", "HTL-01", "2026-12-01", "2026-12-31")
+    assert void_invoice(seeded, "sam", "INV-2")["status"] == "void"
+    with pytest.raises(StateError):
+        void_invoice(seeded, "sam", "INV-2")
+    with pytest.raises(StateError):
+        record_payment(seeded, "sam", "INV-2", 100, "cash", "2027-01-03")
+
+
+def test_payment_validation(seeded: Database) -> None:
+    from linenloop.errors import ValidationError
+
+    generate_invoice(seeded, "sam", "INV-1", "HTL-01", "2026-12-01", "2026-12-31")
+    issue_invoice(seeded, "sam", "INV-1", "2027-01-01")
+    with pytest.raises(ValidationError):
+        record_payment(seeded, "sam", "INV-1", 0, "cash", "2027-01-02")
+    with pytest.raises(ValidationError):
+        record_payment(seeded, "sam", "INV-1", 100, "barter", "2027-01-02")
+    with pytest.raises(ValidationError):
+        record_payment(seeded, "sam", "INV-1", 100, "cash", "02/01/2027")
+
+
+def test_invoice_period_validation(seeded: Database) -> None:
+    from linenloop.errors import ValidationError
+
+    with pytest.raises(ValidationError):
+        generate_invoice(seeded, "sam", "INV-X", "HTL-01", "2027-02-01", "2027-01-01")
+    with pytest.raises(ValidationError):
+        generate_invoice(
+            seeded, "sam", "INV-X", "HTL-01", "2027-01-01", "2027-01-31", tax_rate_bps=10001
+        )
+    with pytest.raises(ConflictError):
+        generate_invoice(seeded, "sam", "INV-1", "HTL-01", "2026-12-01", "2026-12-31")
+        generate_invoice(seeded, "sam", "INV-1", "HTL-01", "2026-12-01", "2026-12-31")
