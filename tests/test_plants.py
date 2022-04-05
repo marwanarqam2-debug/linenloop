@@ -1,0 +1,144 @@
+"""Plants: registry, defaulting, and the close guards."""
+
+from __future__ import annotations
+
+import pytest
+
+from conftest import ACTOR, make_item
+from linenloop.db import Database
+from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
+from linenloop.inventory import receive_stock
+from linenloop.migrations import MIGRATIONS
+from linenloop.plants import (
+    add_plant,
+    default_plant,
+    get_plant,
+    list_plants,
+    plant_stock,
+    require_active_plant,
+    resolve_plant_id,
+    set_default_plant,
+    set_plant_status,
+)
+
+
+def test_first_plant_is_default_and_second_is_not(db: Database) -> None:
+    north = add_plant(db, ACTOR, "NORTH", "North plant", daily_capacity_grams=5000000)
+    south = add_plant(db, ACTOR, "SOUTH", "South plant")
+    assert north["is_default"] == 1
+    assert south["is_default"] == 0
+    assert default_plant(db)["code"] == "NORTH"  # type: ignore[index]
+    moved = set_default_plant(db, ACTOR, "SOUTH")
+    assert moved["is_default"] == 1
+    assert get_plant(db, "NORTH")["is_default"] == 0
+
+
+def test_make_default_on_create_clears_previous(db: Database) -> None:
+    add_plant(db, ACTOR, "NORTH", "North")
+    add_plant(db, ACTOR, "SOUTH", "South", make_default=True)
+    assert [p["code"] for p in list_plants(db) if p["is_default"]] == ["SOUTH"]
+
+
+def test_duplicate_code_and_bad_coordinates_refused(db: Database) -> None:
+    add_plant(db, ACTOR, "NORTH", "North")
+    with pytest.raises(ConflictError, match="already exists"):
+        add_plant(db, ACTOR, "NORTH", "Again")
+    with pytest.raises(StateError, match="together"):
+        add_plant(db, ACTOR, "EAST", "East", latitude=51.5)
+    with pytest.raises(ValidationError, match="latitude"):
+        add_plant(db, ACTOR, "EAST", "East", latitude=91.0, longitude=0.0)
+    with pytest.raises(NotFoundError):
+        get_plant(db, "WEST")
+
+
+def test_status_transitions_and_paused_plant_takes_no_work(db: Database) -> None:
+    add_plant(db, ACTOR, "NORTH", "North")
+    with pytest.raises(StateError, match="already active"):
+        set_plant_status(db, ACTOR, "NORTH", "active")
+    set_plant_status(db, ACTOR, "NORTH", "paused")
+    with pytest.raises(StateError, match="paused"):
+        require_active_plant(db, "NORTH")
+    assert resolve_plant_id(db, "NORTH", required_active=False) > 0
+    assert resolve_plant_id(db, None) == 0
+    set_plant_status(db, ACTOR, "NORTH", "closed")
+    with pytest.raises(StateError, match="cannot move"):
+        set_plant_status(db, ACTOR, "NORTH", "active")
+    assert default_plant(db) is None
+
+
+def test_closing_a_plant_holding_stock_is_refused(db: Database) -> None:
+    make_item(db)
+    add_plant(db, ACTOR, "NORTH", "North")
+    receive_stock(db, ACTOR, "SHT-Q", 10, plant_code="NORTH")
+    with pytest.raises(ConflictError, match="still holds 10"):
+        set_plant_status(db, ACTOR, "NORTH", "closed")
+    rows = plant_stock(db, "NORTH")
+    assert rows[0]["pieces"] == 10
+    assert rows[0]["plant_code"] == "NORTH"
+
+
+def test_legacy_unassigned_stock_still_reports(db: Database) -> None:
+    make_item(db)
+    receive_stock(db, ACTOR, "SHT-Q", 40)
+    rows = plant_stock(db)
+    assert rows == [
+        {
+            "plant_code": "-",
+            "location": "plant",
+            "pieces": 40,
+            "weight_grams": 0,
+            "items": 1,
+        }
+    ]
+
+
+def test_migration_8_preserves_existing_balances() -> None:
+    # Build a v7 database by hand, then migrate: balances must survive
+    # into the unassigned pool rather than vanish in the table rebuild.
+    database = Database(":memory:")
+    database.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
+    for version, script in MIGRATIONS:
+        if version > 7:
+            break
+        for statement in script.split(";\n"):
+            if statement.strip():
+                database.execute(statement)
+    database.execute("INSERT INTO schema_version VALUES (7)")
+    database.execute(
+        "INSERT INTO items (code, name, category, rental_cents, replacement_cents, created_at)"
+        " VALUES ('SHT-Q', 'Sheet', 'sheet', 185, 2400, '2027-01-01')"
+    )
+    database.execute(
+        "INSERT INTO stock_balances (item_id, location, customer_id, quantity)"
+        " VALUES (1, 'plant', 0, 25)"
+    )
+    database.execute("COMMIT")
+    assert database.migrate() == MIGRATIONS[-1][0]
+    row = database.query_one("SELECT plant_id, quantity FROM stock_balances")
+    assert row == {"plant_id": 0, "quantity": 25}
+    database.close()
+
+
+def test_stock_pools_are_per_plant(db: Database) -> None:
+    from linenloop.inventory import list_movements, move_stock, pool_balance
+
+    make_item(db)
+    add_plant(db, ACTOR, "NORTH", "North")
+    add_plant(db, ACTOR, "SOUTH", "South")
+    receive_stock(db, ACTOR, "SHT-Q", 100, plant_code="NORTH")
+    receive_stock(db, ACTOR, "SHT-Q", 30, plant_code="SOUTH")
+    receive_stock(db, ACTOR, "SHT-Q", 5)
+    assert pool_balance(db, "SHT-Q", "plant", plant_code="NORTH") == 100
+    assert pool_balance(db, "SHT-Q", "plant", plant_code="SOUTH") == 30
+    assert pool_balance(db, "SHT-Q", "plant") == 5
+    move_stock(db, ACTOR, "SHT-Q", "plant", "wash", 40, plant_code="NORTH")
+    assert pool_balance(db, "SHT-Q", "wash", plant_code="NORTH") == 40
+    assert pool_balance(db, "SHT-Q", "wash", plant_code="SOUTH") == 0
+    with pytest.raises(ConflictError, match="insufficient"):
+        move_stock(db, ACTOR, "SHT-Q", "plant", "wash", 31, plant_code="SOUTH")
+    movement = list_movements(db, "SHT-Q")[0]
+    assert movement["from_plant_code"] == "NORTH"
+    assert movement["to_plant_code"] == "NORTH"
+    summary = {(r["plant_code"], r["location"]): r["pieces"] for r in plant_stock(db)}
+    assert summary[("NORTH", "plant")] == 60
+    assert summary[("-", "plant")] == 5

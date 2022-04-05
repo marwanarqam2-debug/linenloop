@@ -297,4 +297,41 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_routes_day ON routes(scheduled_on, status);
         """,
     ),
+    (
+        8,
+        """
+        CREATE TABLE plants (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            address TEXT NOT NULL DEFAULT '',
+            latitude REAL,
+            longitude REAL,
+            daily_capacity_grams INTEGER NOT NULL DEFAULT 0,
+            is_default INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        ALTER TABLE contracts ADD COLUMN plant_id INTEGER REFERENCES plants(id);
+        ALTER TABLE deliveries ADD COLUMN plant_id INTEGER REFERENCES plants(id);
+        ALTER TABLE wash_batches ADD COLUMN plant_id INTEGER REFERENCES plants(id);
+        CREATE TABLE stock_balances_v8 (
+            item_id INTEGER NOT NULL REFERENCES items(id),
+            location TEXT NOT NULL,
+            customer_id INTEGER NOT NULL DEFAULT 0,
+            plant_id INTEGER NOT NULL DEFAULT 0,
+            quantity INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (item_id, location, customer_id, plant_id)
+        );
+        INSERT INTO stock_balances_v8 (item_id, location, customer_id, plant_id, quantity)
+            SELECT item_id, location, customer_id, 0, quantity FROM stock_balances;
+        DROP TABLE stock_balances;
+        ALTER TABLE stock_balances_v8 RENAME TO stock_balances;
+        ALTER TABLE stock_movements ADD COLUMN from_plant_id INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE stock_movements ADD COLUMN to_plant_id INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX idx_balances_plant ON stock_balances(plant_id, location);
+        CREATE INDEX idx_contracts_plant ON contracts(plant_id);
+        CREATE INDEX idx_batches_plant ON wash_batches(plant_id, status);
+        """,
+    ),
 )
