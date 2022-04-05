@@ -334,4 +334,34 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_batches_plant ON wash_batches(plant_id, status);
         """,
     ),
+    (
+        9,
+        """
+        CREATE TABLE transfers (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            from_plant_id INTEGER NOT NULL REFERENCES plants(id),
+            to_plant_id INTEGER NOT NULL REFERENCES plants(id),
+            status TEXT NOT NULL DEFAULT 'planned',
+            scheduled_on TEXT,
+            driver TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            dispatched_at TEXT,
+            received_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE transfer_lines (
+            transfer_id INTEGER NOT NULL REFERENCES transfers(id),
+            item_id INTEGER NOT NULL REFERENCES items(id),
+            quantity INTEGER NOT NULL,
+            received_quantity INTEGER NOT NULL DEFAULT 0,
+            damaged_quantity INTEGER NOT NULL DEFAULT 0,
+            lost_quantity INTEGER NOT NULL DEFAULT 0,
+            returned_quantity INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (transfer_id, item_id)
+        );
+        CREATE INDEX idx_transfers_status ON transfers(status, dispatched_at);
+        CREATE INDEX idx_transfers_plants ON transfers(from_plant_id, to_plant_id);
+        """,
+    ),
 )

@@ -164,11 +164,17 @@ def _open_work(db: Database, plant_id: int) -> list[str]:
             " AND status NOT IN ('done', 'failed')",
         ),
         (
+            "open transfers",
+            "SELECT COUNT(*) AS n FROM transfers"
+            " WHERE (from_plant_id = ? OR to_plant_id = ?)"
+            " AND status IN ('planned', 'in_transit', 'partially_received')",
+        ),
+        (
             "active contracts",
             "SELECT COUNT(*) AS n FROM contracts WHERE plant_id = ? AND status = 'active'",
         ),
     ):
-        row = db.query_one(sql, (plant_id,))
+        row = db.query_one(sql, (plant_id,) * sql.count("?"))
         if row and int(row["n"]) > 0:
             found.append(f"{row['n']} {label}")
     return found
