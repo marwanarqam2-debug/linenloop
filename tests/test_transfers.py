@@ -110,3 +110,39 @@ def test_transfer_guards(two_plants: Database) -> None:
         cancel_transfer(db, ACTOR, "TR-4")
     assert [t["code"] for t in list_transfers(db, status="cancelled")] == ["TR-4"]
     assert list_transfers(db, plant_code="SOUTH")
+
+
+def test_transfer_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    cli.add_item()
+    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
+    assert cli("plant", "add", "--code", "SOUTH", "--name", "South") == 0
+    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "90", "--plant", "NORTH") == 0
+    assert (
+        cli(
+            "transfer",
+            "create",
+            "--code",
+            "TR-1",
+            "--from",
+            "NORTH",
+            "--to",
+            "SOUTH",
+            "--on",
+            "2027-02-01",
+            "--driver",
+            "Jo",
+        )
+        == 0
+    )
+    assert cli("transfer", "line", "TR-1", "--item", "SHT-Q", "--quantity", "50") == 0
+    assert cli("transfer", "dispatch", "TR-1") == 0
+    assert cli("transfer", "open") == 1  # outstanding pieces: negative answer
+    capsys.readouterr()
+    assert cli("transfer", "receive", "TR-1", "--received", "SHT-Q=45", "--damaged", "SHT-Q=2") == 0
+    assert cli("transfer", "loss", "TR-1", "--lost", "SHT-Q=3", "--reason", "short") == 0
+    assert cli("transfer", "open") == 0
+    assert cli("transfer", "show", "TR-1") == 0
+    assert "status=received" in capsys.readouterr().out
+    assert cli("transfer", "lines", "TR-1") == 0
+    assert cli("transfer", "list", "--plant", "SOUTH") == 0
+    assert cli("transfer", "cancel", "TR-1") == 2
