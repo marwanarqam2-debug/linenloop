@@ -33,6 +33,7 @@ cents; fractional cents are refused.
 | `contact` | `add`, `list`, `primary`, `set-primary`, `deactivate` |
 | `item` | `add`, `list`, `show`, `price`, `retire` |
 | `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
+| `plant` | `add`, `list`, `show`, `activate`, `pause`, `close`, `set-default`, `stock`, `items` |
 | `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
 | `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
 | `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |

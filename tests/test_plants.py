@@ -142,3 +142,25 @@ def test_stock_pools_are_per_plant(db: Database) -> None:
     summary = {(r["plant_code"], r["location"]): r["pieces"] for r in plant_stock(db)}
     assert summary[("NORTH", "plant")] == 60
     assert summary[("-", "plant")] == 5
+
+
+def test_plant_cli_round_trip(cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    cli.add_item()
+    assert cli("plant", "add", "--code", "NORTH", "--name", "North plant") == 0
+    assert cli("plant", "add", "--code", "SOUTH", "--name", "South plant") == 0
+    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "80", "--plant", "NORTH") == 0
+    capsys.readouterr()
+    assert cli("--json", "plant", "stock", "--code", "NORTH") == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert rows[0]["pieces"] == 80
+    assert cli("plant", "items", "NORTH") == 0
+    assert "item_code=SHT-Q" in capsys.readouterr().out
+    assert cli("plant", "set-default", "SOUTH") == 0
+    assert cli("plant", "pause", "SOUTH") == 0
+    # A paused plant refuses new stock through the CLI too.
+    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "1", "--plant", "SOUTH") == 2
+    assert cli("plant", "list") == 0
+    assert cli("plant", "show", "NORTH") == 0
+    assert cli("plant", "close", "NORTH") == 2  # still holds stock
