@@ -170,6 +170,11 @@ def _open_work(db: Database, plant_id: int) -> list[str]:
             " AND status IN ('planned', 'in_transit', 'partially_received')",
         ),
         (
+            "open repair orders",
+            "SELECT COUNT(*) AS n FROM repair_orders WHERE plant_id = ?"
+            " AND status IN ('open', 'inspecting', 'in_repair')",
+        ),
+        (
             "active contracts",
             "SELECT COUNT(*) AS n FROM contracts WHERE plant_id = ? AND status = 'active'",
         ),
