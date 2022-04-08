@@ -150,7 +150,15 @@ def register(groups: SubParsers) -> None:
         "plan a delivery",
         lambda db, a: (
             plan_delivery(
-                db, actor_from(a), a.code, a.contract, a.on, a.route, a.driver, a.allow_off_day
+                db,
+                actor_from(a),
+                a.code,
+                a.contract,
+                a.on,
+                a.route,
+                a.driver,
+                a.allow_off_day,
+                plant_code=a.plant,
             ),
             0,
         ),
@@ -161,6 +169,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--route", default="")
     p.add_argument("--driver", default="")
     p.add_argument("--allow-off-day", action="store_true")
+    p.add_argument("--plant", help="serving plant (default: the contract plant)")
     p = add_leaf(
         delivery,
         "line",

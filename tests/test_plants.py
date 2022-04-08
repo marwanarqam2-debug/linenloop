@@ -164,3 +164,46 @@ def test_plant_cli_round_trip(cli, capsys) -> None:  # type: ignore[no-untyped-d
     assert cli("plant", "list") == 0
     assert cli("plant", "show", "NORTH") == 0
     assert cli("plant", "close", "NORTH") == 2  # still holds stock
+
+
+def test_contract_and_delivery_inherit_plant(db: Database) -> None:
+    from conftest import make_contract, make_customer
+    from linenloop.deliveries import (
+        add_delivery_line,
+        complete_delivery,
+        dispatch_delivery,
+        pick_delivery,
+        plan_delivery,
+    )
+    from linenloop.inventory import pool_balance
+
+    make_customer(db)
+    make_item(db)
+    add_plant(db, ACTOR, "NORTH", "North")
+    add_plant(db, ACTOR, "SOUTH", "South")
+    contract = make_contract(db)  # no plant named: default plant serves it
+    assert contract["plant_code"] == "NORTH"
+    receive_stock(db, ACTOR, "SHT-Q", 150, plant_code="NORTH")
+    from linenloop.inventory import move_stock
+
+    move_stock(
+        db,
+        ACTOR,
+        "SHT-Q",
+        "plant",
+        "customer",
+        50,
+        customer_code="HTL-01",
+        plant_code="NORTH",
+    )
+    delivery = plan_delivery(db, ACTOR, "D-1", "C-1", "2027-02-01")
+    assert delivery["plant_code"] == "NORTH"
+    add_delivery_line(db, ACTOR, "D-1", "SHT-Q", "deliver", 60)
+    add_delivery_line(db, ACTOR, "D-1", "SHT-Q", "collect", 50)
+    pick_delivery(db, ACTOR, "D-1")
+    assert pool_balance(db, "SHT-Q", "transit", plant_code="NORTH") == 60
+    dispatch_delivery(db, ACTOR, "D-1")
+    complete_delivery(db, ACTOR, "D-1", collected={"SHT-Q": 48}, damaged={"SHT-Q": 3})
+    assert pool_balance(db, "SHT-Q", "wash", plant_code="NORTH") == 45
+    assert pool_balance(db, "SHT-Q", "repair", plant_code="NORTH") == 3
+    assert pool_balance(db, "SHT-Q", "plant", plant_code="SOUTH") == 0

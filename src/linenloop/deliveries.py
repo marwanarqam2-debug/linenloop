@@ -13,6 +13,7 @@ from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.inventory import move_stock
 from linenloop.items import get_item
+from linenloop.plants import require_active_plant
 from linenloop.validation import (
     optional_text,
     parse_date,
@@ -35,6 +36,7 @@ def plan_delivery(
     route_name: str = "",
     driver: str = "",
     allow_off_day: bool = False,
+    plant_code: str | None = None,
 ) -> Row:
     actor = require_actor(actor)
     code = require_code(code)
@@ -55,15 +57,22 @@ def plan_delivery(
             )
         if db.query_one("SELECT id FROM deliveries WHERE code = ?", (code,)):
             raise ConflictError(f"delivery code already exists: {code}")
+        # Deliveries inherit the contract's plant unless explicitly
+        # reassigned (a neighbouring plant covering a breakdown, say).
+        if plant_code:
+            plant_id: int | None = int(require_active_plant(db, plant_code)["id"])
+        else:
+            plant_id = int(contract["plant_id"]) if contract["plant_id"] else None
         cursor = db.execute(
             "INSERT INTO deliveries (code, contract_id, scheduled_on, route_name,"
-            " driver, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            " driver, plant_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 code,
                 contract["id"],
                 day.isoformat(),
                 optional_text(route_name, "route", 100),
                 optional_text(driver, "driver", 100),
+                plant_id,
                 utc_now(),
             ),
         )
@@ -80,9 +89,11 @@ def plan_delivery(
 
 def get_delivery(db: Database, code: str) -> Row:
     row = db.query_one(
-        "SELECT d.*, c.code AS contract_code, cu.code AS customer_code"
+        "SELECT d.*, c.code AS contract_code, cu.code AS customer_code,"
+        " p.code AS plant_code"
         " FROM deliveries d JOIN contracts c ON c.id = d.contract_id"
-        " JOIN customers cu ON cu.id = c.customer_id WHERE d.code = ?",
+        " JOIN customers cu ON cu.id = c.customer_id"
+        " LEFT JOIN plants p ON p.id = d.plant_id WHERE d.code = ?",
         (require_code(code),),
     )
     if row is None:
@@ -95,9 +106,11 @@ def list_deliveries(
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
-        "SELECT d.*, c.code AS contract_code, cu.code AS customer_code"
+        "SELECT d.*, c.code AS contract_code, cu.code AS customer_code,"
+        " p.code AS plant_code"
         " FROM deliveries d JOIN contracts c ON c.id = d.contract_id"
         " JOIN customers cu ON cu.id = c.customer_id"
+        " LEFT JOIN plants p ON p.id = d.plant_id"
         " WHERE (? IS NULL OR d.status = ?) AND (? IS NULL OR c.code = ?)"
         " ORDER BY d.scheduled_on, d.code LIMIT ?",
         (status, status, contract_code, contract_code, limit),
@@ -176,6 +189,7 @@ def pick_delivery(db: Database, actor: str, code: str) -> Row:
                 "transit",
                 int(line["quantity_planned"]),
                 reason=f"pick {code}",
+                plant_code=delivery["plant_code"],
             )
         _set_status(db, actor, delivery, "picked")
     return get_delivery(db, code)
@@ -246,6 +260,7 @@ def complete_delivery(
                         actual,
                         customer_code=customer_code,
                         reason=f"deliver {code}",
+                        plant_code=delivery["plant_code"],
                     )
                 if planned - actual:
                     move_stock(
@@ -256,6 +271,7 @@ def complete_delivery(
                         "plant",
                         planned - actual,
                         reason=f"undelivered {code}",
+                        plant_code=delivery["plant_code"],
                     )
             else:
                 actual = require_int(
@@ -272,6 +288,7 @@ def complete_delivery(
                         actual - damaged_qty,
                         customer_code=customer_code,
                         reason=f"collect {code}",
+                        plant_code=delivery["plant_code"],
                     )
                 if damaged_qty:
                     move_stock(
@@ -283,6 +300,7 @@ def complete_delivery(
                         damaged_qty,
                         customer_code=customer_code,
                         reason=f"damaged on {code}",
+                        plant_code=delivery["plant_code"],
                     )
             item = get_item(db, item_code)
             db.execute(
@@ -314,6 +332,7 @@ def cancel_delivery(db: Database, actor: str, code: str) -> Row:
                         "plant",
                         int(line["quantity_planned"]),
                         reason=f"cancel {code}",
+                        plant_code=delivery["plant_code"],
                     )
         _set_status(db, actor, delivery, "cancelled")
     return get_delivery(db, code)

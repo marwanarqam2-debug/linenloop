@@ -75,6 +75,7 @@ def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
         delivery_weekdays=args.weekdays,
         minimum_charge_cents=parse_cents(args.minimum, "minimum charge"),
         site_code=args.site,
+        plant_code=args.plant,
     ), 0
 
 
@@ -178,6 +179,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--weekdays", default="mon,wed,fri")
     p.add_argument("--minimum", default="0")
     p.add_argument("--site", help="customer site code this contract serves")
+    p.add_argument("--plant", help="serving plant code (default: the default plant)")
     p = add_leaf(
         contract,
         "list",

@@ -11,6 +11,7 @@ from linenloop.customers import get_customer
 from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
+from linenloop.plants import default_plant, require_active_plant
 from linenloop.sites import require_active_site
 from linenloop.validation import (
     format_weekdays,
@@ -40,6 +41,7 @@ def add_contract(
     delivery_weekdays: str = "mon,wed,fri",
     minimum_charge_cents: int = 0,
     site_code: str | None = None,
+    plant_code: str | None = None,
 ) -> Row:
     actor = require_actor(actor)
     code = require_code(code)
@@ -55,16 +57,24 @@ def add_contract(
         site_id = None
         if site_code:
             site_id = int(require_active_site(db, customer_code, site_code)["id"])
+        # A contract is served by one plant: named, else the default plant
+        # when one exists, else the unassigned legacy pool.
+        if plant_code:
+            plant_id: int | None = int(require_active_plant(db, plant_code)["id"])
+        else:
+            fallback = default_plant(db)
+            plant_id = int(fallback["id"]) if fallback else None
         if db.query_one("SELECT id FROM contracts WHERE code = ?", (code,)):
             raise ConflictError(f"contract code already exists: {code}")
         cursor = db.execute(
-            "INSERT INTO contracts (code, customer_id, site_id, starts_on, ends_on,"
-            " delivery_weekdays, minimum_charge_cents, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO contracts (code, customer_id, site_id, plant_id, starts_on,"
+            " ends_on, delivery_weekdays, minimum_charge_cents, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 code,
                 customer["id"],
                 site_id,
+                plant_id,
                 start.isoformat(),
                 end.isoformat() if end else None,
                 weekdays,
@@ -86,9 +96,10 @@ def add_contract(
 def get_contract(db: Database, code: str) -> Row:
     row = db.query_one(
         "SELECT c.*, cu.code AS customer_code, cu.name AS customer_name,"
-        " s.code AS site_code, s.name AS site_name"
+        " s.code AS site_code, s.name AS site_name, p.code AS plant_code"
         " FROM contracts c JOIN customers cu ON cu.id = c.customer_id"
         " LEFT JOIN customer_sites s ON s.id = c.site_id"
+        " LEFT JOIN plants p ON p.id = c.plant_id"
         " WHERE c.code = ?",
         (require_code(code),),
     )
@@ -102,9 +113,11 @@ def list_contracts(
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
     return db.query(
-        "SELECT c.*, cu.code AS customer_code, s.code AS site_code FROM contracts c"
+        "SELECT c.*, cu.code AS customer_code, s.code AS site_code,"
+        " p.code AS plant_code FROM contracts c"
         " JOIN customers cu ON cu.id = c.customer_id"
         " LEFT JOIN customer_sites s ON s.id = c.site_id"
+        " LEFT JOIN plants p ON p.id = c.plant_id"
         " WHERE (? IS NULL OR cu.code = ?) AND (? IS NULL OR c.status = ?)"
         " ORDER BY c.code LIMIT ?",
         (customer_code, customer_code, status, status, limit),
