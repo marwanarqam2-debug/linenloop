@@ -207,3 +207,36 @@ def test_contract_and_delivery_inherit_plant(db: Database) -> None:
     assert pool_balance(db, "SHT-Q", "wash", plant_code="NORTH") == 45
     assert pool_balance(db, "SHT-Q", "repair", plant_code="NORTH") == 3
     assert pool_balance(db, "SHT-Q", "plant", plant_code="SOUTH") == 0
+
+
+def test_export_round_trip_includes_plants_and_machines(db: Database) -> None:
+    from linenloop.machines import add_machine
+    from linenloop.portability import EXPORT_VERSION, export_snapshot, import_snapshot
+
+    make_item(db)
+    add_plant(db, ACTOR, "NORTH", "North")
+    add_machine(db, ACTOR, "W-1", "NORTH", "Washer", "washer", 60000)
+    receive_stock(db, ACTOR, "SHT-Q", 25, plant_code="NORTH")
+    snapshot = export_snapshot(db)
+    assert snapshot["version"] == EXPORT_VERSION == 9
+    assert snapshot["plants"][0]["code"] == "NORTH"
+    assert snapshot["stock_balances"][0]["plant_id"] == snapshot["plants"][0]["id"]
+    fresh = Database(":memory:")
+    fresh.migrate()
+    result = import_snapshot(fresh, ACTOR, snapshot)
+    assert result["failures"] == []
+    assert plant_stock(fresh, "NORTH")[0]["pieces"] == 25
+    fresh.close()
+
+
+def test_doctor_checks_new_accounting(db: Database) -> None:
+    from linenloop.health import health_report
+
+    add_plant(db, ACTOR, "NORTH", "North")
+    report = health_report(db)
+    names = {check["name"]: check["status"] for check in report["checks"]}
+    assert names["transfer_accounting"] == "ok"
+    assert names["repair_accounting"] == "ok"
+    assert names["default_plant"] == "ok"
+    assert names["open_downtime"] == "ok"
+    assert report["counts"]["plants"] == 1

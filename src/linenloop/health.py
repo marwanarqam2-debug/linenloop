@@ -124,6 +124,63 @@ def health_report(db: Database) -> dict[str, Any]:
             )
         )
 
+    if "transfers" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM transfer_lines"
+            " WHERE received_quantity + damaged_quantity + lost_quantity"
+            "   + returned_quantity > quantity"
+        )
+        over = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "transfer_accounting",
+                "ok" if over == 0 else "fail",
+                "transfer lines account within quantity"
+                if over == 0
+                else f"{over} transfer line(s) over-accounted",
+            )
+        )
+    if "repair_orders" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM repair_lines"
+            " WHERE inspected_quantity > quantity"
+            "   OR repairable_quantity + condemned_quantity + returned_quantity"
+            "      != inspected_quantity"
+            "   OR repaired_quantity > repairable_quantity"
+        )
+        bad = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "repair_accounting",
+                "ok" if bad == 0 else "fail",
+                "repair outcomes reconcile"
+                if bad == 0
+                else f"{bad} repair line(s) do not reconcile",
+            )
+        )
+    if "plants" in table_set:
+        row = db.query_one("SELECT COUNT(*) AS n FROM plants WHERE is_default = 1")
+        defaults = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "default_plant",
+                "ok" if defaults <= 1 else "fail",
+                f"{defaults} default plant(s)",
+            )
+        )
+    if "machines" in table_set:
+        row = db.query_one("SELECT COUNT(*) AS n FROM maintenance_events WHERE ended_at IS NULL")
+        open_events = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "open_downtime",
+                "ok" if open_events == 0 else "warn",
+                "no open downtime"
+                if open_events == 0
+                else f"{open_events} machine(s) still in downtime",
+            )
+        )
+
     counts: dict[str, int] = {}
     for table in tables:
         # Table names come from sqlite_master, never from user input.
