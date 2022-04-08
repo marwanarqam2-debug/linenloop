@@ -114,3 +114,84 @@ def test_uneconomic_repair_is_flagged(bench: Database) -> None:
     line = list_repair_lines(db, "RO-9")[0]
     assert line["unit_repair_cents"] == 3000
     assert line["uneconomic"] is True
+
+
+def test_repair_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    cli.add_item()
+    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
+    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "50", "--plant", "NORTH") == 0
+    assert (
+        cli(
+            "stock",
+            "move",
+            "--item",
+            "SHT-Q",
+            "--from",
+            "plant",
+            "--to",
+            "repair",
+            "--quantity",
+            "10",
+            "--plant",
+            "NORTH",
+        )
+        == 0
+    )
+    assert (
+        cli(
+            "repair",
+            "create",
+            "--code",
+            "RO-1",
+            "--plant",
+            "NORTH",
+            "--opened-on",
+            "2027-02-01",
+            "--labour-rate",
+            "30.00",
+        )
+        == 0
+    )
+    assert cli("repair", "line", "RO-1", "--item", "SHT-Q", "--quantity", "10") == 0
+    assert cli("repair", "backlog", "--plant", "NORTH") == 1
+    assert (
+        cli(
+            "repair",
+            "inspect",
+            "RO-1",
+            "--item",
+            "SHT-Q",
+            "--repairable",
+            "7",
+            "--condemned",
+            "2",
+            "--return-as-is",
+            "1",
+        )
+        == 0
+    )
+    assert cli("repair", "start", "RO-1") == 0
+    assert (
+        cli(
+            "repair",
+            "work",
+            "RO-1",
+            "--item",
+            "SHT-Q",
+            "--labour-minutes",
+            "60",
+            "--parts",
+            "4.00",
+            "--repaired",
+            "7",
+        )
+        == 0
+    )
+    assert cli("repair", "complete", "RO-1") == 0
+    capsys.readouterr()
+    assert cli("repair", "show", "RO-1") == 0
+    assert "total_cost_cents=34.00" in capsys.readouterr().out
+    assert cli("repair", "lines", "RO-1") == 0
+    assert cli("repair", "list", "--plant", "NORTH") == 0
+    assert cli("repair", "costs", "--period-start", "2027-02-01", "--period-end", "2027-02-28") == 0
+    assert cli("repair", "backlog") == 0

@@ -35,6 +35,7 @@ cents; fractional cents are refused.
 | `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
 | `plant` | `add`, `list`, `show`, `activate`, `pause`, `close`, `set-default`, `stock`, `items` |
 | `transfer` | `create`, `line`, `list`, `show`, `lines`, `dispatch`, `return`, `cancel`, `receive`, `loss`, `open` |
+| `repair` | `create`, `line`, `list`, `show`, `lines`, `inspect`, `start`, `complete`, `cancel`, `work`, `backlog`, `costs` |
 | `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
 | `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
 | `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
