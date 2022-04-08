@@ -111,3 +111,106 @@ def test_downtime_open_close_and_summary(plant: Database) -> None:
     assert summary[0]["cost_cents"] == 45000
     assert summary[0]["availability_bps"] == (1440 - 210) * 10000 // 1440
     assert list_downtime(db, "W-1")[0]["kind"] == "breakdown"
+
+
+def test_wash_batch_bound_to_machine_and_plant(db: Database) -> None:
+    from conftest import make_item
+    from linenloop.inventory import move_stock, pool_balance, receive_stock
+    from linenloop.laundry import add_batch_line, advance_batch, create_batch
+
+    make_item(db, weight_grams=500)
+    add_plant(db, ACTOR, "NORTH", "North")
+    add_machine(db, ACTOR, "W-1", "NORTH", "Washer 1", "washer", 60000, programs="standard")
+    receive_stock(db, ACTOR, "SHT-Q", 100, plant_code="NORTH")
+    move_stock(db, ACTOR, "SHT-Q", "plant", "wash", 40, plant_code="NORTH")
+    batch = create_batch(db, ACTOR, "WB-1", "standard", machine_code="W-1")
+    assert batch["capacity_grams"] == 60000
+    assert batch["plant_code"] == "NORTH"
+    assert batch["machine_code"] == "W-1"
+    add_batch_line(db, ACTOR, "WB-1", "SHT-Q", 40)
+    for _ in range(4):
+        batch = advance_batch(db, ACTOR, "WB-1")
+    assert batch["status"] == "done"
+    assert pool_balance(db, "SHT-Q", "plant", plant_code="NORTH") == 100
+    assert get_machine(db, "W-1")["cycle_count"] == 1
+    with pytest.raises(ConflictError, match="does not run"):
+        create_batch(db, ACTOR, "WB-2", "delicate", machine_code="W-1")
+
+
+def test_machine_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
+    assert (
+        cli(
+            "machine",
+            "add",
+            "--code",
+            "W-1",
+            "--plant",
+            "NORTH",
+            "--name",
+            "Washer 1",
+            "--kind",
+            "washer",
+            "--capacity-grams",
+            "120000",
+            "--programs",
+            "standard,whites_hot",
+        )
+        == 0
+    )
+    assert (
+        cli(
+            "machine",
+            "schedule",
+            "W-1",
+            "--name",
+            "descale",
+            "--interval-days",
+            "30",
+            "--last-done-on",
+            "2027-01-01",
+        )
+        == 0
+    )
+    assert cli("machine", "schedules", "W-1") == 0
+    assert cli("machine", "due", "--as-of", "2027-02-15") == 1
+    assert (
+        cli(
+            "machine",
+            "downtime",
+            "W-1",
+            "--kind",
+            "planned",
+            "--started-at",
+            "2027-02-15T08:00",
+            "--ended-at",
+            "2027-02-15T09:00",
+            "--cost",
+            "80.00",
+            "--schedule",
+            "descale",
+        )
+        == 0
+    )
+    assert cli("machine", "due", "--as-of", "2027-02-15") == 0
+    assert (
+        cli("machine", "downtime", "W-1", "--kind", "breakdown", "--started-at", "2027-02-16T06:00")
+        == 0
+    )
+    assert cli("machine", "close-downtime", "W-1", "--ended-at", "2027-02-16T07:30") == 0
+    assert cli("machine", "events", "--machine", "W-1") == 0
+    assert (
+        cli(
+            "machine",
+            "availability",
+            "--period-start",
+            "2027-02-01",
+            "--period-end",
+            "2027-02-28",
+        )
+        == 0
+    )
+    assert cli("machine", "list", "--plant", "NORTH") == 0
+    assert cli("machine", "show", "W-1") == 0
+    assert cli("machine", "maintenance", "W-1") == 0
+    assert cli("machine", "activate", "W-1") == 0

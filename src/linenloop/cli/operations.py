@@ -203,14 +203,25 @@ def register(groups: SubParsers) -> None:
         "create",
         "create a wash batch",
         lambda db, a: (
-            create_batch(db, actor_from(a), a.code, a.program, a.capacity_grams, a.machine),
+            create_batch(
+                db,
+                actor_from(a),
+                a.code,
+                a.program,
+                a.capacity_grams,
+                a.machine,
+                plant_code=a.plant,
+                machine_code=a.machine_code,
+            ),
             0,
         ),
     )
     p.add_argument("--code", required=True)
     p.add_argument("--program", required=True)
-    p.add_argument("--capacity-grams", type=int, required=True)
-    p.add_argument("--machine", default="")
+    p.add_argument("--capacity-grams", type=int, default=0)
+    p.add_argument("--machine", default="", help="free-text label for unregistered equipment")
+    p.add_argument("--plant", help="plant whose pools the batch moves")
+    p.add_argument("--machine-code", help="registered machine; validates program/capacity")
     p = add_leaf(
         wash,
         "line",

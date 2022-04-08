@@ -14,6 +14,8 @@ from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.inventory import move_stock
 from linenloop.items import WASH_PROGRAMS, get_item
+from linenloop.machines import record_machine_cycle, require_machine_for_batch
+from linenloop.plants import resolve_plant_id
 from linenloop.validation import optional_text, require_choice, require_code, require_int
 
 BATCH_STATUSES = ("queued", "washing", "drying", "finishing", "done", "failed")
@@ -26,19 +28,50 @@ _NEXT: dict[str, str] = {
 
 
 def create_batch(
-    db: Database, actor: str, code: str, program: str, capacity_grams: int, machine: str = ""
+    db: Database,
+    actor: str,
+    code: str,
+    program: str,
+    capacity_grams: int = 0,
+    machine: str = "",
+    plant_code: str | None = None,
+    machine_code: str | None = None,
 ) -> Row:
+    """Create a queued batch, optionally bound to a plant and machine.
+
+    Naming a machine validates program and capacity against the registry
+    and defaults the batch capacity to the machine's; naming a plant puts
+    the batch's stock movements in that plant's wash/repair/shelf pools.
+    The free-text ``machine`` label remains for unregistered equipment.
+    """
     actor = require_actor(actor)
     code = require_code(code)
     program = require_choice(program, WASH_PROGRAMS, "wash program")
-    require_int(capacity_grams, "capacity grams", 1, 10000000)
+    require_int(capacity_grams, "capacity grams", 0, 10000000)
     with db.write():
         if db.query_one("SELECT id FROM wash_batches WHERE code = ?", (code,)):
             raise ConflictError(f"wash batch code already exists: {code}")
+        plant_id = resolve_plant_id(db, plant_code) or None
+        machine_id: int | None = None
+        label = optional_text(machine, "machine", 100)
+        if machine_code:
+            registered = require_machine_for_batch(db, machine_code, program, capacity_grams or 1)
+            machine_id = int(registered["id"])
+            label = machine_code
+            if plant_id is None:
+                plant_id = int(registered["plant_id"])
+            elif plant_id != int(registered["plant_id"]):
+                raise ConflictError(
+                    f"machine {machine_code} is at {registered['plant_code']}, not {plant_code}"
+                )
+            if capacity_grams == 0:
+                capacity_grams = int(registered["capacity_grams"])
+        if capacity_grams == 0:
+            raise ConflictError("a batch needs a capacity, or a registered machine to take it from")
         cursor = db.execute(
-            "INSERT INTO wash_batches (code, program, machine, capacity_grams, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (code, program, optional_text(machine, "machine", 100), capacity_grams, utc_now()),
+            "INSERT INTO wash_batches (code, program, machine, capacity_grams,"
+            " plant_id, machine_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, program, label, capacity_grams, plant_id, machine_id, utc_now()),
         )
         batch_id = int(cursor.lastrowid or 0)
         db.audit(actor, "wash.create", "wash_batch", batch_id, {"code": code})
@@ -47,9 +80,12 @@ def create_batch(
 
 def get_batch(db: Database, code: str) -> Row:
     row = db.query_one(
-        "SELECT b.*, COALESCE(SUM(wl.quantity * i.weight_grams), 0) AS load_grams,"
+        "SELECT b.*, p.code AS plant_code, m.code AS machine_code,"
+        " COALESCE(SUM(wl.quantity * i.weight_grams), 0) AS load_grams,"
         " COALESCE(SUM(wl.quantity), 0) AS pieces"
         " FROM wash_batches b"
+        " LEFT JOIN plants p ON p.id = b.plant_id"
+        " LEFT JOIN machines m ON m.id = b.machine_id"
         " LEFT JOIN wash_lines wl ON wl.batch_id = b.id"
         " LEFT JOIN items i ON i.id = wl.item_id"
         " WHERE b.code = ? GROUP BY b.id",
@@ -142,11 +178,14 @@ def advance_batch(db: Database, actor: str, code: str) -> Row:
                     "plant",
                     int(line["quantity"]),
                     reason=f"wash {code}",
+                    plant_code=batch["plant_code"],
                 )
             db.execute(
                 "UPDATE wash_batches SET status = 'done', finished_at = ? WHERE id = ?",
                 (utc_now(), batch["id"]),
             )
+            if batch["machine_id"]:
+                record_machine_cycle(db, int(batch["machine_id"]))
         else:
             db.execute("UPDATE wash_batches SET status = ? WHERE id = ?", (target, batch["id"]))
         db.audit(
@@ -170,6 +209,7 @@ def fail_batch(db: Database, actor: str, code: str, reason: str = "failed inspec
                 "repair",
                 int(line["quantity"]),
                 reason=f"{code}: {reason}",
+                plant_code=batch["plant_code"],
             )
         db.execute(
             "UPDATE wash_batches SET status = 'failed', finished_at = ? WHERE id = ?",
