@@ -394,4 +394,50 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_repair_orders_status ON repair_orders(status, plant_id);
         """,
     ),
+    (
+        11,
+        """
+        CREATE TABLE machines (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            plant_id INTEGER NOT NULL REFERENCES plants(id),
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            capacity_grams INTEGER NOT NULL,
+            programs TEXT NOT NULL DEFAULT 'standard',
+            status TEXT NOT NULL DEFAULT 'active',
+            cycle_count INTEGER NOT NULL DEFAULT 0,
+            installed_on TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE maintenance_schedules (
+            id INTEGER PRIMARY KEY,
+            machine_id INTEGER NOT NULL REFERENCES machines(id),
+            name TEXT NOT NULL,
+            interval_days INTEGER,
+            interval_cycles INTEGER,
+            last_done_on TEXT,
+            last_cycle_count INTEGER,
+            next_due_on TEXT,
+            created_at TEXT NOT NULL,
+            UNIQUE (machine_id, name)
+        );
+        CREATE TABLE maintenance_events (
+            id INTEGER PRIMARY KEY,
+            machine_id INTEGER NOT NULL REFERENCES machines(id),
+            schedule_id INTEGER REFERENCES maintenance_schedules(id),
+            kind TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT,
+            downtime_minutes INTEGER,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        ALTER TABLE wash_batches ADD COLUMN machine_id INTEGER REFERENCES machines(id);
+        CREATE INDEX idx_machines_plant ON machines(plant_id, status);
+        CREATE INDEX idx_maintenance_machine ON maintenance_events(machine_id, started_at);
+        """,
+    ),
 )
