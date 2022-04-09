@@ -12,7 +12,8 @@ fall back to when none is named.
 from __future__ import annotations
 
 from linenloop.db import Database, Row, require_actor, utc_now
-from linenloop.errors import ConflictError, NotFoundError, StateError
+from linenloop.errors import ConflictError, StateError
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -53,8 +54,7 @@ def add_plant(
         require_coordinate(longitude, "longitude", -180.0, 180.0)
     require_int(daily_capacity_grams, "daily capacity grams", 0, 1000000000)
     with db.write():
-        if db.query_one("SELECT id FROM plants WHERE code = ?", (code,)):
-            raise ConflictError(f"plant code already exists: {code}")
+        ensure_new_code(db, "plants", code, "plant")
         first = db.query_one("SELECT COUNT(*) AS n FROM plants")
         # The first plant is the default by construction: a one-plant
         # operator should never have to name it. Later plants opt in.
@@ -82,10 +82,7 @@ def add_plant(
 
 
 def get_plant(db: Database, code: str) -> Row:
-    row = db.query_one("SELECT * FROM plants WHERE code = ?", (require_code(code, "plant code"),))
-    if row is None:
-        raise NotFoundError(f"no such plant: {code}")
-    return row
+    return fetch_by_code(db, "SELECT * FROM plants WHERE code = ?", code, "plant", "plant code")
 
 
 def plant_by_id(db: Database, plant_id: int) -> Row | None:
@@ -131,10 +128,7 @@ def set_plant_status(db: Database, actor: str, code: str, status: str) -> Row:
     with db.write():
         plant = get_plant(db, code)
         current = str(plant["status"])
-        if status == current:
-            raise StateError(f"plant {code} is already {status}")
-        if status not in _TRANSITIONS[current]:
-            raise StateError(f"plant {code} cannot move from {current} to {status}")
+        check_transition(current, status, _TRANSITIONS, "plant", code)
         if status == "closed":
             held = db.query_one(
                 "SELECT COALESCE(SUM(quantity), 0) AS n FROM stock_balances WHERE plant_id = ?",

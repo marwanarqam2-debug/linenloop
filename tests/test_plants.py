@@ -5,74 +5,64 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_item
+from linenloop import plants
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.inventory import receive_stock
 from linenloop.migrations import MIGRATIONS
-from linenloop.plants import (
-    add_plant,
-    default_plant,
-    get_plant,
-    list_plants,
-    plant_stock,
-    require_active_plant,
-    resolve_plant_id,
-    set_default_plant,
-    set_plant_status,
-)
 
 
 def test_first_plant_is_default_and_second_is_not(db: Database) -> None:
-    north = add_plant(db, ACTOR, "NORTH", "North plant", daily_capacity_grams=5000000)
-    south = add_plant(db, ACTOR, "SOUTH", "South plant")
+    north = plants.add_plant(db, ACTOR, "NORTH", "North plant", daily_capacity_grams=5000000)
+    south = plants.add_plant(db, ACTOR, "SOUTH", "South plant")
     assert north["is_default"] == 1
     assert south["is_default"] == 0
-    assert default_plant(db)["code"] == "NORTH"  # type: ignore[index]
-    moved = set_default_plant(db, ACTOR, "SOUTH")
+    assert plants.default_plant(db)["code"] == "NORTH"  # type: ignore[index]
+    moved = plants.set_default_plant(db, ACTOR, "SOUTH")
     assert moved["is_default"] == 1
-    assert get_plant(db, "NORTH")["is_default"] == 0
+    assert plants.get_plant(db, "NORTH")["is_default"] == 0
 
 
 def test_make_default_on_create_clears_previous(db: Database) -> None:
-    add_plant(db, ACTOR, "NORTH", "North")
-    add_plant(db, ACTOR, "SOUTH", "South", make_default=True)
-    assert [p["code"] for p in list_plants(db) if p["is_default"]] == ["SOUTH"]
+    plants.add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "SOUTH", "South", make_default=True)
+    assert [p["code"] for p in plants.list_plants(db) if p["is_default"]] == ["SOUTH"]
 
 
 def test_duplicate_code_and_bad_coordinates_refused(db: Database) -> None:
-    add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
     with pytest.raises(ConflictError, match="already exists"):
-        add_plant(db, ACTOR, "NORTH", "Again")
+        plants.add_plant(db, ACTOR, "NORTH", "Again")
     with pytest.raises(StateError, match="together"):
-        add_plant(db, ACTOR, "EAST", "East", latitude=51.5)
+        plants.add_plant(db, ACTOR, "EAST", "East", latitude=51.5)
     with pytest.raises(ValidationError, match="latitude"):
-        add_plant(db, ACTOR, "EAST", "East", latitude=91.0, longitude=0.0)
+        plants.add_plant(db, ACTOR, "EAST", "East", latitude=91.0, longitude=0.0)
     with pytest.raises(NotFoundError):
-        get_plant(db, "WEST")
+        plants.get_plant(db, "WEST")
 
 
 def test_status_transitions_and_paused_plant_takes_no_work(db: Database) -> None:
-    add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
     with pytest.raises(StateError, match="already active"):
-        set_plant_status(db, ACTOR, "NORTH", "active")
-    set_plant_status(db, ACTOR, "NORTH", "paused")
+        plants.set_plant_status(db, ACTOR, "NORTH", "active")
+    plants.set_plant_status(db, ACTOR, "NORTH", "paused")
     with pytest.raises(StateError, match="paused"):
-        require_active_plant(db, "NORTH")
-    assert resolve_plant_id(db, "NORTH", required_active=False) > 0
-    assert resolve_plant_id(db, None) == 0
-    set_plant_status(db, ACTOR, "NORTH", "closed")
+        plants.require_active_plant(db, "NORTH")
+    assert plants.resolve_plant_id(db, "NORTH", required_active=False) > 0
+    assert plants.resolve_plant_id(db, None) == 0
+    plants.set_plant_status(db, ACTOR, "NORTH", "closed")
     with pytest.raises(StateError, match="cannot move"):
-        set_plant_status(db, ACTOR, "NORTH", "active")
-    assert default_plant(db) is None
+        plants.set_plant_status(db, ACTOR, "NORTH", "active")
+    assert plants.default_plant(db) is None
 
 
 def test_closing_a_plant_holding_stock_is_refused(db: Database) -> None:
     make_item(db)
-    add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
     receive_stock(db, ACTOR, "SHT-Q", 10, plant_code="NORTH")
     with pytest.raises(ConflictError, match="still holds 10"):
-        set_plant_status(db, ACTOR, "NORTH", "closed")
-    rows = plant_stock(db, "NORTH")
+        plants.set_plant_status(db, ACTOR, "NORTH", "closed")
+    rows = plants.plant_stock(db, "NORTH")
     assert rows[0]["pieces"] == 10
     assert rows[0]["plant_code"] == "NORTH"
 
@@ -80,7 +70,7 @@ def test_closing_a_plant_holding_stock_is_refused(db: Database) -> None:
 def test_legacy_unassigned_stock_still_reports(db: Database) -> None:
     make_item(db)
     receive_stock(db, ACTOR, "SHT-Q", 40)
-    rows = plant_stock(db)
+    rows = plants.plant_stock(db)
     assert rows == [
         {
             "plant_code": "-",
@@ -123,8 +113,8 @@ def test_stock_pools_are_per_plant(db: Database) -> None:
     from linenloop.inventory import list_movements, move_stock, pool_balance
 
     make_item(db)
-    add_plant(db, ACTOR, "NORTH", "North")
-    add_plant(db, ACTOR, "SOUTH", "South")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "SOUTH", "South")
     receive_stock(db, ACTOR, "SHT-Q", 100, plant_code="NORTH")
     receive_stock(db, ACTOR, "SHT-Q", 30, plant_code="SOUTH")
     receive_stock(db, ACTOR, "SHT-Q", 5)
@@ -139,7 +129,7 @@ def test_stock_pools_are_per_plant(db: Database) -> None:
     movement = list_movements(db, "SHT-Q")[0]
     assert movement["from_plant_code"] == "NORTH"
     assert movement["to_plant_code"] == "NORTH"
-    summary = {(r["plant_code"], r["location"]): r["pieces"] for r in plant_stock(db)}
+    summary = {(r["plant_code"], r["location"]): r["pieces"] for r in plants.plant_stock(db)}
     assert summary[("NORTH", "plant")] == 60
     assert summary[("-", "plant")] == 5
 
@@ -179,8 +169,8 @@ def test_contract_and_delivery_inherit_plant(db: Database) -> None:
 
     make_customer(db)
     make_item(db)
-    add_plant(db, ACTOR, "NORTH", "North")
-    add_plant(db, ACTOR, "SOUTH", "South")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "SOUTH", "South")
     contract = make_contract(db)  # no plant named: default plant serves it
     assert contract["plant_code"] == "NORTH"
     receive_stock(db, ACTOR, "SHT-Q", 150, plant_code="NORTH")
@@ -214,7 +204,7 @@ def test_export_round_trip_includes_plants_and_machines(db: Database) -> None:
     from linenloop.portability import EXPORT_VERSION, export_snapshot, import_snapshot
 
     make_item(db)
-    add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
     add_machine(db, ACTOR, "W-1", "NORTH", "Washer", "washer", 60000)
     receive_stock(db, ACTOR, "SHT-Q", 25, plant_code="NORTH")
     snapshot = export_snapshot(db)
@@ -225,14 +215,14 @@ def test_export_round_trip_includes_plants_and_machines(db: Database) -> None:
     fresh.migrate()
     result = import_snapshot(fresh, ACTOR, snapshot)
     assert result["failures"] == []
-    assert plant_stock(fresh, "NORTH")[0]["pieces"] == 25
+    assert plants.plant_stock(fresh, "NORTH")[0]["pieces"] == 25
     fresh.close()
 
 
 def test_doctor_checks_new_accounting(db: Database) -> None:
     from linenloop.health import health_report
 
-    add_plant(db, ACTOR, "NORTH", "North")
+    plants.add_plant(db, ACTOR, "NORTH", "North")
     report = health_report(db)
     names = {check["name"]: check["status"] for check in report["checks"]}
     assert names["transfer_accounting"] == "ok"

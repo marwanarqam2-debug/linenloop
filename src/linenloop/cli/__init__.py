@@ -17,7 +17,7 @@ import time
 from collections.abc import Sequence
 
 from linenloop import __version__
-from linenloop.cli import accounts, catalogue, facilities, operations, system
+from linenloop.cli import accounts, catalogue, facilities, operations, system, workshop
 from linenloop.cli.common import Handler, actor_from, render
 from linenloop.db import Database
 from linenloop.errors import LinenloopError
@@ -65,6 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     catalogue.register(groups)
     facilities.register(groups)
+    workshop.register(groups)
     operations.register(groups)
     accounts.register(groups)
     system.register_reports(groups)

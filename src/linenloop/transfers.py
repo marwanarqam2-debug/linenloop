@@ -16,6 +16,7 @@ from linenloop.errors import ConflictError, NotFoundError, StateError, Validatio
 from linenloop.inventory import apply_pool_delta, record_movement
 from linenloop.items import get_item
 from linenloop.plants import get_plant, require_active_plant
+from linenloop.records import ensure_new_code
 from linenloop.validation import (
     optional_text,
     parse_date,
@@ -53,8 +54,7 @@ def create_transfer(
     with db.write():
         source = require_active_plant(db, from_plant_code)
         target = require_active_plant(db, to_plant_code)
-        if db.query_one("SELECT id FROM transfers WHERE code = ?", (code,)):
-            raise ConflictError(f"transfer code already exists: {code}")
+        ensure_new_code(db, "transfers", code, "transfer")
         cursor = db.execute(
             "INSERT INTO transfers (code, from_plant_id, to_plant_id, scheduled_on,"
             " driver, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",

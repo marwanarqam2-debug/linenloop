@@ -16,6 +16,7 @@ from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plants import get_plant, require_active_plant
+from linenloop.records import check_transition, ensure_new_code
 from linenloop.validation import (
     optional_text,
     parse_date,
@@ -68,8 +69,7 @@ def add_machine(
     installed = parse_date(installed_on, "installed date") if installed_on else None
     with db.write():
         plant = require_active_plant(db, plant_code)
-        if db.query_one("SELECT id FROM machines WHERE code = ?", (code,)):
-            raise ConflictError(f"machine code already exists: {code}")
+        ensure_new_code(db, "machines", code, "machine")
         cursor = db.execute(
             "INSERT INTO machines (code, plant_id, name, kind, capacity_grams,"
             " programs, installed_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -135,10 +135,7 @@ def set_machine_status(db: Database, actor: str, code: str, status: str) -> Row:
     with db.write():
         machine = get_machine(db, code)
         current = str(machine["status"])
-        if status == current:
-            raise StateError(f"machine {code} is already {status}")
-        if status not in _TRANSITIONS[current]:
-            raise StateError(f"machine {code} cannot move from {current} to {status}")
+        check_transition(current, status, _TRANSITIONS, "machine", code)
         if status in ("maintenance", "retired"):
             open_batches = db.query_one(
                 "SELECT COUNT(*) AS n FROM wash_batches WHERE machine_id = ?"

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
+from linenloop.records import ensure_new_code
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -40,8 +41,7 @@ def add_vehicle(
     require_int(capacity_grams, "capacity grams", 1, 100000000)
     require_int(capacity_pieces, "capacity pieces", 1, 1000000)
     with db.write():
-        if db.query_one("SELECT id FROM vehicles WHERE code = ?", (code,)):
-            raise ConflictError(f"vehicle code already exists: {code}")
+        ensure_new_code(db, "vehicles", code, "vehicle")
         cursor = db.execute(
             "INSERT INTO vehicles (code, name, registration, capacity_grams,"
             " capacity_pieces, created_at) VALUES (?, ?, ?, ?, ?, ?)",

@@ -17,6 +17,7 @@ from linenloop.errors import ConflictError, NotFoundError, StateError, Validatio
 from linenloop.inventory import apply_pool_delta, pool_balance, record_movement
 from linenloop.items import get_item
 from linenloop.plants import get_plant, require_active_plant
+from linenloop.records import ensure_new_code
 from linenloop.validation import (
     optional_text,
     parse_date,
@@ -47,8 +48,7 @@ def create_repair_order(
     day = parse_date(opened_on, "opened date") if opened_on else None
     with db.write():
         plant_id = int(require_active_plant(db, plant_code)["id"]) if plant_code else None
-        if db.query_one("SELECT id FROM repair_orders WHERE code = ?", (code,)):
-            raise ConflictError(f"repair order code already exists: {code}")
+        ensure_new_code(db, "repair_orders", code, "repair order")
         cursor = db.execute(
             "INSERT INTO repair_orders (code, plant_id, opened_on,"
             " labour_rate_cents_per_hour, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",

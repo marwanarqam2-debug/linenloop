@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from linenloop.db import Database, Row, require_actor, utc_now
-from linenloop.errors import ConflictError, NotFoundError, StateError
+from linenloop.errors import ConflictError
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -41,8 +42,7 @@ def add_customer(
     actor = require_actor(actor)
     code = require_code(code)
     with db.write():
-        if db.query_one("SELECT id FROM customers WHERE code = ?", (code,)):
-            raise ConflictError(f"customer code already exists: {code}")
+        ensure_new_code(db, "customers", code, "customer")
         cursor = db.execute(
             "INSERT INTO customers (code, name, kind, email, phone, address,"
             " credit_limit_cents, payment_terms_days, created_at)"
@@ -65,10 +65,7 @@ def add_customer(
 
 
 def get_customer(db: Database, code: str) -> Row:
-    row = db.query_one("SELECT * FROM customers WHERE code = ?", (require_code(code),))
-    if row is None:
-        raise NotFoundError(f"no such customer: {code}")
-    return row
+    return fetch_by_code(db, "SELECT * FROM customers WHERE code = ?", code, "customer")
 
 
 def list_customers(
@@ -89,10 +86,7 @@ def set_customer_status(db: Database, actor: str, code: str, status: str) -> Row
     with db.write():
         customer = get_customer(db, code)
         current = str(customer["status"])
-        if status == current:
-            raise StateError(f"customer {code} is already {status}")
-        if status not in _TRANSITIONS[current]:
-            raise StateError(f"customer {code} cannot move from {current} to {status}")
+        check_transition(current, status, _TRANSITIONS, "customer", code)
         if status == "closed":
             open_invoices = db.query_one(
                 "SELECT COUNT(*) AS n FROM invoices WHERE customer_id = ?"

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from linenloop.db import Database, Row, require_actor, utc_now
-from linenloop.errors import ConflictError, NotFoundError, StateError
+from linenloop.errors import ConflictError, StateError
+from linenloop.records import ensure_new_code, fetch_by_code
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -45,8 +46,7 @@ def add_item(
     actor = require_actor(actor)
     code = require_code(code)
     with db.write():
-        if db.query_one("SELECT id FROM items WHERE code = ?", (code,)):
-            raise ConflictError(f"item code already exists: {code}")
+        ensure_new_code(db, "items", code, "item")
         cursor = db.execute(
             "INSERT INTO items (code, name, category, size_label, fabric,"
             " weight_grams, rental_cents, replacement_cents, wash_program, created_at)"
@@ -70,10 +70,7 @@ def add_item(
 
 
 def get_item(db: Database, code: str) -> Row:
-    row = db.query_one("SELECT * FROM items WHERE code = ?", (require_code(code),))
-    if row is None:
-        raise NotFoundError(f"no such item: {code}")
-    return row
+    return fetch_by_code(db, "SELECT * FROM items WHERE code = ?", code, "item")
 
 
 def list_items(
