@@ -8,6 +8,13 @@ from typing import TYPE_CHECKING, Any
 from linenloop.cli.common import actor_from, add_group, add_leaf
 from linenloop.db import Database
 from linenloop.health import health_report, quick_health
+from linenloop.plant_reports import (
+    machine_cycles,
+    plant_capacity,
+    repair_yield,
+    stock_ageing,
+    transfer_performance,
+)
 from linenloop.portability import backup_database, read_import, restore_database, write_export
 from linenloop.reports import (
     contracts_expiring,
@@ -96,6 +103,18 @@ def register_reports(groups: SubParsers) -> None:
     p.add_argument("--within-days", type=int, default=90)
     _period_leaf(
         report, "vehicle-utilisation", "routes and pieces per vehicle", vehicle_utilisation
+    )
+    _period_leaf(
+        report, "plant-capacity", "washed weight vs declared plant capacity", plant_capacity
+    )
+    _period_leaf(report, "transfer-performance", "transfer outcomes by lane", transfer_performance)
+    _period_leaf(report, "repair-yield", "inspection outcomes by item", repair_yield)
+    _period_leaf(report, "machine-cycles", "batches and load factor per machine", machine_cycles)
+    add_leaf(
+        report,
+        "stock-ageing",
+        "repair/transit/wash pools by last movement",
+        lambda db, a: (stock_ageing(db), 0),
     )
 
     audit = add_group(groups, "audit", "the audit trail")
