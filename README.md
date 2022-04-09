@@ -63,6 +63,19 @@ rather than rounded.
   contract-line override, then the assigned card's tier for the delivered
   quantity, then the catalogue. Active cards are immutable; a price change
   is a new card.
+- **Plants and transfers.** Stock pools are per plant once plants are
+  named; contracts and deliveries are served by a plant (the default
+  plant unless named). Inter-plant transfers dispatch into a transit
+  pool held against the destination, receive partially, split damaged
+  pieces into repair, and write losses off explicitly.
+- **Repair bench.** Repair orders reserve pieces from a plant's repair
+  pool, inspection sorts repairable / condemned / return-as-is, and
+  labour-plus-parts costing flags repairs that approach replacement
+  value before the money is spent.
+- **Machines and upkeep.** Washers and dryers are registered per plant
+  with programs and capacity that wash batches must respect; maintenance
+  schedules fall due by days or wash cycles, and downtime events feed
+  availability reporting.
 - **Loss and damage charges.** Collection shortfalls beyond a tolerance
   and pieces recorded damaged generate pending charges, which the next
   invoice picks up. Charges can be waived with a reason or disputed while

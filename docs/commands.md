@@ -107,3 +107,36 @@ linenloop --db plant.db report wash-backlog
 linenloop --db plant.db report contracts-expiring --on 2027-01-07 --within-days 365
 linenloop --db plant.db report vehicle-utilisation --period-start 2027-01-01 --period-end 2027-01-31
 ```
+
+Multiple plants, transfers, repair and machines compose the same way.
+Stock pools are per plant once a plant is named; the unassigned pool
+(`plant_code=-` in reports) is the legacy single-plant bucket:
+
+```bash
+linenloop --db plant.db --actor sam plant add --code NORTH --name "North plant" --daily-capacity-grams 5000000
+linenloop --db plant.db --actor sam plant add --code SOUTH --name "South plant"
+linenloop --db plant.db --actor sam stock receive --item SHT-Q --quantity 100 --plant NORTH
+linenloop --db plant.db --actor sam transfer create --code TR-1 --from NORTH --to SOUTH --on 2027-01-08
+linenloop --db plant.db --actor sam transfer line TR-1 --item SHT-Q --quantity 40
+linenloop --db plant.db --actor sam transfer dispatch TR-1
+linenloop --db plant.db --actor sam transfer receive TR-1 --received SHT-Q=38 --damaged SHT-Q=2
+linenloop --db plant.db plant stock
+linenloop --db plant.db --actor sam repair create --code RO-1 --plant SOUTH --opened-on 2027-01-09 --labour-rate 30.00
+linenloop --db plant.db --actor sam repair line RO-1 --item SHT-Q --quantity 2
+linenloop --db plant.db --actor sam repair inspect RO-1 --item SHT-Q --repairable 1 --condemned 1
+linenloop --db plant.db --actor sam repair start RO-1
+linenloop --db plant.db --actor sam repair work RO-1 --item SHT-Q --labour-minutes 20 --parts 1.50 --repaired 1
+linenloop --db plant.db --actor sam repair complete RO-1
+linenloop --db plant.db --actor sam machine add --code W-1 --plant NORTH --name "Washer 1" --kind washer --capacity-grams 120000 --programs standard,whites_hot
+linenloop --db plant.db --actor sam machine schedule W-1 --name descale --interval-days 30 --last-done-on 2027-01-01
+linenloop --db plant.db machine due --as-of 2027-01-15
+linenloop --db plant.db --actor sam stock move --item SHT-Q --from plant --to wash --quantity 10 --plant NORTH
+linenloop --db plant.db --actor sam wash create --code WB-1 --program standard --machine-code W-1
+linenloop --db plant.db --actor sam wash line WB-1 --item SHT-Q --quantity 10
+linenloop --db plant.db --actor sam wash advance WB-1
+linenloop --db plant.db --actor sam wash advance WB-1
+linenloop --db plant.db --actor sam wash advance WB-1
+linenloop --db plant.db --actor sam wash advance WB-1
+linenloop --db plant.db report plant-capacity --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db report stock-ageing
+```
