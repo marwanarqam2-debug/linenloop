@@ -6,6 +6,30 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2023-12-24
+
+### Added
+
+- Multi-plant operation: a plant registry with a default plant, per-plant
+  stock pools, contracts and deliveries served by a named plant, and
+  inter-plant transfers with dispatch, partial receipt, damaged-on-arrival
+  splitting, loss write-off and return.
+- Repair orders: reservation from a plant's repair pool, inspection into
+  repairable / condemned / return-as-is, bench labour and parts costing
+  with an uneconomic-repair flag against replacement value.
+- Machine registry per plant with programs and capacity that wash batches
+  must respect, maintenance schedules due by days or wash cycles, downtime
+  events and availability reporting.
+- Plant capacity, transfer performance, repair yield, machine cycle and
+  stock ageing reports; export format v9 covering the new tables; doctor
+  checks for transfer and repair accounting.
+
+### Changed
+
+- Domain mutations go through one `mutation` decorator (actor required,
+  one transaction boundary) and coded-record plumbing (duplicate-code,
+  fetch-by-code, status transitions) is shared in `records`.
+
 ## [0.4.0] - 2023-12-24
 
 ### Added
