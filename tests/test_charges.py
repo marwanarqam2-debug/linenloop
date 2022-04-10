@@ -1,6 +1,6 @@
 import pytest
 
-from conftest import Cli
+from conftest import Cli, run_delivery, seed_contract_stock
 from linenloop.charges import (
     add_charge,
     dispute_charge,
@@ -27,18 +27,8 @@ from linenloop.items import add_item
 @pytest.fixture()
 def delivered(db: Database) -> None:
     """A delivered route: 100 planned collected, 92 actually collected."""
-    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel")
-    add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
-    add_contract(db, "sam", "C-1", "HTL-01", "2027-01-01")
-    set_contract_line(db, "sam", "C-1", "SHT-Q", 100)
-    set_contract_status(db, "sam", "C-1", "active")
-    receive_stock(db, "sam", "SHT-Q", 200)
-    move_stock(db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01")
-    plan_delivery(db, "sam", "D-1", "C-1", "2027-02-01")
-    add_delivery_line(db, "sam", "D-1", "SHT-Q", "collect", 100)
-    pick_delivery(db, "sam", "D-1")
-    dispatch_delivery(db, "sam", "D-1")
-    complete_delivery(db, "sam", "D-1", collected={"SHT-Q": 92})
+    seed_contract_stock(db)
+    run_delivery(db, collected={"SHT-Q": 92})
 
 
 def test_generate_loss_charge_from_shortfall(db: Database, delivered: None) -> None:

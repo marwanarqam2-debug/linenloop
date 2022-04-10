@@ -104,9 +104,9 @@ def test_transfer_guards(two_plants: Database) -> None:
 
 def test_transfer_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.add_item()
-    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
-    assert cli("plant", "add", "--code", "SOUTH", "--name", "South") == 0
-    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "90", "--plant", "NORTH") == 0
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.ok("plant", "add", "--code", "SOUTH", "--name", "South")
+    cli.ok("stock", "receive", "--item", "SHT-Q", "--quantity", "90", "--plant", "NORTH")
     assert (
         cli(
             "transfer",
@@ -124,15 +124,15 @@ def test_transfer_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("transfer", "line", "TR-1", "--item", "SHT-Q", "--quantity", "50") == 0
-    assert cli("transfer", "dispatch", "TR-1") == 0
+    cli.ok("transfer", "line", "TR-1", "--item", "SHT-Q", "--quantity", "50")
+    cli.ok("transfer", "dispatch", "TR-1")
     assert cli("transfer", "open") == 1  # outstanding pieces: negative answer
     capsys.readouterr()
-    assert cli("transfer", "receive", "TR-1", "--received", "SHT-Q=45", "--damaged", "SHT-Q=2") == 0
-    assert cli("transfer", "loss", "TR-1", "--lost", "SHT-Q=3", "--reason", "short") == 0
-    assert cli("transfer", "open") == 0
-    assert cli("transfer", "show", "TR-1") == 0
+    cli.ok("transfer", "receive", "TR-1", "--received", "SHT-Q=45", "--damaged", "SHT-Q=2")
+    cli.ok("transfer", "loss", "TR-1", "--lost", "SHT-Q=3", "--reason", "short")
+    cli.ok("transfer", "open")
+    cli.ok("transfer", "show", "TR-1")
     assert "status=received" in capsys.readouterr().out
-    assert cli("transfer", "lines", "TR-1") == 0
-    assert cli("transfer", "list", "--plant", "SOUTH") == 0
+    cli.ok("transfer", "lines", "TR-1")
+    cli.ok("transfer", "list", "--plant", "SOUTH")
     assert cli("transfer", "cancel", "TR-1") == 2

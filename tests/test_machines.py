@@ -134,7 +134,7 @@ def test_wash_batch_bound_to_machine_and_plant(db: Database) -> None:
 
 
 def test_machine_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
-    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
     assert (
         cli(
             "machine",
@@ -168,7 +168,7 @@ def test_machine_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("machine", "schedules", "W-1") == 0
+    cli.ok("machine", "schedules", "W-1")
     assert cli("machine", "due", "--as-of", "2027-02-15") == 1
     assert (
         cli(
@@ -188,13 +188,13 @@ def test_machine_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("machine", "due", "--as-of", "2027-02-15") == 0
+    cli.ok("machine", "due", "--as-of", "2027-02-15")
     assert (
         cli("machine", "downtime", "W-1", "--kind", "breakdown", "--started-at", "2027-02-16T06:00")
         == 0
     )
-    assert cli("machine", "close-downtime", "W-1", "--ended-at", "2027-02-16T07:30") == 0
-    assert cli("machine", "events", "--machine", "W-1") == 0
+    cli.ok("machine", "close-downtime", "W-1", "--ended-at", "2027-02-16T07:30")
+    cli.ok("machine", "events", "--machine", "W-1")
     assert (
         cli(
             "machine",
@@ -206,7 +206,7 @@ def test_machine_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("machine", "list", "--plant", "NORTH") == 0
-    assert cli("machine", "show", "W-1") == 0
-    assert cli("machine", "maintenance", "W-1") == 0
-    assert cli("machine", "activate", "W-1") == 0
+    cli.ok("machine", "list", "--plant", "NORTH")
+    cli.ok("machine", "show", "W-1")
+    cli.ok("machine", "maintenance", "W-1")
+    cli.ok("machine", "activate", "W-1")

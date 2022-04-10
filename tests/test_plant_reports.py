@@ -70,9 +70,9 @@ def test_plant_reports(db: Database) -> None:
 
 
 def test_plant_report_cli(cli) -> None:  # type: ignore[no-untyped-def]
-    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
     for name in ("plant-capacity", "transfer-performance", "repair-yield", "machine-cycles"):
         assert (
             cli("report", name, "--period-start", "2027-02-01", "--period-end", "2027-02-28") == 0
         )
-    assert cli("report", "stock-ageing") == 0
+    cli.ok("report", "stock-ageing")

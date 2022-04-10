@@ -138,21 +138,21 @@ def test_plant_cli_round_trip(cli, capsys) -> None:  # type: ignore[no-untyped-d
     import json
 
     cli.add_item()
-    assert cli("plant", "add", "--code", "NORTH", "--name", "North plant") == 0
-    assert cli("plant", "add", "--code", "SOUTH", "--name", "South plant") == 0
-    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "80", "--plant", "NORTH") == 0
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North plant")
+    cli.ok("plant", "add", "--code", "SOUTH", "--name", "South plant")
+    cli.ok("stock", "receive", "--item", "SHT-Q", "--quantity", "80", "--plant", "NORTH")
     capsys.readouterr()
-    assert cli("--json", "plant", "stock", "--code", "NORTH") == 0
+    cli.ok("--json", "plant", "stock", "--code", "NORTH")
     rows = json.loads(capsys.readouterr().out)
     assert rows[0]["pieces"] == 80
-    assert cli("plant", "items", "NORTH") == 0
+    cli.ok("plant", "items", "NORTH")
     assert "item_code=SHT-Q" in capsys.readouterr().out
-    assert cli("plant", "set-default", "SOUTH") == 0
-    assert cli("plant", "pause", "SOUTH") == 0
+    cli.ok("plant", "set-default", "SOUTH")
+    cli.ok("plant", "pause", "SOUTH")
     # A paused plant refuses new stock through the CLI too.
     assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "1", "--plant", "SOUTH") == 2
-    assert cli("plant", "list") == 0
-    assert cli("plant", "show", "NORTH") == 0
+    cli.ok("plant", "list")
+    cli.ok("plant", "show", "NORTH")
     assert cli("plant", "close", "NORTH") == 2  # still holds stock
 
 

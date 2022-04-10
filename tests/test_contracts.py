@@ -1,21 +1,19 @@
 import pytest
 
+from conftest import seed_customer_item
 from linenloop.contracts import (
     add_contract,
     list_contract_lines,
     set_contract_line,
     set_contract_status,
 )
-from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
-from linenloop.items import add_item
 
 
 @pytest.fixture()
 def seeded(db: Database) -> Database:
-    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel")
-    add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
+    seed_customer_item(db, stock=0)
     return db
 
 

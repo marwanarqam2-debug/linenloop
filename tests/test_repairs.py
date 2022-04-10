@@ -112,8 +112,8 @@ def test_uneconomic_repair_is_flagged(bench: Database) -> None:
 
 def test_repair_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.add_item()
-    assert cli("plant", "add", "--code", "NORTH", "--name", "North") == 0
-    assert cli("stock", "receive", "--item", "SHT-Q", "--quantity", "50", "--plant", "NORTH") == 0
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.ok("stock", "receive", "--item", "SHT-Q", "--quantity", "50", "--plant", "NORTH")
     assert (
         cli(
             "stock",
@@ -146,7 +146,7 @@ def test_repair_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("repair", "line", "RO-1", "--item", "SHT-Q", "--quantity", "10") == 0
+    cli.ok("repair", "line", "RO-1", "--item", "SHT-Q", "--quantity", "10")
     assert cli("repair", "backlog", "--plant", "NORTH") == 1
     assert (
         cli(
@@ -164,7 +164,7 @@ def test_repair_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("repair", "start", "RO-1") == 0
+    cli.ok("repair", "start", "RO-1")
     assert (
         cli(
             "repair",
@@ -181,11 +181,11 @@ def test_repair_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         )
         == 0
     )
-    assert cli("repair", "complete", "RO-1") == 0
+    cli.ok("repair", "complete", "RO-1")
     capsys.readouterr()
-    assert cli("repair", "show", "RO-1") == 0
+    cli.ok("repair", "show", "RO-1")
     assert "total_cost_cents=34.00" in capsys.readouterr().out
-    assert cli("repair", "lines", "RO-1") == 0
-    assert cli("repair", "list", "--plant", "NORTH") == 0
-    assert cli("repair", "costs", "--period-start", "2027-02-01", "--period-end", "2027-02-28") == 0
-    assert cli("repair", "backlog") == 0
+    cli.ok("repair", "lines", "RO-1")
+    cli.ok("repair", "list", "--plant", "NORTH")
+    cli.ok("repair", "costs", "--period-start", "2027-02-01", "--period-end", "2027-02-28")
+    cli.ok("repair", "backlog")

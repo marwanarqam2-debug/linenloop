@@ -1,3 +1,4 @@
+from conftest import run_delivery, seed_contract_stock
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
@@ -60,27 +61,14 @@ def test_open_charges_and_route_day(db: Database) -> None:
 def _delivered_invoice(db: Database) -> None:
     """One delivered route invoiced and issued, for revenue/balance reports."""
     from linenloop.billing import generate_invoice, issue_invoice
-    from linenloop.deliveries import (
-        add_delivery_line,
-        complete_delivery,
-        dispatch_delivery,
-        pick_delivery,
-        plan_delivery,
-    )
 
-    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel", credit_limit_cents=10_000_000)
-    add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400, weight_grams=650)
-    add_contract(db, "sam", "C-1", "HTL-01", "2027-01-01")
-    set_contract_line(db, "sam", "C-1", "SHT-Q", 100)
-    set_contract_status(db, "sam", "C-1", "active")
-    receive_stock(db, "sam", "SHT-Q", 200)
-    move_stock(db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01")
-    plan_delivery(db, "sam", "D-1", "C-1", "2027-02-01")
-    add_delivery_line(db, "sam", "D-1", "SHT-Q", "deliver", 60)
-    add_delivery_line(db, "sam", "D-1", "SHT-Q", "collect", 55)
-    pick_delivery(db, "sam", "D-1")
-    dispatch_delivery(db, "sam", "D-1")
-    complete_delivery(db, "sam", "D-1", delivered={"SHT-Q": 58}, collected={"SHT-Q": 50})
+    seed_contract_stock(db, credit_limit_cents=10_000_000)
+    run_delivery(
+        db,
+        lines=(("deliver", 60), ("collect", 55)),
+        delivered={"SHT-Q": 58},
+        collected={"SHT-Q": 50},
+    )
     generate_invoice(db, "sam", "INV-1", "HTL-01", "2027-02-01", "2027-02-28", tax_rate_bps=1000)
     issue_invoice(db, "sam", "INV-1", "2027-03-01")
 
