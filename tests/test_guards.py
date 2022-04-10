@@ -126,3 +126,17 @@ def test_domain_never_imports_cli_or_prints() -> None:
             ):
                 offenders.append(f"{path.name}:{node.lineno}: print() in domain")
     assert offenders == []
+
+
+def test_mutations_go_through_the_write_choke_point(db: Database) -> None:
+    """Actor + transaction invariants live in one decorator, not per function."""
+    import inspect
+
+    from linenloop import customers, plants, transfers
+    from linenloop.errors import ValidationError
+
+    for fn in (customers.add_customer, plants.add_plant, transfers.create_transfer):
+        assert hasattr(fn, "__wrapped__"), fn.__name__
+    with pytest.raises(ValidationError, match="actor is required"):
+        plants.add_plant(db, "  ", "NORTH", "North")
+    assert inspect.signature(customers.add_customer).parameters["actor"].annotation == "str"

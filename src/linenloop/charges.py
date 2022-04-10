@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.deliveries import get_delivery, list_delivery_lines
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
@@ -79,6 +79,7 @@ def _insert_charge(
     return charge_id
 
 
+@mutation
 def add_charge(
     db: Database,
     actor: str,
@@ -92,37 +93,35 @@ def add_charge(
     reason: str = "",
 ) -> Row:
     """Record a manual charge, e.g. loss found at a stocktake."""
-    actor = require_actor(actor)
     code = require_code(code, "charge code")
     kind = require_choice(kind, CHARGE_KINDS, "charge kind")
     require_int(quantity, "quantity", 1, 1000000)
     day = parse_date(incurred_on, "incurred date")
-    with db.write():
-        customer = get_customer(db, customer_code)
-        item = get_item(db, item_code)
-        if unit_cents is None:
-            if kind == "damage":
-                raise ValidationError(
-                    "damage charges need an explicit unit price; a repairable"
-                    " piece is not automatically a full replacement"
-                )
-            unit_cents = int(item["replacement_cents"])
-        require_int(unit_cents, "unit price", minimum=0)
-        if db.query_one("SELECT id FROM charges WHERE code = ?", (code,)):
-            raise ConflictError(f"charge code already exists: {code}")
-        _insert_charge(
-            db,
-            actor,
-            code,
-            int(customer["id"]),
-            None,
-            int(item["id"]),
-            kind,
-            quantity,
-            unit_cents,
-            optional_text(reason, "reason"),
-            day.isoformat(),
-        )
+    customer = get_customer(db, customer_code)
+    item = get_item(db, item_code)
+    if unit_cents is None:
+        if kind == "damage":
+            raise ValidationError(
+                "damage charges need an explicit unit price; a repairable"
+                " piece is not automatically a full replacement"
+            )
+        unit_cents = int(item["replacement_cents"])
+    require_int(unit_cents, "unit price", minimum=0)
+    if db.query_one("SELECT id FROM charges WHERE code = ?", (code,)):
+        raise ConflictError(f"charge code already exists: {code}")
+    _insert_charge(
+        db,
+        actor,
+        code,
+        int(customer["id"]),
+        None,
+        int(item["id"]),
+        kind,
+        quantity,
+        unit_cents,
+        optional_text(reason, "reason"),
+        day.isoformat(),
+    )
     return get_charge(db, code)
 
 
@@ -162,6 +161,7 @@ def list_charges(
     )
 
 
+@mutation
 def generate_charges(
     db: Database,
     actor: str,
@@ -176,107 +176,102 @@ def generate_charges(
     (required when any damaged pieces exist, for the reason in
     :func:`add_charge`).
     """
-    actor = require_actor(actor)
     require_int(tolerance, "tolerance", 0, 1000000)
     created: list[Row] = []
     updated: list[Row] = []
     skipped: list[Row] = []
-    with db.write():
-        delivery = get_delivery(db, delivery_code)
-        if delivery["status"] != "delivered":
-            raise StateError(
-                f"delivery {delivery_code} is {delivery['status']}; charges need actuals"
-            )
-        customer = get_customer(db, str(delivery["customer_code"]))
-        for line in list_delivery_lines(db, delivery_code):
-            if line["kind"] != "collect":
-                continue
-            item = get_item(db, str(line["item_code"]))
-            planned = int(line["quantity_planned"])
-            actual = int(line["quantity_actual"] or 0)
-            damaged = int(line["quantity_damaged"] or 0)
-            candidates = [
-                ("loss", max(0, planned - actual - tolerance), int(item["replacement_cents"])),
-                ("damage", damaged, damage_unit_cents),
-            ]
-            for kind, quantity, unit_cents in candidates:
-                if kind == "damage" and quantity > 0 and unit_cents is None:
-                    raise ValidationError(
-                        f"{line['item_code']} has {quantity} damaged piece(s);"
-                        " pass a damage unit price to charge for them"
-                    )
-                existing = db.query_one(
-                    "SELECT * FROM charges WHERE delivery_id = ? AND item_id = ? AND kind = ?",
-                    (delivery["id"], item["id"], kind),
+    delivery = get_delivery(db, delivery_code)
+    if delivery["status"] != "delivered":
+        raise StateError(f"delivery {delivery_code} is {delivery['status']}; charges need actuals")
+    customer = get_customer(db, str(delivery["customer_code"]))
+    for line in list_delivery_lines(db, delivery_code):
+        if line["kind"] != "collect":
+            continue
+        item = get_item(db, str(line["item_code"]))
+        planned = int(line["quantity_planned"])
+        actual = int(line["quantity_actual"] or 0)
+        damaged = int(line["quantity_damaged"] or 0)
+        candidates = [
+            ("loss", max(0, planned - actual - tolerance), int(item["replacement_cents"])),
+            ("damage", damaged, damage_unit_cents),
+        ]
+        for kind, quantity, unit_cents in candidates:
+            if kind == "damage" and quantity > 0 and unit_cents is None:
+                raise ValidationError(
+                    f"{line['item_code']} has {quantity} damaged piece(s);"
+                    " pass a damage unit price to charge for them"
                 )
-                if existing is not None and existing["status"] != "pending":
-                    skipped.append(get_charge(db, str(existing["code"])))
-                    continue
-                if quantity == 0:
-                    if existing is not None:
-                        db.execute("DELETE FROM charges WHERE id = ?", (existing["id"],))
-                        db.audit(
-                            actor,
-                            "charge.remove",
-                            "charge",
-                            int(existing["id"]),
-                            {"code": existing["code"], "reason": "variance within tolerance"},
-                        )
-                    continue
-                if unit_cents is None:  # damage checked above; loss is always priced
-                    raise ValidationError(f"no unit price for {kind} charge")
-                if existing is None:
-                    code = f"{delivery_code}-{line['item_code']}-{kind.upper()}"
-                    _insert_charge(
-                        db,
-                        actor,
-                        code,
-                        int(customer["id"]),
-                        int(delivery["id"]),
-                        int(item["id"]),
-                        kind,
-                        quantity,
-                        unit_cents,
-                        f"generated from delivery {delivery_code} variance",
-                        str(delivery["scheduled_on"]),
-                    )
-                    created.append(get_charge(db, code))
-                else:
-                    db.execute(
-                        "UPDATE charges SET quantity = ?, unit_cents = ?, amount_cents = ?"
-                        " WHERE id = ?",
-                        (quantity, unit_cents, quantity * unit_cents, existing["id"]),
-                    )
+            existing = db.query_one(
+                "SELECT * FROM charges WHERE delivery_id = ? AND item_id = ? AND kind = ?",
+                (delivery["id"], item["id"], kind),
+            )
+            if existing is not None and existing["status"] != "pending":
+                skipped.append(get_charge(db, str(existing["code"])))
+                continue
+            if quantity == 0:
+                if existing is not None:
+                    db.execute("DELETE FROM charges WHERE id = ?", (existing["id"],))
                     db.audit(
                         actor,
-                        "charge.update",
+                        "charge.remove",
                         "charge",
                         int(existing["id"]),
-                        {"code": existing["code"], "quantity": quantity},
+                        {"code": existing["code"], "reason": "variance within tolerance"},
                     )
-                    updated.append(get_charge(db, str(existing["code"])))
+                continue
+            if unit_cents is None:  # damage checked above; loss is always priced
+                raise ValidationError(f"no unit price for {kind} charge")
+            if existing is None:
+                code = f"{delivery_code}-{line['item_code']}-{kind.upper()}"
+                _insert_charge(
+                    db,
+                    actor,
+                    code,
+                    int(customer["id"]),
+                    int(delivery["id"]),
+                    int(item["id"]),
+                    kind,
+                    quantity,
+                    unit_cents,
+                    f"generated from delivery {delivery_code} variance",
+                    str(delivery["scheduled_on"]),
+                )
+                created.append(get_charge(db, code))
+            else:
+                db.execute(
+                    "UPDATE charges SET quantity = ?, unit_cents = ?, amount_cents = ?"
+                    " WHERE id = ?",
+                    (quantity, unit_cents, quantity * unit_cents, existing["id"]),
+                )
+                db.audit(
+                    actor,
+                    "charge.update",
+                    "charge",
+                    int(existing["id"]),
+                    {"code": existing["code"], "quantity": quantity},
+                )
+                updated.append(get_charge(db, str(existing["code"])))
     return {"created": created, "updated": updated, "skipped": skipped}
 
 
+@mutation
 def _set_charge_status(
     db: Database, actor: str, code: str, status: str, allowed: tuple[str, ...], reason: str
 ) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        charge = get_charge(db, code)
-        if charge["status"] not in allowed:
-            raise StateError(f"charge {code} is {charge['status']}; it cannot become {status}")
-        db.execute(
-            "UPDATE charges SET status = ?, reason = ? WHERE id = ?",
-            (status, optional_text(reason, "reason") or charge["reason"], charge["id"]),
-        )
-        db.audit(
-            actor,
-            f"charge.{status}",
-            "charge",
-            int(charge["id"]),
-            {"from": charge["status"], "reason": reason},
-        )
+    charge = get_charge(db, code)
+    if charge["status"] not in allowed:
+        raise StateError(f"charge {code} is {charge['status']}; it cannot become {status}")
+    db.execute(
+        "UPDATE charges SET status = ?, reason = ? WHERE id = ?",
+        (status, optional_text(reason, "reason") or charge["reason"], charge["id"]),
+    )
+    db.audit(
+        actor,
+        f"charge.{status}",
+        "charge",
+        int(charge["id"]),
+        {"from": charge["status"], "reason": reason},
+    )
     return get_charge(db, code)
 
 

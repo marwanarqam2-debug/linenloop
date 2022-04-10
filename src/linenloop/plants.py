@@ -11,7 +11,7 @@ fall back to when none is named.
 
 from __future__ import annotations
 
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.records import check_transition, ensure_new_code, fetch_by_code
 from linenloop.validation import (
@@ -34,6 +34,7 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
 PLANT_LOCATIONS = ("plant", "wash", "repair", "transit")
 
 
+@mutation
 def add_plant(
     db: Database,
     actor: str,
@@ -45,7 +46,6 @@ def add_plant(
     daily_capacity_grams: int = 0,
     make_default: bool = False,
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code, "plant code")
     if (latitude is None) != (longitude is None):
         raise StateError("latitude and longitude must be given together")
@@ -53,31 +53,30 @@ def add_plant(
         require_coordinate(latitude, "latitude", -90.0, 90.0)
         require_coordinate(longitude, "longitude", -180.0, 180.0)
     require_int(daily_capacity_grams, "daily capacity grams", 0, 1000000000)
-    with db.write():
-        ensure_new_code(db, "plants", code, "plant")
-        first = db.query_one("SELECT COUNT(*) AS n FROM plants")
-        # The first plant is the default by construction: a one-plant
-        # operator should never have to name it. Later plants opt in.
-        is_default = 1 if make_default or (first and int(first["n"]) == 0) else 0
-        if is_default:
-            db.execute("UPDATE plants SET is_default = 0 WHERE is_default = 1")
-        cursor = db.execute(
-            "INSERT INTO plants (code, name, address, latitude, longitude,"
-            " daily_capacity_grams, is_default, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                require_text(name, "name"),
-                optional_text(address, "address"),
-                latitude,
-                longitude,
-                daily_capacity_grams,
-                is_default,
-                utc_now(),
-            ),
-        )
-        plant_id = int(cursor.lastrowid or 0)
-        db.audit(actor, "plant.add", "plant", plant_id, {"code": code, "default": bool(is_default)})
+    ensure_new_code(db, "plants", code, "plant")
+    first = db.query_one("SELECT COUNT(*) AS n FROM plants")
+    # The first plant is the default by construction: a one-plant
+    # operator should never have to name it. Later plants opt in.
+    is_default = 1 if make_default or (first and int(first["n"]) == 0) else 0
+    if is_default:
+        db.execute("UPDATE plants SET is_default = 0 WHERE is_default = 1")
+    cursor = db.execute(
+        "INSERT INTO plants (code, name, address, latitude, longitude,"
+        " daily_capacity_grams, is_default, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            code,
+            require_text(name, "name"),
+            optional_text(address, "address"),
+            latitude,
+            longitude,
+            daily_capacity_grams,
+            is_default,
+            utc_now(),
+        ),
+    )
+    plant_id = int(cursor.lastrowid or 0)
+    db.audit(actor, "plant.add", "plant", plant_id, {"code": code, "default": bool(is_default)})
     return get_plant(db, code)
 
 
@@ -122,29 +121,28 @@ def list_plants(db: Database, status: str | None = None, limit: int = 500) -> li
     )
 
 
+@mutation
 def set_plant_status(db: Database, actor: str, code: str, status: str) -> Row:
-    actor = require_actor(actor)
     status = require_choice(status, PLANT_STATUSES, "status")
-    with db.write():
-        plant = get_plant(db, code)
-        current = str(plant["status"])
-        check_transition(current, status, _TRANSITIONS, "plant", code)
-        if status == "closed":
-            held = db.query_one(
-                "SELECT COALESCE(SUM(quantity), 0) AS n FROM stock_balances WHERE plant_id = ?",
-                (plant["id"],),
+    plant = get_plant(db, code)
+    current = str(plant["status"])
+    check_transition(current, status, _TRANSITIONS, "plant", code)
+    if status == "closed":
+        held = db.query_one(
+            "SELECT COALESCE(SUM(quantity), 0) AS n FROM stock_balances WHERE plant_id = ?",
+            (plant["id"],),
+        )
+        if held and int(held["n"]) > 0:
+            raise ConflictError(
+                f"plant {code} still holds {held['n']} piece(s);"
+                " transfer or retire them before closing"
             )
-            if held and int(held["n"]) > 0:
-                raise ConflictError(
-                    f"plant {code} still holds {held['n']} piece(s);"
-                    " transfer or retire them before closing"
-                )
-            open_work = _open_work(db, int(plant["id"]))
-            if open_work:
-                raise ConflictError(f"plant {code} has open work: {', '.join(open_work)}")
-            db.execute("UPDATE plants SET is_default = 0 WHERE id = ?", (plant["id"],))
-        db.execute("UPDATE plants SET status = ? WHERE id = ?", (status, plant["id"]))
-        db.audit(actor, "plant.status", "plant", int(plant["id"]), {"from": current, "to": status})
+        open_work = _open_work(db, int(plant["id"]))
+        if open_work:
+            raise ConflictError(f"plant {code} has open work: {', '.join(open_work)}")
+        db.execute("UPDATE plants SET is_default = 0 WHERE id = ?", (plant["id"],))
+    db.execute("UPDATE plants SET status = ? WHERE id = ?", (status, plant["id"]))
+    db.audit(actor, "plant.status", "plant", int(plant["id"]), {"from": current, "to": status})
     return get_plant(db, code)
 
 
@@ -179,13 +177,12 @@ def _open_work(db: Database, plant_id: int) -> list[str]:
     return found
 
 
+@mutation
 def set_default_plant(db: Database, actor: str, code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        plant = require_active_plant(db, code)
-        db.execute("UPDATE plants SET is_default = 0 WHERE is_default = 1")
-        db.execute("UPDATE plants SET is_default = 1 WHERE id = ?", (plant["id"],))
-        db.audit(actor, "plant.default", "plant", int(plant["id"]), {"code": code})
+    plant = require_active_plant(db, code)
+    db.execute("UPDATE plants SET is_default = 0 WHERE is_default = 1")
+    db.execute("UPDATE plants SET is_default = 1 WHERE id = ?", (plant["id"],))
+    db.audit(actor, "plant.default", "plant", int(plant["id"]), {"code": code})
     return get_plant(db, code)
 
 

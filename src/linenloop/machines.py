@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plants import get_plant, require_active_plant
@@ -50,6 +50,7 @@ def parse_programs(value: str) -> tuple[str, ...]:
     return tuple(programs)
 
 
+@mutation
 def add_machine(
     db: Database,
     actor: str,
@@ -61,37 +62,35 @@ def add_machine(
     programs: str = "standard",
     installed_on: str | None = None,
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code, "machine code")
     kind = require_choice(kind, MACHINE_KINDS, "machine kind")
     require_int(capacity_grams, "capacity grams", 1, 100000000)
     program_list = parse_programs(programs)
     installed = parse_date(installed_on, "installed date") if installed_on else None
-    with db.write():
-        plant = require_active_plant(db, plant_code)
-        ensure_new_code(db, "machines", code, "machine")
-        cursor = db.execute(
-            "INSERT INTO machines (code, plant_id, name, kind, capacity_grams,"
-            " programs, installed_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                plant["id"],
-                require_text(name, "name"),
-                kind,
-                capacity_grams,
-                ",".join(program_list),
-                installed.isoformat() if installed else None,
-                utc_now(),
-            ),
-        )
-        machine_id = int(cursor.lastrowid or 0)
-        db.audit(
-            actor,
-            "machine.add",
-            "machine",
-            machine_id,
-            {"code": code, "plant": plant_code, "kind": kind},
-        )
+    plant = require_active_plant(db, plant_code)
+    ensure_new_code(db, "machines", code, "machine")
+    cursor = db.execute(
+        "INSERT INTO machines (code, plant_id, name, kind, capacity_grams,"
+        " programs, installed_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            code,
+            plant["id"],
+            require_text(name, "name"),
+            kind,
+            capacity_grams,
+            ",".join(program_list),
+            installed.isoformat() if installed else None,
+            utc_now(),
+        ),
+    )
+    machine_id = int(cursor.lastrowid or 0)
+    db.audit(
+        actor,
+        "machine.add",
+        "machine",
+        machine_id,
+        {"code": code, "plant": plant_code, "kind": kind},
+    )
     return get_machine(db, code)
 
 
@@ -129,29 +128,28 @@ def list_machines(
     )
 
 
+@mutation
 def set_machine_status(db: Database, actor: str, code: str, status: str) -> Row:
-    actor = require_actor(actor)
     status = require_choice(status, MACHINE_STATUSES, "status")
-    with db.write():
-        machine = get_machine(db, code)
-        current = str(machine["status"])
-        check_transition(current, status, _TRANSITIONS, "machine", code)
-        if status in ("maintenance", "retired"):
-            open_batches = db.query_one(
-                "SELECT COUNT(*) AS n FROM wash_batches WHERE machine_id = ?"
-                " AND status NOT IN ('done', 'failed')",
-                (machine["id"],),
-            )
-            if open_batches and int(open_batches["n"]) > 0:
-                raise ConflictError(f"machine {code} has {open_batches['n']} unfinished batch(es)")
-        db.execute("UPDATE machines SET status = ? WHERE id = ?", (status, machine["id"]))
-        db.audit(
-            actor,
-            "machine.status",
-            "machine",
-            int(machine["id"]),
-            {"from": current, "to": status},
+    machine = get_machine(db, code)
+    current = str(machine["status"])
+    check_transition(current, status, _TRANSITIONS, "machine", code)
+    if status in ("maintenance", "retired"):
+        open_batches = db.query_one(
+            "SELECT COUNT(*) AS n FROM wash_batches WHERE machine_id = ?"
+            " AND status NOT IN ('done', 'failed')",
+            (machine["id"],),
         )
+        if open_batches and int(open_batches["n"]) > 0:
+            raise ConflictError(f"machine {code} has {open_batches['n']} unfinished batch(es)")
+    db.execute("UPDATE machines SET status = ? WHERE id = ?", (status, machine["id"]))
+    db.audit(
+        actor,
+        "machine.status",
+        "machine",
+        int(machine["id"]),
+        {"from": current, "to": status},
+    )
     return get_machine(db, code)
 
 
@@ -177,6 +175,7 @@ def record_machine_cycle(db: Database, machine_id: int) -> int:
     return int(row["cycle_count"]) if row else 0
 
 
+@mutation
 def add_maintenance_schedule(
     db: Database,
     actor: str,
@@ -186,7 +185,6 @@ def add_maintenance_schedule(
     interval_cycles: int | None = None,
     last_done_on: str | None = None,
 ) -> Row:
-    actor = require_actor(actor)
     if interval_days is None and interval_cycles is None:
         raise ValidationError("a schedule needs an interval in days and/or cycles")
     if interval_days is not None:
@@ -194,44 +192,43 @@ def add_maintenance_schedule(
     if interval_cycles is not None:
         require_int(interval_cycles, "interval cycles", 1, 1000000)
     last_done = parse_date(last_done_on, "last done date") if last_done_on else None
-    with db.write():
-        machine = get_machine(db, machine_code)
-        if machine["status"] == "retired":
-            raise StateError(f"machine {machine_code} is retired")
-        name = require_text(name, "schedule name", 100)
-        if db.query_one(
-            "SELECT id FROM maintenance_schedules WHERE machine_id = ? AND name = ?",
-            (machine["id"], name),
-        ):
-            raise ConflictError(f"machine {machine_code} already has a schedule named {name!r}")
-        next_due = (
-            (last_done + timedelta(days=interval_days)).isoformat()
-            if last_done is not None and interval_days is not None
-            else None
-        )
-        cursor = db.execute(
-            "INSERT INTO maintenance_schedules (machine_id, name, interval_days,"
-            " interval_cycles, last_done_on, last_cycle_count, next_due_on, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                machine["id"],
-                name,
-                interval_days,
-                interval_cycles,
-                last_done.isoformat() if last_done else None,
-                int(machine["cycle_count"]) if last_done else None,
-                next_due,
-                utc_now(),
-            ),
-        )
-        schedule_id = int(cursor.lastrowid or 0)
-        db.audit(
-            actor,
-            "machine.schedule",
-            "machine",
-            int(machine["id"]),
-            {"schedule": name, "interval_days": interval_days, "interval_cycles": interval_cycles},
-        )
+    machine = get_machine(db, machine_code)
+    if machine["status"] == "retired":
+        raise StateError(f"machine {machine_code} is retired")
+    name = require_text(name, "schedule name", 100)
+    if db.query_one(
+        "SELECT id FROM maintenance_schedules WHERE machine_id = ? AND name = ?",
+        (machine["id"], name),
+    ):
+        raise ConflictError(f"machine {machine_code} already has a schedule named {name!r}")
+    next_due = (
+        (last_done + timedelta(days=interval_days)).isoformat()
+        if last_done is not None and interval_days is not None
+        else None
+    )
+    cursor = db.execute(
+        "INSERT INTO maintenance_schedules (machine_id, name, interval_days,"
+        " interval_cycles, last_done_on, last_cycle_count, next_due_on, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            machine["id"],
+            name,
+            interval_days,
+            interval_cycles,
+            last_done.isoformat() if last_done else None,
+            int(machine["cycle_count"]) if last_done else None,
+            next_due,
+            utc_now(),
+        ),
+    )
+    schedule_id = int(cursor.lastrowid or 0)
+    db.audit(
+        actor,
+        "machine.schedule",
+        "machine",
+        int(machine["id"]),
+        {"schedule": name, "interval_days": interval_days, "interval_cycles": interval_cycles},
+    )
     row = db.query_one("SELECT * FROM maintenance_schedules WHERE id = ?", (schedule_id,))
     if row is None:  # pragma: no cover - just inserted
         raise StateError("record vanished after insert")
@@ -298,6 +295,7 @@ def _parse_moment(value: str, field: str) -> datetime:
     return moment
 
 
+@mutation
 def record_downtime(
     db: Database,
     actor: str,
@@ -314,76 +312,72 @@ def record_downtime(
     Naming a schedule marks that schedule done at the event end (or start
     when still open) and rolls its next due date and cycle baseline.
     """
-    actor = require_actor(actor)
     kind = require_choice(kind, EVENT_KINDS, "event kind")
     require_int(cost_cents, "cost", 0, 100000000)
     started = _parse_moment(started_at, "started at")
     ended = _parse_moment(ended_at, "ended at") if ended_at else None
     if ended is not None and ended < started:
         raise ValidationError("downtime cannot end before it starts")
-    with db.write():
-        machine = get_machine(db, machine_code)
-        overlap = db.query_one(
-            "SELECT id FROM maintenance_events WHERE machine_id = ?"
-            " AND started_at < ? AND (ended_at IS NULL OR ended_at > ?)",
-            (
-                machine["id"],
-                (ended or started).isoformat(timespec="minutes"),
-                started.isoformat(timespec="minutes"),
-            ),
+    machine = get_machine(db, machine_code)
+    overlap = db.query_one(
+        "SELECT id FROM maintenance_events WHERE machine_id = ?"
+        " AND started_at < ? AND (ended_at IS NULL OR ended_at > ?)",
+        (
+            machine["id"],
+            (ended or started).isoformat(timespec="minutes"),
+            started.isoformat(timespec="minutes"),
+        ),
+    )
+    if overlap and ended is not None:
+        raise ConflictError(f"machine {machine_code} already has downtime in that window")
+    schedule_id: int | None = None
+    if schedule_name:
+        schedule = db.query_one(
+            "SELECT * FROM maintenance_schedules WHERE machine_id = ? AND name = ?",
+            (machine["id"], schedule_name),
         )
-        if overlap and ended is not None:
-            raise ConflictError(f"machine {machine_code} already has downtime in that window")
-        schedule_id: int | None = None
-        if schedule_name:
-            schedule = db.query_one(
-                "SELECT * FROM maintenance_schedules WHERE machine_id = ? AND name = ?",
-                (machine["id"], schedule_name),
-            )
-            if schedule is None:
-                raise NotFoundError(
-                    f"machine {machine_code} has no schedule named {schedule_name!r}"
-                )
-            schedule_id = int(schedule["id"])
-            done_on: date = (ended or started).date()
-            next_due = (
-                (done_on + timedelta(days=int(schedule["interval_days"]))).isoformat()
-                if schedule["interval_days"] is not None
-                else None
-            )
-            db.execute(
-                "UPDATE maintenance_schedules SET last_done_on = ?,"
-                " last_cycle_count = ?, next_due_on = ? WHERE id = ?",
-                (done_on.isoformat(), machine["cycle_count"], next_due, schedule_id),
-            )
-        minutes = int((ended - started).total_seconds() // 60) if ended else None
-        cursor = db.execute(
-            "INSERT INTO maintenance_events (machine_id, schedule_id, kind,"
-            " started_at, ended_at, downtime_minutes, cost_cents, notes, actor, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                machine["id"],
-                schedule_id,
-                kind,
-                started.isoformat(timespec="minutes"),
-                ended.isoformat(timespec="minutes") if ended else None,
-                minutes,
-                cost_cents,
-                optional_text(notes, "notes"),
-                actor,
-                utc_now(),
-            ),
+        if schedule is None:
+            raise NotFoundError(f"machine {machine_code} has no schedule named {schedule_name!r}")
+        schedule_id = int(schedule["id"])
+        done_on: date = (ended or started).date()
+        next_due = (
+            (done_on + timedelta(days=int(schedule["interval_days"]))).isoformat()
+            if schedule["interval_days"] is not None
+            else None
         )
-        event_id = int(cursor.lastrowid or 0)
-        if ended is None and machine["status"] == "active":
-            db.execute("UPDATE machines SET status = 'maintenance' WHERE id = ?", (machine["id"],))
-        db.audit(
+        db.execute(
+            "UPDATE maintenance_schedules SET last_done_on = ?,"
+            " last_cycle_count = ?, next_due_on = ? WHERE id = ?",
+            (done_on.isoformat(), machine["cycle_count"], next_due, schedule_id),
+        )
+    minutes = int((ended - started).total_seconds() // 60) if ended else None
+    cursor = db.execute(
+        "INSERT INTO maintenance_events (machine_id, schedule_id, kind,"
+        " started_at, ended_at, downtime_minutes, cost_cents, notes, actor, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            machine["id"],
+            schedule_id,
+            kind,
+            started.isoformat(timespec="minutes"),
+            ended.isoformat(timespec="minutes") if ended else None,
+            minutes,
+            cost_cents,
+            optional_text(notes, "notes"),
             actor,
-            "machine.downtime",
-            "machine",
-            int(machine["id"]),
-            {"kind": kind, "minutes": minutes, "cost_cents": cost_cents},
-        )
+            utc_now(),
+        ),
+    )
+    event_id = int(cursor.lastrowid or 0)
+    if ended is None and machine["status"] == "active":
+        db.execute("UPDATE machines SET status = 'maintenance' WHERE id = ?", (machine["id"],))
+    db.audit(
+        actor,
+        "machine.downtime",
+        "machine",
+        int(machine["id"]),
+        {"kind": kind, "minutes": minutes, "cost_cents": cost_cents},
+    )
     row = db.query_one("SELECT * FROM maintenance_events WHERE id = ?", (event_id,))
     if row is None:  # pragma: no cover - just inserted
         raise StateError("record vanished after insert")
@@ -391,41 +385,40 @@ def record_downtime(
     return row
 
 
+@mutation
 def close_downtime(
     db: Database, actor: str, machine_code: str, ended_at: str, cost_cents: int | None = None
 ) -> Row:
     """Close the machine's open downtime event and return it to service."""
-    actor = require_actor(actor)
     ended = _parse_moment(ended_at, "ended at")
-    with db.write():
-        machine = get_machine(db, machine_code)
-        event = db.query_one(
-            "SELECT * FROM maintenance_events WHERE machine_id = ? AND ended_at IS NULL"
-            " ORDER BY id DESC LIMIT 1",
-            (machine["id"],),
-        )
-        if event is None:
-            raise StateError(f"machine {machine_code} has no open downtime")
-        started = _parse_moment(str(event["started_at"]), "started at")
-        if ended < started:
-            raise ValidationError("downtime cannot end before it starts")
-        minutes = int((ended - started).total_seconds() // 60)
-        new_cost = int(event["cost_cents"]) if cost_cents is None else cost_cents
-        require_int(new_cost, "cost", 0, 100000000)
-        db.execute(
-            "UPDATE maintenance_events SET ended_at = ?, downtime_minutes = ?,"
-            " cost_cents = ? WHERE id = ?",
-            (ended.isoformat(timespec="minutes"), minutes, new_cost, event["id"]),
-        )
-        if machine["status"] == "maintenance":
-            db.execute("UPDATE machines SET status = 'active' WHERE id = ?", (machine["id"],))
-        db.audit(
-            actor,
-            "machine.downtime_close",
-            "machine",
-            int(machine["id"]),
-            {"minutes": minutes},
-        )
+    machine = get_machine(db, machine_code)
+    event = db.query_one(
+        "SELECT * FROM maintenance_events WHERE machine_id = ? AND ended_at IS NULL"
+        " ORDER BY id DESC LIMIT 1",
+        (machine["id"],),
+    )
+    if event is None:
+        raise StateError(f"machine {machine_code} has no open downtime")
+    started = _parse_moment(str(event["started_at"]), "started at")
+    if ended < started:
+        raise ValidationError("downtime cannot end before it starts")
+    minutes = int((ended - started).total_seconds() // 60)
+    new_cost = int(event["cost_cents"]) if cost_cents is None else cost_cents
+    require_int(new_cost, "cost", 0, 100000000)
+    db.execute(
+        "UPDATE maintenance_events SET ended_at = ?, downtime_minutes = ?,"
+        " cost_cents = ? WHERE id = ?",
+        (ended.isoformat(timespec="minutes"), minutes, new_cost, event["id"]),
+    )
+    if machine["status"] == "maintenance":
+        db.execute("UPDATE machines SET status = 'active' WHERE id = ?", (machine["id"],))
+    db.audit(
+        actor,
+        "machine.downtime_close",
+        "machine",
+        int(machine["id"]),
+        {"minutes": minutes},
+    )
     row = db.query_one("SELECT * FROM maintenance_events WHERE id = ?", (event["id"],))
     if row is None:  # pragma: no cover - just inserted
         raise StateError("record vanished after insert")

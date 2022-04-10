@@ -8,7 +8,7 @@ stock back. Contract lines may override the catalogue rental price.
 from __future__ import annotations
 
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import default_plant, require_active_plant
@@ -31,6 +31,7 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 
+@mutation
 def add_contract(
     db: Database,
     actor: str,
@@ -43,53 +44,51 @@ def add_contract(
     site_code: str | None = None,
     plant_code: str | None = None,
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code)
     start = parse_date(starts_on, "start date")
     end = parse_date(ends_on, "end date") if ends_on else None
     if end is not None and end < start:
         raise ValidationError("end date must not be before start date")
     weekdays = format_weekdays(parse_weekdays(delivery_weekdays, "delivery weekdays"))
-    with db.write():
-        customer = get_customer(db, customer_code)
-        if customer["status"] == "closed":
-            raise StateError(f"customer {customer_code} is closed")
-        site_id = None
-        if site_code:
-            site_id = int(require_active_site(db, customer_code, site_code)["id"])
-        # A contract is served by one plant: named, else the default plant
-        # when one exists, else the unassigned legacy pool.
-        if plant_code:
-            plant_id: int | None = int(require_active_plant(db, plant_code)["id"])
-        else:
-            fallback = default_plant(db)
-            plant_id = int(fallback["id"]) if fallback else None
-        if db.query_one("SELECT id FROM contracts WHERE code = ?", (code,)):
-            raise ConflictError(f"contract code already exists: {code}")
-        cursor = db.execute(
-            "INSERT INTO contracts (code, customer_id, site_id, plant_id, starts_on,"
-            " ends_on, delivery_weekdays, minimum_charge_cents, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                customer["id"],
-                site_id,
-                plant_id,
-                start.isoformat(),
-                end.isoformat() if end else None,
-                weekdays,
-                require_int(minimum_charge_cents, "minimum charge", minimum=0),
-                utc_now(),
-            ),
-        )
-        contract_id = int(cursor.lastrowid or 0)
-        db.audit(
-            actor,
-            "contract.add",
-            "contract",
-            contract_id,
-            {"code": code, "customer": customer_code},
-        )
+    customer = get_customer(db, customer_code)
+    if customer["status"] == "closed":
+        raise StateError(f"customer {customer_code} is closed")
+    site_id = None
+    if site_code:
+        site_id = int(require_active_site(db, customer_code, site_code)["id"])
+    # A contract is served by one plant: named, else the default plant
+    # when one exists, else the unassigned legacy pool.
+    if plant_code:
+        plant_id: int | None = int(require_active_plant(db, plant_code)["id"])
+    else:
+        fallback = default_plant(db)
+        plant_id = int(fallback["id"]) if fallback else None
+    if db.query_one("SELECT id FROM contracts WHERE code = ?", (code,)):
+        raise ConflictError(f"contract code already exists: {code}")
+    cursor = db.execute(
+        "INSERT INTO contracts (code, customer_id, site_id, plant_id, starts_on,"
+        " ends_on, delivery_weekdays, minimum_charge_cents, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            code,
+            customer["id"],
+            site_id,
+            plant_id,
+            start.isoformat(),
+            end.isoformat() if end else None,
+            weekdays,
+            require_int(minimum_charge_cents, "minimum charge", minimum=0),
+            utc_now(),
+        ),
+    )
+    contract_id = int(cursor.lastrowid or 0)
+    db.audit(
+        actor,
+        "contract.add",
+        "contract",
+        contract_id,
+        {"code": code, "customer": customer_code},
+    )
     return get_contract(db, code)
 
 
@@ -124,38 +123,38 @@ def list_contracts(
     )
 
 
+@mutation
 def set_contract_status(db: Database, actor: str, code: str, status: str) -> Row:
-    actor = require_actor(actor)
     status = require_choice(status, CONTRACT_STATUSES, "status")
-    with db.write():
-        contract = get_contract(db, code)
-        current = str(contract["status"])
-        if status not in _TRANSITIONS[current]:
-            raise StateError(f"contract {code} cannot move from {current} to {status}")
-        if status == "active":
-            customer = get_customer(db, str(contract["customer_code"]))
-            if customer["status"] != "active":
-                raise StateError(
-                    f"customer {contract['customer_code']} is {customer['status']};"
-                    " contracts can only activate for active customers"
-                )
-            lines = db.query_one(
-                "SELECT COUNT(*) AS n FROM contract_lines WHERE contract_id = ?",
-                (contract["id"],),
+    contract = get_contract(db, code)
+    current = str(contract["status"])
+    if status not in _TRANSITIONS[current]:
+        raise StateError(f"contract {code} cannot move from {current} to {status}")
+    if status == "active":
+        customer = get_customer(db, str(contract["customer_code"]))
+        if customer["status"] != "active":
+            raise StateError(
+                f"customer {contract['customer_code']} is {customer['status']};"
+                " contracts can only activate for active customers"
             )
-            if not lines or int(lines["n"]) == 0:
-                raise StateError(f"contract {code} has no lines; add par levels first")
-        db.execute("UPDATE contracts SET status = ? WHERE id = ?", (status, contract["id"]))
-        db.audit(
-            actor,
-            "contract.status",
-            "contract",
-            int(contract["id"]),
-            {"from": current, "to": status},
+        lines = db.query_one(
+            "SELECT COUNT(*) AS n FROM contract_lines WHERE contract_id = ?",
+            (contract["id"],),
         )
+        if not lines or int(lines["n"]) == 0:
+            raise StateError(f"contract {code} has no lines; add par levels first")
+    db.execute("UPDATE contracts SET status = ? WHERE id = ?", (status, contract["id"]))
+    db.audit(
+        actor,
+        "contract.status",
+        "contract",
+        int(contract["id"]),
+        {"from": current, "to": status},
+    )
     return get_contract(db, code)
 
 
+@mutation
 def set_contract_line(
     db: Database,
     actor: str,
@@ -165,37 +164,35 @@ def set_contract_line(
     rental_cents: int | None = None,
 ) -> Row:
     """Create or replace a par-level line. A par of zero removes the line."""
-    actor = require_actor(actor)
     require_int(par_level, "par level", 0, 1000000)
     if rental_cents is not None:
         require_int(rental_cents, "rental price", minimum=0)
-    with db.write():
-        contract = get_contract(db, contract_code)
-        if contract["status"] == "ended":
-            raise StateError(f"contract {contract_code} has ended")
-        item = get_item(db, item_code)
-        if item["status"] == "retired" and par_level > 0:
-            raise StateError(f"item {item_code} is retired")
-        if par_level == 0:
-            db.execute(
-                "DELETE FROM contract_lines WHERE contract_id = ? AND item_id = ?",
-                (contract["id"], item["id"]),
-            )
-        else:
-            db.execute(
-                "INSERT INTO contract_lines (contract_id, item_id, par_level, rental_cents)"
-                " VALUES (?, ?, ?, ?)"
-                " ON CONFLICT(contract_id, item_id) DO UPDATE SET"
-                " par_level = excluded.par_level, rental_cents = excluded.rental_cents",
-                (contract["id"], item["id"], par_level, rental_cents),
-            )
-        db.audit(
-            actor,
-            "contract.line",
-            "contract",
-            int(contract["id"]),
-            {"item": item_code, "par_level": par_level},
+    contract = get_contract(db, contract_code)
+    if contract["status"] == "ended":
+        raise StateError(f"contract {contract_code} has ended")
+    item = get_item(db, item_code)
+    if item["status"] == "retired" and par_level > 0:
+        raise StateError(f"item {item_code} is retired")
+    if par_level == 0:
+        db.execute(
+            "DELETE FROM contract_lines WHERE contract_id = ? AND item_id = ?",
+            (contract["id"], item["id"]),
         )
+    else:
+        db.execute(
+            "INSERT INTO contract_lines (contract_id, item_id, par_level, rental_cents)"
+            " VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(contract_id, item_id) DO UPDATE SET"
+            " par_level = excluded.par_level, rental_cents = excluded.rental_cents",
+            (contract["id"], item["id"], par_level, rental_cents),
+        )
+    db.audit(
+        actor,
+        "contract.line",
+        "contract",
+        int(contract["id"]),
+        {"item": item_code, "par_level": par_level},
+    )
     return get_contract(db, contract_code)
 
 

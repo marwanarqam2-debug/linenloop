@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from linenloop.db import Database, Row, require_actor
+from linenloop.db import Database, Row, mutation
 from linenloop.deliveries import get_delivery
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.routes import get_route, list_stops, require_planned_route
@@ -56,34 +56,34 @@ def route_load(db: Database, route_code: str) -> dict[str, Any]:
     }
 
 
+@mutation
 def dispatch_route(db: Database, actor: str, code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        route = get_route(db, code)
-        require_planned_route(route)
-        vehicle = get_vehicle(db, str(route["vehicle_code"]))
-        if vehicle["status"] != "active":
-            raise StateError(f"vehicle {route['vehicle_code']} is {vehicle['status']}")
-        stops = list_stops(db, code)
-        if not stops:
-            raise StateError(f"route {code} has no stops")
-        not_picked = [s["delivery_code"] for s in stops if s["delivery_status"] != "picked"]
-        if not_picked:
-            raise StateError(
-                f"deliveries not picked yet: {', '.join(not_picked)}; pick before dispatch"
-            )
-        load = route_load(db, code)
-        if load["over_capacity"]:
-            raise ConflictError(
-                f"route {code} overloads {route['vehicle_code']}: peak"
-                f" {load['peak_grams']}g/{load['peak_pieces']} pieces over capacity"
-                f" {load['capacity_grams']}g/{load['capacity_pieces']} pieces"
-            )
-        db.execute("UPDATE routes SET status = 'dispatched' WHERE id = ?", (route["id"],))
-        db.audit(actor, "route.dispatch", "route", int(route["id"]), {"stops": len(stops)})
+    route = get_route(db, code)
+    require_planned_route(route)
+    vehicle = get_vehicle(db, str(route["vehicle_code"]))
+    if vehicle["status"] != "active":
+        raise StateError(f"vehicle {route['vehicle_code']} is {vehicle['status']}")
+    stops = list_stops(db, code)
+    if not stops:
+        raise StateError(f"route {code} has no stops")
+    not_picked = [s["delivery_code"] for s in stops if s["delivery_status"] != "picked"]
+    if not_picked:
+        raise StateError(
+            f"deliveries not picked yet: {', '.join(not_picked)}; pick before dispatch"
+        )
+    load = route_load(db, code)
+    if load["over_capacity"]:
+        raise ConflictError(
+            f"route {code} overloads {route['vehicle_code']}: peak"
+            f" {load['peak_grams']}g/{load['peak_pieces']} pieces over capacity"
+            f" {load['capacity_grams']}g/{load['capacity_pieces']} pieces"
+        )
+    db.execute("UPDATE routes SET status = 'dispatched' WHERE id = ?", (route["id"],))
+    db.audit(actor, "route.dispatch", "route", int(route["id"]), {"stops": len(stops)})
     return get_route(db, code)
 
 
+@mutation
 def complete_stop(
     db: Database,
     actor: str,
@@ -92,67 +92,63 @@ def complete_stop(
     skipped: bool = False,
     notes: str = "",
 ) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        route = get_route(db, route_code)
-        if route["status"] != "dispatched":
-            raise StateError(f"route {route_code} is {route['status']}, not dispatched")
-        delivery = get_delivery(db, delivery_code)
-        stop = db.query_one(
-            "SELECT * FROM route_stops WHERE route_id = ? AND delivery_id = ?",
-            (route["id"], delivery["id"]),
-        )
-        if stop is None:
-            raise NotFoundError(f"delivery {delivery_code} is not a stop on {route_code}")
-        if stop["status"] != "pending":
-            raise StateError(f"stop {delivery_code} is already {stop['status']}")
-        if skipped:
-            if not notes.strip():
-                raise ValidationError("skipping a stop needs a reason in notes")
-            status = "skipped"
-        else:
-            if delivery["status"] != "delivered":
-                raise StateError(
-                    f"delivery {delivery_code} is {delivery['status']};"
-                    " complete it before closing the stop"
-                )
-            status = "completed"
-        db.execute(
-            "UPDATE route_stops SET status = ?, notes = ? WHERE id = ?",
-            (status, optional_text(notes, "notes"), stop["id"]),
-        )
-        db.audit(
-            actor,
-            "route.stop_complete",
-            "route",
-            int(route["id"]),
-            {"delivery": delivery_code, "status": status},
-        )
+    route = get_route(db, route_code)
+    if route["status"] != "dispatched":
+        raise StateError(f"route {route_code} is {route['status']}, not dispatched")
+    delivery = get_delivery(db, delivery_code)
+    stop = db.query_one(
+        "SELECT * FROM route_stops WHERE route_id = ? AND delivery_id = ?",
+        (route["id"], delivery["id"]),
+    )
+    if stop is None:
+        raise NotFoundError(f"delivery {delivery_code} is not a stop on {route_code}")
+    if stop["status"] != "pending":
+        raise StateError(f"stop {delivery_code} is already {stop['status']}")
+    if skipped:
+        if not notes.strip():
+            raise ValidationError("skipping a stop needs a reason in notes")
+        status = "skipped"
+    else:
+        if delivery["status"] != "delivered":
+            raise StateError(
+                f"delivery {delivery_code} is {delivery['status']};"
+                " complete it before closing the stop"
+            )
+        status = "completed"
+    db.execute(
+        "UPDATE route_stops SET status = ?, notes = ? WHERE id = ?",
+        (status, optional_text(notes, "notes"), stop["id"]),
+    )
+    db.audit(
+        actor,
+        "route.stop_complete",
+        "route",
+        int(route["id"]),
+        {"delivery": delivery_code, "status": status},
+    )
     return get_route(db, route_code)
 
 
+@mutation
 def complete_route(db: Database, actor: str, code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        route = get_route(db, code)
-        if route["status"] != "dispatched":
-            raise StateError(f"route {code} is {route['status']}, not dispatched")
-        pending = db.query_one(
-            "SELECT COUNT(*) AS n FROM route_stops WHERE route_id = ? AND status = 'pending'",
-            (route["id"],),
-        )
-        if pending and int(pending["n"]) > 0:
-            raise StateError(f"route {code} still has {pending['n']} pending stop(s)")
-        db.execute("UPDATE routes SET status = 'completed' WHERE id = ?", (route["id"],))
-        db.audit(actor, "route.complete", "route", int(route["id"]), {})
+    route = get_route(db, code)
+    if route["status"] != "dispatched":
+        raise StateError(f"route {code} is {route['status']}, not dispatched")
+    pending = db.query_one(
+        "SELECT COUNT(*) AS n FROM route_stops WHERE route_id = ? AND status = 'pending'",
+        (route["id"],),
+    )
+    if pending and int(pending["n"]) > 0:
+        raise StateError(f"route {code} still has {pending['n']} pending stop(s)")
+    db.execute("UPDATE routes SET status = 'completed' WHERE id = ?", (route["id"],))
+    db.audit(actor, "route.complete", "route", int(route["id"]), {})
     return get_route(db, code)
 
 
+@mutation
 def cancel_route(db: Database, actor: str, code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        route = get_route(db, code)
-        require_planned_route(route)
-        db.execute("UPDATE routes SET status = 'cancelled' WHERE id = ?", (route["id"],))
-        db.audit(actor, "route.cancel", "route", int(route["id"]), {})
+    route = get_route(db, code)
+    require_planned_route(route)
+    db.execute("UPDATE routes SET status = 'cancelled' WHERE id = ?", (route["id"],))
+    db.audit(actor, "route.cancel", "route", int(route["id"]), {})
     return get_route(db, code)

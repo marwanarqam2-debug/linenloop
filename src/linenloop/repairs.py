@@ -12,7 +12,7 @@ anyone spends the money, not after.
 
 from __future__ import annotations
 
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.inventory import apply_pool_delta, pool_balance, record_movement
 from linenloop.items import get_item
@@ -33,6 +33,7 @@ _OPEN = ("open", "inspecting", "in_repair")
 ECONOMIC_LIMIT_BPS = 7000
 
 
+@mutation
 def create_repair_order(
     db: Database,
     actor: str,
@@ -42,33 +43,31 @@ def create_repair_order(
     labour_rate_cents_per_hour: int = 0,
     notes: str = "",
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code, "repair order code")
     require_int(labour_rate_cents_per_hour, "labour rate", 0, 1000000)
     day = parse_date(opened_on, "opened date") if opened_on else None
-    with db.write():
-        plant_id = int(require_active_plant(db, plant_code)["id"]) if plant_code else None
-        ensure_new_code(db, "repair_orders", code, "repair order")
-        cursor = db.execute(
-            "INSERT INTO repair_orders (code, plant_id, opened_on,"
-            " labour_rate_cents_per_hour, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                plant_id,
-                day.isoformat() if day else None,
-                labour_rate_cents_per_hour,
-                optional_text(notes, "notes"),
-                utc_now(),
-            ),
-        )
-        order_id = int(cursor.lastrowid or 0)
-        db.audit(
-            actor,
-            "repair.create",
-            "repair_order",
-            order_id,
-            {"code": code, "plant": plant_code},
-        )
+    plant_id = int(require_active_plant(db, plant_code)["id"]) if plant_code else None
+    ensure_new_code(db, "repair_orders", code, "repair order")
+    cursor = db.execute(
+        "INSERT INTO repair_orders (code, plant_id, opened_on,"
+        " labour_rate_cents_per_hour, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            code,
+            plant_id,
+            day.isoformat() if day else None,
+            labour_rate_cents_per_hour,
+            optional_text(notes, "notes"),
+            utc_now(),
+        ),
+    )
+    order_id = int(cursor.lastrowid or 0)
+    db.audit(
+        actor,
+        "repair.create",
+        "repair_order",
+        order_id,
+        {"code": code, "plant": plant_code},
+    )
     return get_repair_order(db, code)
 
 
@@ -158,43 +157,43 @@ def _reserved(db: Database, item_id: int, plant_id: int | None) -> int:
     return int(row["n"]) if row else 0
 
 
+@mutation
 def add_repair_line(db: Database, actor: str, code: str, item_code: str, quantity: int) -> Row:
-    actor = require_actor(actor)
     require_int(quantity, "quantity", 1, 1000000)
-    with db.write():
-        order = get_repair_order(db, code)
-        if order["status"] not in ("open", "inspecting"):
-            raise StateError(f"repair order {code} is {order['status']}; lines join while open")
-        item = get_item(db, item_code)
-        plant_code = str(order["plant_code"]) if order["plant_code"] else None
-        available = pool_balance(db, item_code, "repair", plant_code=plant_code)
-        reserved = _reserved(db, int(item["id"]), int(order["plant_id"] or 0) or None)
-        if reserved + quantity > available:
-            raise ConflictError(
-                f"repair pool holds {available} {item_code} at"
-                f" {plant_code or 'the unassigned pool'}, {reserved} already reserved;"
-                f" cannot reserve {quantity} more"
-            )
-        existing = db.query_one(
-            "SELECT quantity FROM repair_lines WHERE order_id = ? AND item_id = ?",
-            (order["id"], item["id"]),
+    order = get_repair_order(db, code)
+    if order["status"] not in ("open", "inspecting"):
+        raise StateError(f"repair order {code} is {order['status']}; lines join while open")
+    item = get_item(db, item_code)
+    plant_code = str(order["plant_code"]) if order["plant_code"] else None
+    available = pool_balance(db, item_code, "repair", plant_code=plant_code)
+    reserved = _reserved(db, int(item["id"]), int(order["plant_id"] or 0) or None)
+    if reserved + quantity > available:
+        raise ConflictError(
+            f"repair pool holds {available} {item_code} at"
+            f" {plant_code or 'the unassigned pool'}, {reserved} already reserved;"
+            f" cannot reserve {quantity} more"
         )
-        already = int(existing["quantity"]) if existing else 0
-        db.execute(
-            "INSERT INTO repair_lines (order_id, item_id, quantity) VALUES (?, ?, ?)"
-            " ON CONFLICT(order_id, item_id) DO UPDATE SET quantity = excluded.quantity",
-            (order["id"], item["id"], already + quantity),
-        )
-        db.audit(
-            actor,
-            "repair.line",
-            "repair_order",
-            int(order["id"]),
-            {"item": item_code, "quantity": quantity},
-        )
+    existing = db.query_one(
+        "SELECT quantity FROM repair_lines WHERE order_id = ? AND item_id = ?",
+        (order["id"], item["id"]),
+    )
+    already = int(existing["quantity"]) if existing else 0
+    db.execute(
+        "INSERT INTO repair_lines (order_id, item_id, quantity) VALUES (?, ?, ?)"
+        " ON CONFLICT(order_id, item_id) DO UPDATE SET quantity = excluded.quantity",
+        (order["id"], item["id"], already + quantity),
+    )
+    db.audit(
+        actor,
+        "repair.line",
+        "repair_order",
+        int(order["id"]),
+        {"item": item_code, "quantity": quantity},
+    )
     return get_repair_order(db, code)
 
 
+@mutation
 def inspect_repair_line(
     db: Database,
     actor: str,
@@ -205,7 +204,6 @@ def inspect_repair_line(
     return_as_is: int = 0,
 ) -> Row:
     """Record inspection outcomes; they accumulate across inspections."""
-    actor = require_actor(actor)
     for label, value in (
         ("repairable", repairable),
         ("condemned", condemned),
@@ -215,64 +213,59 @@ def inspect_repair_line(
     inspected_now = repairable + condemned + return_as_is
     if inspected_now == 0:
         raise ValidationError("inspection must sort at least one piece")
-    with db.write():
-        order = get_repair_order(db, code)
-        if order["status"] not in _OPEN:
-            raise StateError(f"repair order {code} is {order['status']}; cannot inspect")
-        item = get_item(db, item_code)
-        line = db.query_one(
-            "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
-            (order["id"], item["id"]),
+    order = get_repair_order(db, code)
+    if order["status"] not in _OPEN:
+        raise StateError(f"repair order {code} is {order['status']}; cannot inspect")
+    item = get_item(db, item_code)
+    line = db.query_one(
+        "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
+        (order["id"], item["id"]),
+    )
+    if line is None:
+        raise ValidationError(f"no line for item {item_code} on repair order {code}")
+    if int(line["inspected_quantity"]) + inspected_now > int(line["quantity"]):
+        raise ConflictError(
+            f"{item_code}: inspecting {inspected_now} more exceeds"
+            f" {int(line['quantity']) - int(line['inspected_quantity'])} uninspected"
         )
-        if line is None:
-            raise ValidationError(f"no line for item {item_code} on repair order {code}")
-        if int(line["inspected_quantity"]) + inspected_now > int(line["quantity"]):
-            raise ConflictError(
-                f"{item_code}: inspecting {inspected_now} more exceeds"
-                f" {int(line['quantity']) - int(line['inspected_quantity'])} uninspected"
-            )
-        db.execute(
-            "UPDATE repair_lines SET inspected_quantity = inspected_quantity + ?,"
-            " repairable_quantity = repairable_quantity + ?,"
-            " condemned_quantity = condemned_quantity + ?,"
-            " returned_quantity = returned_quantity + ?"
-            " WHERE order_id = ? AND item_id = ?",
-            (inspected_now, repairable, condemned, return_as_is, order["id"], item["id"]),
-        )
-        if order["status"] == "open":
-            db.execute(
-                "UPDATE repair_orders SET status = 'inspecting' WHERE id = ?", (order["id"],)
-            )
-        db.audit(
-            actor,
-            "repair.inspect",
-            "repair_order",
-            int(order["id"]),
-            {
-                "item": item_code,
-                "repairable": repairable,
-                "condemned": condemned,
-                "return_as_is": return_as_is,
-            },
-        )
+    db.execute(
+        "UPDATE repair_lines SET inspected_quantity = inspected_quantity + ?,"
+        " repairable_quantity = repairable_quantity + ?,"
+        " condemned_quantity = condemned_quantity + ?,"
+        " returned_quantity = returned_quantity + ?"
+        " WHERE order_id = ? AND item_id = ?",
+        (inspected_now, repairable, condemned, return_as_is, order["id"], item["id"]),
+    )
+    if order["status"] == "open":
+        db.execute("UPDATE repair_orders SET status = 'inspecting' WHERE id = ?", (order["id"],))
+    db.audit(
+        actor,
+        "repair.inspect",
+        "repair_order",
+        int(order["id"]),
+        {
+            "item": item_code,
+            "repairable": repairable,
+            "condemned": condemned,
+            "return_as_is": return_as_is,
+        },
+    )
     return get_repair_order(db, code)
 
 
+@mutation
 def start_repair(db: Database, actor: str, code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        order = get_repair_order(db, code)
-        if order["status"] != "inspecting":
-            raise StateError(
-                f"repair order {code} is {order['status']}; inspect before starting work"
-            )
-        if int(order["pieces"]) == 0:
-            raise StateError(f"repair order {code} has no lines")
-        db.execute("UPDATE repair_orders SET status = 'in_repair' WHERE id = ?", (order["id"],))
-        db.audit(actor, "repair.start", "repair_order", int(order["id"]), {"code": code})
+    order = get_repair_order(db, code)
+    if order["status"] != "inspecting":
+        raise StateError(f"repair order {code} is {order['status']}; inspect before starting work")
+    if int(order["pieces"]) == 0:
+        raise StateError(f"repair order {code} has no lines")
+    db.execute("UPDATE repair_orders SET status = 'in_repair' WHERE id = ?", (order["id"],))
+    db.audit(actor, "repair.start", "repair_order", int(order["id"]), {"code": code})
     return get_repair_order(db, code)
 
 
+@mutation
 def record_repair_work(
     db: Database,
     actor: str,
@@ -283,126 +276,121 @@ def record_repair_work(
     repaired: int = 0,
 ) -> Row:
     """Bench work on one line: time, parts, and pieces finished so far."""
-    actor = require_actor(actor)
     require_int(labour_minutes, "labour minutes", 0, 1000000)
     require_int(parts_cents, "parts cost", 0, 100000000)
     require_int(repaired, "repaired quantity", 0, 1000000)
     if labour_minutes == 0 and parts_cents == 0 and repaired == 0:
         raise ValidationError("record at least labour, parts, or finished pieces")
-    with db.write():
-        order = get_repair_order(db, code)
-        if order["status"] != "in_repair":
-            raise StateError(f"repair order {code} is {order['status']}, not in repair")
-        item = get_item(db, item_code)
-        line = db.query_one(
-            "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
-            (order["id"], item["id"]),
+    order = get_repair_order(db, code)
+    if order["status"] != "in_repair":
+        raise StateError(f"repair order {code} is {order['status']}, not in repair")
+    item = get_item(db, item_code)
+    line = db.query_one(
+        "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
+        (order["id"], item["id"]),
+    )
+    if line is None:
+        raise ValidationError(f"no line for item {item_code} on repair order {code}")
+    if int(line["repaired_quantity"]) + repaired > int(line["repairable_quantity"]):
+        raise ConflictError(
+            f"{item_code}: only {line['repairable_quantity']} piece(s) were judged repairable"
         )
-        if line is None:
-            raise ValidationError(f"no line for item {item_code} on repair order {code}")
-        if int(line["repaired_quantity"]) + repaired > int(line["repairable_quantity"]):
-            raise ConflictError(
-                f"{item_code}: only {line['repairable_quantity']} piece(s) were judged repairable"
-            )
-        db.execute(
-            "UPDATE repair_lines SET labour_minutes = labour_minutes + ?,"
-            " parts_cents = parts_cents + ?, repaired_quantity = repaired_quantity + ?"
-            " WHERE order_id = ? AND item_id = ?",
-            (labour_minutes, parts_cents, repaired, order["id"], item["id"]),
-        )
-        db.audit(
-            actor,
-            "repair.work",
-            "repair_order",
-            int(order["id"]),
-            {
-                "item": item_code,
-                "labour_minutes": labour_minutes,
-                "parts_cents": parts_cents,
-                "repaired": repaired,
-            },
-        )
+    db.execute(
+        "UPDATE repair_lines SET labour_minutes = labour_minutes + ?,"
+        " parts_cents = parts_cents + ?, repaired_quantity = repaired_quantity + ?"
+        " WHERE order_id = ? AND item_id = ?",
+        (labour_minutes, parts_cents, repaired, order["id"], item["id"]),
+    )
+    db.audit(
+        actor,
+        "repair.work",
+        "repair_order",
+        int(order["id"]),
+        {
+            "item": item_code,
+            "labour_minutes": labour_minutes,
+            "parts_cents": parts_cents,
+            "repaired": repaired,
+        },
+    )
     return get_repair_order(db, code)
 
 
+@mutation
 def complete_repair_order(db: Database, actor: str, code: str) -> Row:
     """Close the order, moving every outcome to its destination pool."""
-    actor = require_actor(actor)
-    with db.write():
-        order = get_repair_order(db, code)
-        if order["status"] != "in_repair":
-            raise StateError(f"repair order {code} is {order['status']}, not in repair")
-        lines = db.query(
-            "SELECT rl.*, i.code AS item_code FROM repair_lines rl"
-            " JOIN items i ON i.id = rl.item_id WHERE rl.order_id = ? ORDER BY i.code",
-            (order["id"],),
-        )
-        for line in lines:
-            if int(line["inspected_quantity"]) != int(line["quantity"]):
-                raise StateError(
-                    f"{line['item_code']}: {line['inspected_quantity']} of"
-                    f" {line['quantity']} inspected; inspect the rest first"
-                )
-            if int(line["repaired_quantity"]) != int(line["repairable_quantity"]):
-                raise StateError(
-                    f"{line['item_code']}: {line['repaired_quantity']} of"
-                    f" {line['repairable_quantity']} repairable pieces finished"
-                )
-        plant_id = int(order["plant_id"] or 0)
-        moves = (
-            ("repaired_quantity", "plant", "repaired"),
-            ("returned_quantity", "wash", "returned as-is"),
-            ("condemned_quantity", "retired", "condemned"),
-        )
-        for line in lines:
-            for column, target, label in moves:
-                quantity = int(line[column])
-                if quantity == 0:
-                    continue
-                apply_pool_delta(db, int(line["item_id"]), "repair", -quantity, plant_id=plant_id)
-                apply_pool_delta(
-                    db,
-                    int(line["item_id"]),
-                    target,
-                    quantity,
-                    plant_id=plant_id if target != "retired" else 0,
-                )
-                record_movement(
-                    db,
-                    actor,
-                    int(line["item_id"]),
-                    "repair",
-                    target,
-                    quantity,
-                    f"repair {code}: {label}",
-                    from_plant_id=plant_id,
-                    to_plant_id=plant_id if target != "retired" else 0,
-                )
-        db.execute(
-            "UPDATE repair_orders SET status = 'completed', completed_at = ? WHERE id = ?",
-            (utc_now(), order["id"]),
-        )
-        db.audit(
-            actor,
-            "repair.complete",
-            "repair_order",
-            int(order["id"]),
-            {"code": code, "total_cost_cents": order["total_cost_cents"]},
-        )
+    order = get_repair_order(db, code)
+    if order["status"] != "in_repair":
+        raise StateError(f"repair order {code} is {order['status']}, not in repair")
+    lines = db.query(
+        "SELECT rl.*, i.code AS item_code FROM repair_lines rl"
+        " JOIN items i ON i.id = rl.item_id WHERE rl.order_id = ? ORDER BY i.code",
+        (order["id"],),
+    )
+    for line in lines:
+        if int(line["inspected_quantity"]) != int(line["quantity"]):
+            raise StateError(
+                f"{line['item_code']}: {line['inspected_quantity']} of"
+                f" {line['quantity']} inspected; inspect the rest first"
+            )
+        if int(line["repaired_quantity"]) != int(line["repairable_quantity"]):
+            raise StateError(
+                f"{line['item_code']}: {line['repaired_quantity']} of"
+                f" {line['repairable_quantity']} repairable pieces finished"
+            )
+    plant_id = int(order["plant_id"] or 0)
+    moves = (
+        ("repaired_quantity", "plant", "repaired"),
+        ("returned_quantity", "wash", "returned as-is"),
+        ("condemned_quantity", "retired", "condemned"),
+    )
+    for line in lines:
+        for column, target, label in moves:
+            quantity = int(line[column])
+            if quantity == 0:
+                continue
+            apply_pool_delta(db, int(line["item_id"]), "repair", -quantity, plant_id=plant_id)
+            apply_pool_delta(
+                db,
+                int(line["item_id"]),
+                target,
+                quantity,
+                plant_id=plant_id if target != "retired" else 0,
+            )
+            record_movement(
+                db,
+                actor,
+                int(line["item_id"]),
+                "repair",
+                target,
+                quantity,
+                f"repair {code}: {label}",
+                from_plant_id=plant_id,
+                to_plant_id=plant_id if target != "retired" else 0,
+            )
+    db.execute(
+        "UPDATE repair_orders SET status = 'completed', completed_at = ? WHERE id = ?",
+        (utc_now(), order["id"]),
+    )
+    db.audit(
+        actor,
+        "repair.complete",
+        "repair_order",
+        int(order["id"]),
+        {"code": code, "total_cost_cents": order["total_cost_cents"]},
+    )
     return get_repair_order(db, code)
 
 
+@mutation
 def cancel_repair_order(db: Database, actor: str, code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        order = get_repair_order(db, code)
-        if order["status"] not in ("open", "inspecting"):
-            raise StateError(
-                f"repair order {code} is {order['status']}; work in progress"
-                " must complete, not cancel"
-            )
-        db.execute("UPDATE repair_orders SET status = 'cancelled' WHERE id = ?", (order["id"],))
-        db.audit(actor, "repair.cancel", "repair_order", int(order["id"]), {"code": code})
+    order = get_repair_order(db, code)
+    if order["status"] not in ("open", "inspecting"):
+        raise StateError(
+            f"repair order {code} is {order['status']}; work in progress must complete, not cancel"
+        )
+    db.execute("UPDATE repair_orders SET status = 'cancelled' WHERE id = ?", (order["id"],))
+    db.audit(actor, "repair.cancel", "repair_order", int(order["id"]), {"code": code})
     return get_repair_order(db, code)
 
 

@@ -11,7 +11,7 @@ would overdraw its source pool is refused inside the transaction.
 from __future__ import annotations
 
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import PLANT_LOCATIONS, resolve_plant_id
@@ -150,6 +150,7 @@ def _plant_for(location: str, plant_id: int) -> int:
     return plant_id if location in PLANT_LOCATIONS else 0
 
 
+@mutation
 def receive_stock(
     db: Database,
     actor: str,
@@ -159,35 +160,34 @@ def receive_stock(
     plant_code: str | None = None,
 ) -> Row:
     """Bring new stock into the plant pool (the only way totals grow)."""
-    actor = require_actor(actor)
     require_int(quantity, "quantity", 1, 1000000)
-    with db.write():
-        item = get_item(db, item_code)
-        if item["status"] == "retired":
-            raise ConflictError(f"item {item_code} is retired")
-        plant_id = resolve_plant_id(db, plant_code)
-        _apply(db, int(item["id"]), "plant", None, quantity, plant_id)
-        _record(
-            db,
-            actor,
-            int(item["id"]),
-            _EXTERNAL,
-            "plant",
-            None,
-            quantity,
-            reason,
-            to_plant_id=plant_id,
-        )
-        db.audit(
-            actor,
-            "stock.receive",
-            "item",
-            int(item["id"]),
-            {"quantity": quantity, "plant": plant_code},
-        )
+    item = get_item(db, item_code)
+    if item["status"] == "retired":
+        raise ConflictError(f"item {item_code} is retired")
+    plant_id = resolve_plant_id(db, plant_code)
+    _apply(db, int(item["id"]), "plant", None, quantity, plant_id)
+    _record(
+        db,
+        actor,
+        int(item["id"]),
+        _EXTERNAL,
+        "plant",
+        None,
+        quantity,
+        reason,
+        to_plant_id=plant_id,
+    )
+    db.audit(
+        actor,
+        "stock.receive",
+        "item",
+        int(item["id"]),
+        {"quantity": quantity, "plant": plant_code},
+    )
     return stock_summary(db, item_code)[0]
 
 
+@mutation
 def move_stock(
     db: Database,
     actor: str,
@@ -199,7 +199,6 @@ def move_stock(
     reason: str = "move",
     plant_code: str | None = None,
 ) -> Row:
-    actor = require_actor(actor)
     source = require_choice(source, LOCATIONS, "source location")
     target = require_choice(target, LOCATIONS, "target location")
     if source == target:
@@ -207,52 +206,52 @@ def move_stock(
     if source == "retired":
         raise ConflictError("retired stock cannot move back into circulation")
     require_int(quantity, "quantity", 1, 1000000)
-    with db.write():
-        item = get_item(db, item_code)
-        customer_id: int | None = None
-        if "customer" in (source, target):
-            if not customer_code:
-                raise ValidationError("a customer is required for customer-site stock")
-            customer_id = int(get_customer(db, customer_code)["id"])
-        plant_id = resolve_plant_id(db, plant_code)
-        _apply(
-            db,
-            int(item["id"]),
-            source,
-            customer_id if source == "customer" else None,
-            -quantity,
-            _plant_for(source, plant_id),
-        )
-        _apply(
-            db,
-            int(item["id"]),
-            target,
-            customer_id if target == "customer" else None,
-            quantity,
-            _plant_for(target, plant_id),
-        )
-        _record(
-            db,
-            actor,
-            int(item["id"]),
-            source,
-            target,
-            customer_id,
-            quantity,
-            reason,
-            _plant_for(source, plant_id),
-            _plant_for(target, plant_id),
-        )
-        db.audit(
-            actor,
-            "stock.move",
-            "item",
-            int(item["id"]),
-            {"from": source, "to": target, "quantity": quantity, "plant": plant_code},
-        )
+    item = get_item(db, item_code)
+    customer_id: int | None = None
+    if "customer" in (source, target):
+        if not customer_code:
+            raise ValidationError("a customer is required for customer-site stock")
+        customer_id = int(get_customer(db, customer_code)["id"])
+    plant_id = resolve_plant_id(db, plant_code)
+    _apply(
+        db,
+        int(item["id"]),
+        source,
+        customer_id if source == "customer" else None,
+        -quantity,
+        _plant_for(source, plant_id),
+    )
+    _apply(
+        db,
+        int(item["id"]),
+        target,
+        customer_id if target == "customer" else None,
+        quantity,
+        _plant_for(target, plant_id),
+    )
+    _record(
+        db,
+        actor,
+        int(item["id"]),
+        source,
+        target,
+        customer_id,
+        quantity,
+        reason,
+        _plant_for(source, plant_id),
+        _plant_for(target, plant_id),
+    )
+    db.audit(
+        actor,
+        "stock.move",
+        "item",
+        int(item["id"]),
+        {"from": source, "to": target, "quantity": quantity, "plant": plant_code},
+    )
     return stock_summary(db, item_code)[0]
 
 
+@mutation
 def adjust_stock(
     db: Database,
     actor: str,
@@ -268,40 +267,38 @@ def adjust_stock(
     Adjustments are how losses surface, so the reason is mandatory in
     practice: it lands in both the movement ledger and the audit trail.
     """
-    actor = require_actor(actor)
     location = require_choice(location, LOCATIONS, "location")
     if delta == 0:
         raise ValidationError("adjustment delta must not be zero")
     require_int(abs(delta), "quantity", 1, 1000000)
-    with db.write():
-        item = get_item(db, item_code)
-        customer_id: int | None = None
-        if location == "customer":
-            if not customer_code:
-                raise ValidationError("a customer is required for customer-site stock")
-            customer_id = int(get_customer(db, customer_code)["id"])
-        plant_id = _plant_for(location, resolve_plant_id(db, plant_code))
-        _apply(db, int(item["id"]), location, customer_id, delta, plant_id)
-        source, target = (location, _EXTERNAL) if delta < 0 else (_EXTERNAL, location)
-        _record(
-            db,
-            actor,
-            int(item["id"]),
-            source,
-            target,
-            customer_id,
-            abs(delta),
-            reason,
-            plant_id if delta < 0 else 0,
-            plant_id if delta > 0 else 0,
-        )
-        db.audit(
-            actor,
-            "stock.adjust",
-            "item",
-            int(item["id"]),
-            {"location": location, "delta": delta, "reason": reason},
-        )
+    item = get_item(db, item_code)
+    customer_id: int | None = None
+    if location == "customer":
+        if not customer_code:
+            raise ValidationError("a customer is required for customer-site stock")
+        customer_id = int(get_customer(db, customer_code)["id"])
+    plant_id = _plant_for(location, resolve_plant_id(db, plant_code))
+    _apply(db, int(item["id"]), location, customer_id, delta, plant_id)
+    source, target = (location, _EXTERNAL) if delta < 0 else (_EXTERNAL, location)
+    _record(
+        db,
+        actor,
+        int(item["id"]),
+        source,
+        target,
+        customer_id,
+        abs(delta),
+        reason,
+        plant_id if delta < 0 else 0,
+        plant_id if delta > 0 else 0,
+    )
+    db.audit(
+        actor,
+        "stock.adjust",
+        "item",
+        int(item["id"]),
+        {"location": location, "delta": delta, "reason": reason},
+    )
     return stock_summary(db, item_code)[0]
 
 
