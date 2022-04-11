@@ -81,18 +81,27 @@ def register(groups: SubParsers) -> None:
         stock,
         "receive",
         "receive new stock into the plant",
-        lambda db, a: (receive_stock(db, actor_from(a), a.item, a.quantity, a.reason), 0),
+        lambda db, a: (receive_stock(db, actor_from(a), a.item, a.quantity, a.reason, a.plant), 0),
     )
     p.add_argument("--item", required=True)
     p.add_argument("--quantity", type=int, required=True)
     p.add_argument("--reason", default="purchase")
+    p.add_argument("--plant", help="receiving plant code")
     p = add_leaf(
         stock,
         "move",
         "move stock between pools",
         lambda db, a: (
             move_stock(
-                db, actor_from(a), a.item, a.source, a.target, a.quantity, a.customer, a.reason
+                db,
+                actor_from(a),
+                a.item,
+                a.source,
+                a.target,
+                a.quantity,
+                a.customer,
+                a.reason,
+                a.plant,
             ),
             0,
         ),
@@ -103,12 +112,15 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--quantity", type=int, required=True)
     p.add_argument("--customer")
     p.add_argument("--reason", default="move")
+    p.add_argument("--plant", help="plant whose pools move")
     p = add_leaf(
         stock,
         "adjust",
         "correct a pool after a count",
         lambda db, a: (
-            adjust_stock(db, actor_from(a), a.item, a.location, a.delta, a.customer, a.reason),
+            adjust_stock(
+                db, actor_from(a), a.item, a.location, a.delta, a.customer, a.reason, a.plant
+            ),
             0,
         ),
     )
@@ -117,6 +129,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--delta", type=int, required=True)
     p.add_argument("--customer")
     p.add_argument("--reason", default="stocktake")
+    p.add_argument("--plant", help="plant whose pool is corrected")
     p = add_leaf(
         stock, "summary", "stock totals by pool", lambda db, a: (stock_summary(db, a.item), 0)
     )
@@ -137,7 +150,15 @@ def register(groups: SubParsers) -> None:
         "plan a delivery",
         lambda db, a: (
             plan_delivery(
-                db, actor_from(a), a.code, a.contract, a.on, a.route, a.driver, a.allow_off_day
+                db,
+                actor_from(a),
+                a.code,
+                a.contract,
+                a.on,
+                a.route,
+                a.driver,
+                a.allow_off_day,
+                plant_code=a.plant,
             ),
             0,
         ),
@@ -148,6 +169,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--route", default="")
     p.add_argument("--driver", default="")
     p.add_argument("--allow-off-day", action="store_true")
+    p.add_argument("--plant", help="serving plant (default: the contract plant)")
     p = add_leaf(
         delivery,
         "line",
@@ -190,14 +212,25 @@ def register(groups: SubParsers) -> None:
         "create",
         "create a wash batch",
         lambda db, a: (
-            create_batch(db, actor_from(a), a.code, a.program, a.capacity_grams, a.machine),
+            create_batch(
+                db,
+                actor_from(a),
+                a.code,
+                a.program,
+                a.capacity_grams,
+                a.machine,
+                plant_code=a.plant,
+                machine_code=a.machine_code,
+            ),
             0,
         ),
     )
     p.add_argument("--code", required=True)
     p.add_argument("--program", required=True)
-    p.add_argument("--capacity-grams", type=int, required=True)
-    p.add_argument("--machine", default="")
+    p.add_argument("--capacity-grams", type=int, default=0)
+    p.add_argument("--machine", default="", help="free-text label for unregistered equipment")
+    p.add_argument("--plant", help="plant whose pools the batch moves")
+    p.add_argument("--machine-code", help="registered machine; validates program/capacity")
     p = add_leaf(
         wash,
         "line",

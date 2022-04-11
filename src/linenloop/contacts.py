@@ -11,7 +11,7 @@ a site for site-specific staff, or float at customer level.
 from __future__ import annotations
 
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.sites import get_site
 from linenloop.validation import (
@@ -35,6 +35,7 @@ def _demote_primaries(db: Database, customer_id: int, role: str, keep_id: int | 
     )
 
 
+@mutation
 def add_contact(
     db: Database,
     actor: str,
@@ -46,43 +47,41 @@ def add_contact(
     site_code: str | None = None,
     primary: bool = False,
 ) -> Row:
-    actor = require_actor(actor)
     role = require_choice(role, CONTACT_ROLES, "role")
     cleaned_email = require_email(email)
     cleaned_phone = optional_text(phone, "phone", 50)
     if not cleaned_email and not cleaned_phone:
         raise StateError("a contact needs an email address or a phone number")
-    with db.write():
-        customer = get_customer(db, customer_code)
-        if customer["status"] == "closed":
-            raise StateError(f"customer {customer_code} is closed")
-        site_id = None
-        if site_code:
-            site_id = int(get_site(db, customer_code, site_code)["id"])
-        cursor = db.execute(
-            "INSERT INTO contacts (customer_id, site_id, name, role, email, phone,"
-            " is_primary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                customer["id"],
-                site_id,
-                require_text(name, "name"),
-                role,
-                cleaned_email,
-                cleaned_phone,
-                1 if primary else 0,
-                utc_now(),
-            ),
-        )
-        contact_id = int(cursor.lastrowid or 0)
-        if primary:
-            _demote_primaries(db, int(customer["id"]), role, contact_id)
-        db.audit(
-            actor,
-            "contact.add",
-            "contact",
-            contact_id,
-            {"customer": customer_code, "role": role, "primary": primary},
-        )
+    customer = get_customer(db, customer_code)
+    if customer["status"] == "closed":
+        raise StateError(f"customer {customer_code} is closed")
+    site_id = None
+    if site_code:
+        site_id = int(get_site(db, customer_code, site_code)["id"])
+    cursor = db.execute(
+        "INSERT INTO contacts (customer_id, site_id, name, role, email, phone,"
+        " is_primary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            customer["id"],
+            site_id,
+            require_text(name, "name"),
+            role,
+            cleaned_email,
+            cleaned_phone,
+            1 if primary else 0,
+            utc_now(),
+        ),
+    )
+    contact_id = int(cursor.lastrowid or 0)
+    if primary:
+        _demote_primaries(db, int(customer["id"]), role, contact_id)
+    db.audit(
+        actor,
+        "contact.add",
+        "contact",
+        contact_id,
+        {"customer": customer_code, "role": role, "primary": primary},
+    )
     return get_contact(db, contact_id)
 
 
@@ -139,30 +138,28 @@ def primary_contact(db: Database, customer_code: str, role: str) -> Row:
     return rows[0]
 
 
+@mutation
 def set_primary_contact(db: Database, actor: str, contact_id: int) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        contact = get_contact(db, contact_id)
-        if contact["status"] != "active":
-            raise StateError(f"contact {contact_id} is {contact['status']}")
-        _demote_primaries(db, int(contact["customer_id"]), str(contact["role"]), contact_id)
-        db.execute("UPDATE contacts SET is_primary = 1 WHERE id = ?", (contact_id,))
-        db.audit(actor, "contact.primary", "contact", contact_id, {"role": contact["role"]})
+    contact = get_contact(db, contact_id)
+    if contact["status"] != "active":
+        raise StateError(f"contact {contact_id} is {contact['status']}")
+    _demote_primaries(db, int(contact["customer_id"]), str(contact["role"]), contact_id)
+    db.execute("UPDATE contacts SET is_primary = 1 WHERE id = ?", (contact_id,))
+    db.audit(actor, "contact.primary", "contact", contact_id, {"role": contact["role"]})
     return get_contact(db, contact_id)
 
 
+@mutation
 def deactivate_contact(db: Database, actor: str, contact_id: int) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        contact = get_contact(db, contact_id)
-        if contact["status"] == "inactive":
-            raise StateError(f"contact {contact_id} is already inactive")
-        # Deactivating the primary leaves the role without one; that is
-        # visible through primary_contact failing, not hidden by silently
-        # promoting whoever happens to be next.
-        db.execute(
-            "UPDATE contacts SET status = 'inactive', is_primary = 0 WHERE id = ?",
-            (contact_id,),
-        )
-        db.audit(actor, "contact.deactivate", "contact", contact_id, {})
+    contact = get_contact(db, contact_id)
+    if contact["status"] == "inactive":
+        raise StateError(f"contact {contact_id} is already inactive")
+    # Deactivating the primary leaves the role without one; that is
+    # visible through primary_contact failing, not hidden by silently
+    # promoting whoever happens to be next.
+    db.execute(
+        "UPDATE contacts SET status = 'inactive', is_primary = 0 WHERE id = ?",
+        (contact_id,),
+    )
+    db.audit(actor, "contact.deactivate", "contact", contact_id, {})
     return get_contact(db, contact_id)

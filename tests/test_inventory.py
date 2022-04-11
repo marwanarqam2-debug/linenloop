@@ -1,6 +1,6 @@
 import pytest
 
-from linenloop.customers import add_customer
+from conftest import seed_customer_item
 from linenloop.db import Database
 from linenloop.errors import ConflictError
 from linenloop.inventory import (
@@ -8,17 +8,13 @@ from linenloop.inventory import (
     customer_stock,
     list_movements,
     move_stock,
-    receive_stock,
     stock_summary,
 )
-from linenloop.items import add_item
 
 
 @pytest.fixture()
 def seeded(db: Database) -> Database:
-    add_customer(db, "sam", "HTL-01", "Harbour Hotel", "hotel")
-    add_item(db, "sam", "SHT-Q", "Queen sheet", "sheet", 185, 2400)
-    receive_stock(db, "sam", "SHT-Q", 200)
+    seed_customer_item(db, stock=200)
     return db
 
 

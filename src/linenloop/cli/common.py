@@ -96,22 +96,23 @@ def actor_from(args: argparse.Namespace) -> str:
     return str(args.actor or os.environ.get("LINENLOOP_ACTOR", ""))
 
 
-def status_handler(fn: Callable[[Database, str, str, str], Row], status: str) -> Handler:
-    """Adapt a ``(db, actor, code, status)`` domain call to a leaf handler."""
-
-    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-        return fn(db, actor_from(args), str(args.code), status), 0
-
-    return handle
-
-
-def code_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
+def _code_adapter(
+    call: Callable[[Database, str, str], Row],
+) -> Handler:
     """Adapt a ``(db, actor, code)`` domain call to a leaf handler."""
 
     def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-        return fn(db, actor_from(args), str(args.code)), 0
+        return call(db, actor_from(args), str(args.code)), 0
 
     return handle
+
+
+def status_handler(fn: Callable[[Database, str, str, str], Row], status: str) -> Handler:
+    return _code_adapter(lambda db, actor, code: fn(db, actor, code, status))
+
+
+def code_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
+    return _code_adapter(fn)
 
 
 def add_group(groups: SubParsers, name: str, help_text: str) -> SubParsers:
@@ -149,3 +150,52 @@ def register_code_verbs(
     for verb, fn in verbs:
         leaf = add_leaf(group, verb, f"{verb} a {noun}", code_handler(fn))
         leaf.add_argument("code")
+
+
+# One argument in a leaf spec: a bare name ("code", "--plant"), or a
+# (name, options) pair, or ((names...), options) for dest/help overrides.
+ArgSpec = str | tuple[str, dict[str, Any]] | tuple[tuple[str, ...], dict[str, Any]]
+
+
+def leaf(
+    sub: SubParsers, name: str, help_text: str, handler: Handler, *args: ArgSpec
+) -> argparse.ArgumentParser:
+    """Register a leaf and its arguments from a compact spec.
+
+    Registration used to repeat ``p = add_leaf(...); p.add_argument(...)``
+    blocks whose only content was the argument list; the spec keeps that
+    list as data in one place per command.
+    """
+    child = add_leaf(sub, name, help_text, handler)
+    for spec in args:
+        if isinstance(spec, str):
+            child.add_argument(spec)
+        elif isinstance(spec[0], tuple):
+            child.add_argument(*spec[0], **spec[1])
+        else:
+            child.add_argument(spec[0], **spec[1])
+    return child
+
+
+def required(name: str) -> ArgSpec:
+    return (name, {"required": True})
+
+
+def integer(name: str, default: int | None = None) -> ArgSpec:
+    options: dict[str, Any] = {"type": int}
+    if default is None:
+        options["required"] = True
+    else:
+        options["default"] = default
+    return (name, options)
+
+
+def flag(name: str, help_text: str = "") -> ArgSpec:
+    options: dict[str, Any] = {"action": "store_true"}
+    if help_text:
+        options["help"] = help_text
+    return (name, options)
+
+
+def defaulted(name: str, default: str) -> ArgSpec:
+    return (name, {"default": default})

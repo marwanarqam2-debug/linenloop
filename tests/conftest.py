@@ -43,6 +43,11 @@ class Cli:
             args += ["--actor", actor]
         return main([*args, *argv])
 
+    def ok(self, *argv: str, actor: str | None = ACTOR) -> None:
+        """Run a command that must succeed; failure shows the argv."""
+        status = self(*argv, actor=actor)
+        assert status == 0, f"{argv} exited {status}"
+
     def add_customer(self, code: str = "HTL-01") -> None:
         assert self("customer", "add", "--code", code, "--name", "Harbour", "--kind", "hotel") == 0
 
@@ -112,3 +117,66 @@ def make_contract(
         if activate:
             contract = set_contract_status(db, ACTOR, code, "active")
     return contract
+
+
+def seed_customer_item(db: Database, stock: int = 0, **item_kwargs: Any) -> None:
+    """The HTL-01 / SHT-Q pair most domain tests start from."""
+    make_customer(db)
+    make_item(db, **item_kwargs)
+    if stock:
+        from linenloop.inventory import receive_stock
+
+        receive_stock(db, ACTOR, "SHT-Q", stock)
+
+
+def seed_contract_stock(
+    db: Database, stock: int = 200, on_site: int = 100, **customer_kwargs: Any
+) -> None:
+    """Customer, item, active C-1 contract at par 100, stock split plant/site."""
+    from linenloop.inventory import move_stock, receive_stock
+
+    make_customer(db, **customer_kwargs)
+    make_item(db, weight_grams=650)
+    make_contract(db)
+    receive_stock(db, ACTOR, "SHT-Q", stock)
+    if on_site:
+        move_stock(db, ACTOR, "SHT-Q", "plant", "customer", on_site, customer_code="HTL-01")
+
+
+def run_delivery(
+    db: Database,
+    code: str = "D-1",
+    on: str = "2027-02-01",
+    lines: tuple[tuple[str, int], ...] = (("collect", 100),),
+    **actuals: dict[str, int],
+) -> None:
+    """Plan, pick, dispatch and complete one delivery on contract C-1."""
+    from linenloop.deliveries import (
+        add_delivery_line,
+        complete_delivery,
+        dispatch_delivery,
+        pick_delivery,
+        plan_delivery,
+    )
+
+    plan_delivery(db, ACTOR, code, "C-1", on)
+    for kind, quantity in lines:
+        add_delivery_line(db, ACTOR, code, "SHT-Q", kind, quantity)
+    pick_delivery(db, ACTOR, code)
+    dispatch_delivery(db, ACTOR, code)
+    complete_delivery(db, ACTOR, code, **actuals)
+
+
+def make_plant(db: Database, code: str = "NORTH", name: str = "North plant", **kwargs: Any) -> Row:
+    from linenloop.plants import add_plant
+
+    return add_plant(db, ACTOR, code, name, **kwargs)
+
+
+def make_machine(db: Database, code: str = "W-1", plant_code: str = "NORTH", **kwargs: Any) -> Row:
+    from linenloop.machines import add_machine
+
+    kwargs.setdefault("name", "Washer 1")
+    kwargs.setdefault("kind", "washer")
+    kwargs.setdefault("capacity_grams", 120000)
+    return add_machine(db, ACTOR, code, plant_code, **kwargs)

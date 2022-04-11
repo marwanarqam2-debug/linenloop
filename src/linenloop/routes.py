@@ -10,7 +10,7 @@ before it weighs out. Dispatch refuses an overloaded route.
 
 from __future__ import annotations
 
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.deliveries import get_delivery
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.validation import (
@@ -28,6 +28,7 @@ ROUTE_STATUSES = ("planned", "dispatched", "completed", "cancelled")
 STOP_STATUSES = ("pending", "completed", "skipped")
 
 
+@mutation
 def create_route(
     db: Database,
     actor: str,
@@ -39,7 +40,6 @@ def create_route(
     depot_latitude: float | None = None,
     depot_longitude: float | None = None,
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code, "route code")
     day = parse_date(scheduled_on, "scheduled date")
     if (depot_latitude is None) != (depot_longitude is None):
@@ -54,26 +54,25 @@ def create_route(
         if depot_longitude is not None
         else None
     )
-    with db.write():
-        vehicle = require_active_vehicle(db, vehicle_code)
-        if db.query_one("SELECT id FROM routes WHERE code = ?", (code,)):
-            raise ConflictError(f"route code already exists: {code}")
-        cursor = db.execute(
-            "INSERT INTO routes (code, name, scheduled_on, vehicle_id, driver,"
-            " depot_latitude, depot_longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                require_text(name, "name"),
-                day.isoformat(),
-                vehicle["id"],
-                optional_text(driver, "driver", 100),
-                lat,
-                lon,
-                utc_now(),
-            ),
-        )
-        route_id = int(cursor.lastrowid or 0)
-        db.audit(actor, "route.create", "route", route_id, {"code": code, "vehicle": vehicle_code})
+    vehicle = require_active_vehicle(db, vehicle_code)
+    if db.query_one("SELECT id FROM routes WHERE code = ?", (code,)):
+        raise ConflictError(f"route code already exists: {code}")
+    cursor = db.execute(
+        "INSERT INTO routes (code, name, scheduled_on, vehicle_id, driver,"
+        " depot_latitude, depot_longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            code,
+            require_text(name, "name"),
+            day.isoformat(),
+            vehicle["id"],
+            optional_text(driver, "driver", 100),
+            lat,
+            lon,
+            utc_now(),
+        ),
+    )
+    route_id = int(cursor.lastrowid or 0)
+    db.audit(actor, "route.create", "route", route_id, {"code": code, "vehicle": vehicle_code})
     return get_route(db, code)
 
 
@@ -137,85 +136,82 @@ def _stop_delivery_ids(db: Database, route_id: int) -> list[int]:
     ]
 
 
+@mutation
 def add_stop(
     db: Database, actor: str, route_code: str, delivery_code: str, sequence: int | None = None
 ) -> Row:
     """Add a delivery as a stop, inserting at ``sequence`` or appending."""
-    actor = require_actor(actor)
-    with db.write():
-        route = get_route(db, route_code)
-        require_planned_route(route)
-        delivery = get_delivery(db, delivery_code)
-        if str(delivery["scheduled_on"]) != str(route["scheduled_on"]):
-            raise ValidationError(
-                f"delivery {delivery_code} is scheduled {delivery['scheduled_on']},"
-                f" route {route_code} runs {route['scheduled_on']}"
-            )
-        if delivery["status"] not in ("planned", "picked"):
-            raise StateError(
-                f"delivery {delivery_code} is {delivery['status']}; it cannot join a route"
-            )
-        existing = db.query_one(
-            "SELECT r.code AS route_code FROM route_stops rs"
-            " JOIN routes r ON r.id = rs.route_id WHERE rs.delivery_id = ?",
-            (delivery["id"],),
+    route = get_route(db, route_code)
+    require_planned_route(route)
+    delivery = get_delivery(db, delivery_code)
+    if str(delivery["scheduled_on"]) != str(route["scheduled_on"]):
+        raise ValidationError(
+            f"delivery {delivery_code} is scheduled {delivery['scheduled_on']},"
+            f" route {route_code} runs {route['scheduled_on']}"
         )
-        if existing:
-            raise ConflictError(
-                f"delivery {delivery_code} is already on route {existing['route_code']}"
-            )
-        ordered = _stop_delivery_ids(db, int(route["id"]))
-        position = len(ordered) + 1 if sequence is None else sequence
-        require_int(position, "sequence", 1, len(ordered) + 1)
-        ordered.insert(position - 1, int(delivery["id"]))
-        db.execute(
-            "INSERT INTO route_stops (route_id, delivery_id, sequence) VALUES (?, ?, ?)",
-            (route["id"], delivery["id"], -position),
+    if delivery["status"] not in ("planned", "picked"):
+        raise StateError(
+            f"delivery {delivery_code} is {delivery['status']}; it cannot join a route"
         )
-        _renumber(db, int(route["id"]), ordered)
-        db.audit(
-            actor,
-            "route.stop_add",
-            "route",
-            int(route["id"]),
-            {"delivery": delivery_code, "sequence": position},
+    existing = db.query_one(
+        "SELECT r.code AS route_code FROM route_stops rs"
+        " JOIN routes r ON r.id = rs.route_id WHERE rs.delivery_id = ?",
+        (delivery["id"],),
+    )
+    if existing:
+        raise ConflictError(
+            f"delivery {delivery_code} is already on route {existing['route_code']}"
         )
+    ordered = _stop_delivery_ids(db, int(route["id"]))
+    position = len(ordered) + 1 if sequence is None else sequence
+    require_int(position, "sequence", 1, len(ordered) + 1)
+    ordered.insert(position - 1, int(delivery["id"]))
+    db.execute(
+        "INSERT INTO route_stops (route_id, delivery_id, sequence) VALUES (?, ?, ?)",
+        (route["id"], delivery["id"], -position),
+    )
+    _renumber(db, int(route["id"]), ordered)
+    db.audit(
+        actor,
+        "route.stop_add",
+        "route",
+        int(route["id"]),
+        {"delivery": delivery_code, "sequence": position},
+    )
     return get_route(db, route_code)
 
 
+@mutation
 def remove_stop(db: Database, actor: str, route_code: str, delivery_code: str) -> Row:
-    actor = require_actor(actor)
-    with db.write():
-        route = get_route(db, route_code)
-        require_planned_route(route)
-        delivery = get_delivery(db, delivery_code)
-        cursor = db.execute(
-            "DELETE FROM route_stops WHERE route_id = ? AND delivery_id = ?",
-            (route["id"], delivery["id"]),
-        )
-        if cursor.rowcount == 0:
-            raise NotFoundError(f"delivery {delivery_code} is not a stop on {route_code}")
-        _renumber(db, int(route["id"]), _stop_delivery_ids(db, int(route["id"])))
-        db.audit(actor, "route.stop_remove", "route", int(route["id"]), {"delivery": delivery_code})
+    route = get_route(db, route_code)
+    require_planned_route(route)
+    delivery = get_delivery(db, delivery_code)
+    cursor = db.execute(
+        "DELETE FROM route_stops WHERE route_id = ? AND delivery_id = ?",
+        (route["id"], delivery["id"]),
+    )
+    if cursor.rowcount == 0:
+        raise NotFoundError(f"delivery {delivery_code} is not a stop on {route_code}")
+    _renumber(db, int(route["id"]), _stop_delivery_ids(db, int(route["id"])))
+    db.audit(actor, "route.stop_remove", "route", int(route["id"]), {"delivery": delivery_code})
     return get_route(db, route_code)
 
 
+@mutation
 def reorder_stops(db: Database, actor: str, route_code: str, delivery_codes: list[str]) -> Row:
     """Set the full visit order; the list must be exactly the current stops."""
-    actor = require_actor(actor)
     if len(set(delivery_codes)) != len(delivery_codes):
         raise ValidationError("stop order names a delivery twice")
-    with db.write():
-        route = get_route(db, route_code)
-        require_planned_route(route)
-        current = _stop_delivery_ids(db, int(route["id"]))
-        requested = [int(get_delivery(db, code)["id"]) for code in delivery_codes]
-        if sorted(requested) != sorted(current):
-            raise ValidationError(
-                "stop order must name exactly the route's current stops; add or remove stops first"
-            )
-        _renumber(db, int(route["id"]), requested)
-        db.audit(actor, "route.reorder", "route", int(route["id"]), {"stops": delivery_codes})
+    route = get_route(db, route_code)
+    require_planned_route(route)
+    current = _stop_delivery_ids(db, int(route["id"]))
+    requested = [int(get_delivery(db, code)["id"]) for code in delivery_codes]
+    if sorted(requested) != sorted(current):
+        raise ValidationError(
+            "stop order must name exactly the route's current stops; add or remove stops first"
+        )
+    _renumber(db, int(route["id"]), requested)
+    db.audit(actor, "route.reorder", "route", int(route["id"]), {"stops": delivery_codes})
     return get_route(db, route_code)
 
 

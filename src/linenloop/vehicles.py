@@ -8,8 +8,9 @@ retired cannot take a new route; retiring is terminal.
 
 from __future__ import annotations
 
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
+from linenloop.records import ensure_new_code
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -26,6 +27,7 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 
+@mutation
 def add_vehicle(
     db: Database,
     actor: str,
@@ -35,27 +37,24 @@ def add_vehicle(
     capacity_pieces: int,
     registration: str = "",
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code, "vehicle code")
     require_int(capacity_grams, "capacity grams", 1, 100000000)
     require_int(capacity_pieces, "capacity pieces", 1, 1000000)
-    with db.write():
-        if db.query_one("SELECT id FROM vehicles WHERE code = ?", (code,)):
-            raise ConflictError(f"vehicle code already exists: {code}")
-        cursor = db.execute(
-            "INSERT INTO vehicles (code, name, registration, capacity_grams,"
-            " capacity_pieces, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                require_text(name, "name"),
-                optional_text(registration, "registration", 50),
-                capacity_grams,
-                capacity_pieces,
-                utc_now(),
-            ),
-        )
-        vehicle_id = int(cursor.lastrowid or 0)
-        db.audit(actor, "vehicle.add", "vehicle", vehicle_id, {"code": code})
+    ensure_new_code(db, "vehicles", code, "vehicle")
+    cursor = db.execute(
+        "INSERT INTO vehicles (code, name, registration, capacity_grams,"
+        " capacity_pieces, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            code,
+            require_text(name, "name"),
+            optional_text(registration, "registration", 50),
+            capacity_grams,
+            capacity_pieces,
+            utc_now(),
+        ),
+    )
+    vehicle_id = int(cursor.lastrowid or 0)
+    db.audit(actor, "vehicle.add", "vehicle", vehicle_id, {"code": code})
     return get_vehicle(db, code)
 
 
@@ -78,33 +77,31 @@ def list_vehicles(db: Database, status: str | None = None, limit: int = 500) -> 
     )
 
 
+@mutation
 def set_vehicle_status(db: Database, actor: str, code: str, status: str) -> Row:
-    actor = require_actor(actor)
     status = require_choice(status, VEHICLE_STATUSES, "status")
-    with db.write():
-        vehicle = get_vehicle(db, code)
-        current = str(vehicle["status"])
-        if status not in _TRANSITIONS[current]:
-            raise StateError(f"vehicle {code} cannot move from {current} to {status}")
-        if status != "active":
-            open_routes = db.query_one(
-                "SELECT COUNT(*) AS n FROM routes WHERE vehicle_id = ?"
-                " AND status IN ('planned', 'dispatched')",
-                (vehicle["id"],),
-            )
-            if open_routes and int(open_routes["n"]) > 0:
-                raise ConflictError(
-                    f"vehicle {code} has {open_routes['n']} open route(s);"
-                    " finish or cancel them first"
-                )
-        db.execute("UPDATE vehicles SET status = ? WHERE id = ?", (status, vehicle["id"]))
-        db.audit(
-            actor,
-            "vehicle.status",
-            "vehicle",
-            int(vehicle["id"]),
-            {"from": current, "to": status},
+    vehicle = get_vehicle(db, code)
+    current = str(vehicle["status"])
+    if status not in _TRANSITIONS[current]:
+        raise StateError(f"vehicle {code} cannot move from {current} to {status}")
+    if status != "active":
+        open_routes = db.query_one(
+            "SELECT COUNT(*) AS n FROM routes WHERE vehicle_id = ?"
+            " AND status IN ('planned', 'dispatched')",
+            (vehicle["id"],),
         )
+        if open_routes and int(open_routes["n"]) > 0:
+            raise ConflictError(
+                f"vehicle {code} has {open_routes['n']} open route(s); finish or cancel them first"
+            )
+    db.execute("UPDATE vehicles SET status = ? WHERE id = ?", (status, vehicle["id"]))
+    db.audit(
+        actor,
+        "vehicle.status",
+        "vehicle",
+        int(vehicle["id"]),
+        {"from": current, "to": status},
+    )
     return get_vehicle(db, code)
 
 

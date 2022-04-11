@@ -12,7 +12,8 @@ Linenloop is layered so rules are testable without a terminal:
 3. **Domain** — `customers`, `sites`, `contacts`, `items`, `contracts`,
    `inventory`, `deliveries`, `laundry`, `rate_cards`, `pricing`,
    `charges`, `billing`, `vehicles`, `routes`, `route_planning`,
-   `route_execution`, `reports`, `portability`: state machines,
+   `route_execution`, `plants`, `transfers`, `repairs`, `machines`,
+   `reports`, `plant_reports`, `portability`: state machines,
    cross-entity rules (a delivery needs an active contract on a contract
    delivery day; a wash line's program must match the batch; issuing an
    invoice checks the credit limit; route dispatch checks simulated load
@@ -22,7 +23,7 @@ Linenloop is layered so rules are testable without a terminal:
    append-only.
 4. **CLI** — the `cli` package: parse, call, format. `cli.common` owns
    rendering and parser registration; one module per command group
-   (`catalogue`, `operations`, `accounts`, `system`) registers its leaves.
+   (`catalogue`, `facilities`, `operations`, `accounts`, `system`) registers its leaves.
    Text or JSON, one exit-code contract (0 answered, 1 negative/partial,
    2 unusable input).
 5. **Observability** — `observability` (structured logging, text or
@@ -34,7 +35,10 @@ Linenloop is layered so rules are testable without a terminal:
 Stock lives in pools (`plant`, `customer`, `transit`, `wash`, `repair`,
 `retired`) with materialised balances plus an append-only movement ledger,
 so any balance can be explained. Balances never go negative; an overdrawing
-movement is refused inside its transaction and rolls back whole.
+movement is refused inside its transaction and rolls back whole. Plant-side
+pools carry a plant dimension (`plant_id`, with `0` the unassigned legacy
+pool), so multi-plant operators see each building's shelf, wash and repair
+stock separately while single-plant databases keep working untouched.
 
 Money is integer USD cents everywhere. Prices enter as decimal strings and
 fractional cents are refused. Tax is computed once on an invoice subtotal,

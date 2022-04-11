@@ -18,11 +18,12 @@ import json
 import logging
 import os
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import wraps
 from pathlib import Path
-from typing import Any
+from typing import Any, ParamSpec, TypeVar, cast
 
 from linenloop.errors import EnvironmentError_, ValidationError
 from linenloop.migrations import MIGRATIONS
@@ -44,6 +45,31 @@ def require_actor(actor: str | None) -> str:
             "an actor is required for mutations: pass --actor or set LINENLOOP_ACTOR"
         )
     return cleaned
+
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+
+
+def mutation(fn: Callable[_P, _R]) -> Callable[_P, _R]:
+    """Write choke point for domain mutations.
+
+    Every mutating domain function takes ``(db, actor, ...)``; this
+    decorator enforces the two invariants they all share -- a non-blank
+    actor for the audit trail, and one transaction boundary (nested
+    mutations join the outer transaction) -- so neither can be forgotten
+    by a new function. Functions that must commit before raising (the
+    partial-import path) deliberately do not use it.
+    """
+
+    @wraps(fn)
+    def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+        db = cast("Database", args[0])
+        actor = require_actor(cast("str | None", args[1]))
+        with db.write():
+            return fn(db, actor, *args[2:], **kwargs)  # type: ignore[arg-type]
+
+    return cast("Callable[_P, _R]", wrapper)
 
 
 class Database:

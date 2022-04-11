@@ -11,7 +11,7 @@ their own sites ("north", "annex") without coordinating with each other.
 from __future__ import annotations
 
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, require_actor, utc_now
+from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.validation import (
     optional_text,
@@ -32,6 +32,7 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 
+@mutation
 def add_site(
     db: Database,
     actor: str,
@@ -45,7 +46,6 @@ def add_site(
     latitude: float | None = None,
     longitude: float | None = None,
 ) -> Row:
-    actor = require_actor(actor)
     code = require_code(code, "site code")
     start = require_time(window_start, "window start") if window_start else ""
     end = require_time(window_end, "window end") if window_end else ""
@@ -59,36 +59,33 @@ def add_site(
     lon = (
         require_coordinate(longitude, "longitude", -180.0, 180.0) if longitude is not None else None
     )
-    with db.write():
-        customer = get_customer(db, customer_code)
-        if customer["status"] == "closed":
-            raise StateError(f"customer {customer_code} is closed")
-        if db.query_one(
-            "SELECT id FROM customer_sites WHERE customer_id = ? AND code = ?",
-            (customer["id"], code),
-        ):
-            raise ConflictError(f"site code already exists for {customer_code}: {code}")
-        cursor = db.execute(
-            "INSERT INTO customer_sites (customer_id, code, name, address, access_notes,"
-            " window_start, window_end, latitude, longitude, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                customer["id"],
-                code,
-                require_text(name, "name"),
-                optional_text(address, "address"),
-                optional_text(access_notes, "access notes"),
-                start,
-                end,
-                lat,
-                lon,
-                utc_now(),
-            ),
-        )
-        site_id = int(cursor.lastrowid or 0)
-        db.audit(
-            actor, "site.add", "customer_site", site_id, {"customer": customer_code, "code": code}
-        )
+    customer = get_customer(db, customer_code)
+    if customer["status"] == "closed":
+        raise StateError(f"customer {customer_code} is closed")
+    if db.query_one(
+        "SELECT id FROM customer_sites WHERE customer_id = ? AND code = ?",
+        (customer["id"], code),
+    ):
+        raise ConflictError(f"site code already exists for {customer_code}: {code}")
+    cursor = db.execute(
+        "INSERT INTO customer_sites (customer_id, code, name, address, access_notes,"
+        " window_start, window_end, latitude, longitude, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            customer["id"],
+            code,
+            require_text(name, "name"),
+            optional_text(address, "address"),
+            optional_text(access_notes, "access notes"),
+            start,
+            end,
+            lat,
+            lon,
+            utc_now(),
+        ),
+    )
+    site_id = int(cursor.lastrowid or 0)
+    db.audit(actor, "site.add", "customer_site", site_id, {"customer": customer_code, "code": code})
     return get_site(db, customer_code, code)
 
 
@@ -122,32 +119,31 @@ def list_sites(
     )
 
 
+@mutation
 def set_site_status(db: Database, actor: str, customer_code: str, code: str, status: str) -> Row:
-    actor = require_actor(actor)
     status = require_choice(status, SITE_STATUSES, "status")
-    with db.write():
-        site = get_site(db, customer_code, code)
-        current = str(site["status"])
-        if status not in _TRANSITIONS[current]:
-            raise StateError(f"site {customer_code}/{code} cannot move from {current} to {status}")
-        if status == "closed":
-            active = db.query_one(
-                "SELECT COUNT(*) AS n FROM contracts WHERE site_id = ? AND status = 'active'",
-                (site["id"],),
-            )
-            if active and int(active["n"]) > 0:
-                raise ConflictError(
-                    f"site {customer_code}/{code} has {active['n']} active contract(s);"
-                    " pause or end them before closing the site"
-                )
-        db.execute("UPDATE customer_sites SET status = ? WHERE id = ?", (status, site["id"]))
-        db.audit(
-            actor,
-            "site.status",
-            "customer_site",
-            int(site["id"]),
-            {"customer": customer_code, "code": code, "from": current, "to": status},
+    site = get_site(db, customer_code, code)
+    current = str(site["status"])
+    if status not in _TRANSITIONS[current]:
+        raise StateError(f"site {customer_code}/{code} cannot move from {current} to {status}")
+    if status == "closed":
+        active = db.query_one(
+            "SELECT COUNT(*) AS n FROM contracts WHERE site_id = ? AND status = 'active'",
+            (site["id"],),
         )
+        if active and int(active["n"]) > 0:
+            raise ConflictError(
+                f"site {customer_code}/{code} has {active['n']} active contract(s);"
+                " pause or end them before closing the site"
+            )
+    db.execute("UPDATE customer_sites SET status = ? WHERE id = ?", (status, site["id"]))
+    db.audit(
+        actor,
+        "site.status",
+        "customer_site",
+        int(site["id"]),
+        {"customer": customer_code, "code": code, "from": current, "to": status},
+    )
     return get_site(db, customer_code, code)
 
 
