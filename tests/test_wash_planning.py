@@ -95,3 +95,159 @@ def test_due_time_comes_from_delivery_commitment(floor: Database) -> None:
     # and the schedule says so instead of hiding it.
     assert all(a["due_at"].startswith("2027-02-01") for a in assignments)
     assert schedule["assigned_batches"] == 3
+
+
+def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    cli.add_customer()
+    cli.add_item()
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.ok(
+        "machine",
+        "add",
+        "--code",
+        "W-1",
+        "--plant",
+        "NORTH",
+        "--name",
+        "Washer",
+        "--kind",
+        "washer",
+        "--capacity-grams",
+        "120000",
+        "--programs",
+        "standard",
+    )
+    cli.ok(
+        "calendar",
+        "shift",
+        "--machine",
+        "W-1",
+        "--weekdays",
+        "mon,tue,wed,thu,fri",
+        "--start",
+        "06:00",
+        "--end",
+        "22:00",
+    )
+    cli.ok("calendar", "shifts", "--machine", "W-1")
+    cli.ok(
+        "calendar",
+        "blackout",
+        "--machine",
+        "W-1",
+        "--starts-at",
+        "2027-02-01T12:00",
+        "--ends-at",
+        "2027-02-01T13:00",
+        "--reason",
+        "descale",
+    )
+    cli.ok("calendar", "blackouts", "--machine", "W-1")
+    cli.ok("stock", "receive", "--item", "SHT-Q", "--quantity", "100", "--plant", "NORTH")
+    cli.ok(
+        "stock",
+        "move",
+        "--item",
+        "SHT-Q",
+        "--from",
+        "plant",
+        "--to",
+        "wash",
+        "--quantity",
+        "50",
+        "--plant",
+        "NORTH",
+    )
+    cli.ok(
+        "wash",
+        "create",
+        "--code",
+        "WB-1",
+        "--program",
+        "standard",
+        "--plant",
+        "NORTH",
+        "--capacity-grams",
+        "60000",
+    )
+    cli.ok("wash", "line", "WB-1", "--item", "SHT-Q", "--quantity", "50")
+    cli.ok(
+        "schedule",
+        "preview",
+        "--horizon-start",
+        "2027-02-01T06:00",
+        "--horizon-end",
+        "2027-02-01T22:00",
+        "--plant",
+        "NORTH",
+    )
+    cli.ok(
+        "schedule",
+        "create",
+        "--code",
+        "SCH-1",
+        "--horizon-start",
+        "2027-02-01T06:00",
+        "--horizon-end",
+        "2027-02-01T22:00",
+        "--plant",
+        "NORTH",
+    )
+    cli.ok("schedule", "assignments", "SCH-1")
+    assert "batch_code=WB-1" in capsys.readouterr().out
+    cli.ok("schedule", "apply", "SCH-1")
+    cli.ok("schedule", "list")
+    cli.ok("schedule", "show", "SCH-1")
+    cli.ok(
+        "contract",
+        "add",
+        "--code",
+        "C-1",
+        "--customer",
+        "HTL-01",
+        "--starts",
+        "2027-01-01",
+        "--weekdays",
+        "mon,thu",
+    )
+    cli.ok("contract", "line", "C-1", "--item", "SHT-Q", "--par", "80")
+    cli.ok("contract", "activate", "C-1")
+    assert (
+        cli(
+            "planning",
+            "generate-deliveries",
+            "--start",
+            "2027-02-01",
+            "--end",
+            "2027-02-07",
+            "--contract",
+            "C-1",
+            "--preview",
+        )
+        == 0
+    )
+    cli.ok(
+        "planning",
+        "generate-deliveries",
+        "--start",
+        "2027-02-01",
+        "--end",
+        "2027-02-07",
+        "--contract",
+        "C-1",
+    )
+    # Second run conflicts with the first: partial answer, exit 1.
+    assert (
+        cli(
+            "planning",
+            "generate-deliveries",
+            "--start",
+            "2027-02-01",
+            "--end",
+            "2027-02-07",
+            "--contract",
+            "C-1",
+        )
+        == 1
+    )
+    cli.ok("forecast", "par-advice", "--contract", "C-1")
