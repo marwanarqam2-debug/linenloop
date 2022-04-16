@@ -440,4 +440,66 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_maintenance_machine ON maintenance_events(machine_id, started_at);
         """,
     ),
+    (
+        12,
+        """
+        CREATE TABLE machine_shifts (
+            machine_id INTEGER NOT NULL REFERENCES machines(id),
+            weekday INTEGER NOT NULL,
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL,
+            PRIMARY KEY (machine_id, weekday)
+        );
+        CREATE TABLE machine_blackouts (
+            id INTEGER PRIMARY KEY,
+            machine_id INTEGER NOT NULL REFERENCES machines(id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE wash_schedules (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            plant_id INTEGER REFERENCES plants(id),
+            horizon_start TEXT NOT NULL,
+            horizon_end TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            unscheduled TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE wash_schedule_assignments (
+            schedule_id INTEGER NOT NULL REFERENCES wash_schedules(id),
+            batch_id INTEGER NOT NULL REFERENCES wash_batches(id),
+            machine_id INTEGER NOT NULL REFERENCES machines(id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            changeover_minutes INTEGER NOT NULL DEFAULT 0,
+            due_at TEXT NOT NULL,
+            PRIMARY KEY (schedule_id, batch_id)
+        );
+        CREATE TABLE forecast_runs (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            contract_id INTEGER NOT NULL REFERENCES contracts(id),
+            item_id INTEGER NOT NULL REFERENCES items(id),
+            horizon_days INTEGER NOT NULL,
+            level REAL NOT NULL,
+            trend_per_day REAL NOT NULL,
+            residual_stddev REAL NOT NULL,
+            observations INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE forecast_lines (
+            run_id INTEGER NOT NULL REFERENCES forecast_runs(id),
+            day TEXT NOT NULL,
+            expected REAL NOT NULL,
+            low REAL NOT NULL,
+            high REAL NOT NULL,
+            PRIMARY KEY (run_id, day)
+        );
+        CREATE INDEX idx_blackouts_machine ON machine_blackouts(machine_id, starts_at);
+        CREATE INDEX idx_assignments_schedule ON wash_schedule_assignments(schedule_id, starts_at);
+        """,
+    ),
 )
