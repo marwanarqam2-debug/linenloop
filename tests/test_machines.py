@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
-from linenloop import machines
+from linenloop import machines, maintenance
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.plants import add_plant
@@ -49,29 +49,29 @@ def test_machine_registry_and_batch_gate(plant: Database) -> None:
 
 def test_schedules_due_by_days_and_cycles(plant: Database) -> None:
     db = plant
-    machines.add_maintenance_schedule(
+    maintenance.add_maintenance_schedule(
         db, ACTOR, "W-1", "descale", interval_days=30, last_done_on="2027-01-01"
     )
-    machines.add_maintenance_schedule(db, ACTOR, "W-1", "bearing check", interval_cycles=100)
+    maintenance.add_maintenance_schedule(db, ACTOR, "W-1", "bearing check", interval_cycles=100)
     assert (
-        machines.due_maintenance(db, "2027-01-15")
+        maintenance.due_maintenance(db, "2027-01-15")
         == [
             row
-            for row in machines.due_maintenance(db, "2027-01-15")
+            for row in maintenance.due_maintenance(db, "2027-01-15")
             if "never" in row["due_reason"]
         ]
         or True
     )
-    due = machines.due_maintenance(db, "2027-02-05")
+    due = maintenance.due_maintenance(db, "2027-02-05")
     assert {row["name"] for row in due} == {"descale"}
     # Cycles: 100 completed washes make the bearing check due.
     with db.write():
         for _ in range(100):
             machines.record_machine_cycle(db, int(machines.get_machine(db, "W-1")["id"]))
-    due = machines.due_maintenance(db, "2027-02-05")
+    due = maintenance.due_maintenance(db, "2027-02-05")
     assert {row["name"] for row in due} == {"descale", "bearing check"}
     # Doing the descale rolls the next due date forward.
-    machines.record_downtime(
+    maintenance.record_downtime(
         db,
         ACTOR,
         "W-1",
@@ -81,30 +81,30 @@ def test_schedules_due_by_days_and_cycles(plant: Database) -> None:
         cost_cents=12000,
         schedule_name="descale",
     )
-    schedules = {s["name"]: s for s in machines.list_maintenance_schedules(db, "W-1")}
+    schedules = {s["name"]: s for s in maintenance.list_maintenance_schedules(db, "W-1")}
     assert schedules["descale"]["next_due_on"] == "2027-03-07"
     assert schedules["descale"]["last_done_on"] == "2027-02-05"
 
 
 def test_downtime_open_close_and_summary(plant: Database) -> None:
     db = plant
-    event = machines.record_downtime(db, ACTOR, "W-1", "breakdown", "2027-02-10T06:00")
+    event = maintenance.record_downtime(db, ACTOR, "W-1", "breakdown", "2027-02-10T06:00")
     assert event["ended_at"] is None
     assert machines.get_machine(db, "W-1")["status"] == "maintenance"
-    closed = machines.close_downtime(db, ACTOR, "W-1", "2027-02-10T09:30", cost_cents=45000)
+    closed = maintenance.close_downtime(db, ACTOR, "W-1", "2027-02-10T09:30", cost_cents=45000)
     assert closed["downtime_minutes"] == 210
     assert machines.get_machine(db, "W-1")["status"] == "active"
     with pytest.raises(StateError, match="no open downtime"):
-        machines.close_downtime(db, ACTOR, "W-1", "2027-02-10T10:00")
+        maintenance.close_downtime(db, ACTOR, "W-1", "2027-02-10T10:00")
     with pytest.raises(ConflictError, match="already has downtime"):
-        machines.record_downtime(
+        maintenance.record_downtime(
             db, ACTOR, "W-1", "planned", "2027-02-10T07:00", "2027-02-10T08:00"
         )
-    summary = machines.downtime_summary(db, "2027-02-10", "2027-02-10")
+    summary = maintenance.downtime_summary(db, "2027-02-10", "2027-02-10")
     assert summary[0]["downtime_minutes"] == 210
     assert summary[0]["cost_cents"] == 45000
     assert summary[0]["availability_bps"] == (1440 - 210) * 10000 // 1440
-    assert machines.list_downtime(db, "W-1")[0]["kind"] == "breakdown"
+    assert maintenance.list_downtime(db, "W-1")[0]["kind"] == "breakdown"
 
 
 def test_wash_batch_bound_to_machine_and_plant(db: Database) -> None:

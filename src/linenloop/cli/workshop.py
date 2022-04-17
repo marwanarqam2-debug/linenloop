@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import machines, repairs
+from linenloop import machines, maintenance, repairs
 from linenloop.cli.common import (
     actor_from,
     add_group,
@@ -198,7 +198,7 @@ def _register_machines(groups: SubParsers) -> None:
         "schedule",
         "add a maintenance schedule (days and/or cycles)",
         lambda db, a: (
-            machines.add_maintenance_schedule(
+            maintenance.add_maintenance_schedule(
                 db,
                 actor_from(a),
                 a.code,
@@ -219,12 +219,12 @@ def _register_machines(groups: SubParsers) -> None:
         machine,
         "schedules",
         "list a machine's schedules",
-        lambda db, a: (machines.list_maintenance_schedules(db, a.code), 0),
+        lambda db, a: (maintenance.list_maintenance_schedules(db, a.code), 0),
         "code",
     )
 
     def due(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
-        rows = machines.due_maintenance(db, a.as_of, a.plant)
+        rows = maintenance.due_maintenance(db, a.as_of, a.plant)
         return rows, 1 if rows else 0
 
     leaf(machine, "due", "maintenance due by date or cycles", due, required("--as-of"), "--plant")
@@ -233,7 +233,7 @@ def _register_machines(groups: SubParsers) -> None:
         "downtime",
         "record downtime (open-ended if no end given)",
         lambda db, a: (
-            machines.record_downtime(
+            maintenance.record_downtime(
                 db,
                 actor_from(a),
                 a.code,
@@ -259,7 +259,7 @@ def _register_machines(groups: SubParsers) -> None:
         "close-downtime",
         "close open downtime and return to service",
         lambda db, a: (
-            machines.close_downtime(
+            maintenance.close_downtime(
                 db,
                 actor_from(a),
                 a.code,
@@ -276,7 +276,7 @@ def _register_machines(groups: SubParsers) -> None:
         machine,
         "events",
         "list downtime events",
-        lambda db, a: (machines.list_downtime(db, a.machine, a.limit), 0),
+        lambda db, a: (maintenance.list_downtime(db, a.machine, a.limit), 0),
         "--machine",
         integer("--limit", 500),
     )
@@ -284,7 +284,7 @@ def _register_machines(groups: SubParsers) -> None:
         machine,
         "availability",
         "downtime and availability per machine",
-        lambda db, a: (machines.downtime_summary(db, a.period_start, a.period_end, a.plant), 0),
+        lambda db, a: (maintenance.downtime_summary(db, a.period_start, a.period_end, a.plant), 0),
         required("--period-start"),
         required("--period-end"),
         "--plant",
