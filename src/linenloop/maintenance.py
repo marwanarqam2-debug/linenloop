@@ -8,7 +8,7 @@ than someone's memory.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -17,6 +17,7 @@ from linenloop.plants import get_plant
 from linenloop.validation import (
     optional_text,
     parse_date,
+    parse_moment,
     require_choice,
     require_int,
     require_text,
@@ -135,16 +136,6 @@ def due_maintenance(db: Database, as_of: str, plant_code: str | None = None) -> 
     return due
 
 
-def _parse_moment(value: str, field: str) -> datetime:
-    try:
-        moment = datetime.fromisoformat(value.strip())
-    except ValueError:
-        raise ValidationError(
-            f"{field} must be an ISO datetime (YYYY-MM-DDTHH:MM): {value!r}"
-        ) from None
-    return moment
-
-
 @mutation
 def record_downtime(
     db: Database,
@@ -164,8 +155,8 @@ def record_downtime(
     """
     kind = require_choice(kind, EVENT_KINDS, "event kind")
     require_int(cost_cents, "cost", 0, 100000000)
-    started = _parse_moment(started_at, "started at")
-    ended = _parse_moment(ended_at, "ended at") if ended_at else None
+    started = parse_moment(started_at, "started at")
+    ended = parse_moment(ended_at, "ended at") if ended_at else None
     if ended is not None and ended < started:
         raise ValidationError("downtime cannot end before it starts")
     machine = get_machine(db, machine_code)
@@ -240,7 +231,7 @@ def close_downtime(
     db: Database, actor: str, machine_code: str, ended_at: str, cost_cents: int | None = None
 ) -> Row:
     """Close the machine's open downtime event and return it to service."""
-    ended = _parse_moment(ended_at, "ended at")
+    ended = parse_moment(ended_at, "ended at")
     machine = get_machine(db, machine_code)
     event = db.query_one(
         "SELECT * FROM maintenance_events WHERE machine_id = ? AND ended_at IS NULL"
@@ -249,7 +240,7 @@ def close_downtime(
     )
     if event is None:
         raise StateError(f"machine {machine_code} has no open downtime")
-    started = _parse_moment(str(event["started_at"]), "started at")
+    started = parse_moment(str(event["started_at"]), "started at")
     if ended < started:
         raise ValidationError("downtime cannot end before it starts")
     minutes = int((ended - started).total_seconds() // 60)

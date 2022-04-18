@@ -19,16 +19,13 @@ from linenloop.machines import get_machine
 from linenloop.plants import get_plant
 from linenloop.records import ensure_new_code, fetch_by_code
 from linenloop.scheduling import MachineWindow, Schedule, WashJob, schedule_jobs
-from linenloop.validation import optional_text, parse_weekdays, require_int, require_time
-
-
-def _moment(value: str, field: str) -> datetime:
-    try:
-        return datetime.fromisoformat(value.strip())
-    except ValueError:
-        raise ValidationError(
-            f"{field} must be an ISO datetime (YYYY-MM-DDTHH:MM): {value!r}"
-        ) from None
+from linenloop.validation import (
+    optional_text,
+    parse_moment,
+    parse_weekdays,
+    require_int,
+    require_time,
+)
 
 
 @mutation
@@ -88,8 +85,8 @@ def add_machine_blackout(
     ends_at: str,
     reason: str = "",
 ) -> Row:
-    starts = _moment(starts_at, "blackout start")
-    ends = _moment(ends_at, "blackout end")
+    starts = parse_moment(starts_at, "blackout start")
+    ends = parse_moment(ends_at, "blackout end")
     if ends <= starts:
         raise ValidationError("blackout must end after it starts")
     machine = get_machine(db, machine_code)
@@ -223,8 +220,8 @@ def preview_schedule(
     plant_code: str | None = None,
 ) -> Schedule:
     """Compute a schedule without persisting it."""
-    start = _moment(horizon_start, "horizon start")
-    end = _moment(horizon_end, "horizon end")
+    start = parse_moment(horizon_start, "horizon start")
+    end = parse_moment(horizon_end, "horizon end")
     if plant_code is not None:
         get_plant(db, plant_code)
     return schedule_jobs(
@@ -245,8 +242,8 @@ def create_schedule(
     plant_code: str | None = None,
 ) -> Row:
     """Compute and persist a draft schedule for queued batches."""
-    start = _moment(horizon_start, "horizon start")
-    end = _moment(horizon_end, "horizon end")
+    start = parse_moment(horizon_start, "horizon start")
+    end = parse_moment(horizon_end, "horizon end")
     ensure_new_code(db, "wash_schedules", code, "schedule")
     plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
     result = schedule_jobs(
