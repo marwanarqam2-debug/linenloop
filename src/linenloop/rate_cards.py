@@ -13,18 +13,11 @@ contract may not overlap, so the price on any given day is unambiguous.
 
 from __future__ import annotations
 
+from linenloop import validation as v
 from linenloop.contracts import get_contract
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
-from linenloop.validation import (
-    optional_text,
-    parse_date,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 CARD_STATUSES = ("draft", "active", "retired")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -36,12 +29,12 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 @mutation
 def create_card(db: Database, actor: str, code: str, name: str) -> Row:
-    code = require_code(code, "rate card code")
+    code = v.require_code(code, "rate card code")
     if db.query_one("SELECT id FROM rate_cards WHERE code = ?", (code,)):
         raise ConflictError(f"rate card code already exists: {code}")
     cursor = db.execute(
         "INSERT INTO rate_cards (code, name, created_at) VALUES (?, ?, ?)",
-        (code, require_text(name, "name"), utc_now()),
+        (code, v.require_text(name, "name"), utc_now()),
     )
     card_id = int(cursor.lastrowid or 0)
     db.audit(actor, "rate_card.create", "rate_card", card_id, {"code": code})
@@ -53,7 +46,7 @@ def get_card(db: Database, code: str) -> Row:
         "SELECT rc.*, COUNT(rcl.item_id) AS lines FROM rate_cards rc"
         " LEFT JOIN rate_card_lines rcl ON rcl.card_id = rc.id"
         " WHERE rc.code = ? GROUP BY rc.id",
-        (require_code(code, "rate card code"),),
+        (v.require_code(code, "rate card code"),),
     )
     if row is None:
         raise NotFoundError(f"no such rate card: {code}")
@@ -61,9 +54,9 @@ def get_card(db: Database, code: str) -> Row:
 
 
 def list_cards(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
+    v.require_int(limit, "limit", 1, 10000)
     if status is not None:
-        status = require_choice(status, CARD_STATUSES, "status")
+        status = v.require_choice(status, CARD_STATUSES, "status")
     return db.query(
         "SELECT rc.*, COUNT(rcl.item_id) AS lines FROM rate_cards rc"
         " LEFT JOIN rate_card_lines rcl ON rcl.card_id = rc.id"
@@ -82,8 +75,8 @@ def set_card_line(
     rental_cents: int,
 ) -> Row:
     """Set one tier price. Only draft cards can change; see module docstring."""
-    require_int(min_quantity, "minimum quantity", 1, 1000000)
-    require_int(rental_cents, "rental price", minimum=0)
+    v.require_int(min_quantity, "minimum quantity", 1, 1000000)
+    v.require_int(rental_cents, "rental price", minimum=0)
     card = get_card(db, card_code)
     if card["status"] != "draft":
         raise StateError(
@@ -145,7 +138,7 @@ def list_card_lines(db: Database, card_code: str) -> list[Row]:
 
 @mutation
 def set_card_status(db: Database, actor: str, code: str, status: str) -> Row:
-    status = require_choice(status, CARD_STATUSES, "status")
+    status = v.require_choice(status, CARD_STATUSES, "status")
     card = get_card(db, code)
     current = str(card["status"])
     if status not in _TRANSITIONS[current]:
@@ -170,8 +163,8 @@ def assign_card(
     note: str = "",
 ) -> Row:
     """Attach a card to a contract for a date range, refusing overlaps."""
-    start = parse_date(effective_from, "effective from")
-    end = parse_date(effective_to, "effective to") if effective_to else None
+    start = v.parse_date(effective_from, "effective from")
+    end = v.parse_date(effective_to, "effective to") if effective_to else None
     if end is not None and end < start:
         raise ValidationError("effective to must not be before effective from")
     contract = get_contract(db, contract_code)
@@ -202,7 +195,7 @@ def assign_card(
             card["id"],
             start.isoformat(),
             end.isoformat() if end else None,
-            optional_text(note, "note"),
+            v.optional_text(note, "note"),
             utc_now(),
         ),
     )

@@ -48,27 +48,53 @@ class Cli:
         status = self(*argv, actor=actor)
         assert status == 0, f"{argv} exited {status}"
 
-    def add_customer(self, code: str = "HTL-01") -> None:
-        assert self("customer", "add", "--code", code, "--name", "Harbour", "--kind", "hotel") == 0
+    def add_customer(
+        self, code: str = "HTL-01", name: str = "Harbour", credit_limit: str | None = None
+    ) -> None:
+        argv = ["customer", "add", "--code", code, "--name", name, "--kind", "hotel"]
+        if credit_limit:
+            argv += ["--credit-limit", credit_limit]
+        self.ok(*argv)
 
-    def add_item(self, code: str = "SHT-Q") -> None:
-        assert (
-            self(
-                "item",
-                "add",
-                "--code",
-                code,
-                "--name",
-                "Sheet",
-                "--category",
-                "sheet",
-                "--rental",
-                "1.85",
-                "--replacement",
-                "24.00",
-            )
-            == 0
-        )
+    def move_stock(
+        self, item: str, source: str, target: str, quantity: int, plant: str | None = None
+    ) -> None:
+        argv = [
+            "stock",
+            "move",
+            "--item",
+            item,
+            "--from",
+            source,
+            "--to",
+            target,
+            "--quantity",
+            str(quantity),
+        ]
+        if plant:
+            argv += ["--plant", plant]
+        self.ok(*argv)
+
+    def add_item(
+        self, code: str = "SHT-Q", name: str = "Sheet", weight_grams: int | None = None
+    ) -> None:
+        argv = [
+            "item",
+            "add",
+            "--code",
+            code,
+            "--name",
+            name,
+            "--category",
+            "sheet",
+            "--rental",
+            "1.85",
+            "--replacement",
+            "24.00",
+        ]
+        if weight_grams:
+            argv += ["--weight-grams", str(weight_grams)]
+        self.ok(*argv)
 
 
 @pytest.fixture()

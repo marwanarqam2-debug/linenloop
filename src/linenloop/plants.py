@@ -11,17 +11,10 @@ fall back to when none is named.
 
 from __future__ import annotations
 
+from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.records import check_transition, ensure_new_code, fetch_by_code
-from linenloop.validation import (
-    optional_text,
-    require_choice,
-    require_code,
-    require_coordinate,
-    require_int,
-    require_text,
-)
 
 PLANT_STATUSES = ("active", "paused", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -46,13 +39,13 @@ def add_plant(
     daily_capacity_grams: int = 0,
     make_default: bool = False,
 ) -> Row:
-    code = require_code(code, "plant code")
+    code = v.require_code(code, "plant code")
     if (latitude is None) != (longitude is None):
         raise StateError("latitude and longitude must be given together")
     if latitude is not None and longitude is not None:
-        require_coordinate(latitude, "latitude", -90.0, 90.0)
-        require_coordinate(longitude, "longitude", -180.0, 180.0)
-    require_int(daily_capacity_grams, "daily capacity grams", 0, 1000000000)
+        v.require_coordinate(latitude, "latitude", -90.0, 90.0)
+        v.require_coordinate(longitude, "longitude", -180.0, 180.0)
+    v.require_int(daily_capacity_grams, "daily capacity grams", 0, 1000000000)
     ensure_new_code(db, "plants", code, "plant")
     first = db.query_one("SELECT COUNT(*) AS n FROM plants")
     # The first plant is the default by construction: a one-plant
@@ -66,8 +59,8 @@ def add_plant(
         " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (
             code,
-            require_text(name, "name"),
-            optional_text(address, "address"),
+            v.require_text(name, "name"),
+            v.optional_text(address, "address"),
             latitude,
             longitude,
             daily_capacity_grams,
@@ -110,9 +103,9 @@ def resolve_plant_id(db: Database, code: str | None, *, required_active: bool = 
 
 
 def list_plants(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
+    v.require_int(limit, "limit", 1, 10000)
     if status is not None:
-        status = require_choice(status, PLANT_STATUSES, "status")
+        status = v.require_choice(status, PLANT_STATUSES, "status")
     return db.query(
         "SELECT p.*, COALESCE(SUM(b.quantity), 0) AS stock_pieces FROM plants p"
         " LEFT JOIN stock_balances b ON b.plant_id = p.id"
@@ -123,7 +116,7 @@ def list_plants(db: Database, status: str | None = None, limit: int = 500) -> li
 
 @mutation
 def set_plant_status(db: Database, actor: str, code: str, status: str) -> Row:
-    status = require_choice(status, PLANT_STATUSES, "status")
+    status = v.require_choice(status, PLANT_STATUSES, "status")
     plant = get_plant(db, code)
     current = str(plant["status"])
     check_transition(current, status, _TRANSITIONS, "plant", code)

@@ -155,6 +155,20 @@ def add_batch_line(db: Database, actor: str, batch_code: str, item_code: str, qu
     return get_batch(db, batch_code)
 
 
+def _move_batch_stock(db: Database, actor: str, batch: Row, target: str, reason: str) -> None:
+    for line in list_batch_lines(db, str(batch["code"])):
+        move_stock(
+            db,
+            actor,
+            str(line["item_code"]),
+            "wash",
+            target,
+            int(line["quantity"]),
+            reason=reason,
+            plant_code=batch["plant_code"],
+        )
+
+
 @mutation
 def advance_batch(db: Database, actor: str, code: str) -> Row:
     """Move a batch one stage forward; finishing returns stock to the plant."""
@@ -166,17 +180,7 @@ def advance_batch(db: Database, actor: str, code: str) -> Row:
         raise StateError(f"batch {code} is empty")
     target = _NEXT[current]
     if target == "done":
-        for line in list_batch_lines(db, code):
-            move_stock(
-                db,
-                actor,
-                str(line["item_code"]),
-                "wash",
-                "plant",
-                int(line["quantity"]),
-                reason=f"wash {code}",
-                plant_code=batch["plant_code"],
-            )
+        _move_batch_stock(db, actor, batch, "plant", f"wash {code}")
         db.execute(
             "UPDATE wash_batches SET status = 'done', finished_at = ? WHERE id = ?",
             (utc_now(), batch["id"]),
@@ -194,17 +198,7 @@ def fail_batch(db: Database, actor: str, code: str, reason: str = "failed inspec
     batch = get_batch(db, code)
     if batch["status"] in ("done", "failed"):
         raise StateError(f"batch {code} is already {batch['status']}")
-    for line in list_batch_lines(db, code):
-        move_stock(
-            db,
-            actor,
-            str(line["item_code"]),
-            "wash",
-            "repair",
-            int(line["quantity"]),
-            reason=f"{code}: {reason}",
-            plant_code=batch["plant_code"],
-        )
+    _move_batch_stock(db, actor, batch, "repair", f"{code}: {reason}")
     db.execute(
         "UPDATE wash_batches SET status = 'failed', finished_at = ? WHERE id = ?",
         (utc_now(), batch["id"]),

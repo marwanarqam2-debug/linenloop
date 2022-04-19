@@ -1,6 +1,7 @@
 import pytest
 
 from conftest import Cli, run_delivery, seed_contract_stock
+from linenloop import deliveries
 from linenloop.charges import (
     add_charge,
     dispute_charge,
@@ -12,13 +13,6 @@ from linenloop.charges import (
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
-from linenloop.deliveries import (
-    add_delivery_line,
-    complete_delivery,
-    dispatch_delivery,
-    pick_delivery,
-    plan_delivery,
-)
 from linenloop.errors import StateError, ValidationError
 from linenloop.inventory import customer_stock, move_stock, receive_stock
 from linenloop.items import add_item
@@ -88,7 +82,7 @@ def test_manual_charge_defaults_and_damage_rule(db: Database, delivered: None) -
 
 
 def test_generate_requires_delivered_delivery(db: Database, delivered: None) -> None:
-    plan_delivery(db, "sam", "D-2", "C-1", "2027-02-03")
+    deliveries.plan_delivery(db, "sam", "D-2", "C-1", "2027-02-03")
     with pytest.raises(StateError):
         generate_charges(db, "sam", "D-2")
     assert customer_stock(db, "HTL-01")[0]["quantity"] == 8
@@ -104,13 +98,15 @@ def test_damaged_pieces_go_to_repair_and_generate_damage_charge(db: Database) ->
     set_contract_status(db, "sam", "C-1", "active")
     receive_stock(db, "sam", "SHT-Q", 100)
     move_stock(db, "sam", "SHT-Q", "plant", "customer", 100, customer_code="HTL-01")
-    plan_delivery(db, "sam", "D-9", "C-1", "2027-02-01")
-    add_delivery_line(db, "sam", "D-9", "SHT-Q", "collect", 100)
-    pick_delivery(db, "sam", "D-9")
-    dispatch_delivery(db, "sam", "D-9")
+    deliveries.plan_delivery(db, "sam", "D-9", "C-1", "2027-02-01")
+    deliveries.add_delivery_line(db, "sam", "D-9", "SHT-Q", "collect", 100)
+    deliveries.pick_delivery(db, "sam", "D-9")
+    deliveries.dispatch_delivery(db, "sam", "D-9")
     with pytest.raises(ValidationError):
-        complete_delivery(db, "sam", "D-9", collected={"SHT-Q": 90}, damaged={"SHT-Q": 91})
-    complete_delivery(db, "sam", "D-9", collected={"SHT-Q": 100}, damaged={"SHT-Q": 4})
+        deliveries.complete_delivery(
+            db, "sam", "D-9", collected={"SHT-Q": 90}, damaged={"SHT-Q": 91}
+        )
+    deliveries.complete_delivery(db, "sam", "D-9", collected={"SHT-Q": 100}, damaged={"SHT-Q": 4})
     summary = stock_summary(db, "SHT-Q")[0]
     assert summary["wash"] == 96
     assert summary["repair"] == 4

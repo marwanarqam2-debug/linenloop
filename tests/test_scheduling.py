@@ -143,3 +143,23 @@ def test_seeded_random_schedules_are_feasible() -> None:
             )
             minutes = int((assignment.ends_at - assignment.starts_at).total_seconds() // 60)
             assert minutes == job_by_code[assignment.job_code].duration_minutes
+
+
+def test_schedule_metrics_and_validation() -> None:
+    jobs = [job("A", due_hours=1), job("B", due_hours=10)]
+    result = schedule_jobs(jobs, [machine()], MONDAY, MONDAY + timedelta(days=1))
+    assert result.makespan_minutes > 0
+    assert result.machine_minutes("W-1") > 0
+    assert result.machine_minutes("NOPE") == 0
+    utilisation = result.utilisation_bps("W-1")
+    assert utilisation is not None and 0 < utilisation < 10000
+    empty = schedule_jobs([], [machine()], MONDAY, MONDAY + timedelta(days=1))
+    assert empty.makespan_minutes == 0
+    with pytest.raises(ValidationError, match="horizon"):
+        schedule_jobs(jobs, [machine()], MONDAY, MONDAY)
+    with pytest.raises(ValidationError, match="unique"):
+        schedule_jobs([job("A"), job("A")], [machine()], MONDAY, MONDAY + timedelta(days=1))
+    with pytest.raises(ValidationError, match="unknown wash program"):
+        schedule_jobs(
+            [WashJob("X", "steam", 1000, MONDAY)], [machine()], MONDAY, MONDAY + timedelta(days=1)
+        )

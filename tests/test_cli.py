@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import Cli
 from linenloop.cli import main
 
 
@@ -13,42 +14,8 @@ def run(db: Path, *argv: str) -> int:
 def test_end_to_end_route_and_invoice(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     db = tmp_path / "plant.db"
     assert run(db, "init") == 0
-    assert (
-        run(
-            db,
-            "customer",
-            "add",
-            "--code",
-            "HTL-01",
-            "--name",
-            "Harbour Hotel",
-            "--kind",
-            "hotel",
-            "--credit-limit",
-            "1000.00",
-        )
-        == 0
-    )
-    assert (
-        run(
-            db,
-            "item",
-            "add",
-            "--code",
-            "SHT-Q",
-            "--name",
-            "Queen sheet",
-            "--category",
-            "sheet",
-            "--rental",
-            "1.85",
-            "--replacement",
-            "24.00",
-            "--weight-grams",
-            "650",
-        )
-        == 0
-    )
+    Cli(db).add_customer(name="Harbour Hotel", credit_limit="1000.00")
+    Cli(db).add_item(name="Queen sheet", weight_grams=650)
     assert (
         run(
             db,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
+from linenloop import route_execution, routes
 from linenloop.cli.common import (
     actor_from,
     add_group,
@@ -41,23 +42,7 @@ from linenloop.laundry import (
     list_batch_lines,
     list_batches,
 )
-from linenloop.route_execution import (
-    cancel_route,
-    complete_route,
-    complete_stop,
-    dispatch_route,
-    route_load,
-)
 from linenloop.route_planning import optimise_route
-from linenloop.routes import (
-    add_stop,
-    create_route,
-    get_route,
-    list_routes,
-    list_stops,
-    remove_stop,
-    reorder_stops,
-)
 from linenloop.vehicles import add_vehicle, get_vehicle, list_vehicles, set_vehicle_status
 
 if TYPE_CHECKING:
@@ -315,7 +300,7 @@ def register(groups: SubParsers) -> None:
         "create",
         "create a route for a day and vehicle",
         lambda db, a: (
-            create_route(
+            routes.create_route(
                 db,
                 actor_from(a),
                 a.code,
@@ -340,22 +325,25 @@ def register(groups: SubParsers) -> None:
         route,
         "list",
         "list routes",
-        lambda db, a: (list_routes(db, a.status, a.on, a.limit), 0),
+        lambda db, a: (routes.list_routes(db, a.status, a.on, a.limit), 0),
     )
     p.add_argument("--status")
     p.add_argument("--on")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(route, "show", "show one route", lambda db, a: (get_route(db, a.code), 0))
+    p = add_leaf(route, "show", "show one route", lambda db, a: (routes.get_route(db, a.code), 0))
     p.add_argument("code")
     p = add_leaf(
-        route, "stops", "list stops in visit order", lambda db, a: (list_stops(db, a.code), 0)
+        route,
+        "stops",
+        "list stops in visit order",
+        lambda db, a: (routes.list_stops(db, a.code), 0),
     )
     p.add_argument("code")
     p = add_leaf(
         route,
         "add-stop",
         "add a delivery as a stop",
-        lambda db, a: (add_stop(db, actor_from(a), a.code, a.delivery, a.sequence), 0),
+        lambda db, a: (routes.add_stop(db, actor_from(a), a.code, a.delivery, a.sequence), 0),
     )
     p.add_argument("code")
     p.add_argument("--delivery", required=True)
@@ -364,7 +352,7 @@ def register(groups: SubParsers) -> None:
         route,
         "remove-stop",
         "remove a stop",
-        lambda db, a: (remove_stop(db, actor_from(a), a.code, a.delivery), 0),
+        lambda db, a: (routes.remove_stop(db, actor_from(a), a.code, a.delivery), 0),
     )
     p.add_argument("code")
     p.add_argument("--delivery", required=True)
@@ -373,7 +361,7 @@ def register(groups: SubParsers) -> None:
         "reorder",
         "set the full stop order as D-1,D-2,D-3",
         lambda db, a: (
-            reorder_stops(
+            routes.reorder_stops(
                 db, actor_from(a), a.code, [c.strip() for c in a.order.split(",") if c.strip()]
             ),
             0,
@@ -391,7 +379,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--preview", action="store_true", help="show the order without saving it")
 
     def _route_load(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
-        load = route_load(db, a.code)
+        load = route_execution.route_load(db, a.code)
         return load, 1 if load["over_capacity"] else 0
 
     p = add_leaf(route, "load", "simulate the van load against capacity", _route_load)
@@ -399,13 +387,20 @@ def register(groups: SubParsers) -> None:
     register_code_verbs(
         route,
         "route",
-        (("dispatch", dispatch_route), ("complete", complete_route), ("cancel", cancel_route)),
+        (
+            ("dispatch", route_execution.dispatch_route),
+            ("complete", route_execution.complete_route),
+            ("cancel", route_execution.cancel_route),
+        ),
     )
     p = add_leaf(
         route,
         "complete-stop",
         "close a stop after its delivery completes",
-        lambda db, a: (complete_stop(db, actor_from(a), a.code, a.delivery, a.skip, a.notes), 0),
+        lambda db, a: (
+            route_execution.complete_stop(db, actor_from(a), a.code, a.delivery, a.skip, a.notes),
+            0,
+        ),
     )
     p.add_argument("code")
     p.add_argument("--delivery", required=True)

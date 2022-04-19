@@ -10,18 +10,10 @@ their own sites ("north", "annex") without coordinating with each other.
 
 from __future__ import annotations
 
+from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
-from linenloop.validation import (
-    optional_text,
-    require_choice,
-    require_code,
-    require_coordinate,
-    require_int,
-    require_text,
-    require_time,
-)
 
 SITE_STATUSES = ("active", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -46,18 +38,20 @@ def add_site(
     latitude: float | None = None,
     longitude: float | None = None,
 ) -> Row:
-    code = require_code(code, "site code")
-    start = require_time(window_start, "window start") if window_start else ""
-    end = require_time(window_end, "window end") if window_end else ""
+    code = v.require_code(code, "site code")
+    start = v.require_time(window_start, "window start") if window_start else ""
+    end = v.require_time(window_end, "window end") if window_end else ""
     if bool(start) != bool(end):
         raise ValidationError("delivery window needs both a start and an end, or neither")
     if start and end <= start:
         raise ValidationError("delivery window end must be after its start")
     if (latitude is None) != (longitude is None):
         raise ValidationError("coordinates need both latitude and longitude, or neither")
-    lat = require_coordinate(latitude, "latitude", -90.0, 90.0) if latitude is not None else None
+    lat = v.require_coordinate(latitude, "latitude", -90.0, 90.0) if latitude is not None else None
     lon = (
-        require_coordinate(longitude, "longitude", -180.0, 180.0) if longitude is not None else None
+        v.require_coordinate(longitude, "longitude", -180.0, 180.0)
+        if longitude is not None
+        else None
     )
     customer = get_customer(db, customer_code)
     if customer["status"] == "closed":
@@ -74,9 +68,9 @@ def add_site(
         (
             customer["id"],
             code,
-            require_text(name, "name"),
-            optional_text(address, "address"),
-            optional_text(access_notes, "access notes"),
+            v.require_text(name, "name"),
+            v.optional_text(address, "address"),
+            v.optional_text(access_notes, "access notes"),
             start,
             end,
             lat,
@@ -94,7 +88,7 @@ def get_site(db: Database, customer_code: str, code: str) -> Row:
         "SELECT s.*, cu.code AS customer_code FROM customer_sites s"
         " JOIN customers cu ON cu.id = s.customer_id"
         " WHERE cu.code = ? AND s.code = ?",
-        (require_code(customer_code, "customer code"), require_code(code, "site code")),
+        (v.require_code(customer_code, "customer code"), v.require_code(code, "site code")),
     )
     if row is None:
         raise NotFoundError(f"no such site: {customer_code}/{code}")
@@ -107,9 +101,9 @@ def list_sites(
     status: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
+    v.require_int(limit, "limit", 1, 10000)
     if status is not None:
-        status = require_choice(status, SITE_STATUSES, "status")
+        status = v.require_choice(status, SITE_STATUSES, "status")
     return db.query(
         "SELECT s.*, cu.code AS customer_code FROM customer_sites s"
         " JOIN customers cu ON cu.id = s.customer_id"
@@ -121,7 +115,7 @@ def list_sites(
 
 @mutation
 def set_site_status(db: Database, actor: str, customer_code: str, code: str, status: str) -> Row:
-    status = require_choice(status, SITE_STATUSES, "status")
+    status = v.require_choice(status, SITE_STATUSES, "status")
     site = get_site(db, customer_code, code)
     current = str(site["status"])
     if status not in _TRANSITIONS[current]:

@@ -6,16 +6,7 @@ import argparse
 from typing import TYPE_CHECKING, Any
 
 from linenloop import demand, wash_planning
-from linenloop.cli.common import (
-    actor_from,
-    add_group,
-    defaulted,
-    flag,
-    integer,
-    leaf,
-    register_code_verbs,
-    required,
-)
+from linenloop.cli import common as c
 from linenloop.db import Database
 
 if TYPE_CHECKING:
@@ -23,20 +14,20 @@ if TYPE_CHECKING:
 
 
 def _register_schedule(groups: SubParsers) -> None:
-    schedule = add_group(groups, "schedule", "wash schedule runs")
-    leaf(
+    schedule = c.add_group(groups, "schedule", "wash schedule runs")
+    c.leaf(
         schedule,
         "create",
         "plan queued batches onto machines for a horizon",
         lambda db, a: (
             wash_planning.create_schedule(
-                db, actor_from(a), a.code, a.horizon_start, a.horizon_end, a.plant
+                db, c.actor_from(a), a.code, a.horizon_start, a.horizon_end, a.plant
             ),
             0,
         ),
-        required("--code"),
-        required("--horizon-start"),
-        required("--horizon-end"),
+        c.required("--code"),
+        c.required("--horizon-start"),
+        c.required("--horizon-end"),
         "--plant",
     )
 
@@ -58,81 +49,81 @@ def _register_schedule(groups: SubParsers) -> None:
         ]
         return rows, 1 if result.unscheduled or result.late_jobs else 0
 
-    leaf(
+    c.leaf(
         schedule,
         "preview",
         "compute a schedule without saving it",
         preview,
-        required("--horizon-start"),
-        required("--horizon-end"),
+        c.required("--horizon-start"),
+        c.required("--horizon-end"),
         "--plant",
     )
-    leaf(
+    c.leaf(
         schedule,
         "list",
         "list schedule runs",
         lambda db, a: (wash_planning.list_schedules(db, a.status, a.limit), 0),
         "--status",
-        integer("--limit", 500),
+        c.integer("--limit", 500),
     )
-    leaf(
+    c.leaf(
         schedule,
         "show",
         "show one schedule",
         lambda db, a: (wash_planning.get_schedule(db, a.code), 0),
         "code",
     )
-    leaf(
+    c.leaf(
         schedule,
         "assignments",
         "list batch assignments with lateness",
         lambda db, a: (wash_planning.list_assignments(db, a.code), 0),
         "code",
     )
-    register_code_verbs(schedule, "schedule", (("apply", wash_planning.apply_schedule),))
+    c.register_code_verbs(schedule, "schedule", (("apply", wash_planning.apply_schedule),))
 
 
 def _register_forecast(groups: SubParsers) -> None:
-    forecast = add_group(groups, "forecast", "demand forecasts and par advice")
-    leaf(
+    forecast = c.add_group(groups, "forecast", "demand forecasts and par advice")
+    c.leaf(
         forecast,
         "create",
         "forecast an item's demand on a contract",
         lambda db, a: (
             demand.create_forecast_run(
-                db, actor_from(a), a.code, a.contract, a.item, a.horizon_days, a.lookback_days
+                db, c.actor_from(a), a.code, a.contract, a.item, a.horizon_days, a.lookback_days
             ),
             0,
         ),
-        required("--code"),
-        required("--contract"),
-        required("--item"),
-        integer("--horizon-days", 14),
-        integer("--lookback-days", 180),
+        c.required("--code"),
+        c.required("--contract"),
+        c.required("--item"),
+        c.integer("--horizon-days", 14),
+        c.integer("--lookback-days", 180),
     )
-    leaf(
+    c.leaf(
         forecast,
         "list",
         "list forecast runs",
         lambda db, a: (demand.list_forecast_runs(db, a.contract, a.limit), 0),
         "--contract",
-        integer("--limit", 500),
+        c.integer("--limit", 500),
     )
-    leaf(
+    c.leaf(
         forecast,
         "show",
         "show one forecast run",
         lambda db, a: (demand.get_forecast_run(db, a.code), 0),
         "code",
     )
-    leaf(
+    c.leaf(
         forecast,
         "lines",
         "daily forecast points with intervals",
         lambda db, a: (demand.list_forecast_lines(db, a.code), 0),
         "code",
     )
-    leaf(
+    c.leaf(
         forecast,
         "par-advice",
         "recommended par per contract line",
@@ -140,12 +131,12 @@ def _register_forecast(groups: SubParsers) -> None:
             demand.par_advice(db, a.contract, a.lead_days, a.service_level, a.lookback_days),
             0,
         ),
-        required("--contract"),
-        integer("--lead-days", 3),
-        integer("--service-level", 95),
-        integer("--lookback-days", 180),
+        c.required("--contract"),
+        c.integer("--lead-days", 3),
+        c.integer("--service-level", 95),
+        c.integer("--lookback-days", 180),
     )
-    leaf(
+    c.leaf(
         forecast,
         "backtest",
         "score the forecast on held-out history",
@@ -153,15 +144,15 @@ def _register_forecast(groups: SubParsers) -> None:
             demand.forecast_backtest(db, a.contract, a.item, a.horizon_days, a.lookback_days),
             0,
         ),
-        required("--contract"),
-        required("--item"),
-        integer("--horizon-days", 7),
-        integer("--lookback-days", 180),
+        c.required("--contract"),
+        c.required("--item"),
+        c.integer("--horizon-days", 7),
+        c.integer("--lookback-days", 180),
     )
 
 
 def _register_generation(groups: SubParsers) -> None:
-    planning = add_group(groups, "planning", "recurring delivery generation")
+    planning = c.add_group(groups, "planning", "recurring delivery generation")
 
     def generate(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
         if a.preview:
@@ -185,66 +176,66 @@ def _register_generation(groups: SubParsers) -> None:
                 for skip in plan.skipped
             ]
             return rows, 1 if plan.skipped else 0
-        result = demand.generate_recurring(db, actor_from(a), a.start, a.end, a.contract)
+        result = demand.generate_recurring(db, c.actor_from(a), a.start, a.end, a.contract)
         return result, 1 if result["skipped"] else 0
 
-    leaf(
+    c.leaf(
         planning,
         "generate-deliveries",
         "create recurring deliveries for a window",
         generate,
-        required("--start"),
-        required("--end"),
+        c.required("--start"),
+        c.required("--end"),
         "--contract",
-        flag("--preview", "show the plan without creating deliveries"),
+        c.flag("--preview", "show the plan without creating deliveries"),
     )
 
 
 def _register_calendars(groups: SubParsers) -> None:
-    calendar = add_group(groups, "calendar", "machine shifts and blackouts")
-    leaf(
+    calendar = c.add_group(groups, "calendar", "machine shifts and blackouts")
+    c.leaf(
         calendar,
         "shift",
         "set a machine's shift for named weekdays",
         lambda db, a: (
             wash_planning.set_machine_shift(
-                db, actor_from(a), a.machine, a.weekdays, a.start, a.end
+                db, c.actor_from(a), a.machine, a.weekdays, a.start, a.end
             ),
             0,
         ),
-        required("--machine"),
-        required("--weekdays"),
-        required("--start"),
-        required("--end"),
+        c.required("--machine"),
+        c.required("--weekdays"),
+        c.required("--start"),
+        c.required("--end"),
     )
-    leaf(
+    c.leaf(
         calendar,
         "shifts",
         "list a machine's shifts",
         lambda db, a: (wash_planning.list_machine_shifts(db, a.machine), 0),
-        required("--machine"),
+        c.required("--machine"),
     )
-    leaf(
+    c.leaf(
         calendar,
         "blackout",
         "record a machine blackout window",
         lambda db, a: (
             wash_planning.add_machine_blackout(
-                db, actor_from(a), a.machine, a.starts_at, a.ends_at, a.reason
+                db, c.actor_from(a), a.machine, a.starts_at, a.ends_at, a.reason
             ),
             0,
         ),
-        required("--machine"),
-        required("--starts-at"),
-        required("--ends-at"),
-        defaulted("--reason", ""),
+        c.required("--machine"),
+        c.required("--starts-at"),
+        c.required("--ends-at"),
+        c.defaulted("--reason", ""),
     )
-    leaf(
+    c.leaf(
         calendar,
         "blackouts",
         "list a machine's blackouts",
         lambda db, a: (wash_planning.list_machine_blackouts(db, a.machine), 0),
-        required("--machine"),
+        c.required("--machine"),
     )
 
 
