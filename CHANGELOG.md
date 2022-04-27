@@ -6,6 +6,28 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2023-12-24
+
+### Added
+
+- Wash scheduling: queued batches sequenced onto registered machines
+  inside shifts and blackouts, with program changeover rules and due
+  times from delivery commitments; schedules preview, persist as
+  drafts with lateness named, and apply to pin batches to machines.
+- Demand forecasting from delivered history: weekday seasonality over
+  an exponentially-weighted level with trend, forecast intervals,
+  persisted forecast runs, par recommendations at a service level,
+  and backtesting on held-out history.
+- Recurring delivery generation from contract weekdays with top-up to
+  par quantities and named conflicts for existing deliveries.
+- Machine calendars (shifts and blackouts); export format v10.
+
+### Changed
+
+- Oversized modules split at real seams (maintenance from machines,
+  later migrations, export table specifications); duplication ceilings
+  ratcheted to 33% / 42 blocks after measured reductions.
+
 ## [0.5.0] - 2023-12-24
 
 ### Added

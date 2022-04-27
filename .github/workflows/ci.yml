@@ -23,11 +23,10 @@ jobs:
       - name: Typecheck (strict)
         run: mypy
       - name: Duplication gate
-        # Ceilings re-baselined 2026-12-24 under the fuller duplication
-        # measure (raw/filtered/blocks/near-duplicate pairs); the old
-        # 29%/2 gate used a narrower filter and predates the domain
-        # round. Ratchet down from here as duplication is removed.
-        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 34 --max-repeated-blocks 45
+        # Ceilings ratcheted down 2026-12-24 after the mutation choke
+        # point, shared record helpers and fixture sharing cut real
+        # duplication (measured 32.65% / 41 blocks). Keep ratcheting.
+        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 33 --max-repeated-blocks 42
       - name: Dependency audit
         run: pip-audit
 
