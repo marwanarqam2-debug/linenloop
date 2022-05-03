@@ -45,6 +45,10 @@ cents; fractional cents are refused.
 | `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
 | `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
 | `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
+| `schedule` | `create`, `preview`, `list`, `show`, `assignments`, `apply` |
+| `forecast` | `create`, `list`, `show`, `lines`, `par-advice`, `backtest` |
+| `planning` | `generate-deliveries` |
+| `calendar` | `shift`, `shifts`, `blackout`, `blackouts` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -139,4 +143,19 @@ linenloop --db plant.db --actor sam wash advance WB-1
 linenloop --db plant.db --actor sam wash advance WB-1
 linenloop --db plant.db report plant-capacity --period-start 2027-01-01 --period-end 2027-01-31
 linenloop --db plant.db report stock-ageing
+```
+
+Scheduling, forecasting and recurring generation plan before they act:
+previews write nothing, and conflicts are reported with exit `1`.
+
+```bash
+linenloop --db plant.db --actor sam calendar shift --machine W-1 --weekdays mon,tue,wed,thu,fri --start 06:00 --end 22:00
+linenloop --db plant.db calendar shifts --machine W-1
+linenloop --db plant.db schedule preview --horizon-start 2027-01-11T06:00 --horizon-end 2027-01-12T22:00 --plant NORTH
+linenloop --db plant.db --actor sam schedule create --code SCH-1 --horizon-start 2027-01-11T06:00 --horizon-end 2027-01-12T22:00 --plant NORTH
+linenloop --db plant.db schedule assignments SCH-1
+linenloop --db plant.db --actor sam schedule apply SCH-1
+linenloop --db plant.db planning generate-deliveries --start 2027-02-01 --end 2027-02-07 --contract C-100 --preview
+linenloop --db plant.db --actor sam planning generate-deliveries --start 2027-02-01 --end 2027-02-07 --contract C-100
+linenloop --db plant.db forecast par-advice --contract C-100 --lead-days 3 --service-level 95
 ```

@@ -30,6 +30,8 @@ _CODED_TABLES = frozenset(
         "transfers",
         "repair_orders",
         "machines",
+        "wash_schedules",
+        "forecast_runs",
     }
 )
 

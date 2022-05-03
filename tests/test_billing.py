@@ -1,5 +1,6 @@
 import pytest
 
+from linenloop import deliveries
 from linenloop.billing import (
     generate_invoice,
     issue_invoice,
@@ -10,13 +11,6 @@ from linenloop.billing import (
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
-from linenloop.deliveries import (
-    add_delivery_line,
-    complete_delivery,
-    dispatch_delivery,
-    pick_delivery,
-    plan_delivery,
-)
 from linenloop.errors import ConflictError
 from linenloop.inventory import receive_stock
 from linenloop.items import add_item
@@ -46,11 +40,11 @@ def seeded(db: Database) -> Database:
     set_contract_line(db, "sam", "C-100", "SHT-Q", 120, rental_cents=150)
     set_contract_status(db, "sam", "C-100", "active")
     receive_stock(db, "sam", "SHT-Q", 100)
-    plan_delivery(db, "sam", "D-1", "C-100", "2026-12-28")
-    add_delivery_line(db, "sam", "D-1", "SHT-Q", "deliver", 40)
-    pick_delivery(db, "sam", "D-1")
-    dispatch_delivery(db, "sam", "D-1")
-    complete_delivery(db, "sam", "D-1")
+    deliveries.plan_delivery(db, "sam", "D-1", "C-100", "2026-12-28")
+    deliveries.add_delivery_line(db, "sam", "D-1", "SHT-Q", "deliver", 40)
+    deliveries.pick_delivery(db, "sam", "D-1")
+    deliveries.dispatch_delivery(db, "sam", "D-1")
+    deliveries.complete_delivery(db, "sam", "D-1")
     return db
 
 

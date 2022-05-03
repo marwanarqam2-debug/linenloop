@@ -13,20 +13,13 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.money import tax_cents
 from linenloop.pricing import PricingResolver
-from linenloop.validation import (
-    optional_text,
-    parse_date,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 INVOICE_STATUSES = ("draft", "issued", "paid", "overdue", "void")
 PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "direct_debit", "other")
@@ -55,12 +48,12 @@ def generate_invoice(
     period_end: str,
     tax_rate_bps: int = 0,
 ) -> Row:
-    code = require_code(code)
-    start = parse_date(period_start, "period start")
-    end = parse_date(period_end, "period end")
+    code = v.require_code(code)
+    start = v.parse_date(period_start, "period start")
+    end = v.parse_date(period_end, "period end")
     if end < start:
         raise ValidationError("period end must not be before period start")
-    require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
+    v.require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
     customer = get_customer(db, customer_code)
     if db.query_one("SELECT id FROM invoices WHERE code = ?", (code,)):
         raise ConflictError(f"invoice code already exists: {code}")
@@ -88,7 +81,7 @@ def generate_invoice(
         quote = resolver.resolve(
             int(line["contract_id"]),
             int(line["item_id"]),
-            parse_date(str(line["scheduled_on"])),
+            v.parse_date(str(line["scheduled_on"])),
             int(line["quantity"]),
         )
         key = (int(line["item_id"]), quote.cents, quote.card_code or "")
@@ -193,7 +186,7 @@ def get_invoice(db: Database, code: str) -> Row:
         "           WHERE p.invoice_id = inv.id), 0) AS paid_cents"
         " FROM invoices inv JOIN customers cu ON cu.id = inv.customer_id"
         " WHERE inv.code = ?",
-        (require_code(code),),
+        (v.require_code(code),),
     )
     if row is None:
         raise NotFoundError(f"no such invoice: {code}")
@@ -204,7 +197,7 @@ def get_invoice(db: Database, code: str) -> Row:
 def list_invoices(
     db: Database, customer_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
+    v.require_int(limit, "limit", 1, 10000)
     rows = db.query(
         "SELECT inv.*, cu.code AS customer_code,"
         " COALESCE((SELECT SUM(amount_cents) FROM payments p"
@@ -241,8 +234,8 @@ def add_invoice_line(
     tax_rate_bps: int = 0,
 ) -> Row:
     """Add a manual line (loss, damage, delivery fee) to a draft invoice."""
-    require_int(quantity, "quantity", 1, 1000000)
-    require_int(unit_cents, "unit price", minimum=0)
+    v.require_int(quantity, "quantity", 1, 1000000)
+    v.require_int(unit_cents, "unit price", minimum=0)
     invoice = get_invoice(db, code)
     if invoice["status"] != "draft":
         raise StateError(f"invoice {code} is {invoice['status']}; lines need a draft")
@@ -253,7 +246,7 @@ def add_invoice_line(
         (
             invoice["id"],
             item_id,
-            require_text(description, "description"),
+            v.require_text(description, "description"),
             quantity,
             unit_cents,
             quantity * unit_cents,
@@ -278,7 +271,7 @@ def outstanding_cents(db: Database, customer_id: int) -> int:
 
 @mutation
 def issue_invoice(db: Database, actor: str, code: str, issued_on: str) -> Row:
-    issued = parse_date(issued_on, "issue date")
+    issued = v.parse_date(issued_on, "issue date")
     invoice = get_invoice(db, code)
     if invoice["status"] != "draft":
         raise StateError(f"invoice {code} is {invoice['status']}, not draft")
@@ -315,9 +308,9 @@ def record_payment(
     paid_on: str,
     reference: str = "",
 ) -> Row:
-    require_int(amount_cents, "payment amount", minimum=1)
-    method = require_choice(method, PAYMENT_METHODS, "payment method")
-    paid = parse_date(paid_on, "payment date")
+    v.require_int(amount_cents, "payment amount", minimum=1)
+    method = v.require_choice(method, PAYMENT_METHODS, "payment method")
+    paid = v.parse_date(paid_on, "payment date")
     invoice = get_invoice(db, code)
     if invoice["status"] not in ("issued", "overdue"):
         raise StateError(f"invoice {code} is {invoice['status']}; payments need an issued invoice")
@@ -333,7 +326,7 @@ def record_payment(
             invoice["id"],
             amount_cents,
             method,
-            optional_text(reference, "reference", 100),
+            v.optional_text(reference, "reference", 100),
             paid.isoformat(),
             utc_now(),
         ),
@@ -373,7 +366,7 @@ def void_invoice(db: Database, actor: str, code: str) -> Row:
 @mutation
 def mark_overdue(db: Database, actor: str, as_of: str) -> list[Row]:
     """Flip issued invoices past their due date to overdue; return them."""
-    day = parse_date(as_of, "as-of date")
+    day = v.parse_date(as_of, "as-of date")
     rows = db.query(
         "SELECT id, code FROM invoices"
         " WHERE status = 'issued' AND due_on IS NOT NULL AND due_on < ?"

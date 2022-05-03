@@ -13,7 +13,10 @@ Linenloop is layered so rules are testable without a terminal:
    `inventory`, `deliveries`, `laundry`, `rate_cards`, `pricing`,
    `charges`, `billing`, `vehicles`, `routes`, `route_planning`,
    `route_execution`, `plants`, `transfers`, `repairs`, `machines`,
-   `reports`, `plant_reports`, `portability`: state machines,
+   `reports`, `plant_reports`, `portability`, plus the pure derivation
+   modules `scheduling`, `forecasting` and `recurring` (no persistence;
+   services `wash_planning` and `demand` gather inputs and persist
+   results): state machines,
    cross-entity rules (a delivery needs an active contract on a contract
    delivery day; a wash line's program must match the batch; issuing an
    invoice checks the credit limit; route dispatch checks simulated load
@@ -23,7 +26,8 @@ Linenloop is layered so rules are testable without a terminal:
    append-only.
 4. **CLI** — the `cli` package: parse, call, format. `cli.common` owns
    rendering and parser registration; one module per command group
-   (`catalogue`, `facilities`, `operations`, `accounts`, `system`) registers its leaves.
+   (`catalogue`, `facilities`, `workshop`, `operations`, `accounts`,
+   `planning`, `system`) registers its leaves.
    Text or JSON, one exit-code contract (0 answered, 1 negative/partial,
    2 unusable input).
 5. **Observability** — `observability` (structured logging, text or

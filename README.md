@@ -76,6 +76,18 @@ rather than rounded.
   with programs and capacity that wash batches must respect; maintenance
   schedules fall due by days or wash cycles, and downtime events feed
   availability reporting.
+- **Wash scheduling.** Queued batches are sequenced onto registered
+  machines inside their shifts and blackouts, with program changeover
+  time and due times from delivery commitments. Schedules are drafted,
+  inspected for lateness, then applied to pin batches to machines.
+- **Forecasting and par advice.** Delivered history per contract and
+  item, zero-filled by calendar day, feeds a weekday-seasonal forecast
+  with intervals; par recommendations cover lead-time demand plus
+  safety stock at a chosen service level, and backtests score the
+  model on held-out history.
+- **Recurring deliveries.** Contract weekdays generate planned
+  deliveries for a window, topping sites up to par, with existing
+  deliveries and out-of-contract dates reported as named conflicts.
 - **Loss and damage charges.** Collection shortfalls beyond a tolerance
   and pieces recorded damaged generate pending charges, which the next
   invoice picks up. Charges can be waived with a reason or disputed while

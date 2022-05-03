@@ -163,6 +163,16 @@ def add_transfer_line(db: Database, actor: str, code: str, item_code: str, quant
     return get_transfer(db, code)
 
 
+def _outstanding(line: Row) -> int:
+    return (
+        int(line["quantity"])
+        - int(line["received_quantity"])
+        - int(line["damaged_quantity"])
+        - int(line["lost_quantity"])
+        - int(line["returned_quantity"])
+    )
+
+
 def _lines_with_items(db: Database, transfer_id: int) -> list[Row]:
     return db.query(
         "SELECT tl.*, i.code AS item_code FROM transfer_lines tl"
@@ -239,13 +249,7 @@ def _account(
         if quantity == 0:
             continue
         line = lines[item_code]
-        outstanding = (
-            int(line["quantity"])
-            - int(line["received_quantity"])
-            - int(line["damaged_quantity"])
-            - int(line["lost_quantity"])
-            - int(line["returned_quantity"])
-        )
+        outstanding = _outstanding(line)
         if quantity > outstanding:
             raise ConflictError(
                 f"{item_code}: {quantity} exceeds {outstanding} outstanding"
@@ -391,13 +395,7 @@ def return_transfer(db: Database, actor: str, code: str) -> Row:
     if transfer["status"] not in ("in_transit", "partially_received"):
         raise StateError(f"transfer {code} is {transfer['status']}; nothing to return")
     for line in _lines_with_items(db, int(transfer["id"])):
-        outstanding = (
-            int(line["quantity"])
-            - int(line["received_quantity"])
-            - int(line["damaged_quantity"])
-            - int(line["lost_quantity"])
-            - int(line["returned_quantity"])
-        )
+        outstanding = _outstanding(line)
         if outstanding == 0:
             continue
         apply_pool_delta(

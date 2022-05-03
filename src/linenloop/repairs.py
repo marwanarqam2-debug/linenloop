@@ -146,6 +146,17 @@ def list_repair_lines(db: Database, code: str) -> list[Row]:
     return rows
 
 
+def _repair_line(db: Database, order: Row, code: str, item_code: str) -> tuple[Row, Row]:
+    item = get_item(db, item_code)
+    line = db.query_one(
+        "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
+        (order["id"], item["id"]),
+    )
+    if line is None:
+        raise ValidationError(f"no line for item {item_code} on repair order {code}")
+    return item, line
+
+
 def _reserved(db: Database, item_id: int, plant_id: int | None) -> int:
     row = db.query_one(
         "SELECT COALESCE(SUM(rl.quantity), 0) AS n FROM repair_lines rl"
@@ -216,13 +227,7 @@ def inspect_repair_line(
     order = get_repair_order(db, code)
     if order["status"] not in _OPEN:
         raise StateError(f"repair order {code} is {order['status']}; cannot inspect")
-    item = get_item(db, item_code)
-    line = db.query_one(
-        "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
-        (order["id"], item["id"]),
-    )
-    if line is None:
-        raise ValidationError(f"no line for item {item_code} on repair order {code}")
+    item, line = _repair_line(db, order, code, item_code)
     if int(line["inspected_quantity"]) + inspected_now > int(line["quantity"]):
         raise ConflictError(
             f"{item_code}: inspecting {inspected_now} more exceeds"
@@ -284,13 +289,7 @@ def record_repair_work(
     order = get_repair_order(db, code)
     if order["status"] != "in_repair":
         raise StateError(f"repair order {code} is {order['status']}, not in repair")
-    item = get_item(db, item_code)
-    line = db.query_one(
-        "SELECT * FROM repair_lines WHERE order_id = ? AND item_id = ?",
-        (order["id"], item["id"]),
-    )
-    if line is None:
-        raise ValidationError(f"no line for item {item_code} on repair order {code}")
+    item, line = _repair_line(db, order, code, item_code)
     if int(line["repaired_quantity"]) + repaired > int(line["repairable_quantity"]):
         raise ConflictError(
             f"{item_code}: only {line['repairable_quantity']} piece(s) were judged repairable"

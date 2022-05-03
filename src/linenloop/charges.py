@@ -19,19 +19,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.deliveries import get_delivery, list_delivery_lines
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
-from linenloop.validation import (
-    optional_text,
-    parse_date,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 
 CHARGE_KINDS = ("loss", "damage")
 CHARGE_STATUSES = ("pending", "invoiced", "waived", "disputed")
@@ -93,10 +86,10 @@ def add_charge(
     reason: str = "",
 ) -> Row:
     """Record a manual charge, e.g. loss found at a stocktake."""
-    code = require_code(code, "charge code")
-    kind = require_choice(kind, CHARGE_KINDS, "charge kind")
-    require_int(quantity, "quantity", 1, 1000000)
-    day = parse_date(incurred_on, "incurred date")
+    code = v.require_code(code, "charge code")
+    kind = v.require_choice(kind, CHARGE_KINDS, "charge kind")
+    v.require_int(quantity, "quantity", 1, 1000000)
+    day = v.parse_date(incurred_on, "incurred date")
     customer = get_customer(db, customer_code)
     item = get_item(db, item_code)
     if unit_cents is None:
@@ -106,7 +99,7 @@ def add_charge(
                 " piece is not automatically a full replacement"
             )
         unit_cents = int(item["replacement_cents"])
-    require_int(unit_cents, "unit price", minimum=0)
+    v.require_int(unit_cents, "unit price", minimum=0)
     if db.query_one("SELECT id FROM charges WHERE code = ?", (code,)):
         raise ConflictError(f"charge code already exists: {code}")
     _insert_charge(
@@ -119,7 +112,7 @@ def add_charge(
         kind,
         quantity,
         unit_cents,
-        optional_text(reason, "reason"),
+        v.optional_text(reason, "reason"),
         day.isoformat(),
     )
     return get_charge(db, code)
@@ -146,9 +139,9 @@ def list_charges(
     status: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
+    v.require_int(limit, "limit", 1, 10000)
     if status is not None:
-        status = require_choice(status, CHARGE_STATUSES, "status")
+        status = v.require_choice(status, CHARGE_STATUSES, "status")
     return db.query(
         "SELECT ch.*, cu.code AS customer_code, i.code AS item_code,"
         " d.code AS delivery_code FROM charges ch"
@@ -176,7 +169,7 @@ def generate_charges(
     (required when any damaged pieces exist, for the reason in
     :func:`add_charge`).
     """
-    require_int(tolerance, "tolerance", 0, 1000000)
+    v.require_int(tolerance, "tolerance", 0, 1000000)
     created: list[Row] = []
     updated: list[Row] = []
     skipped: list[Row] = []
@@ -263,7 +256,7 @@ def _set_charge_status(
         raise StateError(f"charge {code} is {charge['status']}; it cannot become {status}")
     db.execute(
         "UPDATE charges SET status = ?, reason = ? WHERE id = ?",
-        (status, optional_text(reason, "reason") or charge["reason"], charge["id"]),
+        (status, v.optional_text(reason, "reason") or charge["reason"], charge["id"]),
     )
     db.audit(
         actor,
@@ -278,7 +271,7 @@ def _set_charge_status(
 def waive_charge(db: Database, actor: str, code: str, reason: str) -> Row:
     """Write a charge off, with the reason on record. Waiving is final."""
     return _set_charge_status(
-        db, actor, code, "waived", ("pending", "disputed"), require_text(reason, "reason")
+        db, actor, code, "waived", ("pending", "disputed"), v.require_text(reason, "reason")
     )
 
 

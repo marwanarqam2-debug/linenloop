@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import date
+from datetime import date, datetime
 
 from linenloop.errors import ValidationError
 
@@ -120,3 +120,13 @@ def require_coordinate(value: float, field: str, minimum: float, maximum: float)
     if value < minimum or value > maximum:
         raise ValidationError(f"{field} must be between {minimum} and {maximum}: {value}")
     return value
+
+
+def parse_moment(value: str, field: str = "datetime") -> datetime:
+    """An ISO datetime (``YYYY-MM-DDTHH:MM``), refused loudly otherwise."""
+    try:
+        return datetime.fromisoformat(value.strip())
+    except ValueError:
+        raise ValidationError(
+            f"{field} must be an ISO datetime (YYYY-MM-DDTHH:MM): {value!r}"
+        ) from None

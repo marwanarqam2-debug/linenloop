@@ -16,22 +16,10 @@ from conftest import Cli
 
 
 def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
-    def ok(*argv: str) -> None:
-        assert cli(*argv) == 0, argv
+    ok = cli.ok
 
     ok("init")
-    ok(
-        "customer",
-        "add",
-        "--code",
-        "HTL-01",
-        "--name",
-        "Harbour Hotel",
-        "--kind",
-        "hotel",
-        "--credit-limit",
-        "10000.00",
-    )
+    cli.add_customer(name="Harbour Hotel", credit_limit="10000.00")
     ok(
         "site",
         "add",
@@ -65,22 +53,7 @@ def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
         "north",
         "--primary",
     )
-    ok(
-        "item",
-        "add",
-        "--code",
-        "SHT-Q",
-        "--name",
-        "Queen sheet",
-        "--category",
-        "sheet",
-        "--rental",
-        "1.85",
-        "--replacement",
-        "24.00",
-        "--weight-grams",
-        "650",
-    )
+    cli.add_item(name="Queen sheet", weight_grams=650)
     ok(
         "contract",
         "add",
