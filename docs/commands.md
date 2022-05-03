@@ -50,6 +50,12 @@ cents; fractional cents are refused.
 | `planning` | `generate-deliveries` |
 | `calendar` | `shift`, `shifts`, `blackout`, `blackouts` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
+| `csv` | `export`, `import`, `entities` |
+| `edi` | `export`, `parse` |
+| `invoice-run` | `create`, `list`, `show`, `candidates`, `generate`, `approve`, `issue`, `cancel`, `invoices` |
+| `credit-note` | `issue`, `list`, `void` |
+| `dunning` | `run`, `history`, `ageing` |
+| `payment` | `record`, `show`, `credit` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
 

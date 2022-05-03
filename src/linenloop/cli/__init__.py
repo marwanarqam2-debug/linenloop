@@ -17,7 +17,16 @@ import time
 from collections.abc import Sequence
 
 from linenloop import __version__
-from linenloop.cli import accounts, catalogue, facilities, operations, planning, system, workshop
+from linenloop.cli import (
+    accounts,
+    catalogue,
+    facilities,
+    interchange,
+    operations,
+    planning,
+    system,
+    workshop,
+)
 from linenloop.cli.common import Handler, actor_from, render
 from linenloop.db import Database
 from linenloop.errors import LinenloopError
@@ -69,6 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     planning.register(groups)
     operations.register(groups)
     accounts.register(groups)
+    interchange.register(groups)
     system.register_reports(groups)
     return parser
 
