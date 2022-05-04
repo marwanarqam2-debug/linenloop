@@ -119,9 +119,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
         return exc.exit_status
-    except Exception:
-        # Unexpected defects are logged with a traceback and re-raised:
-        # masking them as a tidy exit code would hide bugs from operators.
+    except Exception as exc:
+        # Unexpected defects are recorded for error tracking, logged with
+        # a traceback and re-raised: masking them as a tidy exit code
+        # would hide bugs from operators.
+        if db is not None:
+            from linenloop.error_tracking import record_error
+
+            try:
+                record_error(db, label, actor_from(args), exc)
+            except Exception:
+                logger.exception("could not record error event for %s", label)
         logger.exception(
             "unexpected failure in %s", label, extra={"event": "command.crashed", "command": label}
         )

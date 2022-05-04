@@ -27,7 +27,7 @@ cents; fractional cents are refused.
 
 | Group | Commands |
 |---|---|
-| (top level) | `init`, `doctor`, `health` |
+| (top level) | `init`, `doctor`, `health`, `metrics` |
 | `customer` | `add`, `list`, `show`, `suspend`, `activate`, `close`, `position`, `stock` |
 | `site` | `add`, `list`, `show`, `close`, `activate` |
 | `contact` | `add`, `list`, `primary`, `set-primary`, `deactivate` |
@@ -56,6 +56,7 @@ cents; fractional cents are refused.
 | `credit-note` | `issue`, `list`, `void` |
 | `dunning` | `run`, `history`, `ageing` |
 | `payment` | `record`, `show`, `credit` |
+| `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
 

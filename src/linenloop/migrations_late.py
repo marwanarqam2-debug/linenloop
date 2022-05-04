@@ -273,4 +273,24 @@ LATER_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_allocations_payment ON payment_allocations(customer_payment_id);
         """,
     ),
+    (
+        14,
+        """
+        CREATE TABLE error_events (
+            id INTEGER PRIMARY KEY,
+            fingerprint TEXT NOT NULL,
+            command TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL DEFAULT '',
+            error_type TEXT NOT NULL,
+            message TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            occurrences INTEGER NOT NULL DEFAULT 1,
+            first_seen_at TEXT NOT NULL,
+            last_seen_at TEXT NOT NULL,
+            resolved_by TEXT,
+            resolved_at TEXT
+        );
+        CREATE INDEX idx_error_events_fingerprint ON error_events(fingerprint);
+        """,
+    ),
 )
