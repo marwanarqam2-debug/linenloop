@@ -11,7 +11,8 @@ Linenloop is layered so rules are testable without a terminal:
    audit trail every mutation writes to.
 3. **Domain** — `customers`, `sites`, `contacts`, `items`, `contracts`,
    `inventory`, `deliveries`, `laundry`, `rate_cards`, `pricing`,
-   `charges`, `billing`, `vehicles`, `routes`, `route_planning`,
+   `charges`, `billing`, `billing_runs`, `receivables`, `csv_interchange`,
+   `edi`/`edi_export`, `vehicles`, `routes`, `route_planning`,
    `route_execution`, `plants`, `transfers`, `repairs`, `machines`,
    `reports`, `plant_reports`, `portability`, plus the pure derivation
    modules `scheduling`, `forecasting` and `recurring` (no persistence;
@@ -27,14 +28,17 @@ Linenloop is layered so rules are testable without a terminal:
 4. **CLI** — the `cli` package: parse, call, format. `cli.common` owns
    rendering and parser registration; one module per command group
    (`catalogue`, `facilities`, `workshop`, `operations`, `accounts`,
-   `planning`, `system`) registers its leaves.
+   `planning`, `interchange`, `system`) registers its leaves.
    Text or JSON, one exit-code contract (0 answered, 1 negative/partial,
    2 unusable input).
 5. **Observability** — `observability` (structured logging, text or
-   one-JSON-object-per-line, on stderr only) and `health` (the liveness
-   probe and the deeper doctor checks). The domain never prints;
-   diagnostics go through the `linenloop` logger tree with a closed set of
-   structured fields.
+   one-JSON-object-per-line, on stderr only), `health` (the liveness
+   probe and the deeper doctor checks), `metrics` (Prometheus text
+   exposition read from the database at scrape time) and
+   `error_tracking` (unexpected exceptions fingerprinted, grouped and
+   resolvable, with an optional operator webhook). The domain never
+   prints; diagnostics go through the `linenloop` logger tree with a
+   closed set of structured fields.
 
 Stock lives in pools (`plant`, `customer`, `transit`, `wash`, `repair`,
 `retired`) with materialised balances plus an append-only movement ledger,

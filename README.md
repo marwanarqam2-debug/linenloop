@@ -88,6 +88,17 @@ rather than rounded.
 - **Recurring deliveries.** Contract weekdays generate planned
   deliveries for a window, topping sites up to par, with existing
   deliveries and out-of-contract dates reported as named conflicts.
+- **Interchange.** One CSV file per entity imports and exports through
+  the same domain rules as the CLI, with bad rows reported by number;
+  LLX1 fixed-format files (see `docs/edi.md`) carry deliveries and
+  invoices to partners who still batch by file, with control totals and
+  checksums verified on parse.
+- **Receivables.** Month-end invoicing runs draft one invoice per
+  customer, need a second person's approval, then issue as a batch.
+  Credit notes correct issued invoices without rewriting them, dunning
+  escalates overdue balances through named levels, and customer payments
+  allocate across open invoices with any remainder held as visible
+  customer credit.
 - **Loss and damage charges.** Collection shortfalls beyond a tolerance
   and pieces recorded damaged generate pending charges, which the next
   invoice picks up. Charges can be waived with a reason or disputed while
@@ -112,7 +123,12 @@ linenloop --db plant.db --log-level INFO --log-format json customer list
 `linenloop health` is a cheap liveness probe (integrity and schema
 version) suitable for container healthchecks; `linenloop doctor` runs the
 deeper checks — foreign keys, negative stock, invoice arithmetic,
-overpayments — and prints record counts for every table.
+overpayments, allocation and credit reconciliation — and prints record
+counts for every table. `linenloop metrics` prints operational gauges
+(stock by pool, open balances, backlogs) in Prometheus text format for
+a scraper. Unexpected internal errors are recorded and grouped under
+`linenloop errors list` until resolved, and can be POSTed to an
+operator-configured webhook (`LINENLOOP_ERROR_WEBHOOK_URL`).
 
 ## Docker
 
@@ -129,6 +145,8 @@ and keeps the database on the `/data` volume. See `docker-compose.yaml`.
 
 - [Command reference](docs/commands.md) — every group, command and flag,
   with a worked example day.
+- [LLX1 interchange format](docs/edi.md) — fixed-format delivery and
+  invoice files, control totals and checksums.
 - [Architecture](docs/architecture.md) — layering, transaction boundaries,
   and the rules each module owns.
 - [Operations runbook](docs/runbook.md) — daily and monthly routines,

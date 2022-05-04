@@ -166,3 +166,25 @@ linenloop --db plant.db planning generate-deliveries --start 2027-02-01 --end 20
 linenloop --db plant.db --actor sam planning generate-deliveries --start 2027-02-01 --end 2027-02-07 --contract C-100
 linenloop --db plant.db forecast par-advice --contract C-100 --lead-days 3 --service-level 95
 ```
+
+Interchange and receivables close the loop. CSV files move one entity
+per file (`csv entities` lists the columns; import reports bad rows by
+number and `--dry-run` validates without applying). LLX1 fixed-format
+files carry deliveries and invoices to partners who still batch by
+file; see `docs/edi.md`. Month-end billing runs as a batch that a
+second person approves before anything is issued:
+
+```bash
+linenloop --db plant.db csv entities
+linenloop --db plant.db --actor sam invoice-run create --code RUN-2027-01 --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db invoice-run candidates RUN-2027-01
+linenloop --db plant.db --actor sam invoice-run generate RUN-2027-01
+linenloop --db plant.db --actor pat invoice-run approve RUN-2027-01
+linenloop --db plant.db --actor pat invoice-run issue RUN-2027-01 --on 2027-02-01
+linenloop --db plant.db --actor sam credit-note issue --code CN-1 --invoice INV-1 --amount 22.00 --reason "short delivery agreed"
+linenloop --db plant.db --actor sam payment record --code PAY-1 --customer HTL-01 --amount 100.00 --method bank_transfer --on 2027-02-10 --allocate INV-1=100.00
+linenloop --db plant.db payment show PAY-1
+linenloop --db plant.db dunning ageing --as-of 2027-02-15
+linenloop --db plant.db metrics
+linenloop --db plant.db errors list
+```

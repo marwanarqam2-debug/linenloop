@@ -181,6 +181,51 @@ def health_report(db: Database) -> dict[str, Any]:
             )
         )
 
+    if "payment_allocations" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM customer_payments cp"
+            " WHERE (SELECT COALESCE(SUM(amount_cents), 0) FROM payment_allocations pa"
+            "        WHERE pa.customer_payment_id = cp.id) > cp.amount_cents"
+        )
+        over = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "payment_allocations",
+                "ok" if over == 0 else "fail",
+                "allocations within payments" if over == 0 else f"{over} payment(s) over-allocated",
+            )
+        )
+    if "credit_notes" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM invoices inv"
+            " WHERE (SELECT COALESCE(SUM(amount_cents), 0) FROM credit_notes cn"
+            "        WHERE cn.invoice_id = inv.id AND cn.status = 'issued')"
+            "       + (SELECT COALESCE(SUM(amount_cents), 0) FROM payments p"
+            "          WHERE p.invoice_id = inv.id) > inv.total_cents"
+        )
+        over = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "credit_notes",
+                "ok" if over == 0 else "fail",
+                "credits and payments within invoice totals"
+                if over == 0
+                else f"{over} invoice(s) over-credited",
+            )
+        )
+    if "error_events" in table_set:
+        row = db.query_one("SELECT COUNT(*) AS n FROM error_events WHERE status = 'open'")
+        open_errors = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "error_events",
+                "ok" if open_errors == 0 else "warn",
+                "no unresolved internal errors"
+                if open_errors == 0
+                else f"{open_errors} unresolved internal error(s); see errors list",
+            )
+        )
+
     counts: dict[str, int] = {}
     for table in tables:
         # Table names come from sqlite_master, never from user input.
