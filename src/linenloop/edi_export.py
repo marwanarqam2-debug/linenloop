@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from linenloop import edi
@@ -62,36 +63,34 @@ def invoice_document(db: Database, code: str) -> edi.Document:
     )
 
 
-def export_edi(
-    db: Database,
-    sender: str,
-    receiver: str,
-    created_on: str,
-    control: int,
-    delivery_codes: list[str],
-    invoice_codes: list[str],
-) -> str:
-    documents = [delivery_document(db, code) for code in delivery_codes]
-    documents += [invoice_document(db, code) for code in invoice_codes]
-    return edi.render_interchange(edi.Interchange(sender, receiver, created_on, control, documents))
+@dataclass(frozen=True)
+class ExportRequest:
+    sender: str
+    receiver: str
+    created_on: str
+    control: int
+    delivery_codes: list[str] = field(default_factory=list)
+    invoice_codes: list[str] = field(default_factory=list)
 
 
-def write_edi_export(
-    db: Database,
-    path: str | Path,
-    sender: str,
-    receiver: str,
-    created_on: str,
-    control: int,
-    delivery_codes: list[str],
-    invoice_codes: list[str],
-) -> Path:
+def export_edi(db: Database, request: ExportRequest) -> str:
+    documents = [delivery_document(db, code) for code in request.delivery_codes]
+    documents += [invoice_document(db, code) for code in request.invoice_codes]
+    return edi.render_interchange(
+        edi.Interchange(
+            request.sender,
+            request.receiver,
+            request.created_on,
+            request.control,
+            documents,
+        )
+    )
+
+
+def write_edi_export(db: Database, path: str | Path, request: ExportRequest) -> Path:
     target = Path(path)
     try:
-        target.write_text(
-            export_edi(db, sender, receiver, created_on, control, delivery_codes, invoice_codes),
-            encoding="utf-8",
-        )
+        target.write_text(export_edi(db, request), encoding="utf-8")
     except OSError as exc:
         raise EnvironmentError_(f"cannot write EDI export {path}: {exc}") from exc
     return target

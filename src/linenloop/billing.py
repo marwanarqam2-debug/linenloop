@@ -179,24 +179,32 @@ def generate_invoice(
     return get_invoice(db, code)
 
 
-def get_invoice(db: Database, code: str) -> Row:
-    row = db.query_one(
-        "SELECT inv.*, cu.code AS customer_code,"
-        " COALESCE((SELECT SUM(amount_cents) FROM payments p"
-        "           WHERE p.invoice_id = inv.id), 0) AS paid_cents,"
-        " COALESCE((SELECT SUM(amount_cents) FROM credit_notes cn"
-        "           WHERE cn.invoice_id = inv.id AND cn.status = 'issued'), 0)"
-        " AS credit_cents"
-        " FROM invoices inv JOIN customers cu ON cu.id = inv.customer_id"
-        " WHERE inv.code = ?",
-        (v.require_code(code),),
-    )
-    if row is None:
-        raise NotFoundError(f"no such invoice: {code}")
+_INVOICE_SELECT = (
+    "SELECT inv.*, cu.code AS customer_code,"
+    " COALESCE((SELECT SUM(amount_cents) FROM payments p"
+    "           WHERE p.invoice_id = inv.id), 0) AS paid_cents,"
+    " COALESCE((SELECT SUM(amount_cents) FROM credit_notes cn"
+    "           WHERE cn.invoice_id = inv.id AND cn.status = 'issued'), 0)"
+    " AS credit_cents"
+    " FROM invoices inv JOIN customers cu ON cu.id = inv.customer_id"
+)
+
+
+def _with_balance(row: Row) -> Row:
     row["balance_cents"] = (
         int(row["total_cents"]) - int(row["paid_cents"]) - int(row["credit_cents"])
     )
     return row
+
+
+def get_invoice(db: Database, code: str) -> Row:
+    row = db.query_one(
+        _INVOICE_SELECT + " WHERE inv.code = ?",
+        (v.require_code(code),),
+    )
+    if row is None:
+        raise NotFoundError(f"no such invoice: {code}")
+    return _with_balance(row)
 
 
 def list_invoices(
@@ -204,22 +212,11 @@ def list_invoices(
 ) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
     rows = db.query(
-        "SELECT inv.*, cu.code AS customer_code,"
-        " COALESCE((SELECT SUM(amount_cents) FROM payments p"
-        "           WHERE p.invoice_id = inv.id), 0) AS paid_cents,"
-        " COALESCE((SELECT SUM(amount_cents) FROM credit_notes cn"
-        "           WHERE cn.invoice_id = inv.id AND cn.status = 'issued'), 0)"
-        " AS credit_cents"
-        " FROM invoices inv JOIN customers cu ON cu.id = inv.customer_id"
-        " WHERE (? IS NULL OR cu.code = ?) AND (? IS NULL OR inv.status = ?)"
+        _INVOICE_SELECT + " WHERE (? IS NULL OR cu.code = ?) AND (? IS NULL OR inv.status = ?)"
         " ORDER BY inv.code LIMIT ?",
         (customer_code, customer_code, status, status, limit),
     )
-    for row in rows:
-        row["balance_cents"] = (
-            int(row["total_cents"]) - int(row["paid_cents"]) - int(row["credit_cents"])
-        )
-    return rows
+    return [_with_balance(row) for row in rows]
 
 
 def list_invoice_lines(db: Database, code: str) -> list[Row]:

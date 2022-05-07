@@ -69,7 +69,9 @@ def _register_edi(groups: SubParsers) -> None:
         if not deliveries and not invoices:
             raise ValidationError("name at least one --deliveries or --invoices code")
         path = edi_export.write_edi_export(
-            db, a.path, a.sender, a.receiver, a.on, a.control, deliveries, invoices
+            db,
+            a.path,
+            edi_export.ExportRequest(a.sender, a.receiver, a.on, a.control, deliveries, invoices),
         )
         return {"path": str(path), "documents": len(deliveries) + len(invoices)}, 0
 
