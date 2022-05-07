@@ -6,6 +6,30 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2023-12-24
+
+### Added
+
+- CSV interchange per entity (customers, items, plants, machines,
+  contracts and lines, sites, contacts, vehicles; stock, deliveries
+  and invoices export-only) with declared columns, dry-run validation
+  and row-numbered error reporting.
+- LLX1 fixed-format EDI files for deliveries and invoices, documented
+  in docs/edi.md, with control totals and CRC-32 checksums verified on
+  parse; field overflow is refused, never truncated.
+- Invoicing runs: batch generation per period, approval by a second
+  person, batch issue with per-invoice failures named.
+- Credit notes against issued invoices, dunning escalation levels with
+  recorded history and aged receivables, and customer payment
+  allocation across open invoices with unallocated credit held visibly.
+- Prometheus-format operational metrics and internal error tracking
+  (grouped, resolvable, optional webhook); export format v11.
+
+### Changed
+
+- Invoice balance now nets payments and issued credit notes everywhere
+  it is reported, including outstanding and doctor reconciliation.
+
 ## [0.6.0] - 2023-12-24
 
 ### Added
