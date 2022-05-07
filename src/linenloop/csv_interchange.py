@@ -14,196 +14,16 @@ from __future__ import annotations
 
 import csv
 import io
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from linenloop.csv_specs import ENTITIES, Column, EntitySpec
 from linenloop.db import Database, require_actor
 from linenloop.errors import EnvironmentError_, PartialError, ValidationError
 from linenloop.money import format_cents, parse_cents
 from linenloop.validation import parse_date
 
-
-@dataclass(frozen=True)
-class Column:
-    name: str
-    kind: str = "text"  # text | int | cents | date | bool
-    required: bool = False
-    default: str = ""
-
-
-@dataclass(frozen=True)
-class EntitySpec:
-    name: str
-    columns: tuple[Column, ...]
-    export_sql: str
-    importable: bool = True
-
-    @property
-    def header(self) -> list[str]:
-        return [column.name for column in self.columns]
-
-
-def _cols(*specs: str) -> tuple[Column, ...]:
-    columns: list[Column] = []
-    for spec in specs:
-        parts = spec.split(":")
-        name = parts[0]
-        kind = parts[1] if len(parts) > 1 else "text"
-        required = len(parts) > 2 and parts[2] == "required"
-        columns.append(Column(name, kind, required))
-    return tuple(columns)
-
-
-ENTITIES: dict[str, EntitySpec] = {
-    "customers": EntitySpec(
-        "customers",
-        _cols(
-            "code:text:required",
-            "name:text:required",
-            "kind:text:required",
-            "email",
-            "phone",
-            "address",
-            "status",
-            "credit_limit:cents",
-            "payment_terms_days:int",
-        ),
-        "SELECT code, name, kind, email, phone, address, status,"
-        " credit_limit_cents AS credit_limit, payment_terms_days"
-        " FROM customers ORDER BY code",
-    ),
-    "items": EntitySpec(
-        "items",
-        _cols(
-            "code:text:required",
-            "name:text:required",
-            "category:text:required",
-            "size_label",
-            "fabric",
-            "weight_grams:int",
-            "rental:cents:required",
-            "replacement:cents:required",
-            "wash_program",
-            "status",
-        ),
-        "SELECT code, name, category, size_label, fabric, weight_grams,"
-        " rental_cents AS rental, replacement_cents AS replacement,"
-        " wash_program, status FROM items ORDER BY code",
-    ),
-    "plants": EntitySpec(
-        "plants",
-        _cols(
-            "code:text:required",
-            "name:text:required",
-            "address",
-            "daily_capacity_grams:int",
-            "is_default:bool",
-            "status",
-        ),
-        "SELECT code, name, address, daily_capacity_grams, is_default, status"
-        " FROM plants ORDER BY code",
-    ),
-    "machines": EntitySpec(
-        "machines",
-        _cols(
-            "code:text:required",
-            "plant_code:text:required",
-            "name:text:required",
-            "kind:text:required",
-            "capacity_grams:int:required",
-            "programs",
-            "status",
-        ),
-        "SELECT m.code, p.code AS plant_code, m.name, m.kind, m.capacity_grams,"
-        " m.programs, m.status FROM machines m JOIN plants p ON p.id = m.plant_id"
-        " ORDER BY m.code",
-    ),
-    "contracts": EntitySpec(
-        "contracts",
-        _cols(
-            "code:text:required",
-            "customer_code:text:required",
-            "starts_on:date:required",
-            "ends_on:date",
-            "delivery_weekdays",
-            "minimum_charge:cents",
-            "site_code",
-            "plant_code",
-            "status",
-        ),
-        "SELECT c.code, cu.code AS customer_code, c.starts_on, c.ends_on,"
-        " c.delivery_weekdays, c.minimum_charge_cents AS minimum_charge,"
-        " s.code AS site_code, p.code AS plant_code, c.status"
-        " FROM contracts c JOIN customers cu ON cu.id = c.customer_id"
-        " LEFT JOIN customer_sites s ON s.id = c.site_id"
-        " LEFT JOIN plants p ON p.id = c.plant_id ORDER BY c.code",
-    ),
-    "contract_lines": EntitySpec(
-        "contract_lines",
-        _cols(
-            "contract_code:text:required",
-            "item_code:text:required",
-            "par_level:int:required",
-            "rental:cents",
-        ),
-        "SELECT c.code AS contract_code, i.code AS item_code, cl.par_level,"
-        " cl.rental_cents AS rental FROM contract_lines cl"
-        " JOIN contracts c ON c.id = cl.contract_id"
-        " JOIN items i ON i.id = cl.item_id ORDER BY c.code, i.code",
-    ),
-    "stock": EntitySpec(
-        "stock",
-        _cols("item_code", "location", "customer_code", "plant_code", "quantity:int"),
-        "SELECT i.code AS item_code, b.location, cu.code AS customer_code,"
-        " p.code AS plant_code, b.quantity FROM stock_balances b"
-        " JOIN items i ON i.id = b.item_id"
-        " LEFT JOIN customers cu ON cu.id = b.customer_id AND b.customer_id != 0"
-        " LEFT JOIN plants p ON p.id = b.plant_id AND b.plant_id != 0"
-        " WHERE b.quantity != 0 ORDER BY i.code, b.location",
-        importable=False,
-    ),
-    "deliveries": EntitySpec(
-        "deliveries",
-        _cols(
-            "code",
-            "contract_code",
-            "customer_code",
-            "plant_code",
-            "scheduled_on:date",
-            "status",
-            "driver",
-        ),
-        "SELECT d.code, c.code AS contract_code, cu.code AS customer_code,"
-        " p.code AS plant_code, d.scheduled_on, d.status, d.driver"
-        " FROM deliveries d JOIN contracts c ON c.id = d.contract_id"
-        " JOIN customers cu ON cu.id = c.customer_id"
-        " LEFT JOIN plants p ON p.id = d.plant_id"
-        " ORDER BY d.scheduled_on, d.code",
-        importable=False,
-    ),
-    "invoices": EntitySpec(
-        "invoices",
-        _cols(
-            "code",
-            "customer_code",
-            "period_start:date",
-            "period_end:date",
-            "status",
-            "subtotal:cents",
-            "tax:cents",
-            "total:cents",
-            "issued_on:date",
-            "due_on:date",
-        ),
-        "SELECT inv.code, cu.code AS customer_code, inv.period_start,"
-        " inv.period_end, inv.status, inv.subtotal_cents AS subtotal,"
-        " inv.tax_cents AS tax, inv.total_cents AS total, inv.issued_on, inv.due_on"
-        " FROM invoices inv JOIN customers cu ON cu.id = inv.customer_id"
-        " ORDER BY inv.code",
-        importable=False,
-    ),
-}
+__all__ = ["ENTITIES", "Column", "EntitySpec"]
 
 
 def entity_spec(entity: str) -> EntitySpec:
@@ -386,11 +206,14 @@ class _DryRunRollback(Exception):
 def _import_row(db: Database, actor: str, entity: str, record: dict[str, Any]) -> str:
     # Imported here to keep module load order simple; each creator is the
     # same one the CLI calls, so CSV rows obey identical rules.
+    from linenloop.contacts import add_contact
     from linenloop.contracts import add_contract, set_contract_line
     from linenloop.customers import add_customer
     from linenloop.items import add_item
     from linenloop.machines import add_machine
     from linenloop.plants import add_plant
+    from linenloop.sites import add_site
+    from linenloop.vehicles import add_vehicle
 
     if entity == "customers":
         row = add_customer(
@@ -452,6 +275,41 @@ def _import_row(db: Database, actor: str, entity: str, record: dict[str, Any]) -
             minimum_charge_cents=record["minimum_charge"] or 0,
             site_code=record["site_code"],
             plant_code=record["plant_code"],
+        )
+    elif entity == "sites":
+        row = add_site(
+            db,
+            actor,
+            record["customer_code"],
+            record["code"],
+            record["name"],
+            address=record["address"] or "",
+            access_notes=record["access_notes"] or "",
+            window_start=record["window_start"] or "",
+            window_end=record["window_end"] or "",
+        )
+    elif entity == "contacts":
+        row = add_contact(
+            db,
+            actor,
+            record["customer_code"],
+            record["name"],
+            role=record["role"] or "general",
+            email=record["email"] or "",
+            phone=record["phone"] or "",
+            site_code=record["site_code"],
+            primary=bool(record["is_primary"]),
+        )
+        return f"{record['customer_code']}/{record['name']}"
+    elif entity == "vehicles":
+        row = add_vehicle(
+            db,
+            actor,
+            record["code"],
+            record["name"],
+            record["capacity_grams"],
+            record["capacity_pieces"],
+            registration=record["registration"] or "",
         )
     elif entity == "contract_lines":
         set_contract_line(

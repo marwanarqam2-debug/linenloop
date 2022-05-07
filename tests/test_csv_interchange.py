@@ -74,3 +74,28 @@ def test_import_items_contracts_and_lines(db: Database, tmp_path: Path) -> None:
     assert csvx.import_csv(db, "sam", "contract_lines", lines)["created"] == ["C-9/SHT-Q"]
     with pytest.raises(ValidationError, match="export-only"):
         csvx.import_csv(db, "sam", "invoices", lines)
+
+
+def test_import_sites_contacts_vehicles(db: Database, tmp_path: Path) -> None:
+    seed_customer_item(db)
+    sites = tmp_path / "sites.csv"
+    sites.write_text(
+        "customer_code,code,name,window_start,window_end\nHTL-01,north,North Wing,06:00,09:00\n",
+        encoding="utf-8",
+    )
+    assert csvx.import_csv(db, "sam", "sites", sites)["created"] == ["north"]
+    contacts = tmp_path / "contacts.csv"
+    contacts.write_text(
+        "customer_code,name,role,email,site_code,is_primary\n"
+        "HTL-01,Jo,operations,jo@example.com,north,true\n",
+        encoding="utf-8",
+    )
+    assert csvx.import_csv(db, "sam", "contacts", contacts)["created"] == ["HTL-01/Jo"]
+    vehicles = tmp_path / "vehicles.csv"
+    vehicles.write_text(
+        "code,name,capacity_grams,capacity_pieces\nVAN-1,Sprinter,800000,2000\n",
+        encoding="utf-8",
+    )
+    assert csvx.import_csv(db, "sam", "vehicles", vehicles)["created"] == ["VAN-1"]
+    assert "North Wing" in csvx.export_csv(db, "sites")
+    assert "jo@example.com" in csvx.export_csv(db, "contacts")
