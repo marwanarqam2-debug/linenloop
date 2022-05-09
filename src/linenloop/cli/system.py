@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
+from linenloop import error_tracking
 from linenloop.cli.common import actor_from, add_group, add_leaf
 from linenloop.db import Database
 from linenloop.health import health_report, quick_health
+from linenloop.metrics import metrics_text
 from linenloop.plant_reports import (
     machine_cycles,
     plant_capacity,
@@ -178,3 +180,22 @@ def register_top(groups: SubParsers) -> None:
     add_leaf(groups, "init", "create or migrate the database", _init)
     add_leaf(groups, "doctor", "deep database checks and record counts", _doctor)
     add_leaf(groups, "health", "quick liveness probe for healthchecks", _health)
+    add_leaf(
+        groups,
+        "metrics",
+        "operational metrics in Prometheus text format",
+        lambda db, a: (metrics_text(db), 0),
+    )
+    errors = add_group(groups, "errors", "internal error events")
+    add_leaf(
+        errors,
+        "list",
+        "list recorded internal errors",
+        lambda db, a: (error_tracking.list_error_events(db, a.status), 0),
+    ).add_argument("--status", default="open")
+    add_leaf(
+        errors,
+        "resolve",
+        "mark an error event resolved",
+        lambda db, a: (error_tracking.resolve_error_event(db, actor_from(a), a.event_id), 0),
+    ).add_argument("event_id", type=int)

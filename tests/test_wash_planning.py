@@ -212,21 +212,7 @@ def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
     )
     cli.ok("contract", "line", "C-1", "--item", "SHT-Q", "--par", "80")
     cli.ok("contract", "activate", "C-1")
-    assert (
-        cli(
-            "planning",
-            "generate-deliveries",
-            "--start",
-            "2027-02-01",
-            "--end",
-            "2027-02-07",
-            "--contract",
-            "C-1",
-            "--preview",
-        )
-        == 0
-    )
-    cli.ok(
+    generate = (
         "planning",
         "generate-deliveries",
         "--start",
@@ -236,18 +222,8 @@ def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         "--contract",
         "C-1",
     )
+    assert cli(*generate, "--preview") == 0
+    cli.ok(*generate)
     # Second run conflicts with the first: partial answer, exit 1.
-    assert (
-        cli(
-            "planning",
-            "generate-deliveries",
-            "--start",
-            "2027-02-01",
-            "--end",
-            "2027-02-07",
-            "--contract",
-            "C-1",
-        )
-        == 1
-    )
+    assert cli(*generate) == 1
     cli.ok("forecast", "par-advice", "--contract", "C-1")

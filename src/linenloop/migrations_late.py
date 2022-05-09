@@ -213,4 +213,84 @@ LATER_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_assignments_schedule ON wash_schedule_assignments(schedule_id, starts_at);
         """,
     ),
+    (
+        13,
+        """
+        CREATE TABLE invoice_runs (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            period_start TEXT NOT NULL,
+            period_end TEXT NOT NULL,
+            tax_rate_bps INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'draft',
+            created_by TEXT NOT NULL,
+            approved_by TEXT,
+            created_at TEXT NOT NULL,
+            approved_at TEXT
+        );
+        ALTER TABLE invoices ADD COLUMN run_id INTEGER REFERENCES invoice_runs(id);
+        CREATE TABLE credit_notes (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            amount_cents INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE dunning_events (
+            id INTEGER PRIMARY KEY,
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            level INTEGER NOT NULL,
+            as_of TEXT NOT NULL,
+            days_overdue INTEGER NOT NULL,
+            balance_cents INTEGER NOT NULL,
+            next_action_on TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE customer_payments (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            amount_cents INTEGER NOT NULL,
+            method TEXT NOT NULL,
+            reference TEXT NOT NULL DEFAULT '',
+            paid_on TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE payment_allocations (
+            customer_payment_id INTEGER NOT NULL REFERENCES customer_payments(id),
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            amount_cents INTEGER NOT NULL,
+            PRIMARY KEY (customer_payment_id, invoice_id)
+        );
+        ALTER TABLE payments ADD COLUMN customer_payment_id
+            INTEGER REFERENCES customer_payments(id);
+        CREATE INDEX idx_credit_notes_invoice ON credit_notes(invoice_id);
+        CREATE INDEX idx_dunning_invoice ON dunning_events(invoice_id, level);
+        CREATE INDEX idx_allocations_payment ON payment_allocations(customer_payment_id);
+        """,
+    ),
+    (
+        14,
+        """
+        CREATE TABLE error_events (
+            id INTEGER PRIMARY KEY,
+            fingerprint TEXT NOT NULL,
+            command TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL DEFAULT '',
+            error_type TEXT NOT NULL,
+            message TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            occurrences INTEGER NOT NULL DEFAULT 1,
+            first_seen_at TEXT NOT NULL,
+            last_seen_at TEXT NOT NULL,
+            resolved_by TEXT,
+            resolved_at TEXT
+        );
+        CREATE INDEX idx_error_events_fingerprint ON error_events(fingerprint);
+        """,
+    ),
 )
