@@ -4,6 +4,7 @@ from conftest import Cli, seed_contract_stock
 from linenloop import error_tracking
 from linenloop.db import Database
 from linenloop.metrics import metrics_text
+from linenloop.migrations import MIGRATIONS
 
 
 def test_metrics_exposition(db: Database) -> None:
@@ -11,7 +12,7 @@ def test_metrics_exposition(db: Database) -> None:
     text = metrics_text(db)
     assert "# TYPE linenloop_stock_pieces gauge" in text
     assert 'linenloop_stock_pieces{location="plant"} 100' in text
-    assert "linenloop_schema_version 14" in text
+    assert f"linenloop_schema_version {MIGRATIONS[-1][0]}" in text
     assert "linenloop_error_events_open 0" in text
 
 

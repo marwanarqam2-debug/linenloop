@@ -35,6 +35,13 @@ _CODED_TABLES = frozenset(
         "invoice_runs",
         "credit_notes",
         "customer_payments",
+        "staff",
+        "training_courses",
+        "roster_shifts",
+        "defect_codes",
+        "inspections",
+        "incidents",
+        "corrective_actions",
     }
 )
 

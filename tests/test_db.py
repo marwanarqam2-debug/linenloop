@@ -72,5 +72,14 @@ def test_migration_upgrade_from_v1_preserves_data(tmp_path: Path) -> None:
     tables = {
         row["name"] for row in database.query("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
-    assert {"customer_sites", "rate_cards", "charges", "routes"} <= tables
+    assert {
+        "customer_sites",
+        "rate_cards",
+        "charges",
+        "routes",
+        "staff",
+        "roster_shifts",
+        "inspections",
+        "incidents",
+    } <= tables
     database.close()
