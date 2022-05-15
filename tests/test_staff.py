@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, Cli, make_plant
 from linenloop import staff
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
@@ -117,3 +117,35 @@ def test_headcount_costs_contracted_minutes(db: Database) -> None:
     rows = {(row["plant_code"], row["role"]): row for row in staff.headcount(db)}
     assert rows[("NORTH", "driver")]["weekly_cost_cents"] == 1800 * 40
     assert rows[("NORTH", "washer_operator")]["weekly_minutes"] == 1200
+
+
+def test_staff_cli_round_trip(cli: Cli) -> None:
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North plant")
+    cli.ok(
+        "staff",
+        "add",
+        "--code",
+        "DRV-1",
+        "--name",
+        "Dana",
+        "--role",
+        "driver",
+        "--plant",
+        "NORTH",
+        "--hourly-rate",
+        "18.00",
+        "--licence-class",
+        "C",
+        "--licence-expires",
+        "2027-02-01",
+        "--medical-expires",
+        "2027-03-01",
+    )
+    cli.ok("staff", "list", "--role", "driver")
+    cli.ok("staff", "show", "DRV-1")
+    # Expiry inside the window is the negative answer: exit 1.
+    assert cli("staff", "expiring", "--as-of", "2027-01-01", "--within-days", "60") == 1
+    cli.ok("staff", "renew-licence", "DRV-1", "--licence-expires", "2030-02-01")
+    cli.ok("staff", "headcount")
+    cli.ok("staff", "suspend", "DRV-1")
+    cli.ok("staff", "activate", "DRV-1")

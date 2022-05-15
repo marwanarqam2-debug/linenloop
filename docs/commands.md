@@ -56,6 +56,7 @@ cents; fractional cents are refused.
 | `credit-note` | `issue`, `list`, `void` |
 | `dunning` | `run`, `history`, `ageing` |
 | `payment` | `record`, `show`, `credit` |
+| `staff` | `add`, `list`, `show`, `activate`, `suspend`, `leave-employment`, `renew-licence`, `expiring`, `headcount` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
