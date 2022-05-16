@@ -57,6 +57,7 @@ cents; fractional cents are refused.
 | `dunning` | `run`, `history`, `ageing` |
 | `payment` | `record`, `show`, `credit` |
 | `staff` | `add`, `list`, `show`, `activate`, `suspend`, `leave-employment`, `renew-licence`, `expiring`, `headcount` |
+| `leave` | `request`, `list`, `approve`, `reject`, `cancel`, `balance`, `calendar` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

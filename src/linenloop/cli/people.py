@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import staff
+from linenloop import leave, staff
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.money import parse_cents
@@ -43,6 +43,11 @@ def _expiring(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
 
 
 def register(groups: SubParsers) -> None:
+    _register_staff(groups)
+    _register_leave(groups)
+
+
+def _register_staff(groups: SubParsers) -> None:
     group = c.add_group(groups, "staff", "staff registry and credentials")
     c.leaf(
         group,
@@ -120,4 +125,55 @@ def register(groups: SubParsers) -> None:
         "headcount",
         "headcount and contracted cost by plant and role",
         lambda db, a: (staff.headcount(db), 0),
+    )
+
+
+def _register_leave(groups: SubParsers) -> None:
+    group = c.add_group(groups, "leave", "staff leave requests and balances")
+    c.leaf(
+        group,
+        "request",
+        "request leave for a staff member",
+        lambda db, a: (
+            leave.request_leave(db, c.actor_from(a), a.staff, a.kind, a.starts, a.ends, a.reason),
+            0,
+        ),
+        c.required("--staff"),
+        c.required("--kind"),
+        c.required("--starts"),
+        c.required("--ends"),
+        c.defaulted("--reason", ""),
+    )
+    c.leaf(
+        group,
+        "list",
+        "list leave records",
+        lambda db, a: (leave.list_leave(db, a.staff, a.status, a.limit), 0),
+        "--staff",
+        "--status",
+        c.integer("--limit", 500),
+    )
+    for verb, status in (("approve", "approved"), ("reject", "rejected"), ("cancel", "cancelled")):
+        c.leaf(
+            group,
+            verb,
+            f"mark leave {status}",
+            lambda db, a, s=status: (leave.decide_leave(db, c.actor_from(a), a.id, s), 0),
+            ("id", {"type": int}),
+        )
+    c.leaf(
+        group,
+        "balance",
+        "annual leave allowance and remaining days",
+        lambda db, a: (leave.leave_balance(db, a.staff, a.year), 0),
+        c.required("--staff"),
+        c.integer("--year"),
+    )
+    c.leaf(
+        group,
+        "calendar",
+        "approved absences overlapping a window",
+        lambda db, a: (leave.absence_calendar(db, a.starts, a.ends), 0),
+        c.required("--starts"),
+        c.required("--ends"),
     )

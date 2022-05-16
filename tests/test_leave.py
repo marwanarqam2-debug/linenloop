@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from conftest import ACTOR
+from conftest import ACTOR, Cli
 from linenloop import leave, staff
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
@@ -77,3 +77,35 @@ def test_absence_calendar_and_leave_on(db: Database, member: None) -> None:
     assert leave.leave_on(db, staff_id, date(2027, 2, 8)) is None
     with pytest.raises(ValidationError, match="window end"):
         leave.absence_calendar(db, "2027-02-28", "2027-02-01")
+
+
+def test_leave_cli(cli: Cli) -> None:
+    cli.ok(
+        "staff",
+        "add",
+        "--code",
+        "WSH-1",
+        "--name",
+        "Wren",
+        "--role",
+        "washer_operator",
+        "--leave-days",
+        "10",
+    )
+    cli.ok(
+        "leave",
+        "request",
+        "--staff",
+        "WSH-1",
+        "--kind",
+        "annual",
+        "--starts",
+        "2027-02-01",
+        "--ends",
+        "2027-02-05",
+    )
+    cli.ok("leave", "list", "--staff", "WSH-1")
+    cli.ok("leave", "approve", "1")
+    cli.ok("leave", "balance", "--staff", "WSH-1", "--year", "2027")
+    cli.ok("leave", "calendar", "--starts", "2027-02-01", "--ends", "2027-02-28")
+    assert cli("leave", "approve", "1") == 2
