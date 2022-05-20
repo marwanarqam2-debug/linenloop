@@ -1,0 +1,66 @@
+"""Training: course validity, expiry computation, role requirements."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from conftest import ACTOR
+from linenloop import staff, training
+from linenloop.db import Database
+from linenloop.errors import StateError, ValidationError
+
+
+@pytest.fixture()
+def seeded(db: Database) -> None:
+    staff.add_staff(
+        db,
+        ACTOR,
+        "DRV-1",
+        "Dana",
+        "driver",
+        licence_class="C",
+        licence_expires_on="2028-01-01",
+        started_on="2026-01-01",
+    )
+    training.add_course(db, ACTOR, "SAFE-DRIVE", "Safe driving", 365, "driver")
+    training.add_course(db, ACTOR, "INDUCT", "Induction", None, "driver,washer_operator")
+
+
+def test_completion_computes_expiry_from_validity(db: Database, seeded: None) -> None:
+    record = training.record_training(db, ACTOR, "DRV-1", "SAFE-DRIVE", "2027-01-10", "pat")
+    assert record["expires_on"] == "2028-01-10"
+    induction = training.record_training(db, ACTOR, "DRV-1", "INDUCT", "2027-01-10")
+    assert induction["expires_on"] is None
+    failed = training.record_training(db, ACTOR, "DRV-1", "SAFE-DRIVE", "2027-02-01", result="fail")
+    assert failed["expires_on"] is None
+
+
+def test_training_problems_missing_expired_and_current(db: Database, seeded: None) -> None:
+    member = staff.get_staff(db, "DRV-1")
+    problems = training.training_problems(db, member, "driver", date(2027, 1, 1))
+    assert problems == ["missing required training INDUCT", "missing required training SAFE-DRIVE"]
+    training.record_training(db, ACTOR, "DRV-1", "INDUCT", "2026-06-01")
+    training.record_training(db, ACTOR, "DRV-1", "SAFE-DRIVE", "2026-06-01")
+    assert training.training_problems(db, member, "driver", date(2027, 1, 1)) == []
+    expired = training.training_problems(db, member, "driver", date(2027, 7, 1))
+    assert expired == ["training SAFE-DRIVE expired on 2027-06-01"]
+    # A later pass supersedes the expired one.
+    training.record_training(db, ACTOR, "DRV-1", "SAFE-DRIVE", "2027-06-15")
+    assert training.training_problems(db, member, "driver", date(2027, 7, 1)) == []
+
+
+def test_course_validation_and_retirement(db: Database, seeded: None) -> None:
+    with pytest.raises(ValidationError, match="required role"):
+        training.add_course(db, ACTOR, "X-1", "X", 30, "pilot")
+    with pytest.raises(ValidationError, match="repeat"):
+        training.add_course(db, ACTOR, "X-1", "X", 30, "driver,driver")
+    with pytest.raises(ValidationError, match="before the staff member started"):
+        training.record_training(db, ACTOR, "DRV-1", "INDUCT", "2025-01-01")
+    training.retire_course(db, ACTOR, "INDUCT")
+    with pytest.raises(StateError, match="retired"):
+        training.record_training(db, ACTOR, "DRV-1", "INDUCT", "2027-01-01")
+    assert [c["code"] for c in training.required_courses(db, "driver")] == ["SAFE-DRIVE"]
+    courses = {c["code"]: c for c in training.list_courses(db)}
+    assert courses["SAFE-DRIVE"]["holders"] == 0
