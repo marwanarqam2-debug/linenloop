@@ -58,6 +58,7 @@ cents; fractional cents are refused.
 | `payment` | `record`, `show`, `credit` |
 | `staff` | `add`, `list`, `show`, `activate`, `suspend`, `leave-employment`, `renew-licence`, `expiring`, `headcount` |
 | `leave` | `request`, `list`, `approve`, `reject`, `cancel`, `balance`, `calendar` |
+| `training` | `course-add`, `courses`, `course-retire`, `record`, `records`, `compliance`, `summary`, `expiring`, `completion` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

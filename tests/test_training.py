@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from conftest import ACTOR
+from conftest import ACTOR, Cli
 from linenloop import staff, training
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
@@ -87,3 +87,24 @@ def test_compliance_matrix_summary_and_completion(db: Database, seeded: None) ->
     assert completion["SAFE-DRIVE"]["current"] == 0
     expiring = training_reports.expiring_training(db, "2026-12-01", within_days=60)
     assert [(r["course_code"], r["days_left"]) for r in expiring] == [("SAFE-DRIVE", 31)]
+
+
+def test_training_cli(cli: Cli) -> None:
+    cli.ok("staff", "add", "--code", "WSH-1", "--name", "Wren", "--role", "washer_operator")
+    cli.ok(
+        "training",
+        "course-add",
+        "--code",
+        "INDUCT",
+        "--name",
+        "Induction",
+        "--roles",
+        "washer_operator",
+    )
+    assert cli("training", "compliance", "--as-of", "2027-01-01") == 1
+    cli.ok("training", "record", "--staff", "WSH-1", "--course", "INDUCT", "--on", "2026-12-01")
+    cli.ok("training", "compliance", "--as-of", "2027-01-01")
+    cli.ok("training", "courses")
+    cli.ok("training", "records", "--staff", "WSH-1")
+    cli.ok("training", "summary", "--as-of", "2027-01-01")
+    cli.ok("training", "completion", "--as-of", "2027-01-01")

@@ -45,6 +45,7 @@ def _expiring(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
 def register(groups: SubParsers) -> None:
     _register_staff(groups)
     _register_leave(groups)
+    _register_training(groups)
 
 
 def _register_staff(groups: SubParsers) -> None:
@@ -176,4 +177,98 @@ def _register_leave(groups: SubParsers) -> None:
         lambda db, a: (leave.absence_calendar(db, a.starts, a.ends), 0),
         c.required("--starts"),
         c.required("--ends"),
+    )
+
+
+def _register_training(groups: SubParsers) -> None:
+    from linenloop import training, training_reports
+
+    group = c.add_group(groups, "training", "training courses and certification")
+    c.leaf(
+        group,
+        "course-add",
+        "add a training course",
+        lambda db, a: (
+            training.add_course(db, c.actor_from(a), a.code, a.name, a.validity_days, a.roles),
+            0,
+        ),
+        c.required("--code"),
+        c.required("--name"),
+        ("--validity-days", {"type": int}),
+        c.defaulted("--roles", ""),
+    )
+    c.leaf(
+        group,
+        "courses",
+        "list training courses",
+        lambda db, a: (training.list_courses(db, a.status), 0),
+        "--status",
+    )
+    c.leaf(
+        group,
+        "course-retire",
+        "retire a training course",
+        lambda db, a: (training.retire_course(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        group,
+        "record",
+        "record a training completion",
+        lambda db, a: (
+            training.record_training(
+                db, c.actor_from(a), a.staff, a.course, a.on, a.assessor, a.result
+            ),
+            0,
+        ),
+        c.required("--staff"),
+        c.required("--course"),
+        c.required("--on"),
+        c.defaulted("--assessor", ""),
+        c.defaulted("--result", "pass"),
+    )
+    c.leaf(
+        group,
+        "records",
+        "list training records",
+        lambda db, a: (training.list_records(db, a.staff, a.course, a.limit), 0),
+        "--staff",
+        "--course",
+        c.integer("--limit", 500),
+    )
+
+    def compliance(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
+        rows = training_reports.compliance_matrix(db, a.as_of, a.plant)
+        bad = [row for row in rows if row["state"] != "current"]
+        return rows, 1 if bad else 0
+
+    c.leaf(
+        group,
+        "compliance",
+        "required-training matrix (exit 1 when anyone is missing or expired)",
+        compliance,
+        c.required("--as-of"),
+        "--plant",
+    )
+    c.leaf(
+        group,
+        "summary",
+        "compliance counts per plant",
+        lambda db, a: (training_reports.compliance_summary(db, a.as_of), 0),
+        c.required("--as-of"),
+    )
+    c.leaf(
+        group,
+        "expiring",
+        "certifications expiring soon",
+        lambda db, a: (training_reports.expiring_training(db, a.as_of, a.within_days), 0),
+        c.required("--as-of"),
+        c.integer("--within-days", 60),
+    )
+    c.leaf(
+        group,
+        "completion",
+        "completion percent per course",
+        lambda db, a: (training_reports.course_completion(db, a.as_of), 0),
+        c.required("--as-of"),
     )
