@@ -64,3 +64,26 @@ def test_course_validation_and_retirement(db: Database, seeded: None) -> None:
     assert [c["code"] for c in training.required_courses(db, "driver")] == ["SAFE-DRIVE"]
     courses = {c["code"]: c for c in training.list_courses(db)}
     assert courses["SAFE-DRIVE"]["holders"] == 0
+
+
+def test_compliance_matrix_summary_and_completion(db: Database, seeded: None) -> None:
+    from linenloop import training_reports
+
+    staff.add_staff(db, ACTOR, "WSH-1", "Wren", "washer_operator")
+    training.record_training(db, ACTOR, "DRV-1", "INDUCT", "2026-06-01")
+    training.record_training(db, ACTOR, "DRV-1", "SAFE-DRIVE", "2026-01-01")
+    matrix = training_reports.compliance_matrix(db, "2027-02-01")
+    states = {(r["staff_code"], r["course_code"]): r["state"] for r in matrix}
+    assert states == {
+        ("DRV-1", "INDUCT"): "current",
+        ("DRV-1", "SAFE-DRIVE"): "expired",
+        ("WSH-1", "INDUCT"): "missing",
+    }
+    summary = training_reports.compliance_summary(db, "2027-02-01")
+    assert summary[0]["requirements"] == 3
+    assert summary[0]["compliant_percent"] == 33.3
+    completion = {r["course_code"]: r for r in training_reports.course_completion(db, "2027-02-01")}
+    assert completion["INDUCT"]["completion_percent"] == 50.0
+    assert completion["SAFE-DRIVE"]["current"] == 0
+    expiring = training_reports.expiring_training(db, "2026-12-01", within_days=60)
+    assert [(r["course_code"], r["days_left"]) for r in expiring] == [("SAFE-DRIVE", 31)]
