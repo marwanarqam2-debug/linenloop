@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import leave, staff
+from linenloop import leave, roster, staff, training, training_reports
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.money import parse_cents
@@ -46,6 +46,7 @@ def register(groups: SubParsers) -> None:
     _register_staff(groups)
     _register_leave(groups)
     _register_training(groups)
+    _register_roster(groups)
 
 
 def _register_staff(groups: SubParsers) -> None:
@@ -181,8 +182,6 @@ def _register_leave(groups: SubParsers) -> None:
 
 
 def _register_training(groups: SubParsers) -> None:
-    from linenloop import training, training_reports
-
     group = c.add_group(groups, "training", "training courses and certification")
     c.leaf(
         group,
@@ -271,4 +270,78 @@ def _register_training(groups: SubParsers) -> None:
         "completion percent per course",
         lambda db, a: (training_reports.course_completion(db, a.as_of), 0),
         c.required("--as-of"),
+    )
+
+
+def _register_roster(groups: SubParsers) -> None:
+    group = c.add_group(groups, "roster", "driver and plant shift rosters")
+    c.leaf(
+        group,
+        "assign",
+        "assign a shift (training, licence, leave and hours rules enforced)",
+        lambda db, a: (
+            roster.assign_shift(
+                db,
+                c.actor_from(a),
+                a.code,
+                a.staff,
+                a.role,
+                a.starts,
+                a.ends,
+                a.break_minutes,
+                plant_code=a.plant,
+                route_code=a.route,
+                vehicle_code=a.vehicle,
+                notes=a.notes,
+            ),
+            0,
+        ),
+        c.required("--code"),
+        c.required("--staff"),
+        c.required("--role"),
+        c.required("--starts"),
+        c.required("--ends"),
+        c.integer("--break-minutes", 30),
+        "--plant",
+        "--route",
+        "--vehicle",
+        c.defaulted("--notes", ""),
+    )
+    c.leaf(
+        group,
+        "list",
+        "list roster shifts",
+        lambda db, a: (roster.list_shifts(db, a.staff, a.plant, a.status, a.limit), 0),
+        "--staff",
+        "--plant",
+        "--status",
+        c.integer("--limit", 500),
+    )
+    c.leaf(group, "show", "show one shift", lambda db, a: (roster.get_shift(db, a.code), 0), "code")
+    c.register_status_verbs(
+        group,
+        "shift",
+        (
+            ("confirm", "confirmed"),
+            ("complete", "completed"),
+            ("cancel", "cancelled"),
+            ("no-show", "no_show"),
+        ),
+        roster.set_shift_status,
+    )
+    c.leaf(
+        group,
+        "hours",
+        "paid, contracted and overtime minutes per member",
+        lambda db, a: (roster.hours_summary(db, a.period_start, a.period_end), 0),
+        c.required("--period-start"),
+        c.required("--period-end"),
+    )
+    c.leaf(
+        group,
+        "coverage",
+        "rostered headcount by role for a day",
+        lambda db, a: (roster.coverage(db, a.on, a.plant), 0),
+        c.required("--on"),
+        "--plant",
     )

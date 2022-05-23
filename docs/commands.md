@@ -59,6 +59,7 @@ cents; fractional cents are refused.
 | `staff` | `add`, `list`, `show`, `activate`, `suspend`, `leave-employment`, `renew-licence`, `expiring`, `headcount` |
 | `leave` | `request`, `list`, `approve`, `reject`, `cancel`, `balance`, `calendar` |
 | `training` | `course-add`, `courses`, `course-retire`, `record`, `records`, `compliance`, `summary`, `expiring`, `completion` |
+| `roster` | `assign`, `list`, `show`, `confirm`, `complete`, `cancel`, `no-show`, `hours`, `coverage` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

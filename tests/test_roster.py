@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, Cli, make_plant
 from linenloop import leave, roster, staff, training
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
@@ -111,3 +111,40 @@ def test_shift_status_transitions(db: Database, seeded: None) -> None:
     done = roster.set_shift_status(db, ACTOR, "SH-1", "completed")
     assert done["status"] == "completed"
     assert [s["code"] for s in roster.list_shifts(db, status="completed")] == ["SH-1"]
+
+
+def test_roster_cli(cli: Cli) -> None:
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.ok(
+        "staff",
+        "add",
+        "--code",
+        "WSH-1",
+        "--name",
+        "Wren",
+        "--role",
+        "washer_operator",
+        "--plant",
+        "NORTH",
+        "--hourly-rate",
+        "15.00",
+    )
+    cli.ok(
+        "roster",
+        "assign",
+        "--code",
+        "SH-1",
+        "--staff",
+        "WSH-1",
+        "--role",
+        "washer_operator",
+        "--starts",
+        "2027-01-04T06:00",
+        "--ends",
+        "2027-01-04T14:00",
+    )
+    cli.ok("roster", "confirm", "SH-1")
+    cli.ok("roster", "list", "--staff", "WSH-1")
+    cli.ok("roster", "coverage", "--on", "2027-01-04")
+    cli.ok("roster", "hours", "--period-start", "2027-01-04", "--period-end", "2027-01-10")
+    cli.ok("roster", "complete", "SH-1")
