@@ -60,6 +60,8 @@ cents; fractional cents are refused.
 | `leave` | `request`, `list`, `approve`, `reject`, `cancel`, `balance`, `calendar` |
 | `training` | `course-add`, `courses`, `course-retire`, `record`, `records`, `compliance`, `summary`, `expiring`, `completion` |
 | `roster` | `assign`, `list`, `show`, `confirm`, `complete`, `cancel`, `no-show`, `hours`, `coverage` |
+| `defect` | `add`, `list`, `retire` |
+| `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

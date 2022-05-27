@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_item, make_plant
+from conftest import ACTOR, Cli, make_item, make_plant
 from linenloop import defects, inspections, inventory
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
@@ -91,3 +91,25 @@ def test_quality_reports_pareto_yield_and_rates(db: Database, seeded: None) -> N
     assert rates[0]["per_thousand"] == 62.5
     inspectors = quality_reports.inspector_summary(db, "2027-01-01", "2027-01-31")
     assert inspectors[0]["rejected"] == 1
+
+
+def test_quality_cli(cli: Cli) -> None:
+    cli.ok("inspection", "plan", "--lot-size", "500", "--aql-bps", "250")
+    cli.ok("defect", "add", "--code", "STN-01", "--name", "Stain", "--category", "stain")
+    cli.ok(
+        "inspection",
+        "open",
+        "--code",
+        "QC-1",
+        "--lot-size",
+        "100",
+        "--inspector",
+        "ivy",
+        "--on",
+        "2027-01-10",
+    )
+    cli.ok("inspection", "record", "QC-1", "--defects", "STN-01=9")
+    assert cli("inspection", "close", "QC-1") == 1
+    cli.ok("inspection", "list", "--status", "closed")
+    cli.ok("inspection", "pareto", "--period-start", "2027-01-01", "--period-end", "2027-01-31")
+    cli.ok("defect", "list")
