@@ -61,3 +61,33 @@ def test_defects_cannot_exceed_sample(db: Database, seeded: None) -> None:
     with pytest.raises(StateError, match="cancelled"):
         inspections.record_defects(db, ACTOR, "QC-1", {"STN-01": 1})
     assert [i["code"] for i in inspections.list_inspections(db, status="cancelled")] == ["QC-1"]
+
+
+def test_quality_reports_pareto_yield_and_rates(db: Database, seeded: None) -> None:
+    from linenloop import quality_reports
+
+    for code, stains in (("QC-1", 3), ("QC-2", 1)):
+        inspections.open_inspection(
+            db,
+            ACTOR,
+            code,
+            100,
+            plant_code="NORTH",
+            item_code="SHT-Q",
+            inspector="ivy",
+            inspected_on="2027-01-10",
+        )
+        inspections.record_defects(db, ACTOR, code, {"STN-01": stains})
+        inspections.close_inspection(db, ACTOR, code, "quarantine" if stains > 2 else None)
+    pareto = quality_reports.defect_pareto(db, "2027-01-01", "2027-01-31")
+    assert pareto[0]["defect_code"] == "STN-01"
+    assert pareto[0]["quantity"] == 4
+    assert pareto[0]["cumulative_percent"] == 100.0
+    yields = quality_reports.first_pass_yield(db, "2027-01-01", "2027-01-31")
+    assert yields[0]["lots"] == 2
+    assert yields[0]["yield_percent"] == 50.0
+    rates = quality_reports.defect_rate(db, "2027-01-01", "2027-01-31")
+    assert rates[0]["sampled"] == 64
+    assert rates[0]["per_thousand"] == 62.5
+    inspectors = quality_reports.inspector_summary(db, "2027-01-01", "2027-01-31")
+    assert inspectors[0]["rejected"] == 1
