@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, Cli, make_plant
 from linenloop import incidents, staff
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
@@ -66,3 +66,48 @@ def test_incident_rates_and_days_since(db: Database, seeded: None) -> None:
     assert board["days_since"] == 30
     assert incidents.days_since_last_incident(db, "2026-01-01")["days_since"] is None
     assert [i["code"] for i in incidents.list_incidents(db, severity="major")] == ["INC-2"]
+
+
+def test_incident_and_action_cli(cli: Cli) -> None:
+    cli.ok(
+        "incident",
+        "report",
+        "--code",
+        "INC-1",
+        "--kind",
+        "near_miss",
+        "--severity",
+        "major",
+        "--occurred",
+        "2027-01-05T07:30",
+        "--description",
+        "Forklift in walkway",
+    )
+    cli.ok(
+        "incident",
+        "investigate",
+        "INC-1",
+        "--investigation",
+        "Markings faded",
+        "--root-cause",
+        "No repaint schedule",
+    )
+    cli.ok(
+        "action",
+        "add",
+        "--code",
+        "CA-1",
+        "--incident",
+        "INC-1",
+        "--description",
+        "Repaint",
+        "--due",
+        "2027-01-20",
+    )
+    assert cli("action", "overdue", "--as-of", "2027-02-01") == 1
+    cli.ok("action", "complete", "CA-1", "--evidence", "Photos")
+    assert cli("action", "verify", "CA-1") == 2  # same actor completed it
+    cli.ok("action", "verify", "CA-1", actor="pat")
+    cli.ok("incident", "close", "INC-1")
+    cli.ok("incident", "rates", "--period-start", "2027-01-01", "--period-end", "2027-01-31")
+    cli.ok("action", "ageing", "--as-of", "2027-02-01")

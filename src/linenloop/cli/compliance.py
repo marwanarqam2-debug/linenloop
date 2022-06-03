@@ -6,7 +6,7 @@ import argparse
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
-from linenloop import defects, inspections, quality_reports, sampling
+from linenloop import actions, defects, incidents, inspections, quality_reports, sampling
 from linenloop.cli import common as c
 from linenloop.db import Database
 
@@ -29,6 +29,11 @@ def _close(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
 
 
 def register(groups: SubParsers) -> None:
+    _register_quality(groups)
+    _register_safety(groups)
+
+
+def _register_quality(groups: SubParsers) -> None:
     defect = c.add_group(groups, "defect", "quality defect codes")
     c.leaf(
         defect,
@@ -161,3 +166,169 @@ def register(groups: SubParsers) -> None:
             c.required("--period-start"),
             c.required("--period-end"),
         )
+
+
+def _register_safety(groups: SubParsers) -> None:
+    incident = c.add_group(groups, "incident", "incidents and near misses")
+    c.leaf(
+        incident,
+        "report",
+        "report an incident or near miss",
+        lambda db, a: (
+            incidents.report_incident(
+                db,
+                c.actor_from(a),
+                a.code,
+                a.kind,
+                a.severity,
+                a.occurred,
+                a.description,
+                plant_code=a.plant,
+                staff_code=a.staff,
+                location=a.location,
+            ),
+            0,
+        ),
+        c.required("--code"),
+        c.required("--kind"),
+        c.required("--severity"),
+        c.required("--occurred"),
+        c.required("--description"),
+        "--plant",
+        "--staff",
+        c.defaulted("--location", ""),
+    )
+    c.leaf(
+        incident,
+        "list",
+        "list incidents",
+        lambda db, a: (incidents.list_incidents(db, a.status, a.severity, a.plant, a.limit), 0),
+        "--status",
+        "--severity",
+        "--plant",
+        c.integer("--limit", 500),
+    )
+    c.leaf(
+        incident,
+        "show",
+        "show one incident",
+        lambda db, a: (incidents.get_incident(db, a.code), 0),
+        "code",
+    )
+    c.leaf(
+        incident,
+        "investigate",
+        "record investigation findings and root cause",
+        lambda db, a: (
+            incidents.investigate_incident(
+                db, c.actor_from(a), a.code, a.investigation, a.root_cause
+            ),
+            0,
+        ),
+        "code",
+        c.required("--investigation"),
+        c.defaulted("--root-cause", ""),
+    )
+    c.leaf(
+        incident,
+        "close",
+        "close an investigated incident with no open actions",
+        lambda db, a: (incidents.close_incident(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        incident,
+        "rates",
+        "incident counts by kind and severity",
+        lambda db, a: (incidents.incident_rates(db, a.period_start, a.period_end), 0),
+        c.required("--period-start"),
+        c.required("--period-end"),
+    )
+    c.leaf(
+        incident,
+        "days-since",
+        "days since the last incident (near misses excluded)",
+        lambda db, a: (incidents.days_since_last_incident(db, a.as_of, a.plant), 0),
+        c.required("--as-of"),
+        "--plant",
+    )
+
+    action = c.add_group(groups, "action", "corrective actions from investigations")
+    c.leaf(
+        action,
+        "add",
+        "add a corrective action to an incident",
+        lambda db, a: (
+            actions.add_action(
+                db,
+                c.actor_from(a),
+                a.code,
+                a.incident,
+                a.description,
+                a.due,
+                owner_code=a.owner,
+            ),
+            0,
+        ),
+        c.required("--code"),
+        c.required("--incident"),
+        c.required("--description"),
+        c.required("--due"),
+        "--owner",
+    )
+    c.leaf(
+        action,
+        "list",
+        "list corrective actions",
+        lambda db, a: (actions.list_actions(db, a.incident, a.status, a.owner, a.limit), 0),
+        "--incident",
+        "--status",
+        "--owner",
+        c.integer("--limit", 500),
+    )
+    c.leaf(
+        action, "show", "show one action", lambda db, a: (actions.get_action(db, a.code), 0), "code"
+    )
+    c.leaf(
+        action,
+        "start",
+        "start work on an action",
+        lambda db, a: (actions.start_action(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        action,
+        "complete",
+        "complete an action with evidence",
+        lambda db, a: (actions.complete_action(db, c.actor_from(a), a.code, a.evidence), 0),
+        "code",
+        c.required("--evidence"),
+    )
+    c.leaf(
+        action,
+        "verify",
+        "verify a completed action (second person)",
+        lambda db, a: (actions.verify_action(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        action,
+        "cancel",
+        "cancel an action with a reason",
+        lambda db, a: (actions.cancel_action(db, c.actor_from(a), a.code, a.reason), 0),
+        "code",
+        c.required("--reason"),
+    )
+
+    def overdue(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
+        rows = actions.overdue_actions(db, a.as_of)
+        return rows, 1 if rows else 0
+
+    c.leaf(action, "overdue", "overdue actions (exit 1 when any)", overdue, c.required("--as-of"))
+    c.leaf(
+        action,
+        "ageing",
+        "open actions by age bucket",
+        lambda db, a: (actions.action_ageing(db, a.as_of), 0),
+        c.required("--as-of"),
+    )

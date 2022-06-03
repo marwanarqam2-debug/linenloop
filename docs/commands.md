@@ -62,6 +62,8 @@ cents; fractional cents are refused.
 | `roster` | `assign`, `list`, `show`, `confirm`, `complete`, `cancel`, `no-show`, `hours`, `coverage` |
 | `defect` | `add`, `list`, `retire` |
 | `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
+| `incident` | `report`, `list`, `show`, `investigate`, `close`, `rates`, `days-since` |
+| `action` | `add`, `list`, `show`, `start`, `complete`, `verify`, `cancel`, `overdue`, `ageing` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
