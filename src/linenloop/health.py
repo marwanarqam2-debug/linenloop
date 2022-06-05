@@ -226,6 +226,73 @@ def health_report(db: Database) -> dict[str, Any]:
             )
         )
 
+    if "roster_shifts" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM roster_shifts a JOIN roster_shifts b"
+            " ON a.staff_id = b.staff_id AND a.id < b.id"
+            " AND a.status IN ('planned', 'confirmed', 'completed')"
+            " AND b.status IN ('planned', 'confirmed', 'completed')"
+            " AND a.starts_at < b.ends_at AND b.starts_at < a.ends_at"
+        )
+        overlaps = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "roster_overlaps",
+                "ok" if overlaps == 0 else "fail",
+                "no overlapping roster shifts"
+                if overlaps == 0
+                else f"{overlaps} overlapping roster shift pair(s)",
+            )
+        )
+    if "inspections" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM inspections i"
+            " WHERE (SELECT COALESCE(SUM(quantity), 0) FROM inspection_defects x"
+            "        WHERE x.inspection_id = i.id) > i.sample_size"
+        )
+        over = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "inspection_accounting",
+                "ok" if over == 0 else "fail",
+                "inspection defects within samples"
+                if over == 0
+                else f"{over} inspection(s) record more defects than sampled",
+            )
+        )
+    if "incidents" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM incidents i WHERE i.status = 'closed'"
+            " AND EXISTS (SELECT 1 FROM corrective_actions a"
+            "   WHERE a.incident_id = i.id"
+            "   AND a.status NOT IN ('verified', 'cancelled'))"
+        )
+        bad = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "incident_actions",
+                "ok" if bad == 0 else "fail",
+                "closed incidents have no open actions"
+                if bad == 0
+                else f"{bad} closed incident(s) still have open actions",
+            )
+        )
+    if "staff" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM staff WHERE role = 'driver'"
+            " AND status = 'active' AND licence_class = ''"
+        )
+        unlicensed = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "driver_licences",
+                "ok" if unlicensed == 0 else "warn",
+                "every active driver holds a licence class"
+                if unlicensed == 0
+                else f"{unlicensed} active driver(s) without a licence class",
+            )
+        )
+
     counts: dict[str, int] = {}
     for table in tables:
         # Table names come from sqlite_master, never from user input.
