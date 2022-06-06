@@ -75,22 +75,7 @@ def test_contact_site_link_and_validation(db: Database, hotel: None) -> None:
 
 def test_contact_cli_round_trip(cli: Cli) -> None:
     cli.add_customer()
-    assert (
-        cli(
-            "contact",
-            "add",
-            "--customer",
-            "HTL-01",
-            "--name",
-            "Jo",
-            "--role",
-            "operations",
-            "--email",
-            "jo@example.com",
-            "--primary",
-        )
-        == 0
-    )
+    cli.add_contact("HTL-01", "--primary")
     assert cli("contact", "primary", "--customer", "HTL-01", "--role", "operations") == 0
     assert cli("contact", "list", "--customer", "HTL-01") == 0
     assert cli("contact", "deactivate", "1") == 0

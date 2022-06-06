@@ -80,18 +80,7 @@ def test_absence_calendar_and_leave_on(db: Database, member: None) -> None:
 
 
 def test_leave_cli(cli: Cli) -> None:
-    cli.ok(
-        "staff",
-        "add",
-        "--code",
-        "WSH-1",
-        "--name",
-        "Wren",
-        "--role",
-        "washer_operator",
-        "--leave-days",
-        "10",
-    )
+    cli.add_staff("WSH-1", "Wren", "washer_operator", "--leave-days", "10")
     cli.ok(
         "leave",
         "request",

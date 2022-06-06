@@ -205,7 +205,6 @@ def credential_problems(member: Row, on: date) -> list[str]:
 def expiring_credentials(db: Database, as_of: str, within_days: int = 60) -> list[Row]:
     """Licences and medicals expiring in the window, soonest first."""
     start = v.parse_date(as_of, "as-of date")
-    v.require_int(within_days, "within days", 0, 3650)
     rows = db.query(
         "SELECT s.code AS staff_code, s.name, s.role, 'licence' AS credential,"
         " s.licence_expires_on AS expires_on FROM staff s"
@@ -215,13 +214,7 @@ def expiring_credentials(db: Database, as_of: str, within_days: int = 60) -> lis
         " WHERE s.status = 'active' AND s.medical_expires_on IS NOT NULL"
         " ORDER BY expires_on, staff_code, credential"
     )
-    horizon = date.fromordinal(start.toordinal() + within_days)
-    result: list[Row] = []
-    for row in rows:
-        expires = date.fromisoformat(str(row["expires_on"]))
-        if expires <= horizon:
-            result.append({**row, "days_left": (expires - start).days})
-    return result
+    return v.within_expiry_window(rows, start, within_days)
 
 
 def headcount(db: Database) -> list[Row]:

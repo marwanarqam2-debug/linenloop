@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import date, datetime
+from collections.abc import Mapping, Sequence
+from datetime import date, datetime, timedelta
 
 from linenloop.errors import ValidationError
 
@@ -130,3 +131,30 @@ def parse_moment(value: str, field: str = "datetime") -> datetime:
         raise ValidationError(
             f"{field} must be an ISO datetime (YYYY-MM-DDTHH:MM): {value!r}"
         ) from None
+
+
+def parse_period(period_start: str, period_end: str) -> tuple[date, date]:
+    """An inclusive reporting period; reversed periods fail loudly."""
+    start = parse_date(period_start, "period start")
+    end = parse_date(period_end, "period end")
+    if end < start:
+        raise ValidationError("period end must not be before period start")
+    return start, end
+
+
+def within_expiry_window(
+    rows: Sequence[Mapping[str, object]], as_of: date, within_days: int
+) -> list[dict[str, object]]:
+    """Rows whose ``expires_on`` falls in the window, with days left.
+
+    Already-expired rows stay in: an expiry report that hides the most
+    overdue credential because it passed yesterday is worse than none.
+    """
+    require_int(within_days, "within days", 0, 3650)
+    horizon = as_of + timedelta(days=within_days)
+    result: list[dict[str, object]] = []
+    for row in rows:
+        expires = date.fromisoformat(str(row["expires_on"]))
+        if expires <= horizon:
+            result.append({**row, "days_left": (expires - as_of).days})
+    return result

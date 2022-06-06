@@ -115,20 +115,7 @@ def test_shift_status_transitions(db: Database, seeded: None) -> None:
 
 def test_roster_cli(cli: Cli) -> None:
     cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
-    cli.ok(
-        "staff",
-        "add",
-        "--code",
-        "WSH-1",
-        "--name",
-        "Wren",
-        "--role",
-        "washer_operator",
-        "--plant",
-        "NORTH",
-        "--hourly-rate",
-        "15.00",
-    )
+    cli.add_staff("WSH-1", "Wren", "washer_operator", "--plant", "NORTH", "--hourly-rate", "15.00")
     cli.ok(
         "roster",
         "assign",

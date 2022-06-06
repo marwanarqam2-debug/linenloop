@@ -33,6 +33,13 @@ def register(groups: SubParsers) -> None:
     _register_safety(groups)
 
 
+def _period_report(fn: Any) -> c.Handler:
+    def handle(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
+        return fn(db, a.period_start, a.period_end), 0
+
+    return handle
+
+
 def _register_quality(groups: SubParsers) -> None:
     defect = c.add_group(groups, "defect", "quality defect codes")
     c.leaf(
@@ -162,7 +169,7 @@ def _register_quality(groups: SubParsers) -> None:
             quality,
             name,
             help_text,
-            lambda db, a, f=fn: (f(db, a.period_start, a.period_end), 0),
+            _period_report(fn),
             c.required("--period-start"),
             c.required("--period-end"),
         )

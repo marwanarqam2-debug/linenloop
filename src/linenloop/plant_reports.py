@@ -7,17 +7,8 @@ SQL over the same ledger.
 
 from __future__ import annotations
 
+from linenloop import validation as v
 from linenloop.db import Database, Row
-from linenloop.errors import ValidationError
-from linenloop.validation import parse_date
-
-
-def _period(period_start: str, period_end: str) -> tuple[str, str]:
-    start = parse_date(period_start, "period start")
-    end = parse_date(period_end, "period end")
-    if end < start:
-        raise ValidationError("period end must not be before period start")
-    return start.isoformat(), end.isoformat()
 
 
 def plant_capacity(db: Database, period_start: str, period_end: str) -> list[Row]:
@@ -27,8 +18,9 @@ def plant_capacity(db: Database, period_start: str, period_end: str) -> list[Row
     plants that never declared a capacity report ``None`` rather than a
     fabricated percentage.
     """
-    start, end = _period(period_start, period_end)
-    days = (parse_date(end) - parse_date(start)).days + 1
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
+    days = (end_date - start_date).days + 1
     rows = db.query(
         "SELECT p.code AS plant_code, p.status, p.daily_capacity_grams,"
         " COUNT(DISTINCT b.id) AS batches_done,"
@@ -56,7 +48,8 @@ def plant_capacity(db: Database, period_start: str, period_end: str) -> list[Row
 
 def transfer_performance(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Transfer outcomes by lane: received, damaged, lost, still owing."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     rows = db.query(
         "SELECT fp.code AS from_plant_code, tp.code AS to_plant_code,"
         " COUNT(DISTINCT t.id) AS transfers,"
@@ -92,7 +85,8 @@ def transfer_performance(db: Database, period_start: str, period_end: str) -> li
 
 def repair_yield(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Inspection outcomes by item: how much of the repair pool survives."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     rows = db.query(
         "SELECT i.code AS item_code,"
         " COALESCE(SUM(rl.quantity), 0) AS pieces,"
@@ -117,7 +111,8 @@ def repair_yield(db: Database, period_start: str, period_end: str) -> list[Row]:
 
 def machine_cycles(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Completed batches and load factor per registered machine."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     rows = db.query(
         "SELECT m.code AS machine_code, p.code AS plant_code, m.kind, m.status,"
         " m.cycle_count AS lifetime_cycles,"

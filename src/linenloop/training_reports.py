@@ -93,7 +93,6 @@ def compliance_summary(db: Database, as_of: str) -> list[Row]:
 def expiring_training(db: Database, as_of: str, within_days: int = 60) -> list[Row]:
     """Latest passes expiring inside the window (already-expired included)."""
     start = v.parse_date(as_of, "as-of date")
-    v.require_int(within_days, "within days", 0, 3650)
     horizon = date.fromordinal(start.toordinal() + within_days)
     rows = db.query(
         "SELECT s.code AS staff_code, s.role, c.code AS course_code, r.expires_on"

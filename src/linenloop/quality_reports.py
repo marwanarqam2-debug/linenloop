@@ -10,20 +10,12 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.db import Database, Row
-from linenloop.errors import ValidationError
-
-
-def _period(period_start: str, period_end: str) -> tuple[str, str]:
-    start = v.parse_date(period_start, "period start")
-    end = v.parse_date(period_end, "period end")
-    if end < start:
-        raise ValidationError("period end must not be before its start")
-    return start.isoformat(), end.isoformat()
 
 
 def defect_pareto(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Defect quantities ranked, with share and cumulative share."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     rows = db.query(
         "SELECT d.code AS defect_code, d.name, d.category, d.severity,"
         " SUM(x.quantity) AS quantity, COUNT(DISTINCT i.id) AS inspections"
@@ -51,7 +43,8 @@ def defect_pareto(db: Database, period_start: str, period_end: str) -> list[Row]
 
 def first_pass_yield(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Accepted share of closed lots, by plant and item."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     rows = db.query(
         "SELECT COALESCE(p.code, '-') AS plant_code, COALESCE(it.code, '-') AS item_code,"
         " COUNT(*) AS lots,"
@@ -74,7 +67,8 @@ def first_pass_yield(db: Database, period_start: str, period_end: str) -> list[R
 
 def defect_rate(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Defects per thousand sampled pieces, by severity."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     sampled = db.query_one(
         "SELECT COALESCE(SUM(sample_size), 0) AS n FROM inspections"
         " WHERE status = 'closed' AND inspected_on BETWEEN ? AND ?",
@@ -103,7 +97,8 @@ def defect_rate(db: Database, period_start: str, period_end: str) -> list[Row]:
 
 def inspector_summary(db: Database, period_start: str, period_end: str) -> list[Row]:
     """Lots, rejections and defects found per inspector."""
-    start, end = _period(period_start, period_end)
+    start_date, end_date = v.parse_period(period_start, period_end)
+    start, end = start_date.isoformat(), end_date.isoformat()
     return db.query(
         "SELECT i.inspector, COUNT(*) AS lots,"
         " SUM(CASE WHEN i.decision = 'reject' THEN 1 ELSE 0 END) AS rejected,"
