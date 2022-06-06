@@ -108,3 +108,18 @@ def test_training_cli(cli: Cli) -> None:
     cli.ok("training", "records", "--staff", "WSH-1")
     cli.ok("training", "summary", "--as-of", "2027-01-01")
     cli.ok("training", "completion", "--as-of", "2027-01-01")
+
+
+def test_record_lookup_and_filters(db: Database, seeded: None) -> None:
+    from linenloop.errors import NotFoundError
+
+    record = training.record_training(db, ACTOR, "DRV-1", "INDUCT", "2026-12-01")
+    assert training.get_record(db, int(record["id"]))["course_code"] == "INDUCT"
+    with pytest.raises(NotFoundError, match="training record"):
+        training.get_record(db, 9999)
+    assert len(training.list_records(db, staff_code="DRV-1")) == 1
+    assert training.list_records(db, course_code="SAFE-DRIVE") == []
+    assert [c["code"] for c in training.list_courses(db, status="active")] == [
+        "INDUCT",
+        "SAFE-DRIVE",
+    ]

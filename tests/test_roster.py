@@ -135,3 +135,46 @@ def test_roster_cli(cli: Cli) -> None:
     cli.ok("roster", "coverage", "--on", "2027-01-04")
     cli.ok("roster", "hours", "--period-start", "2027-01-04", "--period-end", "2027-01-10")
     cli.ok("roster", "complete", "SH-1")
+
+
+def test_roster_route_vehicle_and_no_show(db: Database, seeded: None) -> None:
+    from conftest import make_contract, make_customer, make_item
+    from linenloop import deliveries, routes, vehicles
+
+    make_customer(db)
+    make_item(db)
+    make_contract(db)
+    deliveries.plan_delivery(db, ACTOR, "D-1", "C-1", "2027-03-01")
+    vehicles.add_vehicle(
+        db, ACTOR, "VAN-1", "Sprinter", capacity_grams=800000, capacity_pieces=2000
+    )
+    routes.create_route(db, ACTOR, "R-1", "Monday north", "2027-03-01", "VAN-1")
+    shift = roster.assign_shift(
+        db,
+        ACTOR,
+        "SH-R",
+        "DRV-1",
+        "driver",
+        "2027-03-01T06:00",
+        "2027-03-01T14:00",
+        route_code="R-1",
+        vehicle_code="VAN-1",
+    )
+    assert shift["route_code"] == "R-1"
+    assert shift["vehicle_code"] == "VAN-1"
+    with pytest.raises(StateError, match="driver role"):
+        roster.assign_shift(
+            db,
+            ACTOR,
+            "SH-S",
+            "DRV-1",
+            "supervisor",
+            "2027-03-02T06:00",
+            "2027-03-02T14:00",
+            route_code="R-1",
+        )
+    roster.set_shift_status(db, ACTOR, "SH-R", "confirmed")
+    assert roster.set_shift_status(db, ACTOR, "SH-R", "no_show")["status"] == "no_show"
+    assert roster.hours_summary(db, "2027-03-01", "2027-03-07") == []
+    with pytest.raises(ConflictError, match="period end"):
+        roster.hours_summary(db, "2027-03-07", "2027-03-01")
