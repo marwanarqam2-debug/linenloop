@@ -42,6 +42,13 @@ _CODED_TABLES = frozenset(
         "inspections",
         "incidents",
         "corrective_actions",
+        "suppliers",
+        "consumables",
+        "purchase_orders",
+        "goods_receipts",
+        "supplier_invoices",
+        "supplier_payments",
+        "cycle_counts",
     }
 )
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from linenloop.migrations_late import LATER_MIGRATIONS
 from linenloop.migrations_people import PEOPLE_MIGRATIONS
+from linenloop.migrations_purchasing import PURCHASING_MIGRATIONS
 
 _EARLY: tuple[tuple[int, str], ...] = (
     (
@@ -302,4 +303,6 @@ _EARLY: tuple[tuple[int, str], ...] = (
     ),
 )
 
-MIGRATIONS: tuple[tuple[int, str], ...] = _EARLY + LATER_MIGRATIONS + PEOPLE_MIGRATIONS
+MIGRATIONS: tuple[tuple[int, str], ...] = (
+    _EARLY + LATER_MIGRATIONS + PEOPLE_MIGRATIONS + PURCHASING_MIGRATIONS
+)
