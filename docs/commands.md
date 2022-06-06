@@ -56,6 +56,14 @@ cents; fractional cents are refused.
 | `credit-note` | `issue`, `list`, `void` |
 | `dunning` | `run`, `history`, `ageing` |
 | `payment` | `record`, `show`, `credit` |
+| `staff` | `add`, `list`, `show`, `activate`, `suspend`, `leave-employment`, `renew-licence`, `expiring`, `headcount` |
+| `leave` | `request`, `list`, `approve`, `reject`, `cancel`, `balance`, `calendar` |
+| `training` | `course-add`, `courses`, `course-retire`, `record`, `records`, `compliance`, `summary`, `expiring`, `completion` |
+| `roster` | `assign`, `list`, `show`, `confirm`, `complete`, `cancel`, `no-show`, `hours`, `coverage` |
+| `defect` | `add`, `list`, `retire` |
+| `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
+| `incident` | `report`, `list`, `show`, `investigate`, `close`, `rates`, `days-since` |
+| `action` | `add`, `list`, `show`, `start`, `complete`, `verify`, `cancel`, `overdue`, `ageing` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -187,4 +195,29 @@ linenloop --db plant.db payment show PAY-1
 linenloop --db plant.db dunning ageing --as-of 2027-02-15
 linenloop --db plant.db metrics
 linenloop --db plant.db errors list
+```
+
+People, quality and safety compose with the operating day. Rostering
+refuses a shift the member may not work -- expired training or licence,
+approved leave, or a working-time rule -- and names every reason:
+
+```bash
+linenloop --db plant.db --actor sam staff add --code DRV-1 --name Dana --role driver --plant NORTH --hourly-rate 18.00 --licence-class C --licence-expires 2028-01-01 --medical-expires 2028-01-01
+linenloop --db plant.db --actor sam training course-add --code SAFE-DRIVE --name "Safe driving" --validity-days 365 --roles driver
+linenloop --db plant.db --actor sam training record --staff DRV-1 --course SAFE-DRIVE --on 2026-12-01
+linenloop --db plant.db training compliance --as-of 2027-01-01
+linenloop --db plant.db --actor sam roster assign --code SH-1 --staff DRV-1 --role driver --starts 2027-01-11T06:00 --ends 2027-01-11T14:00 --plant NORTH
+linenloop --db plant.db --actor sam roster confirm SH-1
+linenloop --db plant.db roster coverage --on 2027-01-11
+linenloop --db plant.db --actor sam defect add --code STN-01 --name Stain --category stain
+linenloop --db plant.db inspection plan --lot-size 500 --aql-bps 250
+linenloop --db plant.db --actor sam inspection open --code QC-1 --lot-size 100 --plant NORTH --item SHT-Q --inspector ivy --on 2027-01-11
+linenloop --db plant.db --actor sam inspection record QC-1 --defects STN-01=1
+linenloop --db plant.db --actor sam inspection close QC-1
+linenloop --db plant.db --actor sam incident report --code INC-1 --kind near_miss --severity major --occurred 2027-01-11T07:30 --description "Forklift crossed the walkway" --plant NORTH
+linenloop --db plant.db --actor sam incident investigate INC-1 --investigation "Walkway markings faded" --root-cause "No repaint schedule"
+linenloop --db plant.db --actor sam action add --code CA-1 --incident INC-1 --description "Repaint walkway" --due 2027-01-20
+linenloop --db plant.db --actor sam action complete CA-1 --evidence "Photos of new markings"
+linenloop --db plant.db --actor pat action verify CA-1
+linenloop --db plant.db --actor sam incident close INC-1
 ```

@@ -21,6 +21,19 @@
    command leaves one structured line on stderr with its exit status and
    duration, while stdout stays clean for scripts.
 
+## People, quality and safety
+
+- `training compliance --as-of YYYY-MM-DD` and `staff expiring --as-of
+  YYYY-MM-DD` exit `1` when anyone required is missing, expired or about
+  to expire; roster assignment enforces the same rules at save time.
+- Inspect finished lots before dispatch: `inspection open`, record
+  defects, `inspection close` (exit `1` on rejection). Review
+  `inspection pareto` monthly; the top defect codes are the process fix.
+- Report near misses the day they happen. `action overdue --as-of
+  YYYY-MM-DD` exits `1` while any corrective action is past due, and an
+  incident cannot close until its actions are verified by a second
+  person.
+
 ## Weekly / monthly
 
 - Generate loss/damage charges from delivery variance

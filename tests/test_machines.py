@@ -135,25 +135,7 @@ def test_wash_batch_bound_to_machine_and_plant(db: Database) -> None:
 
 def test_machine_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
-    assert (
-        cli(
-            "machine",
-            "add",
-            "--code",
-            "W-1",
-            "--plant",
-            "NORTH",
-            "--name",
-            "Washer 1",
-            "--kind",
-            "washer",
-            "--capacity-grams",
-            "120000",
-            "--programs",
-            "standard,whites_hot",
-        )
-        == 0
-    )
+    cli.add_machine()
     assert (
         cli(
             "machine",

@@ -101,22 +101,7 @@ def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.add_customer()
     cli.add_item()
     cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
-    cli.ok(
-        "machine",
-        "add",
-        "--code",
-        "W-1",
-        "--plant",
-        "NORTH",
-        "--name",
-        "Washer",
-        "--kind",
-        "washer",
-        "--capacity-grams",
-        "120000",
-        "--programs",
-        "standard",
-    )
+    cli.add_machine(name="Washer", programs="standard")
     cli.ok(
         "calendar",
         "shift",

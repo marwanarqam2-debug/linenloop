@@ -110,6 +110,26 @@ rather than rounded.
   Stops can be ordered by nearest neighbour from the depot using site
   coordinates.
 
+- **People and rosters.** Staff carry a role, home plant, contracted
+  minutes and -- for drivers -- licence and medical expiry. Leave is
+  requested, decided against the annual allowance, and blocks rostering.
+  Training courses declare which roles must hold them and how long a pass
+  lasts; the compliance matrix names who is current, expired or missing.
+  Assigning a roster shift enforces all of it plus working-time rules:
+  overlap, eleven hours' rest, daily and rolling-weekly caps, breaks and
+  consecutive days. Hours reporting prices overtime at time-and-a-half.
+- **Quality inspection.** A lot gets an AQL sampling plan when the
+  inspection opens -- sample size from the lot band, accept number set so
+  a lot at the AQL passes nineteen times in twenty. Inspectors record
+  defects against a coded vocabulary; any critical defect rejects the lot
+  outright. Rejected lots are rewashed, repaired, quarantined or scrapped,
+  moving the stock in the same transaction as the decision. Pareto and
+  first-pass-yield reports show where rejections come from.
+- **Safety.** Incidents and near misses are reported, investigated with a
+  root cause, and closed only when their corrective actions are verified
+  by a second person. Overdue actions escalate by age; the days-since
+  board is computed from records, not a whiteboard.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

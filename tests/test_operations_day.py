@@ -20,39 +20,8 @@ def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
 
     ok("init")
     cli.add_customer(name="Harbour Hotel", credit_limit="10000.00")
-    ok(
-        "site",
-        "add",
-        "--customer",
-        "HTL-01",
-        "--code",
-        "north",
-        "--name",
-        "North Wing",
-        "--window-start",
-        "06:00",
-        "--window-end",
-        "09:00",
-        "--latitude",
-        "51.51",
-        "--longitude",
-        "-0.12",
-    )
-    ok(
-        "contact",
-        "add",
-        "--customer",
-        "HTL-01",
-        "--name",
-        "Jo",
-        "--role",
-        "operations",
-        "--email",
-        "jo@example.com",
-        "--site",
-        "north",
-        "--primary",
-    )
+    cli.add_site()
+    cli.add_contact("HTL-01", "--site", "north", "--primary")
     cli.add_item(name="Queen sheet", weight_grams=650)
     ok(
         "contract",
@@ -161,18 +130,7 @@ def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
     assert "D-1-SHT-Q-LOSS" in generated
     assert "D-1-SHT-Q-DAMAGE" in generated
 
-    ok(
-        "invoice",
-        "generate",
-        "--code",
-        "INV-1",
-        "--customer",
-        "HTL-01",
-        "--period-start",
-        "2027-02-01",
-        "--period-end",
-        "2027-02-28",
-    )
+    cli.generate_invoice()
     capsys.readouterr()
     assert cli("--json", "invoice", "show", "INV-1") == 0
     invoice = json.loads(capsys.readouterr().out)

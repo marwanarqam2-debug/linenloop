@@ -117,3 +117,10 @@ def test_schema_behind_latest_warns(db: Database) -> None:
     schema = next(c for c in report["checks"] if c["name"] == "schema")
     assert schema["status"] == "warn"
     assert quick_health(db)["status"] == "fail"
+
+
+def test_doctor_people_checks_pass_on_clean_data(db: Database) -> None:
+    report = health_report(db)
+    names = {check["name"]: check["status"] for check in report["checks"]}
+    for name in ("roster_overlaps", "inspection_accounting", "incident_actions", "driver_licences"):
+        assert names[name] == "ok", name

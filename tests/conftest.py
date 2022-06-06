@@ -56,6 +56,96 @@ class Cli:
             argv += ["--credit-limit", credit_limit]
         self.ok(*argv)
 
+    def add_staff(
+        self, code: str = "WSH-1", name: str = "Wren", role: str = "washer_operator", *extra: str
+    ) -> None:
+        self.ok("staff", "add", "--code", code, "--name", name, "--role", role, *extra)
+
+    def add_site(
+        self,
+        customer: str = "HTL-01",
+        code: str = "north",
+        name: str = "North Wing",
+        latitude: str = "51.51",
+    ) -> None:
+        self.ok(
+            "site",
+            "add",
+            "--customer",
+            customer,
+            "--code",
+            code,
+            "--name",
+            name,
+            "--window-start",
+            "06:00",
+            "--window-end",
+            "09:00",
+            "--latitude",
+            latitude,
+            "--longitude",
+            "-0.12",
+        )
+
+    def add_contact(self, customer: str = "HTL-01", *extra: str) -> None:
+        self.ok(
+            "contact",
+            "add",
+            "--customer",
+            customer,
+            "--name",
+            "Jo",
+            "--role",
+            "operations",
+            "--email",
+            "jo@example.com",
+            *extra,
+        )
+
+    def add_machine(
+        self,
+        code: str = "W-1",
+        plant: str = "NORTH",
+        name: str = "Washer 1",
+        programs: str = "standard,whites_hot",
+    ) -> None:
+        self.ok(
+            "machine",
+            "add",
+            "--code",
+            code,
+            "--plant",
+            plant,
+            "--name",
+            name,
+            "--kind",
+            "washer",
+            "--capacity-grams",
+            "120000",
+            "--programs",
+            programs,
+        )
+
+    def generate_invoice(
+        self,
+        code: str = "INV-1",
+        customer: str = "HTL-01",
+        start: str = "2027-02-01",
+        end: str = "2027-02-28",
+    ) -> None:
+        self.ok(
+            "invoice",
+            "generate",
+            "--code",
+            code,
+            "--customer",
+            customer,
+            "--period-start",
+            start,
+            "--period-end",
+            end,
+        )
+
     def move_stock(
         self, item: str, source: str, target: str, quantity: int, plant: str | None = None
     ) -> None:
