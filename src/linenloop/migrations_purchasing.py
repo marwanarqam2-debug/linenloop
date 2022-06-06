@@ -42,7 +42,7 @@ PURCHASING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             consumable_id INTEGER NOT NULL REFERENCES consumables(id),
             plant_id INTEGER NOT NULL DEFAULT 0,
             delta INTEGER NOT NULL,
-            unit_cost_cents INTEGER NOT NULL DEFAULT 0,
+            unit_cost_millicents INTEGER NOT NULL DEFAULT 0,
             reason TEXT NOT NULL,
             reference TEXT NOT NULL DEFAULT '',
             actor TEXT NOT NULL,
@@ -53,7 +53,8 @@ PURCHASING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             consumable_id INTEGER NOT NULL REFERENCES consumables(id),
             plant_id INTEGER NOT NULL DEFAULT 0,
             quantity_remaining INTEGER NOT NULL,
-            unit_cost_cents INTEGER NOT NULL,
+            quantity_received INTEGER NOT NULL,
+            total_cost_cents INTEGER NOT NULL,
             received_on TEXT NOT NULL,
             source_ref TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
