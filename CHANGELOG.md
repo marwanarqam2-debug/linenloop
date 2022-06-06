@@ -6,6 +6,32 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2023-12-24
+
+### Added
+
+- Staff registry with roles, home plant, contracted minutes, hourly
+  rates and driver licence/medical expiry; leave requests decided
+  against the annual allowance with an absence calendar.
+- Training courses with required roles and validity periods, completion
+  records that compute their own expiry, and a compliance matrix naming
+  who is current, expired or missing per plant.
+- Roster shifts gated by training, licence, approved leave and pure
+  working-time rules (overlap, rest, daily and rolling-weekly caps,
+  breaks, consecutive days), with hours/overtime costing and coverage.
+- Quality inspections: AQL sampling plans derived from lot size,
+  defect-code vocabulary with severities, critical-defect rejection,
+  lot disposition moving stock, and Pareto / first-pass-yield reports.
+- Incident and near-miss log with investigation and root-cause gates,
+  corrective actions verified by a second person, overdue escalation
+  and a days-since board; export format v12 and matching doctor checks.
+
+### Changed
+
+- Shared period/expiry validation helpers and CLI test factories cut
+  measured duplication to 32.06% filtered / 23 repeated blocks;
+  CI ceilings ratcheted to 32.25% / 24.
+
 ## [0.7.0] - 2023-12-24
 
 ### Added
