@@ -68,6 +68,8 @@ cents; fractional cents are refused.
 | `purchase-order` | `create`, `line`, `list`, `show`, `lines`, `approve`, `send`, `cancel`, `overdue` |
 | `receipt` | `record`, `list`, `show`, `lines` |
 | `supplier-invoice` | `record`, `list`, `show`, `match`, `approve`, `pay`, `ageing` |
+| `consumable` | `add`, `list`, `show`, `receive`, `issue`, `adjust`, `movements`, `reorder` |
+| `dosing` | `rule`, `rules`, `plan`, `dose`, `forecast` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

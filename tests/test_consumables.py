@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, Cli, make_plant
 from linenloop import consumables
 from linenloop.db import Database
 from linenloop.errors import ConflictError
@@ -64,3 +64,48 @@ def test_adjust_and_reorder_report(db: Database, seeded: None) -> None:
     assert consumables.reorder_report(db, "NORTH")[0]["below_safety_stock"] is True
     listed = consumables.list_consumables(db, category="chemical", plant_code="NORTH")
     assert listed[0]["on_hand"] == 500
+
+
+def test_consumable_and_dosing_cli(cli: Cli) -> None:
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.ok(
+        "consumable",
+        "add",
+        "--code",
+        "DET-ALK",
+        "--name",
+        "Alkali",
+        "--category",
+        "chemical",
+        "--reorder-level",
+        "5000",
+    )
+    assert cli("consumable", "reorder", "--plant", "NORTH") == 1
+    cli.ok(
+        "consumable",
+        "receive",
+        "DET-ALK",
+        "--quantity",
+        "25000",
+        "--cost",
+        "50.00",
+        "--plant",
+        "NORTH",
+    )
+    cli.ok("consumable", "reorder", "--plant", "NORTH")
+    cli.ok(
+        "dosing",
+        "rule",
+        "--program",
+        "standard",
+        "--consumable",
+        "DET-ALK",
+        "--quantity-per-kg",
+        "8",
+        "--minimum",
+        "200",
+    )
+    cli.ok("dosing", "rules", "--program", "standard")
+    cli.ok("consumable", "issue", "DET-ALK", "--quantity", "1000", "--plant", "NORTH")
+    cli.ok("consumable", "movements", "--code", "DET-ALK")
+    cli.ok("dosing", "forecast")
