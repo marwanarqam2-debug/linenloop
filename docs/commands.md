@@ -64,6 +64,10 @@ cents; fractional cents are refused.
 | `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
 | `incident` | `report`, `list`, `show`, `investigate`, `close`, `rates`, `days-since` |
 | `action` | `add`, `list`, `show`, `start`, `complete`, `verify`, `cancel`, `overdue`, `ageing` |
+| `supplier` | `add`, `list`, `show`, `activate`, `suspend`, `close`, `product-add`, `products`, `cheapest` |
+| `purchase-order` | `create`, `line`, `list`, `show`, `lines`, `approve`, `send`, `cancel`, `overdue` |
+| `receipt` | `record`, `list`, `show`, `lines` |
+| `supplier-invoice` | `record`, `list`, `show`, `match`, `approve`, `pay`, `ageing` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

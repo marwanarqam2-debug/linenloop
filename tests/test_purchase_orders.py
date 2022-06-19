@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, Cli, make_plant
 from linenloop import consumables, purchase_orders, suppliers
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
@@ -60,3 +60,15 @@ def test_empty_order_cannot_approve_and_cancel_rules(db: Database, seeded: None)
     assert [o["code"] for o in purchase_orders.list_purchase_orders(db, status="cancelled")] == [
         "PO-2"
     ]
+
+
+def test_purchasing_cli_end_to_end(cli: Cli) -> None:
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.ok("supplier", "add", "--code", "CHEMCO", "--name", "Chem Co")
+    cli.ok("supplier", "list")
+    cli.ok("supplier", "show", "CHEMCO")
+    cli.ok("purchase-order", "create", "--code", "PO-1", "--supplier", "CHEMCO", "--plant", "NORTH")
+    cli.ok("purchase-order", "list")
+    assert cli("purchase-order", "approve", "PO-1", actor="pat") == 2
+    cli.ok("purchase-order", "cancel", "PO-1", "--reason", "changed mind")
+    cli.ok("supplier-invoice", "ageing", "--as-of", "2027-01-31")
