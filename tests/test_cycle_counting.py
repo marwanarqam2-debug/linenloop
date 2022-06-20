@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_item, make_plant
+from conftest import ACTOR, Cli, make_item, make_plant
 from linenloop import cycle_counting, inventory
 from linenloop.db import Database
 from linenloop.errors import ConflictError
@@ -55,3 +55,18 @@ def test_abc_classes_from_movements(db: Database, stocked: None) -> None:
         cycle_counting.plan_count(
             db, ACTOR, "CC-9", "2027-01-15", plant_code="NORTH", abc_class="C"
         )
+
+
+def test_count_and_valuation_cli(cli: Cli) -> None:
+    cli.ok("plant", "add", "--code", "NORTH", "--name", "North")
+    cli.add_item()
+    cli.ok("stock", "receive", "--item", "SHT-Q", "--quantity", "100", "--plant", "NORTH")
+    cli.ok("count", "abc")
+    cli.ok("count", "plan", "--code", "CC-1", "--on", "2027-01-15", "--plant", "NORTH")
+    cli.ok("count", "record", "CC-1", "--counted", "SHT-Q=98", actor="counter")
+    cli.ok("count", "variance", "CC-1")
+    cli.ok("count", "submit", "CC-1", actor="counter")
+    assert cli("count", "approve", "CC-1", actor="counter") == 2
+    cli.ok("count", "approve", "CC-1", actor="pat")
+    cli.ok("valuation", "linen", "--plant", "NORTH")
+    cli.ok("valuation", "totals", "--plant", "NORTH")

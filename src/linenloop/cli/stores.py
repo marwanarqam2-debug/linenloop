@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import consumables, dosing
+from linenloop import consumables, cycle_counting, dosing, valuation
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.money import parse_cents
@@ -190,3 +190,130 @@ def _register_dosing(groups: SubParsers) -> None:
 def register(groups: SubParsers) -> None:
     _register_consumables(groups)
     _register_dosing(groups)
+    _register_counting(groups)
+
+
+def _register_counting(groups: SubParsers) -> None:
+    group = c.add_group(groups, "count", "ABC cycle counting")
+    c.leaf(
+        group,
+        "abc",
+        "ABC classes from movement value",
+        lambda db, a: (cycle_counting.abc_classes(db, a.as_of), 0),
+        "--as-of",
+    )
+    c.leaf(
+        group,
+        "plan",
+        "plan a count of an ABC class at a plant",
+        lambda db, a: (
+            cycle_counting.plan_count(
+                db,
+                c.actor_from(a),
+                a.code,
+                a.on,
+                plant_code=a.plant,
+                abc_class=a.abc_class,
+                location=a.location,
+            ),
+            0,
+        ),
+        c.required("--code"),
+        c.required("--on"),
+        "--plant",
+        "--abc-class",
+        c.defaulted("--location", "plant"),
+    )
+    c.leaf(
+        group,
+        "list",
+        "list cycle counts",
+        lambda db, a: (cycle_counting.list_counts(db, a.status), 0),
+        "--status",
+    )
+    c.leaf(
+        group,
+        "show",
+        "show one cycle count",
+        lambda db, a: (cycle_counting.get_count(db, a.code), 0),
+        "code",
+    )
+    c.leaf(
+        group,
+        "lines",
+        "count lines with variances",
+        lambda db, a: (cycle_counting.count_lines(db, a.code), 0),
+        "code",
+    )
+    c.leaf(
+        group,
+        "record",
+        "record counted quantities as ITEM=qty",
+        lambda db, a: (
+            cycle_counting.record_count(
+                db, c.actor_from(a), a.code, c.parse_quantities(a.counted, "counted")
+            ),
+            0,
+        ),
+        "code",
+        c.required("--counted"),
+    )
+    c.leaf(
+        group,
+        "submit",
+        "submit a completed count for approval",
+        lambda db, a: (cycle_counting.submit_count(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        group,
+        "approve",
+        "approve variances (second person) and adjust stock",
+        lambda db, a: (cycle_counting.approve_count(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        group,
+        "cancel",
+        "cancel a cycle count",
+        lambda db, a: (cycle_counting.cancel_count(db, c.actor_from(a), a.code), 0),
+        "code",
+    )
+    c.leaf(
+        group,
+        "variance",
+        "variance and accuracy summary",
+        lambda db, a: (cycle_counting.variance_report(db, a.code), 0),
+        "code",
+    )
+
+    value = c.add_group(groups, "valuation", "stock valuation reports")
+    c.leaf(
+        value,
+        "consumables",
+        "consumable valuation by method",
+        lambda db, a: (valuation.consumable_valuation(db, a.plant, a.method), 0),
+        "--plant",
+        c.defaulted("--method", "both"),
+    )
+    c.leaf(
+        value,
+        "totals",
+        "valuation totals, FIFO vs weighted average",
+        lambda db, a: (valuation.valuation_totals(db, a.plant), 0),
+        "--plant",
+    )
+    c.leaf(
+        value,
+        "linen",
+        "linen valuation by item and pool",
+        lambda db, a: (valuation.linen_valuation(db, a.plant), 0),
+        "--plant",
+    )
+    c.leaf(
+        value,
+        "layers",
+        "open FIFO layers for a consumable",
+        lambda db, a: (valuation.layer_detail(db, a.consumable), 0),
+        c.required("--consumable"),
+    )
