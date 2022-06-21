@@ -99,9 +99,7 @@ def get_inspection(db: Database, code: str) -> Row:
 def list_inspections(
     db: Database, status: str | None = None, plant_code: str | None = None, limit: int = 500
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, INSPECTION_STATUSES, "status")
+    status = v.check_listing(limit, status, INSPECTION_STATUSES)
     return db.query(
         f"{_SELECT} WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR p.code = ?)"
         " GROUP BY i.id ORDER BY i.id DESC LIMIT ?",

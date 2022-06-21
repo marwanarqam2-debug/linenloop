@@ -80,9 +80,7 @@ def list_actions(
     owner_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, ACTION_STATUSES, "status")
+    status = v.check_listing(limit, status, ACTION_STATUSES)
     return db.query(
         f"{_SELECT} WHERE (? IS NULL OR i.code = ?) AND (? IS NULL OR a.status = ?)"
         " AND (? IS NULL OR s.code = ?) ORDER BY a.due_on, a.code LIMIT ?",

@@ -54,9 +54,7 @@ def get_card(db: Database, code: str) -> Row:
 
 
 def list_cards(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, CARD_STATUSES, "status")
+    status = v.check_listing(limit, status, CARD_STATUSES)
     return db.query(
         "SELECT rc.*, COUNT(rcl.item_id) AS lines FROM rate_cards rc"
         " LEFT JOIN rate_card_lines rcl ON rcl.card_id = rc.id"

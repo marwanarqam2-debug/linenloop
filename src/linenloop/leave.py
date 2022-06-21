@@ -110,9 +110,7 @@ def list_leave(
     status: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, LEAVE_STATUSES, "status")
+    status = v.check_listing(limit, status, LEAVE_STATUSES)
     rows = db.query(
         f"{_SELECT} WHERE (? IS NULL OR s.code = ?) AND (? IS NULL OR l.status = ?)"
         " ORDER BY l.starts_on, s.code LIMIT ?",

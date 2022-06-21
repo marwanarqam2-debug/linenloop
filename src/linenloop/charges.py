@@ -139,9 +139,7 @@ def list_charges(
     status: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, CHARGE_STATUSES, "status")
+    status = v.check_listing(limit, status, CHARGE_STATUSES)
     return db.query(
         "SELECT ch.*, cu.code AS customer_code, i.code AS item_code,"
         " d.code AS delivery_code FROM charges ch"

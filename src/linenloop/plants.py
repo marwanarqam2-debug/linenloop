@@ -103,9 +103,7 @@ def resolve_plant_id(db: Database, code: str | None, *, required_active: bool = 
 
 
 def list_plants(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, PLANT_STATUSES, "status")
+    status = v.check_listing(limit, status, PLANT_STATUSES)
     return db.query(
         "SELECT p.*, COALESCE(SUM(b.quantity), 0) AS stock_pieces FROM plants p"
         " LEFT JOIN stock_balances b ON b.plant_id = p.id"

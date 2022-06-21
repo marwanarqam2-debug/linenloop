@@ -4,14 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
-from linenloop import (
-    consumables,
-    purchase_orders,
-    receipts,
-    supplier_invoices,
-    suppliers,
-)
+from conftest import ACTOR, make_chemco, make_plant, sent_chemco_order
+from linenloop import receipts, supplier_invoices
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -19,23 +13,8 @@ from linenloop.errors import ConflictError, StateError
 @pytest.fixture()
 def received_order(db: Database) -> None:
     make_plant(db)
-    consumables.add_consumable(db, ACTOR, "DET-ALK", "Alkali", "chemical", unit="ml")
-    suppliers.add_supplier(db, ACTOR, "CHEMCO", "Chem Co", payment_terms_days=30)
-    suppliers.add_supplier_product(
-        db,
-        ACTOR,
-        "CHEMCO",
-        "ALK-25L",
-        "Drum",
-        5000,
-        unit="drum",
-        consumable_code="DET-ALK",
-        pack_quantity=25000,
-    )
-    purchase_orders.create_purchase_order(db, ACTOR, "PO-1", "CHEMCO", plant_code="NORTH")
-    purchase_orders.add_po_line(db, ACTOR, "PO-1", "ALK-25L", 4)
-    purchase_orders.approve_purchase_order(db, "pat", "PO-1")
-    purchase_orders.send_purchase_order(db, ACTOR, "PO-1", ordered_on="2027-01-04")
+    make_chemco(db)
+    sent_chemco_order(db)
     receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": 4}, "2027-01-08")
 
 

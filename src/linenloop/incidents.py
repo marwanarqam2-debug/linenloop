@@ -84,9 +84,7 @@ def list_incidents(
     plant_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, INCIDENT_STATUSES, "status")
+    status = v.check_listing(limit, status, INCIDENT_STATUSES)
     if severity is not None:
         severity = v.require_choice(severity, INCIDENT_SEVERITIES, "severity")
     return db.query(

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_item, make_plant
-from linenloop import consumables, inventory, purchase_orders, receipts, suppliers
+from conftest import ACTOR, make_chemco, make_item, make_plant
+from linenloop import consumables, inventory, purchase_orders, receipts
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 
@@ -14,30 +14,7 @@ from linenloop.errors import ConflictError, StateError, ValidationError
 def sent_order(db: Database) -> None:
     make_plant(db)
     make_item(db)
-    consumables.add_consumable(db, ACTOR, "DET-ALK", "Alkali", "chemical", unit="ml")
-    suppliers.add_supplier(db, ACTOR, "CHEMCO", "Chem Co")
-    suppliers.add_supplier_product(
-        db,
-        ACTOR,
-        "CHEMCO",
-        "ALK-25L",
-        "Drum",
-        5000,
-        unit="drum",
-        consumable_code="DET-ALK",
-        pack_quantity=25000,
-    )
-    suppliers.add_supplier_product(
-        db,
-        ACTOR,
-        "CHEMCO",
-        "SHT-BALE",
-        "Sheet bale",
-        24000,
-        unit="bale",
-        item_code="SHT-Q",
-        pack_quantity=50,
-    )
+    make_chemco(db, with_item=True)
     purchase_orders.create_purchase_order(db, ACTOR, "PO-1", "CHEMCO", plant_code="NORTH")
     purchase_orders.add_po_line(db, ACTOR, "PO-1", "ALK-25L", 4)
     purchase_orders.add_po_line(db, ACTOR, "PO-1", "SHT-BALE", 2)

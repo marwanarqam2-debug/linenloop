@@ -101,9 +101,7 @@ def list_sites(
     status: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, SITE_STATUSES, "status")
+    status = v.check_listing(limit, status, SITE_STATUSES)
     return db.query(
         "SELECT s.*, cu.code AS customer_code FROM customer_sites s"
         " JOIN customers cu ON cu.id = s.customer_id"

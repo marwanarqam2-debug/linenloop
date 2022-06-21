@@ -14,6 +14,7 @@ from linenloop.items import WASH_PROGRAMS
 from linenloop.plants import require_active_plant
 from linenloop.records import check_transition, ensure_new_code
 from linenloop.validation import (
+    check_listing,
     parse_date,
     require_choice,
     require_code,
@@ -107,9 +108,7 @@ def list_machines(
     kind: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = require_choice(status, MACHINE_STATUSES, "status")
+    status = check_listing(limit, status, MACHINE_STATUSES)
     if kind is not None:
         kind = require_choice(kind, MACHINE_KINDS, "machine kind")
     return db.query(
