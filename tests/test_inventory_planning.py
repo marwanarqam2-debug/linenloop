@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from conftest import ACTOR, make_chemco, make_plant
+from conftest import ACTOR, Cli, make_chemco, make_plant
 from linenloop import consumables, inventory_planning, purchase_orders
 from linenloop.db import Database
 from linenloop.errors import ConflictError
@@ -49,3 +49,9 @@ def test_suggestions_and_drafted_orders(db: Database, low_stock: None) -> None:
     stats = inventory_planning.usage_stats(db, "DET-ALK", days=30)
     assert stats["total_issued"] == 0
     assert stats["daily_mean"] == 0
+
+
+def test_planning_cli(cli: Cli) -> None:
+    cli.ok("consumable", "add", "--code", "DET-ALK", "--name", "Alkali", "--category", "chemical")
+    cli.ok("consumable", "suggest")
+    cli.ok("consumable", "usage", "DET-ALK", "--days", "30")

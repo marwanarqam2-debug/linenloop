@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import consumables, cycle_counting, dosing, valuation
+from linenloop import consumables, cycle_counting, dosing, inventory_planning, valuation
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.money import parse_cents
@@ -128,6 +128,33 @@ def _register_consumables(groups: SubParsers) -> None:
         return rows, 1 if rows else 0
 
     c.leaf(group, "reorder", "at or below reorder level (exit 1 when any)", reorder, "--plant")
+    c.leaf(
+        group,
+        "suggest",
+        "purchase suggestions from reorder points",
+        lambda db, a: (inventory_planning.purchase_suggestions(db, a.plant, a.service_level), 0),
+        "--plant",
+        c.integer("--service-level", 95),
+    )
+    c.leaf(
+        group,
+        "draft-orders",
+        "draft purchase orders from suggestions",
+        lambda db, a: (
+            inventory_planning.draft_suggested_orders(db, c.actor_from(a), a.prefix, a.plant),
+            0,
+        ),
+        c.required("--prefix"),
+        "--plant",
+    )
+    c.leaf(
+        group,
+        "usage",
+        "daily usage mean and spread for a consumable",
+        lambda db, a: (inventory_planning.usage_stats(db, a.code, a.days), 0),
+        "code",
+        c.integer("--days", 90),
+    )
 
 
 def _register_dosing(groups: SubParsers) -> None:
