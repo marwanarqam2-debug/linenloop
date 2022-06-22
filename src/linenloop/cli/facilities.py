@@ -46,13 +46,11 @@ def _register_plants(groups: SubParsers) -> None:
         c.integer("--daily-capacity-grams", 0),
         c.flag("--default", "make this the default plant"),
     )
-    c.leaf(
+    c.list_leaf(
         plant,
-        "list",
         "list plants with stock totals",
         lambda db, a: (plants.list_plants(db, a.status, a.limit), 0),
         "--status",
-        c.integer("--limit", 500),
     )
     c.show_leaf(plant, "plant", plants.get_plant)
     c.register_status_verbs(
@@ -61,12 +59,8 @@ def _register_plants(groups: SubParsers) -> None:
         (("activate", "active"), ("pause", "paused"), ("close", "closed")),
         plants.set_plant_status,
     )
-    c.leaf(
-        plant,
-        "set-default",
-        "make a plant the default for new work",
-        lambda db, a: (plants.set_default_plant(db, c.actor_from(a), a.code), 0),
-        "code",
+    c.code_leaf(
+        plant, "set-default", "make a plant the default for new work", plants.set_default_plant
     )
     c.leaf(
         plant,
@@ -115,14 +109,12 @@ def _register_transfers(groups: SubParsers) -> None:
         c.required("--item"),
         c.integer("--quantity"),
     )
-    c.leaf(
+    c.list_leaf(
         transfer,
-        "list",
         "list transfers",
         lambda db, a: (transfers.list_transfers(db, a.status, a.plant, a.limit), 0),
         "--status",
         "--plant",
-        c.integer("--limit", 500),
     )
     c.show_leaf(transfer, "transfer", transfers.get_transfer)
     c.leaf(

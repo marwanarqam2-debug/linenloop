@@ -61,13 +61,11 @@ def _register_suppliers(groups: SubParsers) -> None:
         c.integer("--payment-terms", 30),
         c.integer("--lead-time", 7),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list suppliers with payables",
         lambda db, a: (suppliers.list_suppliers(db, a.status, a.limit), 0),
         "--status",
-        c.integer("--limit", 500),
     )
     c.show_leaf(group, "supplier", suppliers.get_supplier)
     c.register_status_verbs(
@@ -160,14 +158,12 @@ def _register_orders(groups: SubParsers) -> None:
         c.required("--sku"),
         c.integer("--quantity"),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list purchase orders",
         lambda db, a: (purchase_orders.list_purchase_orders(db, a.status, a.supplier, a.limit), 0),
         "--status",
         "--supplier",
-        c.integer("--limit", 500),
     )
     c.show_leaf(group, "purchase order", purchase_orders.get_purchase_order)
     c.leaf(
@@ -177,12 +173,8 @@ def _register_orders(groups: SubParsers) -> None:
         lambda db, a: (purchase_orders.list_po_lines(db, a.code), 0),
         "code",
     )
-    c.leaf(
-        group,
-        "approve",
-        "approve an order (second person)",
-        lambda db, a: (purchase_orders.approve_purchase_order(db, c.actor_from(a), a.code), 0),
-        "code",
+    c.code_leaf(
+        group, "approve", "approve an order (second person)", purchase_orders.approve_purchase_order
     )
     c.leaf(
         group,
@@ -248,9 +240,8 @@ def _register_receipts(groups: SubParsers) -> None:
         c.defaulted("--rejection-reason", ""),
         c.defaulted("--notes", ""),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list goods receipts",
         lambda db, a: (receipts.list_receipts(db, a.purchase_order), 0),
         "--purchase-order",
@@ -293,9 +284,8 @@ def _register_invoices(groups: SubParsers) -> None:
         "--purchase-order",
         c.defaulted("--tax", "0"),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list supplier invoices",
         lambda db, a: (supplier_invoices.list_supplier_invoices(db, a.status, a.supplier), 0),
         "--status",
@@ -317,12 +307,8 @@ def _register_invoices(groups: SubParsers) -> None:
         "code",
         c.integer("--price-tolerance-bps", 100),
     )
-    c.leaf(
-        group,
-        "approve",
-        "approve a matched invoice",
-        lambda db, a: (supplier_invoices.approve_supplier_invoice(db, c.actor_from(a), a.code), 0),
-        "code",
+    c.code_leaf(
+        group, "approve", "approve a matched invoice", supplier_invoices.approve_supplier_invoice
     )
     c.leaf(
         group,

@@ -71,15 +71,13 @@ def _register_staff(groups: SubParsers) -> None:
         "--medical-expires",
         "--started",
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list staff",
         lambda db, a: (staff.list_staff(db, a.role, a.plant, a.status, a.limit), 0),
         "--role",
         "--plant",
         "--status",
-        c.integer("--limit", 500),
     )
     c.show_leaf(group, "staff member", staff.get_staff)
     c.register_status_verbs(
@@ -147,14 +145,12 @@ def _register_leave(groups: SubParsers) -> None:
         c.required("--ends"),
         c.defaulted("--reason", ""),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list leave records",
         lambda db, a: (leave.list_leave(db, a.staff, a.status, a.limit), 0),
         "--staff",
         "--status",
-        c.integer("--limit", 500),
     )
     for verb, status in (("approve", "approved"), ("reject", "rejected"), ("cancel", "cancelled")):
         c.leaf(
@@ -204,13 +200,7 @@ def _register_training(groups: SubParsers) -> None:
         lambda db, a: (training.list_courses(db, a.status), 0),
         "--status",
     )
-    c.leaf(
-        group,
-        "course-retire",
-        "retire a training course",
-        lambda db, a: (training.retire_course(db, c.actor_from(a), a.code), 0),
-        "code",
-    )
+    c.code_leaf(group, "course-retire", "retire a training course", training.retire_course)
     c.leaf(
         group,
         "record",
@@ -308,15 +298,13 @@ def _register_roster(groups: SubParsers) -> None:
         "--vehicle",
         c.defaulted("--notes", ""),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list roster shifts",
         lambda db, a: (roster.list_shifts(db, a.staff, a.plant, a.status, a.limit), 0),
         "--staff",
         "--plant",
         "--status",
-        c.integer("--limit", 500),
     )
     c.show_leaf(group, "shift", roster.get_shift)
     c.register_status_verbs(

@@ -223,3 +223,20 @@ def period_leaf(
         required("--period-start"),
         required("--period-end"),
     )
+
+
+def code_leaf(
+    group: SubParsers,
+    verb: str,
+    help_text: str,
+    fn: Callable[[Database, str, str], Row],
+) -> argparse.ArgumentParser:
+    """Register ``verb CODE`` for an actor-and-code domain call."""
+    return leaf(group, verb, help_text, code_handler(fn), "code")
+
+
+def list_leaf(
+    group: SubParsers, help_text: str, handler: Handler, *flags: str
+) -> argparse.ArgumentParser:
+    """Register ``list`` with filter flags and the standard limit."""
+    return leaf(group, "list", help_text, handler, *flags, integer("--limit", 500))

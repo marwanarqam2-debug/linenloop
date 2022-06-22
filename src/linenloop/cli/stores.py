@@ -44,9 +44,8 @@ def _register_consumables(groups: SubParsers) -> None:
         c.defaulted("--storage", ""),
         c.defaulted("--hazard", ""),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list consumables with stock on hand",
         lambda db, a: (consumables.list_consumables(db, a.category, a.plant), 0),
         "--category",
@@ -245,9 +244,8 @@ def _register_counting(groups: SubParsers) -> None:
         "--abc-class",
         c.defaulted("--location", "plant"),
     )
-    c.leaf(
+    c.list_leaf(
         group,
-        "list",
         "list cycle counts",
         lambda db, a: (cycle_counting.list_counts(db, a.status), 0),
         "--status",
@@ -273,27 +271,16 @@ def _register_counting(groups: SubParsers) -> None:
         "code",
         c.required("--counted"),
     )
-    c.leaf(
-        group,
-        "submit",
-        "submit a completed count for approval",
-        lambda db, a: (cycle_counting.submit_count(db, c.actor_from(a), a.code), 0),
-        "code",
+    c.code_leaf(
+        group, "submit", "submit a completed count for approval", cycle_counting.submit_count
     )
-    c.leaf(
+    c.code_leaf(
         group,
         "approve",
         "approve variances (second person) and adjust stock",
-        lambda db, a: (cycle_counting.approve_count(db, c.actor_from(a), a.code), 0),
-        "code",
+        cycle_counting.approve_count,
     )
-    c.leaf(
-        group,
-        "cancel",
-        "cancel a cycle count",
-        lambda db, a: (cycle_counting.cancel_count(db, c.actor_from(a), a.code), 0),
-        "code",
-    )
+    c.code_leaf(group, "cancel", "cancel a cycle count", cycle_counting.cancel_count)
     c.leaf(
         group,
         "variance",

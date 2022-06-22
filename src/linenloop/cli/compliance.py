@@ -55,21 +55,14 @@ def _register_quality(groups: SubParsers) -> None:
         c.required("--category"),
         c.defaulted("--severity", "major"),
     )
-    c.leaf(
+    c.list_leaf(
         defect,
-        "list",
         "list defect codes with recorded quantities",
         lambda db, a: (defects.list_defect_codes(db, a.category, a.status), 0),
         "--category",
         "--status",
     )
-    c.leaf(
-        defect,
-        "retire",
-        "retire a defect code",
-        lambda db, a: (defects.retire_defect_code(db, c.actor_from(a), a.code), 0),
-        "code",
-    )
+    c.code_leaf(defect, "retire", "retire a defect code", defects.retire_defect_code)
 
     quality = c.add_group(groups, "inspection", "lot quality inspections")
     c.leaf(
@@ -121,14 +114,12 @@ def _register_quality(groups: SubParsers) -> None:
         "code",
         c.required("--defects"),
     )
-    c.leaf(
+    c.list_leaf(
         quality,
-        "list",
         "list inspections",
         lambda db, a: (inspections.list_inspections(db, a.status, a.plant, a.limit), 0),
         "--status",
         "--plant",
-        c.integer("--limit", 500),
     )
     c.show_leaf(quality, "inspection", inspections.get_inspection)
     c.leaf(
@@ -146,13 +137,7 @@ def _register_quality(groups: SubParsers) -> None:
         "code",
         "--disposition",
     )
-    c.leaf(
-        quality,
-        "cancel",
-        "cancel an open inspection",
-        lambda db, a: (inspections.cancel_inspection(db, c.actor_from(a), a.code), 0),
-        "code",
-    )
+    c.code_leaf(quality, "cancel", "cancel an open inspection", inspections.cancel_inspection)
     for name, fn, help_text in (
         ("pareto", quality_reports.defect_pareto, "defect Pareto for a period"),
         ("yield", quality_reports.first_pass_yield, "first-pass yield by plant and item"),
@@ -199,15 +184,13 @@ def _register_safety(groups: SubParsers) -> None:
         "--staff",
         c.defaulted("--location", ""),
     )
-    c.leaf(
+    c.list_leaf(
         incident,
-        "list",
         "list incidents",
         lambda db, a: (incidents.list_incidents(db, a.status, a.severity, a.plant, a.limit), 0),
         "--status",
         "--severity",
         "--plant",
-        c.integer("--limit", 500),
     )
     c.show_leaf(incident, "incident", incidents.get_incident)
     c.leaf(
@@ -224,12 +207,11 @@ def _register_safety(groups: SubParsers) -> None:
         c.required("--investigation"),
         c.defaulted("--root-cause", ""),
     )
-    c.leaf(
+    c.code_leaf(
         incident,
         "close",
         "close an investigated incident with no open actions",
-        lambda db, a: (incidents.close_incident(db, c.actor_from(a), a.code), 0),
-        "code",
+        incidents.close_incident,
     )
     c.leaf(
         incident,
@@ -271,24 +253,16 @@ def _register_safety(groups: SubParsers) -> None:
         c.required("--due"),
         "--owner",
     )
-    c.leaf(
+    c.list_leaf(
         action,
-        "list",
         "list corrective actions",
         lambda db, a: (actions.list_actions(db, a.incident, a.status, a.owner, a.limit), 0),
         "--incident",
         "--status",
         "--owner",
-        c.integer("--limit", 500),
     )
     c.show_leaf(action, "action", actions.get_action)
-    c.leaf(
-        action,
-        "start",
-        "start work on an action",
-        lambda db, a: (actions.start_action(db, c.actor_from(a), a.code), 0),
-        "code",
-    )
+    c.code_leaf(action, "start", "start work on an action", actions.start_action)
     c.leaf(
         action,
         "complete",
@@ -297,12 +271,8 @@ def _register_safety(groups: SubParsers) -> None:
         "code",
         c.required("--evidence"),
     )
-    c.leaf(
-        action,
-        "verify",
-        "verify a completed action (second person)",
-        lambda db, a: (actions.verify_action(db, c.actor_from(a), a.code), 0),
-        "code",
+    c.code_leaf(
+        action, "verify", "verify a completed action (second person)", actions.verify_action
     )
     c.leaf(
         action,

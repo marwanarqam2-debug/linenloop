@@ -200,9 +200,8 @@ def _register_receivables(groups: SubParsers) -> None:
         c.required("--amount"),
         c.required("--reason"),
     )
-    c.leaf(
+    c.list_leaf(
         notes,
-        "list",
         "list credit notes",
         lambda db, a: (receivables.list_credit_notes(db, a.invoice), 0),
         "--invoice",

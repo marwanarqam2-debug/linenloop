@@ -47,14 +47,12 @@ def _register_repairs(groups: SubParsers) -> None:
         c.required("--item"),
         c.integer("--quantity"),
     )
-    c.leaf(
+    c.list_leaf(
         repair,
-        "list",
         "list repair orders",
         lambda db, a: (repairs.list_repair_orders(db, a.status, a.plant, a.limit), 0),
         "--status",
         "--plant",
-        c.integer("--limit", 500),
     )
     c.show_leaf(repair, "repair order", repairs.get_repair_order)
     c.leaf(
@@ -155,15 +153,13 @@ def _register_machines(groups: SubParsers) -> None:
         ("--programs", {"default": "standard", "help": "comma-separated wash programs"}),
         "--installed-on",
     )
-    c.leaf(
+    c.list_leaf(
         machine,
-        "list",
         "list machines",
         lambda db, a: (machines.list_machines(db, a.plant, a.status, a.kind, a.limit), 0),
         "--plant",
         "--status",
         "--kind",
-        c.integer("--limit", 500),
     )
     c.show_leaf(machine, "machine", machines.get_machine)
     c.register_status_verbs(
