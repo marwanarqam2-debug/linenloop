@@ -81,3 +81,22 @@ def check_transition(
         raise StateError(f"{label} {code} is already {target}")
     if target not in transitions[current]:
         raise StateError(f"{label} {code} cannot move from {current} to {target}")
+
+
+def optional_where(*filters: tuple[str, object]) -> tuple[str, tuple[object, ...]]:
+    """Build ``WHERE (? IS NULL OR col = ?) AND ...`` for optional filters.
+
+    Column expressions are code literals, validated to plain identifiers
+    (optionally table-qualified) because they cannot be bound parameters.
+    """
+    clauses: list[str] = []
+    params: list[object] = []
+    for column, value in filters:
+        parts = column.split(".")
+        if len(parts) > 2 or not all(part.isidentifier() for part in parts):
+            raise StateError(f"filter column {column!r} is not a plain identifier")
+        clauses.append(f"(? IS NULL OR {column} = ?)")
+        params.extend((value, value))
+    if not clauses:
+        return "", ()
+    return " WHERE " + " AND ".join(clauses), tuple(params)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, optional_where
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -76,12 +76,8 @@ def list_items(
     db: Database, category: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
-    return db.query(
-        "SELECT * FROM items"
-        " WHERE (? IS NULL OR category = ?) AND (? IS NULL OR status = ?)"
-        " ORDER BY code LIMIT ?",
-        (category, category, status, status, limit),
-    )
+    where, params = optional_where(("category", category), ("status", status))
+    return db.query(f"SELECT * FROM items{where} ORDER BY code LIMIT ?", (*params, limit))  # noqa: S608
 
 
 @mutation

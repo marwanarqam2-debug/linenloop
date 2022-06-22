@@ -12,7 +12,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plants import require_active_plant
-from linenloop.records import check_transition, ensure_new_code
+from linenloop.records import check_transition, ensure_new_code, optional_where
 from linenloop.validation import (
     check_listing,
     parse_date,
@@ -111,13 +111,11 @@ def list_machines(
     status = check_listing(limit, status, MACHINE_STATUSES)
     if kind is not None:
         kind = require_choice(kind, MACHINE_KINDS, "machine kind")
+    where, params = optional_where(("p.code", plant_code), ("m.status", status), ("m.kind", kind))
     return db.query(
-        "SELECT m.*, p.code AS plant_code FROM machines m"
-        " JOIN plants p ON p.id = m.plant_id"
-        " WHERE (? IS NULL OR p.code = ?) AND (? IS NULL OR m.status = ?)"
-        "   AND (? IS NULL OR m.kind = ?)"
-        " ORDER BY p.code, m.code LIMIT ?",
-        (plant_code, plant_code, status, status, kind, kind, limit),
+        "SELECT m.*, p.code AS plant_code FROM machines m"  # noqa: S608
+        f" JOIN plants p ON p.id = m.plant_id{where} ORDER BY p.code, m.code LIMIT ?",
+        (*params, limit),
     )
 
 

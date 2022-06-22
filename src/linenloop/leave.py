@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
-from linenloop.records import check_transition
+from linenloop.records import check_transition, optional_where
 from linenloop.staff import get_staff
 
 LEAVE_KINDS = ("annual", "sick", "unpaid", "parental", "training")
@@ -111,11 +111,8 @@ def list_leave(
     limit: int = 500,
 ) -> list[Row]:
     status = v.check_listing(limit, status, LEAVE_STATUSES)
-    rows = db.query(
-        f"{_SELECT} WHERE (? IS NULL OR s.code = ?) AND (? IS NULL OR l.status = ?)"
-        " ORDER BY l.starts_on, s.code LIMIT ?",
-        (staff_code, staff_code, status, status, limit),
-    )
+    where, params = optional_where(("s.code", staff_code), ("l.status", status))
+    rows = db.query(f"{_SELECT}{where} ORDER BY l.starts_on, s.code LIMIT ?", (*params, limit))
     return [{**row, "weekdays": _row_weekdays(row)} for row in rows]
 
 

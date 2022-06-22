@@ -11,7 +11,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, optional_where
 
 DEFECT_CATEGORIES = (
     "stain",
@@ -63,13 +63,13 @@ def list_defect_codes(
         category = v.require_choice(category, DEFECT_CATEGORIES, "category")
     if status is not None:
         status = v.require_choice(status, DEFECT_STATUSES, "status")
+    where, params = optional_where(("d.category", category), ("d.status", status))
     return db.query(
-        "SELECT d.*, COALESCE(SUM(x.quantity), 0) AS recorded_quantity,"
+        "SELECT d.*, COALESCE(SUM(x.quantity), 0) AS recorded_quantity,"  # noqa: S608
         " COUNT(DISTINCT x.inspection_id) AS inspections"
         " FROM defect_codes d LEFT JOIN inspection_defects x ON x.defect_code_id = d.id"
-        " WHERE (? IS NULL OR d.category = ?) AND (? IS NULL OR d.status = ?)"
-        " GROUP BY d.id ORDER BY d.category, d.code",
-        (category, category, status, status),
+        f"{where} GROUP BY d.id ORDER BY d.category, d.code",
+        params,
     )
 
 
