@@ -106,3 +106,34 @@ def test_invoice_recording_guards_and_ageing(db: Database, received_order: None)
     ageing = {row["bucket"]: row for row in supplier_invoices.payables_ageing(db, "2027-03-01")}
     assert ageing["1_30_days"]["balance_cents"] == 20000
     assert ageing["not_due"]["invoices"] == 0
+
+
+def test_invoice_guards(db: Database, received_order: None) -> None:
+    with pytest.raises(ConflictError, match="at least one line"):
+        supplier_invoices.record_supplier_invoice(
+            db, ACTOR, "SINV-X", "CHEMCO", "INV-X", "2027-01-09", {}
+        )
+    with pytest.raises(ConflictError, match="not on purchase order"):
+        supplier_invoices.record_supplier_invoice(
+            db,
+            ACTOR,
+            "SINV-X",
+            "CHEMCO",
+            "INV-X",
+            "2027-01-09",
+            {"NOPE": (1, 100)},
+            purchase_order_code="PO-1",
+        )
+    supplier_invoices.record_supplier_invoice(
+        db,
+        ACTOR,
+        "SINV-NOPO",
+        "CHEMCO",
+        "INV-NOPO",
+        "2027-01-09",
+        {"ALK-25L": (1, 5000)},
+    )
+    with pytest.raises(ConflictError, match="no purchase order"):
+        supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-NOPO")
+    free = supplier_invoices.MatchLine("FREE", 1, 1, 1, 0, 100)
+    assert supplier_invoices.match_variances([free])

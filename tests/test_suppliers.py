@@ -60,3 +60,26 @@ def test_catalogue_pack_pricing_and_cheapest_source(db: Database) -> None:
     assert suppliers.get_supplier_product(db, "CHEMCO", "ALK-25L")["pack_quantity"] == 25000
     with pytest.raises(ConflictError, match="already lists"):
         suppliers.add_supplier_product(db, ACTOR, "CHEMCO", "ALK-25L", "Again", 1)
+
+
+def test_supplier_close_and_mapping_guards(db: Database) -> None:
+    from conftest import make_chemco, make_plant, sent_chemco_order
+
+    make_plant(db)
+    make_chemco(db)
+    sent_chemco_order(db)
+    with pytest.raises(ConflictError, match="open purchase order"):
+        suppliers.set_supplier_status(db, ACTOR, "CHEMCO", "closed")
+    with pytest.raises(ConflictError, match="not both"):
+        suppliers.add_supplier_product(
+            db,
+            ACTOR,
+            "CHEMCO",
+            "X-1",
+            "Both",
+            100,
+            consumable_code="DET-ALK",
+            item_code="SHEET",
+        )
+    with pytest.raises(Exception, match="does not list sku"):
+        suppliers.get_supplier_product(db, "CHEMCO", "NOPE")
