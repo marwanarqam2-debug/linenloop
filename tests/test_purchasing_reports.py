@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_chemco, make_plant, sent_chemco_order
+from conftest import ACTOR, Cli, make_chemco, make_plant, sent_chemco_order
 from linenloop import purchasing_reports, receipts, supplier_invoices, suppliers
 from linenloop.db import Database
 
@@ -54,3 +54,20 @@ def test_lead_time_and_price_drift(db: Database, cycle: None) -> None:
     assert variance[0]["drift_percent"] == 0.0
     assert variance[0]["times_ordered"] == 1
     assert suppliers.list_suppliers(db)[0]["payable_cents"] == 15000
+
+
+def test_purchasing_report_cli(cli: Cli) -> None:
+    cli.ok(
+        "purchasing-report", "spend", "--period-start", "2027-01-01", "--period-end", "2027-01-31"
+    )
+    cli.ok("purchasing-report", "price-variance")
+    cli.ok("purchasing-report", "lead-time")
+    cli.ok("purchasing-report", "commitments")
+    cli.ok(
+        "purchasing-report",
+        "receipt-accuracy",
+        "--period-start",
+        "2027-01-01",
+        "--period-end",
+        "2027-01-31",
+    )

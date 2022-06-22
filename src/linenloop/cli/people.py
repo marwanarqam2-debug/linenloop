@@ -81,13 +81,7 @@ def _register_staff(groups: SubParsers) -> None:
         "--status",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        group,
-        "show",
-        "show one staff member",
-        lambda db, a: (staff.get_staff(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "staff member", staff.get_staff)
     c.register_status_verbs(
         group,
         "staff member",
@@ -324,7 +318,7 @@ def _register_roster(groups: SubParsers) -> None:
         "--status",
         c.integer("--limit", 500),
     )
-    c.leaf(group, "show", "show one shift", lambda db, a: (roster.get_shift(db, a.code), 0), "code")
+    c.show_leaf(group, "shift", roster.get_shift)
     c.register_status_verbs(
         group,
         "shift",

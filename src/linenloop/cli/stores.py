@@ -52,13 +52,7 @@ def _register_consumables(groups: SubParsers) -> None:
         "--category",
         "--plant",
     )
-    c.leaf(
-        group,
-        "show",
-        "show one consumable",
-        lambda db, a: (consumables.get_consumable(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "consumable", consumables.get_consumable)
     c.leaf(
         group,
         "receive",
@@ -231,13 +225,7 @@ def _register_counting(groups: SubParsers) -> None:
         lambda db, a: (cycle_counting.list_counts(db, a.status), 0),
         "--status",
     )
-    c.leaf(
-        group,
-        "show",
-        "show one cycle count",
-        lambda db, a: (cycle_counting.get_count(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "cycle count", cycle_counting.get_count)
     c.leaf(
         group,
         "lines",

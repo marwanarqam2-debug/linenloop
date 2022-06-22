@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import purchase_orders, receipts, supplier_invoices, suppliers
+from linenloop import purchase_orders, purchasing_reports, receipts, supplier_invoices, suppliers
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.errors import ValidationError
@@ -69,13 +69,7 @@ def _register_suppliers(groups: SubParsers) -> None:
         "--status",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        group,
-        "show",
-        "show one supplier",
-        lambda db, a: (suppliers.get_supplier(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "supplier", suppliers.get_supplier)
     c.register_status_verbs(
         group,
         "supplier",
@@ -175,13 +169,7 @@ def _register_orders(groups: SubParsers) -> None:
         "--supplier",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        group,
-        "show",
-        "show one purchase order",
-        lambda db, a: (purchase_orders.get_purchase_order(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "purchase order", purchase_orders.get_purchase_order)
     c.leaf(
         group,
         "lines",
@@ -267,13 +255,7 @@ def _register_receipts(groups: SubParsers) -> None:
         lambda db, a: (receipts.list_receipts(db, a.purchase_order), 0),
         "--purchase-order",
     )
-    c.leaf(
-        group,
-        "show",
-        "show one receipt",
-        lambda db, a: (receipts.get_receipt(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "receipt", receipts.get_receipt)
     c.leaf(
         group,
         "lines",
@@ -319,13 +301,7 @@ def _register_invoices(groups: SubParsers) -> None:
         "--status",
         "--supplier",
     )
-    c.leaf(
-        group,
-        "show",
-        "show one supplier invoice",
-        lambda db, a: (supplier_invoices.get_supplier_invoice(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(group, "supplier invoice", supplier_invoices.get_supplier_invoice)
 
     def match(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
         row = supplier_invoices.match_supplier_invoice(
@@ -386,3 +362,32 @@ def register(groups: SubParsers) -> None:
     _register_orders(groups)
     _register_receipts(groups)
     _register_invoices(groups)
+    _register_reports(groups)
+
+
+def _register_reports(groups: SubParsers) -> None:
+    group = c.add_group(groups, "purchasing-report", "purchasing analysis")
+    c.period_leaf(
+        group, "spend", "invoiced and paid spend per supplier", purchasing_reports.supplier_spend
+    )
+    c.leaf(
+        group,
+        "price-variance",
+        "catalogue vs last ordered price",
+        lambda db, a: (purchasing_reports.price_variance(db), 0),
+    )
+    c.leaf(
+        group,
+        "lead-time",
+        "promised vs actual delivery days",
+        lambda db, a: (purchasing_reports.lead_time_performance(db), 0),
+    )
+    c.leaf(
+        group,
+        "commitments",
+        "value ordered but not yet received",
+        lambda db, a: (purchasing_reports.open_commitments(db), 0),
+    )
+    c.period_leaf(
+        group, "receipt-accuracy", "accepted vs rejected packs", purchasing_reports.receipt_accuracy
+    )

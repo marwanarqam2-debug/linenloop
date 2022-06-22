@@ -130,13 +130,7 @@ def _register_quality(groups: SubParsers) -> None:
         "--plant",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        quality,
-        "show",
-        "show one inspection",
-        lambda db, a: (inspections.get_inspection(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(quality, "inspection", inspections.get_inspection)
     c.leaf(
         quality,
         "defects",
@@ -215,13 +209,7 @@ def _register_safety(groups: SubParsers) -> None:
         "--plant",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        incident,
-        "show",
-        "show one incident",
-        lambda db, a: (incidents.get_incident(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(incident, "incident", incidents.get_incident)
     c.leaf(
         incident,
         "investigate",
@@ -293,9 +281,7 @@ def _register_safety(groups: SubParsers) -> None:
         "--owner",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        action, "show", "show one action", lambda db, a: (actions.get_action(db, a.code), 0), "code"
-    )
+    c.show_leaf(action, "action", actions.get_action)
     c.leaf(
         action,
         "start",

@@ -54,7 +54,7 @@ def _register_plants(groups: SubParsers) -> None:
         "--status",
         c.integer("--limit", 500),
     )
-    c.leaf(plant, "show", "show one plant", lambda db, a: (plants.get_plant(db, a.code), 0), "code")
+    c.show_leaf(plant, "plant", plants.get_plant)
     c.register_status_verbs(
         plant,
         "plant",
@@ -124,13 +124,7 @@ def _register_transfers(groups: SubParsers) -> None:
         "--plant",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        transfer,
-        "show",
-        "show one transfer",
-        lambda db, a: (transfers.get_transfer(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(transfer, "transfer", transfers.get_transfer)
     c.leaf(
         transfer,
         "lines",

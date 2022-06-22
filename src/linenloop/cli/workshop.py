@@ -56,13 +56,7 @@ def _register_repairs(groups: SubParsers) -> None:
         "--plant",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        repair,
-        "show",
-        "show one repair order",
-        lambda db, a: (repairs.get_repair_order(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(repair, "repair order", repairs.get_repair_order)
     c.leaf(
         repair,
         "lines",
@@ -171,13 +165,7 @@ def _register_machines(groups: SubParsers) -> None:
         "--kind",
         c.integer("--limit", 500),
     )
-    c.leaf(
-        machine,
-        "show",
-        "show one machine",
-        lambda db, a: (machines.get_machine(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(machine, "machine", machines.get_machine)
     c.register_status_verbs(
         machine,
         "machine",
