@@ -70,28 +70,12 @@ def test_variances_dispute_the_invoice(db: Database, received_order: None) -> No
 
 
 def test_invoice_recording_guards_and_ageing(db: Database, received_order: None) -> None:
+    invoice = ("SINV-3", "CHEMCO", "INV-902", "2027-01-09", {"ALK-25L": (4, 5000)})
     with pytest.raises(ConflictError, match="does not equal"):
         supplier_invoices.record_supplier_invoice(
-            db,
-            ACTOR,
-            "SINV-3",
-            "CHEMCO",
-            "INV-902",
-            "2027-01-09",
-            {"ALK-25L": (4, 5000)},
-            purchase_order_code="PO-1",
-            amount_cents=1,
+            db, ACTOR, *invoice, purchase_order_code="PO-1", amount_cents=1
         )
-    supplier_invoices.record_supplier_invoice(
-        db,
-        ACTOR,
-        "SINV-3",
-        "CHEMCO",
-        "INV-902",
-        "2027-01-09",
-        {"ALK-25L": (4, 5000)},
-        purchase_order_code="PO-1",
-    )
+    supplier_invoices.record_supplier_invoice(db, ACTOR, *invoice, purchase_order_code="PO-1")
     with pytest.raises(ConflictError, match="already recorded"):
         supplier_invoices.record_supplier_invoice(
             db,

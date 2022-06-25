@@ -5,7 +5,15 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import purchase_orders, purchasing_reports, receipts, supplier_invoices, suppliers
+from linenloop import (
+    chemical_safety,
+    purchase_orders,
+    purchasing_reports,
+    receipts,
+    supplier_invoices,
+    supplier_scorecard,
+    suppliers,
+)
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.errors import ValidationError
@@ -376,4 +384,21 @@ def _register_reports(groups: SubParsers) -> None:
     )
     c.period_leaf(
         group, "receipt-accuracy", "accepted vs rejected packs", purchasing_reports.receipt_accuracy
+    )
+    c.period_leaf(group, "scorecard", "supplier scorecards", supplier_scorecard.scorecard)
+    c.leaf(
+        group,
+        "storage-audit",
+        "incompatible chemicals sharing a location (exit 1 when any)",
+        lambda db, a: (
+            (rows := chemical_safety.storage_audit(db, a.plant)),
+            1 if rows else 0,
+        ),
+        "--plant",
+    )
+    c.leaf(
+        group,
+        "hazard-summary",
+        "stock per hazard class",
+        lambda db, a: (chemical_safety.hazard_summary(db), 0),
     )

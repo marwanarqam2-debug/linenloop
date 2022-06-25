@@ -4,26 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, Cli, make_chemco, make_plant, sent_chemco_order
-from linenloop import purchasing_reports, receipts, supplier_invoices, suppliers
+from conftest import ACTOR, Cli, received_chemco_order
+from linenloop import purchasing_reports, supplier_invoices, suppliers
 from linenloop.db import Database
 
 
 @pytest.fixture()
 def cycle(db: Database) -> None:
-    make_plant(db)
-    make_chemco(db)
-    sent_chemco_order(db, quantity=4)
-    receipts.record_receipt(
-        db,
-        ACTOR,
-        "GR-1",
-        "PO-1",
-        {"ALK-25L": 3},
-        "2027-01-07",
-        rejected={"ALK-25L": 1},
-        rejection_reason="leaking",
-    )
+    received_chemco_order(db)
     supplier_invoices.record_supplier_invoice(
         db,
         ACTOR,

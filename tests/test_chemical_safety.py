@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_chemco, make_plant, sent_chemco_order
-from linenloop import chemical_safety, consumables, receipts, supplier_scorecard
+from conftest import ACTOR, Cli, make_plant, received_chemco_order
+from linenloop import chemical_safety, consumables, supplier_scorecard
 from linenloop.db import Database
 from linenloop.errors import ConflictError
 
@@ -62,22 +62,23 @@ def test_storage_audit_and_bund_check(db: Database, stored: None) -> None:
 
 
 def test_supplier_scorecard(db: Database) -> None:
-    make_plant(db)
-    make_chemco(db)
-    sent_chemco_order(db, quantity=4)
-    receipts.record_receipt(
-        db,
-        ACTOR,
-        "GR-1",
-        "PO-1",
-        {"ALK-25L": 3},
-        "2027-01-07",
-        rejected={"ALK-25L": 1},
-        rejection_reason="leaking",
-    )
+    received_chemco_order(db)
     cards = supplier_scorecard.scorecard(db, "2027-01-01", "2027-01-31")
     chemco = cards[0]
     assert chemco["supplier_code"] == "CHEMCO"
     assert chemco["rejection_percent"] == 25.0
     assert chemco["components"]["quality"] == 0.0
     assert chemco["band"] in ("watch", "review", "approved")
+
+
+def test_safety_cli(cli: Cli) -> None:
+    cli.ok("purchasing-report", "storage-audit")
+    cli.ok("purchasing-report", "hazard-summary")
+    cli.ok(
+        "purchasing-report",
+        "scorecard",
+        "--period-start",
+        "2027-01-01",
+        "--period-end",
+        "2027-01-31",
+    )

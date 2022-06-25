@@ -72,7 +72,7 @@ cents; fractional cents are refused.
 | `dosing` | `rule`, `rules`, `plan`, `dose`, `forecast` |
 | `count` | `abc`, `plan`, `list`, `show`, `lines`, `record`, `submit`, `approve`, `cancel`, `variance` |
 | `valuation` | `consumables`, `totals`, `linen`, `layers` |
-| `purchasing-report` | `spend`, `price-variance`, `lead-time`, `commitments`, `receipt-accuracy` |
+| `purchasing-report` | `spend`, `price-variance`, `lead-time`, `commitments`, `receipt-accuracy`, `scorecard`, `storage-audit`, `hazard-summary` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
