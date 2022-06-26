@@ -12,6 +12,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.records import ensure_new_code
 from linenloop.validation import (
+    check_listing,
     optional_text,
     require_choice,
     require_code,
@@ -68,9 +69,7 @@ def get_vehicle(db: Database, code: str) -> Row:
 
 
 def list_vehicles(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = require_choice(status, VEHICLE_STATUSES, "status")
+    status = check_listing(limit, status, VEHICLE_STATUSES)
     return db.query(
         "SELECT * FROM vehicles WHERE (? IS NULL OR status = ?) ORDER BY code LIMIT ?",
         (status, status, limit),

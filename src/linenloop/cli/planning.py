@@ -58,21 +58,13 @@ def _register_schedule(groups: SubParsers) -> None:
         c.required("--horizon-end"),
         "--plant",
     )
-    c.leaf(
+    c.list_leaf(
         schedule,
-        "list",
         "list schedule runs",
         lambda db, a: (wash_planning.list_schedules(db, a.status, a.limit), 0),
         "--status",
-        c.integer("--limit", 500),
     )
-    c.leaf(
-        schedule,
-        "show",
-        "show one schedule",
-        lambda db, a: (wash_planning.get_schedule(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(schedule, "schedule", wash_planning.get_schedule)
     c.leaf(
         schedule,
         "assignments",
@@ -101,21 +93,13 @@ def _register_forecast(groups: SubParsers) -> None:
         c.integer("--horizon-days", 14),
         c.integer("--lookback-days", 180),
     )
-    c.leaf(
+    c.list_leaf(
         forecast,
-        "list",
         "list forecast runs",
         lambda db, a: (demand.list_forecast_runs(db, a.contract, a.limit), 0),
         "--contract",
-        c.integer("--limit", 500),
     )
-    c.leaf(
-        forecast,
-        "show",
-        "show one forecast run",
-        lambda db, a: (demand.get_forecast_run(db, a.code), 0),
-        "code",
-    )
+    c.show_leaf(forecast, "forecast run", demand.get_forecast_run)
     c.leaf(
         forecast,
         "lines",

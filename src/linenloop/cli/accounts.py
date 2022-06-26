@@ -25,7 +25,7 @@ from linenloop.charges import (
     reinstate_charge,
     waive_charge,
 )
-from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs
+from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs, show_leaf
 from linenloop.db import Database
 from linenloop.money import parse_cents
 from linenloop.rate_cards import (
@@ -102,8 +102,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--customer")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(invoice, "show", "show one invoice", lambda db, a: (get_invoice(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(invoice, "invoice", get_invoice)
     p = add_leaf(
         invoice, "lines", "list invoice lines", lambda db, a: (list_invoice_lines(db, a.code), 0)
     )
@@ -191,8 +190,7 @@ def register(groups: SubParsers) -> None:
     )
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(card, "show", "show one rate card", lambda db, a: (get_card(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(card, "rate card", get_card)
     p = add_leaf(card, "lines", "list tier prices", lambda db, a: (list_card_lines(db, a.code), 0))
     p.add_argument("code")
     register_status_verbs(
@@ -282,8 +280,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--customer")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(charge, "show", "show one charge", lambda db, a: (get_charge(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(charge, "charge", get_charge)
     p = add_leaf(
         charge,
         "waive",

@@ -12,6 +12,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import default_plant, require_active_plant
+from linenloop.records import optional_where
 from linenloop.sites import require_active_site
 from linenloop.validation import (
     format_weekdays,
@@ -111,15 +112,15 @@ def list_contracts(
     db: Database, customer_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
+    where, params = optional_where(("cu.code", customer_code), ("c.status", status))
     return db.query(
-        "SELECT c.*, cu.code AS customer_code, s.code AS site_code,"
+        "SELECT c.*, cu.code AS customer_code, s.code AS site_code,"  # noqa: S608
         " p.code AS plant_code FROM contracts c"
         " JOIN customers cu ON cu.id = c.customer_id"
         " LEFT JOIN customer_sites s ON s.id = c.site_id"
         " LEFT JOIN plants p ON p.id = c.plant_id"
-        " WHERE (? IS NULL OR cu.code = ?) AND (? IS NULL OR c.status = ?)"
-        " ORDER BY c.code LIMIT ?",
-        (customer_code, customer_code, status, status, limit),
+        f"{where} ORDER BY c.code LIMIT ?",
+        (*params, limit),
     )
 
 

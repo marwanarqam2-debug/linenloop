@@ -14,9 +14,9 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.deliveries import get_delivery
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.validation import (
+    check_listing,
     optional_text,
     parse_date,
-    require_choice,
     require_code,
     require_coordinate,
     require_int,
@@ -93,9 +93,7 @@ def get_route(db: Database, code: str) -> Row:
 def list_routes(
     db: Database, status: str | None = None, scheduled_on: str | None = None, limit: int = 500
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = require_choice(status, ROUTE_STATUSES, "status")
+    status = check_listing(limit, status, ROUTE_STATUSES)
     return db.query(
         "SELECT r.*, v.code AS vehicle_code, COUNT(rs.id) AS stops FROM routes r"
         " JOIN vehicles v ON v.id = r.vehicle_id"

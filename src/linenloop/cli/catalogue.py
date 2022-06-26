@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs
+from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs, show_leaf
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -108,8 +108,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--status")
     p.add_argument("--kind")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(customer, "show", "show one customer", lambda db, a: (get_customer(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(customer, "customer", get_customer)
     register_status_verbs(
         customer,
         "customer",
@@ -145,8 +144,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--category")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(item, "show", "show one item", lambda db, a: (get_item(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(item, "item", get_item)
     p = add_leaf(
         item,
         "price",
@@ -189,8 +187,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--customer")
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(contract, "show", "show one contract", lambda db, a: (get_contract(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(contract, "contract", get_contract)
     register_status_verbs(
         contract,
         "contract",

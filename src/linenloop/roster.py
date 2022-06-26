@@ -167,9 +167,7 @@ def list_shifts(
     status: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, SHIFT_STATUSES, "status")
+    status = v.check_listing(limit, status, SHIFT_STATUSES)
     rows = db.query(
         f"{_SELECT} WHERE (? IS NULL OR s.code = ?) AND (? IS NULL OR p.code = ?)"
         " AND (? IS NULL OR r.status = ?) ORDER BY r.starts_at, s.code LIMIT ?",

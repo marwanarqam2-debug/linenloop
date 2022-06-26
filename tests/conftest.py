@@ -146,6 +146,20 @@ class Cli:
             end,
         )
 
+    def add_vehicle(self, code: str = "VAN-1", name: str = "Sprinter") -> None:
+        self.ok(
+            "vehicle",
+            "add",
+            "--code",
+            code,
+            "--name",
+            name,
+            "--capacity-grams",
+            "800000",
+            "--capacity-pieces",
+            "2000",
+        )
+
     def move_stock(
         self, item: str, source: str, target: str, quantity: int, plant: str | None = None
     ) -> None:
@@ -296,3 +310,63 @@ def make_machine(db: Database, code: str = "W-1", plant_code: str = "NORTH", **k
     kwargs.setdefault("kind", "washer")
     kwargs.setdefault("capacity_grams", 120000)
     return add_machine(db, ACTOR, code, plant_code, **kwargs)
+
+
+def make_chemco(db: Database, *, with_item: bool = False) -> None:
+    """CHEMCO supplier listing an alkali drum (and optionally a sheet bale)."""
+    from linenloop import consumables, suppliers
+
+    consumables.add_consumable(db, ACTOR, "DET-ALK", "Alkali", "chemical", unit="ml")
+    suppliers.add_supplier(db, ACTOR, "CHEMCO", "Chem Co", payment_terms_days=30)
+    suppliers.add_supplier_product(
+        db,
+        ACTOR,
+        "CHEMCO",
+        "ALK-25L",
+        "Drum",
+        5000,
+        unit="drum",
+        consumable_code="DET-ALK",
+        pack_quantity=25000,
+    )
+    if with_item:
+        suppliers.add_supplier_product(
+            db,
+            ACTOR,
+            "CHEMCO",
+            "SHT-BALE",
+            "Sheet bale",
+            24000,
+            unit="bale",
+            item_code="SHT-Q",
+            pack_quantity=50,
+        )
+
+
+def sent_chemco_order(db: Database, quantity: int = 4) -> None:
+    """An approved, sent PO-1 for alkali drums at the NORTH plant."""
+    from linenloop import purchase_orders
+
+    purchase_orders.create_purchase_order(db, ACTOR, "PO-1", "CHEMCO", plant_code="NORTH")
+    purchase_orders.add_po_line(db, ACTOR, "PO-1", "ALK-25L", quantity)
+    purchase_orders.approve_purchase_order(db, "pat", "PO-1")
+    purchase_orders.send_purchase_order(db, ACTOR, "PO-1", ordered_on="2027-01-04")
+
+
+def received_chemco_order(db: Database) -> None:
+    """Plant, Chemco, sent PO-1, and a 3-of-4 receipt with one rejection."""
+    from linenloop import receipts
+
+    make_plant(db)
+    make_chemco(db)
+    sent_chemco_order(db, quantity=4)
+    receipts.record_receipt(
+        db,
+        ACTOR,
+        "GR-1",
+        "PO-1",
+        {"ALK-25L": 3},
+        "2027-01-07",
+        rejected={"ALK-25L": 1},
+        rejection_reason="leaking",
+    )

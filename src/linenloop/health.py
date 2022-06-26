@@ -293,6 +293,65 @@ def health_report(db: Database) -> dict[str, Any]:
             )
         )
 
+    if "purchase_orders" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM purchase_order_lines WHERE received_quantity > quantity"
+        )
+        over = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "purchase_order_receipts",
+                "ok" if over == 0 else "fail",
+                "receipts within ordered quantities"
+                if over == 0
+                else f"{over} order line(s) over-received",
+            )
+        )
+    if "consumables" in table_set:
+        row = db.query_one("SELECT COUNT(*) AS n FROM consumable_balances WHERE quantity < 0")
+        negative = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "consumable_balances",
+                "ok" if negative == 0 else "fail",
+                "no negative consumable balances"
+                if negative == 0
+                else f"{negative} negative consumable balance(s)",
+            )
+        )
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM consumable_balances b"
+            " WHERE b.quantity != COALESCE((SELECT SUM(l.quantity_remaining)"
+            "   FROM stock_layers l WHERE l.consumable_id = b.consumable_id"
+            "   AND l.plant_id = b.plant_id), 0)"
+        )
+        drift = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "consumable_layers",
+                "ok" if drift == 0 else "warn",
+                "consumable balances reconcile to FIFO layers"
+                if drift == 0
+                else f"{drift} consumable balance(s) differ from layer totals",
+            )
+        )
+    if "supplier_invoices" in table_set:
+        row = db.query_one(
+            "SELECT COUNT(*) AS n FROM supplier_invoices inv"
+            " WHERE (SELECT COALESCE(SUM(amount_cents), 0) FROM supplier_payments pay"
+            "        WHERE pay.supplier_invoice_id = inv.id) > inv.amount_cents"
+        )
+        overpaid = int(row["n"]) if row else 0
+        checks.append(
+            _check(
+                "supplier_payments",
+                "ok" if overpaid == 0 else "fail",
+                "supplier payments within invoice amounts"
+                if overpaid == 0
+                else f"{overpaid} supplier invoice(s) overpaid",
+            )
+        )
+
     counts: dict[str, int] = {}
     for table in tables:
         # Table names come from sqlite_master, never from user input.

@@ -199,3 +199,44 @@ def flag(name: str, help_text: str = "") -> ArgSpec:
 
 def defaulted(name: str, default: str) -> ArgSpec:
     return (name, {"default": default})
+
+
+def show_leaf(
+    group: SubParsers, noun: str, getter: Callable[[Database, str], Row]
+) -> argparse.ArgumentParser:
+    """Register ``show CODE`` for a coded entity."""
+    return leaf(group, "show", f"show one {noun}", lambda db, a: (getter(db, a.code), 0), "code")
+
+
+def period_leaf(
+    group: SubParsers,
+    name: str,
+    help_text: str,
+    fn: Callable[[Database, str, str], Any],
+) -> argparse.ArgumentParser:
+    """Register a period report leaf with the standard period flags."""
+    return leaf(
+        group,
+        name,
+        help_text,
+        lambda db, a: (fn(db, a.period_start, a.period_end), 0),
+        required("--period-start"),
+        required("--period-end"),
+    )
+
+
+def code_leaf(
+    group: SubParsers,
+    verb: str,
+    help_text: str,
+    fn: Callable[[Database, str, str], Row],
+) -> argparse.ArgumentParser:
+    """Register ``verb CODE`` for an actor-and-code domain call."""
+    return leaf(group, verb, help_text, code_handler(fn), "code")
+
+
+def list_leaf(
+    group: SubParsers, help_text: str, handler: Handler, *flags: str
+) -> argparse.ArgumentParser:
+    """Register ``list`` with filter flags and the standard limit."""
+    return leaf(group, "list", help_text, handler, *flags, integer("--limit", 500))

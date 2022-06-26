@@ -6,6 +6,34 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2023-12-24
+
+### Added
+
+- Suppliers with catalogue products mapped to consumables or linen
+  items, pack pricing and cheapest-source comparison.
+- Consumables inventory in integer base units with per-plant balances,
+  a movement ledger and FIFO stock layers; dosing rules per wash
+  programme with all-or-nothing batch dosing at FIFO cost and a
+  shortfall forecast from queued batches.
+- Purchase orders with catalogue price snapshots and second-person
+  approval, goods receipts with rejected quantities, and supplier
+  invoices with three-way match (price tolerance, received quantity),
+  dispute, approval, payment and payables ageing.
+- Cycle counting by ABC class with count tasks, second-person variance
+  approval applying stock adjustments, and an accuracy report; stock
+  valuation by FIFO and weighted average with the difference named.
+- Purchasing reports (spend, price drift, lead-time performance, open
+  commitments, receipt accuracy), supplier scorecards, inventory
+  planning (reorder points, EOQ, purchase suggestions, drafted orders)
+  and chemical storage safety (segregation matrix, storage audit,
+  bund sizing); export format v13 and matching doctor checks.
+
+### Changed
+
+- Shared listing validation, optional-filter query builder and CLI
+  show/list/code leaf helpers replace repeated shapes across modules.
+
 ## [0.8.0] - 2023-12-24
 
 ### Added

@@ -19,7 +19,7 @@ from linenloop.inventory import move_stock
 from linenloop.items import get_item
 from linenloop.laundry import get_batch
 from linenloop.plants import get_plant
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, optional_where
 from linenloop.sampling import SamplingPlan, plan_for_lot
 
 INSPECTION_STATUSES = ("open", "closed", "cancelled")
@@ -99,14 +99,9 @@ def get_inspection(db: Database, code: str) -> Row:
 def list_inspections(
     db: Database, status: str | None = None, plant_code: str | None = None, limit: int = 500
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = v.require_choice(status, INSPECTION_STATUSES, "status")
-    return db.query(
-        f"{_SELECT} WHERE (? IS NULL OR i.status = ?) AND (? IS NULL OR p.code = ?)"
-        " GROUP BY i.id ORDER BY i.id DESC LIMIT ?",
-        (status, status, plant_code, plant_code, limit),
-    )
+    status = v.check_listing(limit, status, INSPECTION_STATUSES)
+    where, params = optional_where(("i.status", status), ("p.code", plant_code))
+    return db.query(f"{_SELECT}{where} GROUP BY i.id ORDER BY i.id DESC LIMIT ?", (*params, limit))
 
 
 def list_inspection_defects(db: Database, code: str) -> list[Row]:

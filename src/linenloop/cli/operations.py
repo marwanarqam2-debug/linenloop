@@ -13,6 +13,7 @@ from linenloop.cli.common import (
     parse_quantities,
     register_code_verbs,
     register_status_verbs,
+    show_leaf,
 )
 from linenloop.db import Database
 from linenloop.deliveries import (
@@ -174,8 +175,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--status")
     p.add_argument("--contract")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(delivery, "show", "show one delivery", lambda db, a: (get_delivery(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(delivery, "delivery", get_delivery)
     p = add_leaf(
         delivery, "lines", "list delivery lines", lambda db, a: (list_delivery_lines(db, a.code), 0)
     )
@@ -234,8 +234,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--status")
     p.add_argument("--program")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(wash, "show", "show one batch", lambda db, a: (get_batch(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(wash, "batch", get_batch)
     p = add_leaf(wash, "lines", "list batch lines", lambda db, a: (list_batch_lines(db, a.code), 0))
     p.add_argument("code")
     p = add_leaf(
@@ -285,8 +284,7 @@ def register(groups: SubParsers) -> None:
     )
     p.add_argument("--status")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(vehicle, "show", "show one vehicle", lambda db, a: (get_vehicle(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(vehicle, "vehicle", get_vehicle)
     register_status_verbs(
         vehicle,
         "vehicle",
@@ -330,8 +328,7 @@ def register(groups: SubParsers) -> None:
     p.add_argument("--status")
     p.add_argument("--on")
     p.add_argument("--limit", type=int, default=500)
-    p = add_leaf(route, "show", "show one route", lambda db, a: (routes.get_route(db, a.code), 0))
-    p.add_argument("code")
+    show_leaf(route, "route", routes.get_route)
     p = add_leaf(
         route,
         "stops",

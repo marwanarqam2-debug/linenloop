@@ -158,3 +158,18 @@ def within_expiry_window(
         if expires <= horizon:
             result.append({**row, "days_left": (expires - as_of).days})
     return result
+
+
+def check_listing(
+    limit: int, status: str | None = None, statuses: tuple[str, ...] = ()
+) -> str | None:
+    """Validate a list call's limit and optional status filter together.
+
+    Every list function owes the same two checks; one home for them
+    means the limit bounds and status handling cannot drift per entity.
+    Returns the cleaned status (or ``None`` for no filter).
+    """
+    require_int(limit, "limit", 1, 10000)
+    if status is None:
+        return None
+    return require_choice(status, statuses, "status")

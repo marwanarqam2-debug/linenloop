@@ -19,9 +19,9 @@ from linenloop.items import get_item
 from linenloop.plants import get_plant, require_active_plant
 from linenloop.records import ensure_new_code
 from linenloop.validation import (
+    check_listing,
     optional_text,
     parse_date,
-    require_choice,
     require_code,
     require_int,
 )
@@ -106,9 +106,7 @@ def list_repair_orders(
     plant_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
-    if status is not None:
-        status = require_choice(status, REPAIR_STATUSES, "status")
+    status = check_listing(limit, status, REPAIR_STATUSES)
     return db.query(
         "SELECT o.*, p.code AS plant_code, COALESCE(SUM(rl.quantity), 0) AS pieces"
         " FROM repair_orders o LEFT JOIN plants p ON p.id = o.plant_id"

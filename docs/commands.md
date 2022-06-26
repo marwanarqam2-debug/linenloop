@@ -64,6 +64,15 @@ cents; fractional cents are refused.
 | `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
 | `incident` | `report`, `list`, `show`, `investigate`, `close`, `rates`, `days-since` |
 | `action` | `add`, `list`, `show`, `start`, `complete`, `verify`, `cancel`, `overdue`, `ageing` |
+| `supplier` | `add`, `list`, `show`, `activate`, `suspend`, `close`, `product-add`, `products`, `cheapest` |
+| `purchase-order` | `create`, `line`, `list`, `show`, `lines`, `approve`, `send`, `cancel`, `overdue` |
+| `receipt` | `record`, `list`, `show`, `lines` |
+| `supplier-invoice` | `record`, `list`, `show`, `match`, `approve`, `pay`, `ageing` |
+| `consumable` | `add`, `list`, `show`, `receive`, `issue`, `adjust`, `movements`, `reorder`, `suggest`, `draft-orders`, `usage` |
+| `dosing` | `rule`, `rules`, `plan`, `dose`, `forecast` |
+| `count` | `abc`, `plan`, `list`, `show`, `lines`, `record`, `submit`, `approve`, `cancel`, `variance` |
+| `valuation` | `consumables`, `totals`, `linen`, `layers` |
+| `purchasing-report` | `spend`, `price-variance`, `lead-time`, `commitments`, `receipt-accuracy`, `scorecard`, `storage-audit`, `hazard-summary` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -220,4 +229,27 @@ linenloop --db plant.db --actor sam action add --code CA-1 --incident INC-1 --de
 linenloop --db plant.db --actor sam action complete CA-1 --evidence "Photos of new markings"
 linenloop --db plant.db --actor pat action verify CA-1
 linenloop --db plant.db --actor sam incident close INC-1
+```
+
+Purchasing closes the loop from catalogue to payment. Prices snapshot at
+order time, approval and payment are segregated, and the three-way match
+must pass before an invoice is approved:
+
+```bash
+linenloop --db plant.db --actor sam consumable add --code DET-ALK --name "Alkali detergent" --category chemical --reorder-level 5000 --hazard corrosive
+linenloop --db plant.db --actor sam supplier add --code CHEMCO --name "Chem Co" --lead-time 5
+linenloop --db plant.db --actor sam supplier product-add --supplier CHEMCO --sku ALK-25L --name "Alkali drum" --price 50.00 --unit drum --consumable DET-ALK --pack-quantity 25000
+linenloop --db plant.db --actor sam purchase-order create --code PO-1 --supplier CHEMCO --plant NORTH --ordered 2027-01-04
+linenloop --db plant.db --actor sam purchase-order line PO-1 --sku ALK-25L --quantity 4
+linenloop --db plant.db --actor pat purchase-order approve PO-1
+linenloop --db plant.db --actor sam purchase-order send PO-1
+linenloop --db plant.db --actor sam receipt record --code GR-1 --purchase-order PO-1 --accepted ALK-25L=4 --on 2027-01-08
+linenloop --db plant.db --actor sam supplier-invoice record --code SINV-1 --supplier CHEMCO --number INV-900 --issued 2027-01-09 --lines ALK-25L=4@50.00 --purchase-order PO-1
+linenloop --db plant.db --actor sam supplier-invoice match SINV-1
+linenloop --db plant.db --actor pat supplier-invoice approve SINV-1
+linenloop --db plant.db --actor sam supplier-invoice pay SINV-1 --payment-code SPAY-1 --amount 200.00 --on 2027-01-20
+linenloop --db plant.db --actor sam dosing rule --program standard --consumable DET-ALK --quantity-per-kg 8 --minimum 200
+linenloop --db plant.db dosing rules --program standard
+linenloop --db plant.db valuation totals --plant NORTH
+linenloop --db plant.db count abc
 ```

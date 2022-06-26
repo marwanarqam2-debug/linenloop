@@ -130,6 +130,23 @@ rather than rounded.
   by a second person. Overdue actions escalate by age; the days-since
   board is computed from records, not a whiteboard.
 
+- **Purchasing.** Suppliers carry payment terms, lead times and a
+  catalogue mapping their SKUs (drums, bales) onto consumables and linen
+  items with pack quantities. Purchase orders snapshot catalogue prices,
+  need a second person's approval, and receive goods partially with
+  rejections reasoned. Supplier invoices pass a three-way match -- order,
+  receipt, invoice -- before approval and payment; variances dispute the
+  invoice with every difference named.
+- **Chemicals and dosing.** Consumable stock is integer base units by
+  plant with a movement ledger and FIFO cost layers. Dosing rules state
+  quantity per kilogram per wash program with a floor; dosing a batch
+  issues its chemicals all-or-nothing at FIFO cost, so chemical cost per
+  kilogram washed is measured. Reorder reporting shows days of cover.
+- **Counting and valuation.** Items class ABC by annual movement value;
+  cycle counts snapshot system quantities, record physical counts, and
+  apply variances only on a second person's approval. Consumable stock
+  values under FIFO and weighted average side by side, difference named.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

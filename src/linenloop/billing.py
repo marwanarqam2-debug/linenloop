@@ -16,7 +16,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
-from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
+from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.items import get_item
 from linenloop.money import tax_cents
 from linenloop.pricing import PricingResolver
@@ -49,10 +49,7 @@ def generate_invoice(
     tax_rate_bps: int = 0,
 ) -> Row:
     code = v.require_code(code)
-    start = v.parse_date(period_start, "period start")
-    end = v.parse_date(period_end, "period end")
-    if end < start:
-        raise ValidationError("period end must not be before period start")
+    start, end = v.parse_period(period_start, period_end)
     v.require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
     customer = get_customer(db, customer_code)
     if db.query_one("SELECT id FROM invoices WHERE code = ?", (code,)):

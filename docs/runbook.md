@@ -34,6 +34,17 @@
   incident cannot close until its actions are verified by a second
   person.
 
+## Purchasing and stores
+
+- `consumable reorder --plant NORTH` exits `1` at or below reorder
+  level, with days of cover from recent issues. `dosing forecast`
+  exits `1` when queued batches need more chemical than the store holds.
+- Approve purchase orders and supplier invoices as a second person;
+  `supplier-invoice match` exits `1` on dispute and names each variance.
+  `purchase-order overdue --as-of YYYY-MM-DD` chases late deliveries.
+- Count A items monthly, B quarterly, C half-yearly (`count abc` shows
+  the classes); variances apply only on a second person's approval.
+
 ## Weekly / monthly
 
 - Generate loss/damage charges from delivery variance

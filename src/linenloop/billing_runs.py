@@ -52,10 +52,7 @@ def create_run(
     tax_rate_bps: int = 0,
 ) -> Row:
     code = v.require_code(code)
-    start = v.parse_date(period_start, "period start")
-    end = v.parse_date(period_end, "period end")
-    if end < start:
-        raise StateError("period end must not be before period start")
+    start, end = v.parse_period(period_start, period_end)
     v.require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
     ensure_new_code(db, "invoice_runs", code, "invoice run")
     cursor = db.execute(
