@@ -49,6 +49,13 @@ _CODED_TABLES = frozenset(
         "supplier_invoices",
         "supplier_payments",
         "cycle_counts",
+        "tax_jurisdictions",
+        "price_indices",
+        "contract_renewals",
+        "deposits",
+        "statement_runs",
+        "claims",
+        "credit_assessments",
     }
 )
 
