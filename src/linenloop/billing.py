@@ -22,7 +22,7 @@ from linenloop.money import tax_cents
 from linenloop.pricing import PricingResolver
 
 INVOICE_STATUSES = ("draft", "issued", "paid", "overdue", "void")
-PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "direct_debit", "other")
+PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "direct_debit", "deposit", "other")
 
 
 def _recompute(db: Database, invoice_id: int, tax_rate_bps: int) -> None:
