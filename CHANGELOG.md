@@ -6,6 +6,35 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2023-12-24
+
+### Added
+
+- Tax jurisdictions with effective-dated rates assigned per site;
+  invoices resolve their rate from the site jurisdiction in force at
+  period end unless an explicit rate is given. Tax liability reporting
+  attributes invoiced tax per jurisdiction, with an unassigned bucket.
+- Price indices and contract escalation clauses with cap and floor,
+  applied once per period with an audited event; contract renewals
+  proposed, priced and approved into successor contracts.
+- Deposits and bonds held as a liability, applied to invoices as a
+  payment method, refunded, or forfeited with second-person approval;
+  held position and ageing reports.
+- Customer statement runs freezing opening, invoiced, paid, credited
+  and closing per customer, with deposit applications shown separately.
+- Insurance and loss claims linked to incidents and deliveries, with
+  excess, insurer submission, settlement guard, ageing and recovery.
+- Customer credit scoring from payment behaviour (punctuality,
+  reliability, headroom, history) with named components, a recommended
+  limit applied by a second person, a watchlist, net exposure after
+  deposits, and customer profitability contribution; export format v14
+  and matching doctor checks.
+
+### Changed
+
+- Commercial CLI registrations are tables; shared aggregate-query and
+  leaf-table helpers replace repeated shapes.
+
 ## [0.9.0] - 2023-12-24
 
 ### Added
