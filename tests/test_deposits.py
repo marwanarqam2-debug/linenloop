@@ -39,3 +39,15 @@ def test_forfeit_needs_second_person(db: Database, held: None) -> None:
     updated = deposits.forfeit_deposit(db, ACTOR, "DEP-1", 50000, "2027-02-10", approved_by="pat")
     assert updated["status"] == "forfeited"
     assert deposits.list_deposits(db, status="forfeited")
+
+
+def test_deposit_wrong_customer_invoice(db: Database, held: None) -> None:
+    from conftest import make_customer as _make
+
+    _make(db, code="HTL-02", name="Other Hotel")
+    billing.generate_invoice(db, ACTOR, "INV-2", "HTL-02", "2027-01-01", "2027-01-31")
+    billing.add_invoice_line(db, ACTOR, "INV-2", "Rental", 1, 1000)
+    billing.issue_invoice(db, ACTOR, "INV-2", "2027-02-01")
+    with pytest.raises(ConflictError, match="belongs to"):
+        deposits.apply_deposit(db, ACTOR, "DEP-1", "INV-2", 1000, "2027-02-05")
+    assert deposits.list_deposits(db, customer_code="HTL-01")

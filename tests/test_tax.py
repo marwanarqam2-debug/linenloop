@@ -51,3 +51,10 @@ def test_invoice_picks_up_site_rate(db: Database, assigned: None) -> None:
     )
     assert explicit["tax_cents"] == 0  # no lines yet; rate applies on recompute
     assert tax.resolve_customer_rate(db, "HTL-01", "2027-01-15")["rate_bps"] == 1400
+
+
+def test_assignment_clash_and_unassigned(db: Database, assigned: None) -> None:
+    with pytest.raises(ConflictError, match="already assigned"):
+        tax.assign_site(db, ACTOR, "HTL-01", "MAIN", "EG-VAT", "2026-01-01")
+    assert tax.contract_rate_on(db, "NOPE", "2027-01-01") is None
+    assert tax.resolve_customer_rate(db, "HTL-01", "2025-01-01") is None

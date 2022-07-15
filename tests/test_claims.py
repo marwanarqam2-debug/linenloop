@@ -42,3 +42,14 @@ def test_claim_lifecycle_and_settlement(db: Database, opened: None) -> None:
     ageing = claims.claim_ageing(db, "2027-04-01")
     assert ageing[0]["status"] == "settled"
     assert claims.list_claims(db, status="settled", customer_code="HTL-01")
+
+
+def test_claim_guards(db: Database, opened: None) -> None:
+    with pytest.raises(ConflictError, match="excess cannot exceed"):
+        claims.open_claim(db, ACTOR, "CLM-2", "HTL-01", "loss", 100, "2027-02-01", excess_cents=200)
+    with pytest.raises(ConflictError, match="no such incident"):
+        claims.open_claim(
+            db, ACTOR, "CLM-2", "HTL-01", "loss", 100, "2027-02-01", incident_code="INC-X"
+        )
+    claims.set_claim_status(db, ACTOR, "CLM-1", "withdrawn")
+    assert claims.get_claim(db, "CLM-1")["closed_on"] is not None
