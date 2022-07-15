@@ -11,6 +11,7 @@ from linenloop import (
     credit,
     deposits,
     escalation,
+    profitability,
     statements,
     tax,
 )
@@ -435,6 +436,13 @@ def _register_credit(groups: SubParsers) -> None:
         "apply the recommended limit (second person)",
         credit.apply_recommended_limit,
     )
+    c.period_leaf(
+        group,
+        "profitability",
+        "customer contribution by period",
+        profitability.customer_profitability,
+    )
+    c.period_leaf(group, "unit-costs", "consumable cost per plant", profitability.plant_unit_costs)
     c.leaf(
         group,
         "exposure",

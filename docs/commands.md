@@ -78,7 +78,7 @@ cents; fractional cents are refused.
 | `deposit` | `receive`, `list`, `show`, `apply`, `refund`, `forfeit`, `ageing`, `position` |
 | `statement` | `generate`, `list`, `show`, `list-for-run`, `customer`, `send` |
 | `claim` | `open`, `list`, `show`, `submit`, `settle`, `assess`, `reject`, `withdraw`, `ageing`, `recovery` |
-| `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `exposure`, `watchlist` |
+| `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `profitability`, `unit-costs`, `exposure`, `watchlist` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
