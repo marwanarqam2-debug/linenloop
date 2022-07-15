@@ -147,6 +147,16 @@ rather than rounded.
   apply variances only on a second person's approval. Consumable stock
   values under FIFO and weighted average side by side, difference named.
 
+- **Commercial depth.** Tax jurisdictions carry effective-dated rates
+  assigned per site, so a reissued invoice uses its own period's rate.
+  Contracts escalate against published price indices with cap and floor,
+  and renewals are proposed, priced and approved into successor
+  contracts. Deposits and bonds are held as a liability and applied,
+  refunded or forfeited (second person) against obligations. Statement
+  runs freeze opening, movements and closing per customer; insurance
+  and loss claims track excess and recovery; credit scores derive from
+  observed payment behaviour with every component named.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

@@ -18,7 +18,9 @@ Linenloop is layered so rules are testable without a terminal:
    `leave`, `training`, `roster`, `inspections`, `incidents` and
    `actions`, the purchasing modules `suppliers`, `purchase_orders`,
    `receipts`, `supplier_invoices`, `consumables`, `dosing`,
-   `cycle_counting` and `valuation`, plus the pure derivation
+   `cycle_counting` and `valuation`, the commercial modules `tax`,
+   `escalation`, `deposits`, `statements`, `claims` and `credit`,
+   plus the pure derivation
    modules `scheduling`, `forecasting`, `recurring`, `rostering` and
    `sampling` (no persistence;
    services `wash_planning` and `demand` gather inputs and persist
@@ -34,7 +36,7 @@ Linenloop is layered so rules are testable without a terminal:
    rendering and parser registration; one module per command group
    (`catalogue`, `facilities`, `workshop`, `operations`, `accounts`,
    `planning`, `interchange`, `people`, `compliance`, `purchasing`,
-   `stores`, `system`) registers its leaves.
+   `stores`, `commercial`, `system`) registers its leaves.
    Text or JSON, one exit-code contract (0 answered, 1 negative/partial,
    2 unusable input).
 5. **Observability** — `observability` (structured logging, text or
