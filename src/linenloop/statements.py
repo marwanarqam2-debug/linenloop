@@ -15,31 +15,26 @@ from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, sum_query
 
 RUN_STATUSES = ("generated", "sent")
 
 
-def _sum(db: Database, sql: str, params: tuple[object, ...]) -> int:
-    row = db.query_one(sql, params)
-    return int(row["total"]) if row and row["total"] is not None else 0
-
-
 def _customer_figures(db: Database, customer_id: int, start: str, end: str) -> dict[str, int]:
-    invoiced_before = _sum(
+    invoiced_before = sum_query(
         db,
         "SELECT SUM(total_cents) AS total FROM invoices WHERE customer_id = ?"
         " AND issued_on IS NOT NULL AND issued_on < ? AND status != 'void'",
         (customer_id, start),
     )
-    paid_before = _sum(
+    paid_before = sum_query(
         db,
         "SELECT SUM(p.amount_cents) AS total FROM payments p"
         " JOIN invoices i ON i.id = p.invoice_id"
         " WHERE i.customer_id = ? AND p.paid_on < ?",
         (customer_id, start),
     )
-    credited_before = _sum(
+    credited_before = sum_query(
         db,
         "SELECT SUM(cn.amount_cents) AS total FROM credit_notes cn"
         " JOIN invoices i ON i.id = cn.invoice_id"
@@ -47,20 +42,20 @@ def _customer_figures(db: Database, customer_id: int, start: str, end: str) -> d
         " AND substr(cn.created_at, 1, 10) < ?",
         (customer_id, start),
     )
-    invoiced = _sum(
+    invoiced = sum_query(
         db,
         "SELECT SUM(total_cents) AS total FROM invoices WHERE customer_id = ?"
         " AND issued_on BETWEEN ? AND ? AND status != 'void'",
         (customer_id, start, end),
     )
-    paid = _sum(
+    paid = sum_query(
         db,
         "SELECT SUM(p.amount_cents) AS total FROM payments p"
         " JOIN invoices i ON i.id = p.invoice_id"
         " WHERE i.customer_id = ? AND p.paid_on BETWEEN ? AND ?",
         (customer_id, start, end),
     )
-    credited = _sum(
+    credited = sum_query(
         db,
         "SELECT SUM(cn.amount_cents) AS total FROM credit_notes cn"
         " JOIN invoices i ON i.id = cn.invoice_id"
@@ -68,7 +63,7 @@ def _customer_figures(db: Database, customer_id: int, start: str, end: str) -> d
         " AND substr(cn.created_at, 1, 10) BETWEEN ? AND ?",
         (customer_id, start, end),
     )
-    deposits_applied = _sum(
+    deposits_applied = sum_query(
         db,
         "SELECT SUM(a.amount_cents) AS total FROM deposit_applications a"
         " JOIN deposits d ON d.id = a.deposit_id"

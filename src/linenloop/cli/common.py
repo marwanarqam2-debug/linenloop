@@ -240,3 +240,12 @@ def list_leaf(
 ) -> argparse.ArgumentParser:
     """Register ``list`` with filter flags and the standard limit."""
     return leaf(group, "list", help_text, handler, *flags, integer("--limit", 500))
+
+
+def leaves(
+    group: SubParsers,
+    *specs: tuple[str, str, Handler, tuple[ArgSpec, ...]],
+) -> None:
+    """Register several leaves from a table of (verb, help, handler, args)."""
+    for verb, help_text, handler, args in specs:
+        leaf(group, verb, help_text, handler, *args)

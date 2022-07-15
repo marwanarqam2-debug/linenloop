@@ -13,11 +13,7 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.db import Database, Row
-
-
-def _sum(db: Database, sql: str, params: tuple[object, ...]) -> int:
-    row = db.query_one(sql, params)
-    return int(row["total"]) if row and row["total"] is not None else 0
+from linenloop.records import sum_query
 
 
 def customer_profitability(db: Database, period_start: str, period_end: str) -> list[Row]:
@@ -29,58 +25,58 @@ def customer_profitability(db: Database, period_start: str, period_end: str) -> 
     rows: list[Row] = []
     for customer in customers:
         cid = int(customer["id"])
-        revenue = _sum(
+        revenue = sum_query(
             db,
             "SELECT SUM(subtotal_cents) AS total FROM invoices WHERE customer_id = ?"
             " AND issued_on BETWEEN ? AND ? AND status != 'void'",
             (cid, *window),
         )
-        credits = _sum(
+        credits = sum_query(
             db,
             "SELECT SUM(cn.amount_cents) AS total FROM credit_notes cn"
             " JOIN invoices i ON i.id = cn.invoice_id WHERE i.customer_id = ?"
             " AND cn.status = 'issued' AND substr(cn.created_at, 1, 10) BETWEEN ? AND ?",
             (cid, *window),
         )
-        charges = _sum(
+        charges = sum_query(
             db,
             "SELECT SUM(amount_cents) AS total FROM charges WHERE customer_id = ?"
             " AND incurred_on BETWEEN ? AND ? AND status IN ('invoiced', 'paid')",
             (cid, *window),
         )
-        waived = _sum(
+        waived = sum_query(
             db,
             "SELECT SUM(amount_cents) AS total FROM charges WHERE customer_id = ?"
             " AND incurred_on BETWEEN ? AND ? AND status = 'waived'",
             (cid, *window),
         )
-        claim_excess = _sum(
+        claim_excess = sum_query(
             db,
             "SELECT SUM(excess_cents) AS total FROM claims WHERE customer_id = ?"
             " AND status = 'settled' AND closed_on BETWEEN ? AND ?",
             (cid, *window),
         )
-        claim_recovery = _sum(
+        claim_recovery = sum_query(
             db,
             "SELECT SUM(settled_cents) AS total FROM claims WHERE customer_id = ?"
             " AND status = 'settled' AND closed_on BETWEEN ? AND ?",
             (cid, *window),
         )
-        forfeited = _sum(
+        forfeited = sum_query(
             db,
             "SELECT SUM(a.amount_cents) AS total FROM deposit_applications a"
             " JOIN deposits d ON d.id = a.deposit_id WHERE d.customer_id = ?"
             " AND a.kind = 'forfeited' AND a.applied_on BETWEEN ? AND ?",
             (cid, *window),
         )
-        deliveries = _sum(
+        deliveries = sum_query(
             db,
             "SELECT COUNT(*) AS total FROM deliveries d"
             " JOIN contracts c ON c.id = d.contract_id WHERE c.customer_id = ?"
             " AND d.scheduled_on BETWEEN ? AND ? AND d.status = 'delivered'",
             (cid, *window),
         )
-        pieces = _sum(
+        pieces = sum_query(
             db,
             "SELECT SUM(dl.quantity_actual) AS total FROM delivery_lines dl"
             " JOIN deliveries d ON d.id = dl.delivery_id"
