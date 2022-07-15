@@ -73,12 +73,12 @@ cents; fractional cents are refused.
 | `count` | `abc`, `plan`, `list`, `show`, `lines`, `record`, `submit`, `approve`, `cancel`, `variance` |
 | `valuation` | `consumables`, `totals`, `linen`, `layers` |
 | `purchasing-report` | `spend`, `price-variance`, `lead-time`, `commitments`, `receipt-accuracy`, `scorecard`, `storage-audit`, `hazard-summary` |
-| `tax` | `add-jurisdiction`, `list`, `set-rate`, `rates`, `assign-site`, `site-rate` |
-| `escalation` | `add-index`, `record-value`, `set-clause`, `apply`, `history`, `propose-renewal`, `list`, `decide-renewal`, `expiring` |
-| `deposit` | `receive`, `list`, `show`, `apply`, `refund`, `forfeit`, `position` |
+| `tax` | `add-jurisdiction`, `list`, `set-rate`, `rates`, `assign-site`, `liability`, `site-rate` |
+| `escalation` | `add-index`, `record-value`, `set-clause`, `apply`, `history`, `propose-renewal`, `list`, `decide-renewal`, `pipeline`, `expiring` |
+| `deposit` | `receive`, `list`, `show`, `apply`, `refund`, `forfeit`, `ageing`, `position` |
 | `statement` | `generate`, `list`, `show`, `list-for-run`, `customer`, `send` |
 | `claim` | `open`, `list`, `show`, `submit`, `settle`, `assess`, `reject`, `withdraw`, `ageing`, `recovery` |
-| `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `watchlist` |
+| `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `exposure`, `watchlist` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

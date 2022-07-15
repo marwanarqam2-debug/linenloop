@@ -5,7 +5,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import claims, credit, deposits, escalation, statements, tax
+from linenloop import (
+    claims,
+    commercial_reports,
+    credit,
+    deposits,
+    escalation,
+    statements,
+    tax,
+)
 from linenloop.cli import common as c
 from linenloop.money import parse_cents
 
@@ -58,6 +66,9 @@ def _register_tax(groups: SubParsers) -> None:
         c.required("--site"),
         c.required("--jurisdiction"),
         c.required("--effective-from"),
+    )
+    c.period_leaf(
+        group, "liability", "tax invoiced per jurisdiction", commercial_reports.tax_liability
     )
     c.leaf(
         group,
@@ -166,6 +177,13 @@ def _register_escalation(groups: SubParsers) -> None:
     )
     c.leaf(
         group,
+        "pipeline",
+        "renewal pipeline by contract value",
+        lambda db, a: (commercial_reports.renewal_pipeline(db, a.within_days), 0),
+        c.integer("--within-days", 180),
+    )
+    c.leaf(
+        group,
         "expiring",
         "contracts expiring soon (exit 1 when any lack a renewal)",
         lambda db, a: (
@@ -251,6 +269,13 @@ def _register_deposits(groups: SubParsers) -> None:
         c.required("--amount"),
         c.required("--on"),
         c.required("--approved-by"),
+    )
+    c.leaf(
+        group,
+        "ageing",
+        "held deposits by age bucket",
+        lambda db, a: (commercial_reports.deposit_ageing(db, a.as_of), 0),
+        "--as-of",
     )
     c.leaf(
         group,
@@ -409,6 +434,15 @@ def _register_credit(groups: SubParsers) -> None:
         "apply-limit",
         "apply the recommended limit (second person)",
         credit.apply_recommended_limit,
+    )
+    c.leaf(
+        group,
+        "exposure",
+        "net exposure after deposits held (exit 1 when over limit)",
+        lambda db, a: (
+            (rows := commercial_reports.net_exposure(db)),
+            1 if any(row["over_limit"] for row in rows) else 0,
+        ),
     )
     c.leaf(
         group,
