@@ -20,6 +20,7 @@ from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.items import get_item
 from linenloop.money import tax_cents
 from linenloop.pricing import PricingResolver
+from linenloop.tax import resolve_customer_rate
 
 INVOICE_STATUSES = ("draft", "issued", "paid", "overdue", "void")
 PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "direct_debit", "deposit", "other")
@@ -36,6 +37,14 @@ def _recompute(db: Database, invoice_id: int, tax_rate_bps: int) -> None:
         "UPDATE invoices SET subtotal_cents = ?, tax_cents = ?, total_cents = ? WHERE id = ?",
         (subtotal, tax, subtotal + tax, invoice_id),
     )
+
+
+def _effective_tax_bps(db: Database, customer_code: str, on: str, explicit_bps: int) -> int:
+    """Explicit rate wins; otherwise the site jurisdiction rate in force."""
+    if explicit_bps:
+        return explicit_bps
+    resolved = resolve_customer_rate(db, customer_code, on)
+    return int(resolved["rate_bps"]) if resolved else 0
 
 
 @mutation
@@ -165,7 +174,7 @@ def generate_invoice(
             "UPDATE charges SET status = 'invoiced', invoice_id = ? WHERE id = ?",
             (invoice_id, charge["id"]),
         )
-    _recompute(db, invoice_id, tax_rate_bps)
+    _recompute(db, invoice_id, _effective_tax_bps(db, customer_code, end.isoformat(), tax_rate_bps))
     db.audit(
         actor,
         "invoice.generate",
@@ -256,7 +265,13 @@ def add_invoice_line(
             quantity * unit_cents,
         ),
     )
-    _recompute(db, int(invoice["id"]), tax_rate_bps)
+    _recompute(
+        db,
+        int(invoice["id"]),
+        _effective_tax_bps(
+            db, str(invoice["customer_code"]), str(invoice["period_end"]), tax_rate_bps
+        ),
+    )
     db.audit(actor, "invoice.line", "invoice", int(invoice["id"]), {"description": description})
     return get_invoice(db, code)
 

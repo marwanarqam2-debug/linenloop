@@ -37,3 +37,17 @@ def test_site_rate_and_tax_amount(db: Database, assigned: None) -> None:
     with pytest.raises(NotFoundError, match="no tax jurisdiction"):
         tax.site_rate_on(db, "HTL-01", "MAIN", "2025-12-31")
     assert tax.list_jurisdictions(db)[0]["assignments"] == 1
+
+
+def test_invoice_picks_up_site_rate(db: Database, assigned: None) -> None:
+    from linenloop import billing
+
+    billing.generate_invoice(db, ACTOR, "INV-T", "HTL-01", "2027-01-01", "2027-01-31")
+    invoice = billing.add_invoice_line(db, ACTOR, "INV-T", "Rental", 1, 10000)
+    assert invoice["tax_cents"] == 1400
+    assert invoice["total_cents"] == 11400
+    explicit = billing.generate_invoice(
+        db, ACTOR, "INV-U", "HTL-01", "2027-02-01", "2027-02-28", tax_rate_bps=500
+    )
+    assert explicit["tax_cents"] == 0  # no lines yet; rate applies on recompute
+    assert tax.resolve_customer_rate(db, "HTL-01", "2027-01-15")["rate_bps"] == 1400

@@ -202,3 +202,32 @@ def tax_for_site(
         "subtotal_cents": subtotal_cents,
         "tax_cents": tax_cents(subtotal_cents, int(rate["rate_bps"])),
     }
+
+
+def resolve_customer_rate(db: Database, customer_code: str, on: str) -> Row | None:
+    """Best tax rate for invoicing a customer on a date, or None.
+
+    Prefers the site of an active contract, then any assigned site.
+    Returning None (rather than guessing zero) lets the caller decide
+    whether unassigned means untaxed or an error.
+    """
+    day = v.parse_date(on, "date").isoformat()
+    row = db.query_one(
+        "SELECT j.code AS jurisdiction_code, s.code AS site_code,"
+        " CASE WHEN EXISTS (SELECT 1 FROM contracts c WHERE c.site_id = s.id"
+        "                   AND c.status = 'active') THEN 0 ELSE 1 END AS rank"
+        " FROM customer_sites s"
+        " JOIN customers cu ON cu.id = s.customer_id"
+        " JOIN site_tax_assignments a ON a.site_id = s.id"
+        " JOIN tax_jurisdictions j ON j.id = a.jurisdiction_id"
+        " WHERE cu.code = ? AND a.effective_from <= ?"
+        " ORDER BY rank, a.effective_from DESC LIMIT 1",
+        (v.require_code(customer_code, "customer code"), day),
+    )
+    if row is None:
+        return None
+    try:
+        rate = rate_on(db, str(row["jurisdiction_code"]), day)
+    except NotFoundError:
+        return None
+    return {"customer_code": customer_code, "site_code": row["site_code"], **rate}
