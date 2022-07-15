@@ -49,6 +49,13 @@ _CODED_TABLES = frozenset(
         "supplier_invoices",
         "supplier_payments",
         "cycle_counts",
+        "tax_jurisdictions",
+        "price_indices",
+        "contract_renewals",
+        "deposits",
+        "statement_runs",
+        "claims",
+        "credit_assessments",
     }
 )
 
@@ -100,3 +107,9 @@ def optional_where(*filters: tuple[str, object]) -> tuple[str, tuple[object, ...
     if not clauses:
         return "", ()
     return " WHERE " + " AND ".join(clauses), tuple(params)
+
+
+def sum_query(db: Database, sql: str, params: tuple[object, ...]) -> int:
+    """Run an aggregate query aliased ``total``; NULL reads as zero."""
+    row = db.query_one(sql, params)
+    return int(row["total"]) if row and row["total"] is not None else 0

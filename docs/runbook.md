@@ -45,6 +45,18 @@
 - Count A items monthly, B quarterly, C half-yearly (`count abc` shows
   the classes); variances apply only on a second person's approval.
 
+## Commercial
+
+- `escalation expiring --within-days 90` exits `1` while a contract
+  nears its end without a proposed renewal. Apply index escalation
+  once per period; the cap and floor in the clause bind automatically.
+- Deposits are a liability: `deposit position` is the held total for
+  the balance sheet. Forfeiture needs a second person.
+- Generate statements monthly (`statement generate`, review, then
+  `statement send`); sent runs are immutable. `credit watchlist`
+  exits `1` for watch/restricted or over-limit customers; assess
+  before raising any limit, and let a second person apply it.
+
 ## Weekly / monthly
 
 - Generate loss/damage charges from delivery variance

@@ -352,6 +352,48 @@ def health_report(db: Database) -> dict[str, Any]:
             )
         )
 
+    def count_check(name: str, table: str, sql: str, ok: str, bad: str) -> None:
+        if table not in table_set:
+            return
+        row = db.query_one(sql)
+        n = int(row["n"]) if row else 0
+        checks.append(_check(name, "ok" if n == 0 else "fail", ok if n == 0 else bad.format(n=n)))
+
+    count_check(
+        "deposit_balances",
+        "deposits",
+        "SELECT COUNT(*) AS n FROM deposits d WHERE"
+        " (SELECT COALESCE(SUM(amount_cents), 0) FROM deposit_applications a"
+        "  WHERE a.deposit_id = d.id) > d.amount_cents",
+        "deposits never overdrawn",
+        "{n} deposit(s) overdrawn",
+    )
+    count_check(
+        "statement_identity",
+        "statements",
+        "SELECT COUNT(*) AS n FROM statements WHERE closing_cents !="
+        " opening_cents + invoiced_cents - paid_cents - credited_cents",
+        "statement identities reconcile",
+        "{n} statement(s) do not reconcile",
+    )
+    count_check(
+        "claim_settlements",
+        "claims",
+        "SELECT COUNT(*) AS n FROM claims WHERE settled_cents > claimed_cents",
+        "claim settlements within amounts claimed",
+        "{n} claim(s) settled above claimed",
+    )
+    count_check(
+        "tax_rate_overlaps",
+        "tax_rates",
+        "SELECT COUNT(*) AS n FROM tax_rates a JOIN tax_rates b"
+        " ON a.jurisdiction_id = b.jurisdiction_id AND a.id < b.id"
+        " AND a.effective_from <= COALESCE(b.effective_to, '9999-12-31')"
+        " AND b.effective_from <= COALESCE(a.effective_to, '9999-12-31')",
+        "tax rates never overlap",
+        "{n} overlapping tax rate pair(s)",
+    )
+
     counts: dict[str, int] = {}
     for table in tables:
         # Table names come from sqlite_master, never from user input.

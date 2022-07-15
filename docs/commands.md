@@ -73,6 +73,12 @@ cents; fractional cents are refused.
 | `count` | `abc`, `plan`, `list`, `show`, `lines`, `record`, `submit`, `approve`, `cancel`, `variance` |
 | `valuation` | `consumables`, `totals`, `linen`, `layers` |
 | `purchasing-report` | `spend`, `price-variance`, `lead-time`, `commitments`, `receipt-accuracy`, `scorecard`, `storage-audit`, `hazard-summary` |
+| `tax` | `add-jurisdiction`, `list`, `set-rate`, `rates`, `assign-site`, `liability`, `site-rate` |
+| `escalation` | `add-index`, `record-value`, `set-clause`, `apply`, `history`, `propose-renewal`, `list`, `decide-renewal`, `pipeline`, `expiring` |
+| `deposit` | `receive`, `list`, `show`, `apply`, `refund`, `forfeit`, `ageing`, `position` |
+| `statement` | `generate`, `list`, `show`, `list-for-run`, `customer`, `send` |
+| `claim` | `open`, `list`, `show`, `submit`, `settle`, `assess`, `reject`, `withdraw`, `ageing`, `recovery` |
+| `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `profitability`, `unit-costs`, `exposure`, `watchlist` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -252,4 +258,20 @@ linenloop --db plant.db --actor sam dosing rule --program standard --consumable 
 linenloop --db plant.db dosing rules --program standard
 linenloop --db plant.db valuation totals --plant NORTH
 linenloop --db plant.db count abc
+```
+
+Commercial depth ties tax, escalation, deposits, statements, claims and
+credit to the same records:
+
+```bash
+linenloop --db plant.db --actor sam tax add-jurisdiction --code EG-VAT --name "Egypt VAT" --country EG
+linenloop --db plant.db --actor sam tax set-rate --jurisdiction EG-VAT --rate-bps 1400 --effective-from 2026-01-01
+linenloop --db plant.db --actor sam tax assign-site --customer HTL-01 --site north --jurisdiction EG-VAT --effective-from 2026-01-01
+linenloop --db plant.db tax site-rate --customer HTL-01 --site north --on 2027-01-01
+linenloop --db plant.db --actor sam deposit receive --code DEP-1 --customer HTL-01 --amount 500.00 --received-on 2027-01-01 --method bond
+linenloop --db plant.db deposit position --customer HTL-01
+linenloop --db plant.db --actor sam statement generate --code STMT-2027-01 --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db statement list-for-run STMT-2027-01
+linenloop --db plant.db --actor sam credit assess --code CR-1 --customer HTL-01 --on 2027-02-01
+linenloop --db plant.db credit latest --customer HTL-01
 ```
