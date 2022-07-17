@@ -41,7 +41,7 @@ cents; fractional cents are refused.
 | `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
 | `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
 | `vehicle` | `add`, `list`, `show`, `activate`, `maintenance`, `retire` |
-| `route` | `create`, `list`, `show`, `stops`, `add-stop`, `remove-stop`, `reorder`, `optimise`, `load`, `dispatch`, `complete`, `cancel`, `complete-stop` |
+| `route` | `create`, `list`, `show`, `stops`, `add-stop`, `remove-stop`, `reorder`, `optimise`, `optimise-windows`, `load`, `dispatch`, `complete`, `cancel`, `complete-stop` |
 | `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
 | `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
 | `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
@@ -79,6 +79,9 @@ cents; fractional cents are refused.
 | `statement` | `generate`, `list`, `show`, `list-for-run`, `customer`, `send` |
 | `claim` | `open`, `list`, `show`, `submit`, `settle`, `assess`, `reject`, `withdraw`, `ageing`, `recovery` |
 | `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `profitability`, `unit-costs`, `exposure`, `watchlist` |
+| `meter` | `add`, `list`, `show`, `reading`, `consumption`, `set-rate`, `batch`, `allocate`, `batch-cost`, `intensity` |
+| `load-plan` | `create`, `queued`, `show` |
+| `kpi` | `dashboard`, `compare`, `snapshot`, `list`, `show` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

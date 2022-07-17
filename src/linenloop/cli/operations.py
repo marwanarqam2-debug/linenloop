@@ -43,6 +43,7 @@ from linenloop.laundry import (
     list_batch_lines,
     list_batches,
 )
+from linenloop.route_optimisation import optimise_route_windows
 from linenloop.route_planning import optimise_route
 from linenloop.vehicles import add_vehicle, get_vehicle, list_vehicles, set_vehicle_status
 
@@ -374,6 +375,28 @@ def register(groups: SubParsers) -> None:
     )
     p.add_argument("code")
     p.add_argument("--preview", action="store_true", help="show the order without saving it")
+    p = add_leaf(
+        route,
+        "optimise-windows",
+        "order stops with time windows, vehicle limits and 2-opt",
+        lambda db, a: (
+            optimise_route_windows(
+                db,
+                actor_from(a),
+                a.code,
+                apply=not a.preview,
+                start_minutes=a.start_minutes,
+                speed_kmh=a.speed_kmh,
+                max_route_minutes=a.max_route_minutes,
+            ),
+            0,
+        ),
+    )
+    p.add_argument("code")
+    p.add_argument("--preview", action="store_true", help="show the order without saving it")
+    p.add_argument("--start-minutes", type=int, default=360)
+    p.add_argument("--speed-kmh", type=float, default=40.0)
+    p.add_argument("--max-route-minutes", type=int, default=0)
 
     def _route_load(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
         load = route_execution.route_load(db, a.code)
