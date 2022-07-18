@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import kpi, load_optimisation, telemetry
+from linenloop import kpi, load_optimisation, plant_balancing, telemetry
 from linenloop.cli import common as c
 
 if TYPE_CHECKING:
@@ -124,6 +124,12 @@ def _register_load_plans(groups: SubParsers) -> None:
         ),
     )
     c.show_leaf(group, "load plan", load_optimisation.get_load_plan)
+    c.leaf(
+        group,
+        "balance",
+        "propose plant assignments for queued batches",
+        lambda db, a: (plant_balancing.balance_report(db), 0),
+    )
 
 
 def _register_kpi(groups: SubParsers) -> None:

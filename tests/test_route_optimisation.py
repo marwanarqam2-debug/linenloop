@@ -74,3 +74,53 @@ def test_seeded_optimisation_never_worse(seed: int) -> None:
     assert after.objective <= before.objective + 1e-9
     assert ro.parse_window("06:30") == 390
     assert ro.parse_window("") is None
+
+
+def test_route_windows_integration(db: object) -> None:
+    from conftest import ACTOR, make_customer, make_item
+    from linenloop import contracts, deliveries, routes, sites, vehicles
+    from linenloop.db import Database
+
+    assert isinstance(db, Database)
+    make_customer(db)
+    make_item(db, weight_grams=650)
+    sites.add_site(
+        db,
+        ACTOR,
+        "HTL-01",
+        "near",
+        "Near",
+        latitude=51.51,
+        longitude=-0.12,
+        window_start="06:00",
+        window_end="12:00",
+    )
+    sites.add_site(
+        db,
+        ACTOR,
+        "HTL-01",
+        "far",
+        "Far",
+        latitude=51.65,
+        longitude=-0.12,
+        window_start="06:00",
+        window_end="06:20",
+    )
+    vehicles.add_vehicle(
+        db, ACTOR, "VAN-1", "Sprinter", capacity_grams=500000, capacity_pieces=2000
+    )
+    for code, site in (("D-NEAR", "near"), ("D-FAR", "far")):
+        contracts.add_contract(db, ACTOR, f"C-{code}", "HTL-01", "2027-01-01", site_code=site)
+        contracts.set_contract_line(db, ACTOR, f"C-{code}", "SHT-Q", 100)
+        contracts.set_contract_status(db, ACTOR, f"C-{code}", "active")
+        deliveries.plan_delivery(db, ACTOR, code, f"C-{code}", "2027-02-01")
+        deliveries.add_delivery_line(db, ACTOR, code, "SHT-Q", "deliver", 10)
+    routes.create_route(db, ACTOR, "R-1", "Monday", "2027-02-01", "VAN-1", driver="Jo")
+    routes.add_stop(db, ACTOR, "R-1", "D-NEAR")
+    routes.add_stop(db, ACTOR, "R-1", "D-FAR")
+    result = ro.optimise_route_windows(db, ACTOR, "R-1", apply=False)
+    assert result["order"][0] == "D-FAR"
+    assert result["feasible"]
+    applied = ro.optimise_route_windows(db, ACTOR, "R-1")
+    assert applied["applied"]
+    assert routes.list_stops(db, "R-1")[0]["delivery_code"] == "D-FAR"

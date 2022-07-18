@@ -80,7 +80,7 @@ cents; fractional cents are refused.
 | `claim` | `open`, `list`, `show`, `submit`, `settle`, `assess`, `reject`, `withdraw`, `ageing`, `recovery` |
 | `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `profitability`, `unit-costs`, `exposure`, `watchlist` |
 | `meter` | `add`, `list`, `show`, `reading`, `consumption`, `set-rate`, `batch`, `allocate`, `batch-cost`, `intensity` |
-| `load-plan` | `create`, `queued`, `show` |
+| `load-plan` | `create`, `queued`, `show`, `balance` |
 | `kpi` | `dashboard`, `compare`, `snapshot`, `list`, `show` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
