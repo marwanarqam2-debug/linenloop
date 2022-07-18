@@ -57,6 +57,19 @@
   exits `1` for watch/restricted or over-limit customers; assess
   before raising any limit, and let a second person apply it.
 
+## Telemetry and optimisation
+
+- Read meters at the same time daily; `meter consumption` needs
+  bracketing readings. Allocate the day's plant meter across finished
+  batches (`meter allocate`) and review `meter intensity` weekly --
+  energy or water per kilogram drifting up is a machine or dosing
+  problem before it is a bill.
+- Plan wash loads from the queue (`load-plan create`) and check
+  unplaced lots: they name the reason (no capable machine, too heavy).
+- Optimise routes with windows (`route optimise-windows --preview`
+  first); violations name overloads and driver-limit breaches.
+- Snapshot KPIs monthly (`kpi snapshot`) so comparisons stay frozen.
+
 ## Weekly / monthly
 
 - Generate loss/damage charges from delivery variance

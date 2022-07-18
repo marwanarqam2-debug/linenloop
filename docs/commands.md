@@ -278,3 +278,16 @@ linenloop --db plant.db statement list-for-run STMT-2027-01
 linenloop --db plant.db --actor sam credit assess --code CR-1 --customer HTL-01 --on 2027-02-01
 linenloop --db plant.db credit latest --customer HTL-01
 ```
+
+Telemetry and optimisation close the loop from meter to load to route:
+
+```bash
+linenloop --db plant.db --actor sam meter add --code ELEC-1 --kind energy --plant NORTH
+linenloop --db plant.db --actor sam meter set-rate --kind energy --millicents-per-unit 25000 --effective-from 2026-01-01
+linenloop --db plant.db --actor sam meter reading ELEC-1 --at 2027-01-01T00:00 --cumulative-milli 1000000
+linenloop --db plant.db --actor sam meter reading ELEC-1 --at 2027-01-01T12:00 --cumulative-milli 1045000
+linenloop --db plant.db meter consumption ELEC-1 --start 2027-01-01T00:00 --end 2027-01-01T23:59
+linenloop --db plant.db load-plan queued --plant NORTH
+linenloop --db plant.db kpi dashboard --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db --actor sam kpi snapshot --code KPI-2027-01 --period-start 2027-01-01 --period-end 2027-01-31
+```
