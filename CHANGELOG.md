@@ -6,6 +6,35 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2023-12-24
+
+### Added
+
+- Utility meters per plant/machine with cumulative readings that must
+  not go backwards, effective-dated utility rates, measured batch
+  consumption, and allocation of a plant meter's window delta across
+  finished batches by load weight reconciling exactly to the meter.
+  Batch utility cost and cost per kilogram; intensity by plant/kind.
+- Wash-load optimisation: bin packing queued lots by programme, weight
+  and due time into machine loads, never mixing programmes or
+  exceeding capacity, with unplaced lots named and plans persisted.
+- Route optimisation with site time windows, waiting and lateness,
+  vehicle load tracking through the round, driver-duration limits,
+  window-aware nearest neighbour and 2-opt improvement; never worse
+  than the order given.
+- Plant load balancing across sites by capability, capacity,
+  utilisation and distance; roster assignment optimisation filling
+  scarcest shifts first and buying overtime last.
+- KPI dashboard suite (operational, financial, quality, people,
+  utility intensity) with period comparison and frozen snapshots;
+  export format v15 and matching doctor checks.
+
+### Changed
+
+- Largest modules split at real seams: export spec by domain,
+  contract renewals from escalation, invoice lifecycle from billing,
+  machine calendar from wash planning, repair reports from repairs.
+
 ## [0.10.0] - 2023-12-24
 
 ### Added
