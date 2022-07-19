@@ -60,3 +60,20 @@ def test_measured_batch_metering(db: Database, metered: None) -> None:
     today = date.today().isoformat()
     cost = telemetry.record_batch_metering(db, ACTOR, "B-1", "water", 500000, today)
     assert cost["metering"][0]["kind"] == "water"
+
+
+def test_meter_guards(db: Database, metered: None) -> None:
+    from linenloop.errors import NotFoundError
+
+    assert telemetry.list_meters(db, plant_code="NORTH", kind="energy")
+    assert telemetry.get_meter(db, "ELEC-1")["unit"] == "kWh"
+    today = date.today().isoformat()
+    with pytest.raises(ConflictError, match="exceeds the later"):
+        telemetry.record_reading(db, ACTOR, "ELEC-1", f"{today}T06:00", 2000000)
+    with pytest.raises(NotFoundError, match="bracketing"):
+        telemetry.consumption(db, "ELEC-1", "2020-01-01T00:00", "2020-01-02T00:00")
+    with pytest.raises(NotFoundError, match="no gas utility rate"):
+        telemetry.rate_on(db, "gas", today)
+    telemetry.set_utility_rate(db, ACTOR, "energy", 30000, "2026-06-01", plant_code="NORTH")
+    assert telemetry.rate_on(db, "energy", today, "NORTH") == 30000
+    assert telemetry.cost_cents(1000, 25000) == 25

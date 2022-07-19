@@ -69,3 +69,14 @@ def test_persisted_plan(db: Database) -> None:
     assert fetched["loads"][0]["jobs"]
     with pytest.raises(ConflictError, match="duplicate job"):
         opt.plan_loads([opt.Job("X", "standard", 1), opt.Job("X", "standard", 1)], MACHINES)
+
+
+def test_load_validation_guards() -> None:
+    with pytest.raises(ConflictError, match="weight must be positive"):
+        opt.plan_loads([opt.Job("X", "standard", 0)], MACHINES)
+    with pytest.raises(ConflictError, match="capacity must be positive"):
+        opt.plan_loads([], [opt.Machine("W-9", 0, ("standard",))])
+    with pytest.raises(ConflictError, match="runs no programmes"):
+        opt.plan_loads([], [opt.Machine("W-9", 1000, ())])
+    empty = opt.plan_loads([], MACHINES)
+    assert empty.mean_utilisation_percent == 0.0
