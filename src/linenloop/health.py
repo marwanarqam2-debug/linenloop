@@ -394,6 +394,31 @@ def health_report(db: Database) -> dict[str, Any]:
         "{n} overlapping tax rate pair(s)",
     )
 
+    count_check(
+        "meter_readings",
+        "meter_readings",
+        "SELECT COUNT(*) AS n FROM meter_readings a JOIN meter_readings b"
+        " ON a.meter_id = b.meter_id AND a.read_at < b.read_at"
+        " AND a.cumulative_milli > b.cumulative_milli",
+        "meter readings never go backwards",
+        "{n} backwards meter reading pair(s)",
+    )
+    count_check(
+        "batch_metering",
+        "batch_metering",
+        "SELECT COUNT(*) AS n FROM batch_metering WHERE quantity_milli < 0 OR cost_cents < 0",
+        "batch metering quantities and costs are non-negative",
+        "{n} negative batch metering row(s)",
+    )
+    count_check(
+        "load_plan_capacity",
+        "load_plan_loads",
+        "SELECT COUNT(*) AS n FROM load_plan_loads l JOIN machines m ON m.id = l.machine_id"
+        " WHERE l.weight_grams > m.capacity_grams",
+        "planned loads fit machine capacity",
+        "{n} planned load(s) over capacity",
+    )
+
     counts: dict[str, int] = {}
     for table in tables:
         # Table names come from sqlite_master, never from user input.

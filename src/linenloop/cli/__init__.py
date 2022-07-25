@@ -30,6 +30,7 @@ from linenloop.cli import (
     purchasing,
     stores,
     system,
+    telemetry,
     workshop,
 )
 from linenloop.cli.common import Handler, actor_from, render
@@ -87,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     compliance.register(groups)
     purchasing.register(groups)
     commercial.register(groups)
+    telemetry.register(groups)
     stores.register(groups)
     interchange.register(groups)
     system.register_reports(groups)

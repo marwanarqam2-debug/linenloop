@@ -66,3 +66,8 @@ def split_cents(total_cents: int, parts: int) -> list[int]:
         raise ValidationError("parts must be positive")
     base, remainder = divmod(total_cents, parts)
     return [base + 1 if index < remainder else base for index in range(parts)]
+
+
+def labour_cents(minutes: int, rate_cents_per_hour: int) -> int:
+    """Labour cost rounded half up; fractional cents never enter the books."""
+    return (minutes * rate_cents_per_hour + 30) // 60

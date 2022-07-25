@@ -157,6 +157,17 @@ rather than rounded.
   and loss claims track excess and recovery; credit scores derive from
   observed payment behaviour with every component named.
 
+- **Telemetry and optimisation.** Utility meters record cumulative
+  readings that must not go backwards; batch consumption is measured
+  where sub-metered and otherwise allocated from the plant meter by
+  load weight, reconciling exactly and labelled as allocated. Wash
+  loads pack queued lots by programme, weight and due time without
+  mixing programmes or exceeding machine capacity. Routes optimise
+  with site time windows, vehicle load tracking through the round and
+  2-opt improvement, never returning a worse order than given. A KPI
+  dashboard reports operational, financial, quality, people and
+  utility-intensity measures per period, with frozen snapshots.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

@@ -56,6 +56,9 @@ _CODED_TABLES = frozenset(
         "statement_runs",
         "claims",
         "credit_assessments",
+        "meters",
+        "load_plans",
+        "kpi_snapshots",
     }
 )
 
