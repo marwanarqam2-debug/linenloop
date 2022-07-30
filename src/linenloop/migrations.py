@@ -13,6 +13,7 @@ from __future__ import annotations
 from linenloop.migrations_commercial import COMMERCIAL_MIGRATIONS
 from linenloop.migrations_late import LATER_MIGRATIONS
 from linenloop.migrations_people import PEOPLE_MIGRATIONS
+from linenloop.migrations_pieces import PIECE_MIGRATIONS
 from linenloop.migrations_purchasing import PURCHASING_MIGRATIONS
 from linenloop.migrations_telemetry import TELEMETRY_MIGRATIONS
 
@@ -312,4 +313,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + PURCHASING_MIGRATIONS
     + COMMERCIAL_MIGRATIONS
     + TELEMETRY_MIGRATIONS
+    + PIECE_MIGRATIONS
 )

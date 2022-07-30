@@ -59,6 +59,7 @@ _CODED_TABLES = frozenset(
         "meters",
         "load_plans",
         "kpi_snapshots",
+        "scan_imports",
     }
 )
 
