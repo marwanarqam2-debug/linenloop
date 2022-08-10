@@ -131,7 +131,8 @@ def register_piece(
     v.require_int(wash_count, "wash count", 0, 100000)
     cursor = db.execute(
         "INSERT INTO pieces (tag, tag_kind, item_id, plant_id, commissioned_on,"
-        " wash_count, last_location, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        " wash_count, last_scan_at, last_location, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             tag,
             kind,
@@ -139,6 +140,7 @@ def register_piece(
             plant_id,
             commissioned,
             wash_count,
+            f"{commissioned}T00:00:00",
             f"plant:{plant_code}" if plant_code else "plant",
             utc_now(),
         ),
