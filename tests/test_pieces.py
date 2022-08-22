@@ -111,3 +111,22 @@ def test_unknown_piece_not_found(db: Database) -> None:
     with pytest.raises(NotFoundError):
         pieces.get_piece(db, "NOPE-1")
     assert pieces.find_piece(db, "NOPE-1") is None
+
+
+def test_export_round_trip_and_doctor(db: Database) -> None:
+    from linenloop.health import health_report
+    from linenloop.portability import export_snapshot, import_snapshot
+
+    seed_customer_item(db)
+    pieces.register_piece_range(db, ACTOR, "SHT-Q", "SHT", 1, 3)
+    snapshot = export_snapshot(db)
+    assert snapshot["version"] == 16
+    assert len(snapshot["pieces"]) == 3
+    fresh = Database(":memory:")
+    fresh.migrate()
+    import_snapshot(fresh, ACTOR, snapshot)
+    assert len(pieces.list_pieces(fresh)) == 3
+    fresh.close()
+    checks = {check["name"]: check["status"] for check in health_report(db)["checks"]}
+    assert checks["piece_wash_counts"] == "ok"
+    assert checks["scan_import_totals"] == "ok"

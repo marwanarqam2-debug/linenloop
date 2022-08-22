@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
+from linenloop.health_pieces import piece_checks
 from linenloop.migrations import MIGRATIONS
 
 LATEST_SCHEMA = MIGRATIONS[-1][0]
@@ -418,6 +419,8 @@ def health_report(db: Database) -> dict[str, Any]:
         "planned loads fit machine capacity",
         "{n} planned load(s) over capacity",
     )
+
+    checks.extend(piece_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:
