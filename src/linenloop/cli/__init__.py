@@ -26,6 +26,7 @@ from linenloop.cli import (
     interchange,
     operations,
     people,
+    pieces,
     planning,
     purchasing,
     stores,
@@ -89,6 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
     purchasing.register(groups)
     commercial.register(groups)
     telemetry.register(groups)
+    pieces.register(groups)
     stores.register(groups)
     interchange.register(groups)
     system.register_reports(groups)

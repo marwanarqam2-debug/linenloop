@@ -82,6 +82,9 @@ cents; fractional cents are refused.
 | `meter` | `add`, `list`, `show`, `reading`, `consumption`, `set-rate`, `batch`, `allocate`, `batch-cost`, `intensity` |
 | `load-plan` | `create`, `queued`, `show`, `balance` |
 | `kpi` | `dashboard`, `compare`, `snapshot`, `list`, `show` |
+| `piece` | `register`, `register-range`, `move`, `history`, `counts`, `coverage`, `life-rule`, `life-rules`, `due`, `approaching`, `sweep`, `age-profile`, `wash-distribution`, `forecast`, `loss-candidates`, `declare-losses`, `losses`, `write-off`, `recovery`, `position`, `attribution`, `list`, `show` |
+| `scan` | `import`, `lines`, `anomalies`, `reconcile`, `list`, `show` |
+| `trace` | `batch`, `forward`, `co-washed`, `site`, `exposure`, `dwell`, `turnaround`, `stale` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
