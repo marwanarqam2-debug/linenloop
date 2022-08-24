@@ -38,7 +38,7 @@ Linenloop is layered so rules are testable without a terminal:
    rendering and parser registration; one module per command group
    (`catalogue`, `facilities`, `workshop`, `operations`, `accounts`,
    `planning`, `interchange`, `people`, `compliance`, `purchasing`,
-   `stores`, `commercial`, `telemetry`, `system`) registers its leaves.
+   `stores`, `commercial`, `telemetry`, `pieces`, `system`) registers its leaves.
    Text or JSON, one exit-code contract (0 answered, 1 negative/partial,
    2 unusable input).
 5. **Observability** — `observability` (structured logging, text or
@@ -69,3 +69,10 @@ container image installs from the same lockfile, runs as a non-root user,
 and healthchecks with `linenloop health` against the data volume. Releases
 are built and smoke-tested by the release workflow and published to PyPI
 through OIDC trusted publishing — there is no API token to leak.
+
+Piece traceability is a second ledger under the pools: `pieces` holds
+current state, `piece_events` is append-only, and every scan -- single
+or bulk -- is judged by one classifier in `piece_lifecycle` before it
+may move a piece. Anomalous scans are stored in `scan_lines` with
+their outcome and move nothing. Doctor checks for subsystems live in
+sibling `health_*` modules so `health` itself stays a thin composer.

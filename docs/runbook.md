@@ -83,6 +83,19 @@
   `report customer-balances` for collections calls.
 - `report delivery-variance` and `report stock-value` for loss review.
 
+## Piece traceability routines
+
+- Work the anomaly list after every scanner import
+  (`scan lines SC-1 --outcome unknown_tag`): unknown tags are usually
+  unregistered stock or a neighbouring plant's pieces, wrong-site
+  scans are mis-deliveries until proved otherwise.
+- Weekly: `piece loss-candidates --as-of DATE` and chase before
+  declaring; `piece due --as-of DATE` then `piece sweep` retires what
+  is at the plant and flags what must be collected first.
+- For an infection-control enquiry, start from the batch
+  (`trace forward WB-1`) or the site and date (`trace site`), and
+  export the database before anyone tidies the register.
+
 ## Backup and restore
 
 ```bash

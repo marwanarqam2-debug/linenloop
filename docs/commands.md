@@ -294,3 +294,16 @@ linenloop --db plant.db load-plan queued --plant NORTH
 linenloop --db plant.db kpi dashboard --period-start 2027-01-01 --period-end 2027-01-31
 linenloop --db plant.db --actor sam kpi snapshot --code KPI-2027-01 --period-start 2027-01-01 --period-end 2027-01-31
 ```
+
+Piece traceability tracks identity under the pooled balances. Scanner
+imports exit `1` when any line is anomalous; the anomaly lines are
+stored for follow-up:
+
+```bash
+linenloop --db plant.db --actor sam piece register-range --item SHT-Q --prefix SHT --first-serial 1 --count 4 --plant NORTH
+linenloop --db plant.db --actor sam piece life-rule --item SHT-Q --max-washes 100 --warn-washes 80
+linenloop --db plant.db --actor sam scan import --code SC-1 --event deliver --tags SHT-000001,SHT-000002 --customer HTL-01 --site north --at 2027-01-12T10:00
+linenloop --db plant.db trace site --customer HTL-01 --site north --on 2027-01-12
+linenloop --db plant.db piece position --customer HTL-01
+linenloop --db plant.db piece coverage
+```
