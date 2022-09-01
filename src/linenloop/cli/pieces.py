@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -16,6 +17,16 @@ if TYPE_CHECKING:
 
 req = c.required
 int_arg = c.integer
+_CONTEXT_ARGS = ("--plant", "--customer", "--site", "--batch", "--delivery", "--at")
+_MOVE_ARGS = ("tag", c.required("--event"), *_CONTEXT_ARGS, c.defaulted("--note", ""))
+_IMPORT_ARGS = (
+    c.required("--code"),
+    c.required("--event"),
+    "--tags",
+    "--file",
+    *_CONTEXT_ARGS,
+    c.defaulted("--source", "handheld"),
+)
 
 
 def _tags(text: str | None) -> list[str]:
@@ -95,17 +106,7 @@ def _register_pieces(groups: SubParsers) -> None:
                 ),
                 0,
             ),
-            (
-                "tag",
-                req("--event"),
-                "--plant",
-                "--customer",
-                "--site",
-                "--batch",
-                "--delivery",
-                "--at",
-                c.defaulted("--note", ""),
-            ),
+            _MOVE_ARGS,
         ),
         (
             "history",
@@ -247,7 +248,7 @@ def _register_pieces(groups: SubParsers) -> None:
     c.leaf(group, "show", "show one piece", lambda db, a: (pieces.get_piece(db, a.tag), 0), "tag")
 
 
-def _negative(rows: list[object]) -> tuple[list[object], int]:
+def _negative(rows: Sequence[object]) -> tuple[Sequence[object], int]:
     return rows, 1 if rows else 0
 
 
@@ -265,13 +266,13 @@ def _import_handler(db: Database, a: argparse.Namespace) -> tuple[object, int]:
         a.code,
         a.event,
         tags,
-        a.plant,
-        a.customer,
-        a.site,
-        a.batch,
-        a.delivery,
-        a.at,
-        a.source,
+        scanned_at=a.at,
+        source=a.source,
+        plant_code=a.plant,
+        customer_code=a.customer,
+        site_code=a.site,
+        batch_code=a.batch,
+        delivery_code=a.delivery,
     )
     return result, 1 if result["anomalies"] else 0
 
@@ -284,19 +285,7 @@ def _register_scans(groups: SubParsers) -> None:
             "import",
             "import a scanner file of tags (exit 1 on anomalies)",
             _import_handler,
-            (
-                req("--code"),
-                req("--event"),
-                "--tags",
-                "--file",
-                "--plant",
-                "--customer",
-                "--site",
-                "--batch",
-                "--delivery",
-                "--at",
-                c.defaulted("--source", "handheld"),
-            ),
+            _IMPORT_ARGS,
         ),
         (
             "lines",

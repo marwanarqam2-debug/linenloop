@@ -25,8 +25,8 @@ jobs:
       - name: Duplication gate
         # Ceilings ratcheted down 2026-12-24 after the mutation choke
         # point, shared record helpers and fixture sharing cut real
-        # duplication (measured 31.80% / 19 blocks after telemetry). Keep ratcheting.
-        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 31.9 --max-repeated-blocks 19
+        # duplication (measured 31.67% / 17 blocks after piece traceability). Keep ratcheting.
+        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 31.7 --max-repeated-blocks 17
       - name: Dependency audit
         run: pip-audit
 

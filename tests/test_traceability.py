@@ -4,20 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant, seed_customer_item
-from linenloop import laundry, pieces, traceability
+from conftest import ACTOR, move_piece, seed_piece_fleet
+from linenloop import laundry, traceability
 from linenloop import piece_lifecycle as life
 from linenloop.db import Database
-from linenloop.sites import add_site
 
 
 @pytest.fixture()
 def traced(db: Database) -> None:
-    seed_customer_item(db)
-    make_plant(db)
-    add_site(db, ACTOR, "HTL-01", "north", "North Wing")
-    add_site(db, ACTOR, "HTL-01", "annex", "Annex")
-    pieces.register_piece_range(db, ACTOR, "SHT-Q", "SHT", 1, 4, plant_code="NORTH")
+    seed_piece_fleet(db, sites=("north", "annex"))
     laundry.create_batch(db, ACTOR, "WB-1", "standard", capacity_grams=100000, plant_code="NORTH")
     for tag in ("SHT-000001", "SHT-000002", "SHT-000003"):
         life.move_piece(
@@ -26,18 +21,16 @@ def traced(db: Database) -> None:
         life.move_piece(
             db, ACTOR, tag, "wash_finish", batch_code="WB-1", scanned_at="2027-01-02T09:00"
         )
-    life.move_piece(
+    move_piece(
         db,
-        ACTOR,
         "SHT-000001",
         "deliver",
         customer_code="HTL-01",
         site_code="north",
         scanned_at="2027-01-03T10:00",
     )
-    life.move_piece(
+    move_piece(
         db,
-        ACTOR,
         "SHT-000002",
         "deliver",
         customer_code="HTL-01",
@@ -67,9 +60,8 @@ def test_site_pieces_on_reconstructs_presence(db: Database, traced: None) -> Non
     assert traceability.site_pieces_on(db, "HTL-01", "north", "2027-01-02") == []
     rows = traceability.site_pieces_on(db, "HTL-01", "north", "2027-01-03")
     assert [row["tag"] for row in rows] == ["SHT-000001"]
-    life.move_piece(
+    move_piece(
         db,
-        ACTOR,
         "SHT-000001",
         "collect",
         customer_code="HTL-01",
@@ -89,9 +81,8 @@ def test_customer_exposure_links_batch(db: Database, traced: None) -> None:
 
 
 def test_dwell_and_turnaround(db: Database, traced: None) -> None:
-    life.move_piece(
+    move_piece(
         db,
-        ACTOR,
         "SHT-000001",
         "collect",
         customer_code="HTL-01",

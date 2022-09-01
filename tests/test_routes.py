@@ -168,21 +168,7 @@ def test_optimise_refuses_missing_coordinates(db: Database, seeded: None) -> Non
 
 
 def test_vehicle_and_route_cli_round_trip(cli: Cli) -> None:
-    assert (
-        cli(
-            "vehicle",
-            "add",
-            "--code",
-            "VAN-1",
-            "--name",
-            "Sprinter",
-            "--capacity-grams",
-            "800000",
-            "--capacity-pieces",
-            "2000",
-        )
-        == 0
-    )
+    cli.add_vehicle()
     assert cli("vehicle", "list") == 0
     assert (
         cli(

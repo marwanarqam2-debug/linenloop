@@ -74,13 +74,13 @@ def import_scans(
     code: str,
     event_kind: str,
     tags: list[str],
+    scanned_at: str | None = None,
+    source: str = "handheld",
     plant_code: str | None = None,
     customer_code: str | None = None,
     site_code: str | None = None,
     batch_code: str | None = None,
     delivery_code: str | None = None,
-    scanned_at: str | None = None,
-    source: str = "handheld",
 ) -> dict[str, object]:
     """Import one scanner file; returns the summary and anomaly lines."""
     code = v.require_code(code, "scan import code")

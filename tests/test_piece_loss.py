@@ -4,20 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant, seed_customer_item
+from conftest import ACTOR, move_piece, seed_piece_fleet
 from linenloop import piece_lifecycle as life
 from linenloop import piece_loss, pieces
 from linenloop.db import Database
 from linenloop.errors import StateError
-from linenloop.sites import add_site
 
 
 @pytest.fixture()
 def out(db: Database) -> None:
-    seed_customer_item(db)
-    make_plant(db)
-    add_site(db, ACTOR, "HTL-01", "north", "North Wing")
-    pieces.register_piece_range(db, ACTOR, "SHT-Q", "SHT", 1, 5, plant_code="NORTH")
+    seed_piece_fleet(db, count=5)
     for tag in ("SHT-000001", "SHT-000002", "SHT-000003"):
         life.move_piece(
             db,
@@ -28,9 +24,8 @@ def out(db: Database) -> None:
             site_code="north",
             scanned_at="2027-01-02T10:00",
         )
-    life.move_piece(
+    move_piece(
         db,
-        ACTOR,
         "SHT-000003",
         "collect",
         customer_code="HTL-01",

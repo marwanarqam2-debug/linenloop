@@ -370,3 +370,21 @@ def received_chemco_order(db: Database) -> None:
         rejected={"ALK-25L": 1},
         rejection_reason="leaking",
     )
+
+
+def seed_piece_fleet(db: Database, count: int = 4, sites: tuple[str, ...] = ("north",)) -> None:
+    """Customer HTL-01, item SHT-Q, plant NORTH, sites, tagged pieces."""
+    from linenloop import pieces
+    from linenloop.sites import add_site
+
+    seed_customer_item(db)
+    make_plant(db)
+    for site in sites:
+        add_site(db, ACTOR, "HTL-01", site, site.title())
+    pieces.register_piece_range(db, ACTOR, "SHT-Q", "SHT", 1, count, plant_code="NORTH")
+
+
+def move_piece(db: Database, tag: str, event: str, **kwargs: Any) -> Row:
+    from linenloop import piece_lifecycle
+
+    return piece_lifecycle.move_piece(db, ACTOR, tag, event, **kwargs)

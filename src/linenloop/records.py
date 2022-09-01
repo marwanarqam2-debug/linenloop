@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.validation import require_code
+from linenloop.validation import require_code, require_int
 
 _CODED_TABLES = frozenset(
     {
@@ -117,3 +117,12 @@ def sum_query(db: Database, sql: str, params: tuple[object, ...]) -> int:
     """Run an aggregate query aliased ``total``; NULL reads as zero."""
     row = db.query_one(sql, params)
     return int(row["total"]) if row and row["total"] is not None else 0
+
+
+def list_coded(db: Database, table: str, limit: int, *filters: tuple[str, object]) -> list[Row]:
+    """List a coded table by code with optional equality filters."""
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    require_int(limit, "limit", 1, 10000)
+    where, params = optional_where(*filters)
+    return db.query(f"SELECT * FROM {table}{where} ORDER BY code LIMIT ?", (*params, limit))  # noqa: S608

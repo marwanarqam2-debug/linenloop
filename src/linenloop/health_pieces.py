@@ -10,10 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-
-
-def _check(name: str, status: str, detail: str) -> dict[str, Any]:
-    return {"name": name, "status": status, "detail": detail}
+from linenloop.health_common import count_check
 
 
 def piece_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
@@ -21,12 +18,9 @@ def piece_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
     if "pieces" not in table_set:
         return checks
 
-    def count_check(name: str, sql: str, ok: str, bad: str) -> None:
-        row = db.query_one(sql)
-        n = int(row["n"]) if row else 0
-        checks.append(_check(name, "ok" if n == 0 else "fail", ok if n == 0 else bad.format(n=n)))
-
     count_check(
+        db,
+        checks,
         "piece_wash_counts",
         "SELECT COUNT(*) AS n FROM pieces p WHERE p.wash_count <"
         " (SELECT COUNT(*) FROM piece_events e WHERE e.piece_id = p.id"
@@ -35,12 +29,16 @@ def piece_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
         "{n} piece(s) washed more often than their count admits",
     )
     count_check(
+        db,
+        checks,
         "piece_locations",
         "SELECT COUNT(*) AS n FROM pieces WHERE status = 'at_customer' AND customer_id IS NULL",
         "pieces at customers name their customer",
         "{n} piece(s) at a customer without naming one",
     )
     count_check(
+        db,
+        checks,
         "piece_retirements",
         "SELECT COUNT(*) AS n FROM pieces WHERE status = 'retired'"
         " AND (retired_on IS NULL OR retirement_reason = '')",
@@ -48,6 +46,8 @@ def piece_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
         "{n} retired piece(s) without date or reason",
     )
     count_check(
+        db,
+        checks,
         "scan_import_totals",
         "SELECT COUNT(*) AS n FROM scan_imports s WHERE s.total_lines !="
         " (SELECT COUNT(*) FROM scan_lines l WHERE l.import_id = s.id)"
@@ -56,6 +56,8 @@ def piece_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
         "{n} scan import(s) do not reconcile",
     )
     count_check(
+        db,
+        checks,
         "piece_loss_states",
         "SELECT COUNT(*) AS n FROM piece_losses l JOIN pieces p ON p.id = l.piece_id"
         " WHERE (l.status = 'declared' AND p.status != 'lost')"

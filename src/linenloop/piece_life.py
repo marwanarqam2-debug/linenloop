@@ -76,37 +76,35 @@ def list_life_rules(db: Database) -> list[Row]:
     )
 
 
+_DUE_HEAD = (
+    "SELECT p.tag, p.status, i.code AS item_code, p.wash_count, p.commissioned_on,"
+    " CAST(julianday(?) - julianday(p.commissioned_on) AS INTEGER) AS age_days,"
+)
+_DUE_TAIL = (
+    " cu.code AS customer_code, s.code AS site_code"
+    " FROM pieces p JOIN items i ON i.id = p.item_id"
+    " JOIN piece_life_rules r ON r.item_id = p.item_id"
+    " LEFT JOIN customers cu ON cu.id = p.customer_id"
+    " LEFT JOIN customer_sites s ON s.id = p.site_id"
+    " WHERE p.status NOT IN ('lost', 'retired') AND ("
+)
 _DUE_SQL = {
     "due": (
-        "SELECT p.tag, p.status, i.code AS item_code, p.wash_count,"
-        " p.commissioned_on,"
-        " CAST(julianday(?) - julianday(p.commissioned_on) AS INTEGER) AS age_days,"
-        " r.max_washes AS wash_limit, r.max_age_days AS age_limit,"
-        " cu.code AS customer_code, s.code AS site_code"
-        " FROM pieces p JOIN items i ON i.id = p.item_id"
-        " JOIN piece_life_rules r ON r.item_id = p.item_id"
-        " LEFT JOIN customers cu ON cu.id = p.customer_id"
-        " LEFT JOIN customer_sites s ON s.id = p.site_id"
-        " WHERE p.status NOT IN ('lost', 'retired')"
-        " AND ((r.max_washes IS NOT NULL AND p.wash_count >= r.max_washes)"
-        "   OR (r.max_age_days IS NOT NULL"
-        "       AND julianday(?) - julianday(p.commissioned_on) >= r.max_age_days))"
+        _DUE_HEAD
+        + " r.max_washes AS wash_limit, r.max_age_days AS age_limit,"
+        + _DUE_TAIL
+        + "(r.max_washes IS NOT NULL AND p.wash_count >= r.max_washes)"
+        " OR (r.max_age_days IS NOT NULL"
+        " AND julianday(?) - julianday(p.commissioned_on) >= r.max_age_days))"
         " ORDER BY i.code, p.tag"
     ),
     "warn": (
-        "SELECT p.tag, p.status, i.code AS item_code, p.wash_count,"
-        " p.commissioned_on,"
-        " CAST(julianday(?) - julianday(p.commissioned_on) AS INTEGER) AS age_days,"
-        " r.warn_washes AS wash_limit, r.warn_age_days AS age_limit,"
-        " cu.code AS customer_code, s.code AS site_code"
-        " FROM pieces p JOIN items i ON i.id = p.item_id"
-        " JOIN piece_life_rules r ON r.item_id = p.item_id"
-        " LEFT JOIN customers cu ON cu.id = p.customer_id"
-        " LEFT JOIN customer_sites s ON s.id = p.site_id"
-        " WHERE p.status NOT IN ('lost', 'retired')"
-        " AND ((r.warn_washes IS NOT NULL AND p.wash_count >= r.warn_washes)"
-        "   OR (r.warn_age_days IS NOT NULL"
-        "       AND julianday(?) - julianday(p.commissioned_on) >= r.warn_age_days))"
+        _DUE_HEAD
+        + " r.warn_washes AS wash_limit, r.warn_age_days AS age_limit,"
+        + _DUE_TAIL
+        + "(r.warn_washes IS NOT NULL AND p.wash_count >= r.warn_washes)"
+        " OR (r.warn_age_days IS NOT NULL"
+        " AND julianday(?) - julianday(p.commissioned_on) >= r.warn_age_days))"
         " ORDER BY i.code, p.tag"
     ),
 }
@@ -210,7 +208,9 @@ def replacement_forecast(db: Database, as_of: str, horizon_days: int = 90) -> li
         " JOIN piece_life_rules r ON r.item_id = p.item_id"
         " WHERE p.status NOT IN ('lost', 'retired') ORDER BY i.code, p.tag"
     )
-    per_item: dict[str, dict[str, object]] = {}
+    counts: dict[str, int] = {}
+    values: dict[str, int] = {}
+    earliest: dict[str, str] = {}
     for row in rows:
         commissioned = date.fromisoformat(str(row["commissioned_on"]))
         age_days = max((day - commissioned).days, 0)
@@ -226,20 +226,18 @@ def replacement_forecast(db: Database, as_of: str, horizon_days: int = 90) -> li
                 hits.append(day + timedelta(days=int(remaining / rate)))
         if not hits or min(hits) > horizon:
             continue
-        entry = per_item.setdefault(
-            str(row["item_code"]),
-            {
-                "item_code": row["item_code"],
-                "pieces_due": 0,
-                "replacement_cents": 0,
-                "earliest_due": None,
-            },
-        )
-        entry["pieces_due"] = int(entry["pieces_due"]) + 1  # type: ignore[arg-type]
-        entry["replacement_cents"] = int(entry["replacement_cents"]) + int(  # type: ignore[arg-type]
-            row["replacement_cents"]
-        )
-        earliest = min(hits).isoformat()
-        if entry["earliest_due"] is None or earliest < str(entry["earliest_due"]):
-            entry["earliest_due"] = earliest
-    return [per_item[code] for code in sorted(per_item)]
+        code = str(row["item_code"])
+        counts[code] = counts.get(code, 0) + 1
+        values[code] = values.get(code, 0) + int(row["replacement_cents"])
+        first = min(hits).isoformat()
+        if code not in earliest or first < earliest[code]:
+            earliest[code] = first
+    return [
+        {
+            "item_code": code,
+            "pieces_due": counts[code],
+            "replacement_cents": values[code],
+            "earliest_due": earliest[code],
+        }
+        for code in sorted(counts)
+    ]

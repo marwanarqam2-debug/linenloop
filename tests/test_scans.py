@@ -4,21 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant, seed_customer_item
-from linenloop import piece_lifecycle as life
+from conftest import ACTOR, move_piece, seed_piece_fleet
 from linenloop import pieces, scans
 from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.sites import add_site
 
 
 @pytest.fixture()
 def fleet(db: Database) -> None:
-    seed_customer_item(db)
-    make_plant(db)
-    add_site(db, ACTOR, "HTL-01", "north", "North Wing")
-    add_site(db, ACTOR, "HTL-01", "annex", "Annex")
-    pieces.register_piece_range(db, ACTOR, "SHT-Q", "SHT", 1, 6, plant_code="NORTH")
+    seed_piece_fleet(db, count=6, sites=("north", "annex"))
 
 
 def test_parse_scan_text() -> None:
@@ -45,9 +39,8 @@ def test_import_accepts_and_moves(db: Database, fleet: None) -> None:
 
 
 def test_import_reports_every_anomaly_kind(db: Database, fleet: None) -> None:
-    life.move_piece(
+    move_piece(
         db,
-        ACTOR,
         "SHT-000004",
         "deliver",
         customer_code="HTL-01",
@@ -82,7 +75,7 @@ def test_import_reports_every_anomaly_kind(db: Database, fleet: None) -> None:
 
 
 def test_import_stale_clock_anomaly(db: Database, fleet: None) -> None:
-    life.move_piece(db, ACTOR, "SHT-000001", "dispatch", scanned_at="2027-01-05T08:00")
+    move_piece(db, "SHT-000001", "dispatch", scanned_at="2027-01-05T08:00")
     result = scans.import_scans(
         db,
         ACTOR,
