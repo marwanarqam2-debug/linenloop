@@ -6,6 +6,29 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2023-12-24
+
+### Added
+
+- Piece-level traceability: individually tagged pieces (barcode with
+  Luhn check digit for numeric tags, RFID EPCs normalised) with
+  lifecycle states, wash counting, commissioning ranges that refuse
+  partial overlap, and tagged-coverage reporting against pooled stock.
+- Scan events with one shared classifier for single moves and bulk
+  scanner imports; unknown, duplicate, wrong-site, wrong-plant,
+  wrong-programme, illegal-transition and stale-clock lines are stored
+  as anomalies and move nothing. Manifest reconciliation names
+  missing, extra, unknown and duplicated tags.
+- Infection-control traceability: batch pieces and forward trace to
+  next delivery, co-washed pieces, site presence reconstructed for a
+  date, customer exposure with last wash batch, dwell and turnaround.
+- Piece loss attribution: stale at-customer candidates, declaration,
+  write-off, recovery rate and value at risk by customer/site/item.
+- Life rules per item (wash and age limits with warnings), retirement
+  sweep that flags pieces still at customers, age profile, wash
+  distribution and replacement forecast; export format v16 and
+  matching doctor checks.
+
 ## [0.11.0] - 2023-12-24
 
 ### Added
