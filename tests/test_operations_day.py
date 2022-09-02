@@ -71,18 +71,7 @@ def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
         "HTL-01",
     )
 
-    ok(
-        "vehicle",
-        "add",
-        "--code",
-        "VAN-1",
-        "--name",
-        "Sprinter",
-        "--capacity-grams",
-        "800000",
-        "--capacity-pieces",
-        "2000",
-    )
+    cli.add_vehicle()
     ok("delivery", "plan", "--code", "D-1", "--contract", "C-1", "--on", "2027-02-01")
     ok("delivery", "line", "D-1", "--item", "SHT-Q", "--kind", "deliver", "--quantity", "120")
     ok("delivery", "line", "D-1", "--item", "SHT-Q", "--kind", "collect", "--quantity", "120")

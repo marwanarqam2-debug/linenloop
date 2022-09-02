@@ -12,13 +12,12 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
+from linenloop.health_common import check as _check
+from linenloop.health_common import count_check as _count_check
+from linenloop.health_pieces import piece_checks
 from linenloop.migrations import MIGRATIONS
 
 LATEST_SCHEMA = MIGRATIONS[-1][0]
-
-
-def _check(name: str, status: str, detail: str) -> dict[str, Any]:
-    return {"name": name, "status": status, "detail": detail}
 
 
 def _schema_version(db: Database) -> int:
@@ -353,11 +352,8 @@ def health_report(db: Database) -> dict[str, Any]:
         )
 
     def count_check(name: str, table: str, sql: str, ok: str, bad: str) -> None:
-        if table not in table_set:
-            return
-        row = db.query_one(sql)
-        n = int(row["n"]) if row else 0
-        checks.append(_check(name, "ok" if n == 0 else "fail", ok if n == 0 else bad.format(n=n)))
+        if table in table_set:
+            _count_check(db, checks, name, sql, ok, bad)
 
     count_check(
         "deposit_balances",
@@ -418,6 +414,8 @@ def health_report(db: Database) -> dict[str, Any]:
         "planned loads fit machine capacity",
         "{n} planned load(s) over capacity",
     )
+
+    checks.extend(piece_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:

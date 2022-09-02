@@ -168,6 +168,19 @@ rather than rounded.
   dashboard reports operational, financial, quality, people and
   utility-intensity measures per period, with frozen snapshots.
 
+- **Piece traceability.** Individually tagged pieces (barcode with check
+  digit, or RFID) sit under the pooled balances: each piece has a
+  lifecycle state, wash count, age and last scan. Bulk scanner imports
+  judge every line -- unknown, duplicate, wrong site or plant, illegal
+  transition -- and store the anomaly list instead of silently
+  overwriting the register. Trace reports answer the infection-control
+  questions in both directions: where a batch's pieces were delivered
+  next, what shared a wash with a piece, and which pieces were at a
+  site on a date, reconstructed from the immutable event ledger. Life
+  rules retire pieces by wash count or age (flagging, not retiring,
+  pieces still at customers), and loss attribution names whose pieces
+  go missing, what they cost, and whether they came back.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

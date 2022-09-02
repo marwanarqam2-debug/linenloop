@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -70,9 +70,7 @@ def get_customer(db: Database, code: str) -> Row:
 def list_customers(
     db: Database, status: str | None = None, kind: str | None = None, limit: int = 500
 ) -> list[Row]:
-    require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(("status", status), ("kind", kind))
-    return db.query(f"SELECT * FROM customers{where} ORDER BY code LIMIT ?", (*params, limit))  # noqa: S608
+    return list_coded(db, "customers", limit, ("status", status), ("kind", kind))
 
 
 @mutation

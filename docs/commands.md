@@ -82,6 +82,9 @@ cents; fractional cents are refused.
 | `meter` | `add`, `list`, `show`, `reading`, `consumption`, `set-rate`, `batch`, `allocate`, `batch-cost`, `intensity` |
 | `load-plan` | `create`, `queued`, `show`, `balance` |
 | `kpi` | `dashboard`, `compare`, `snapshot`, `list`, `show` |
+| `piece` | `register`, `register-range`, `move`, `history`, `counts`, `coverage`, `life-rule`, `life-rules`, `due`, `approaching`, `sweep`, `age-profile`, `wash-distribution`, `forecast`, `loss-candidates`, `declare-losses`, `losses`, `write-off`, `recovery`, `position`, `attribution`, `list`, `show` |
+| `scan` | `import`, `lines`, `anomalies`, `reconcile`, `list`, `show` |
+| `trace` | `batch`, `forward`, `co-washed`, `site`, `exposure`, `dwell`, `turnaround`, `stale` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -290,4 +293,17 @@ linenloop --db plant.db meter consumption ELEC-1 --start 2027-01-01T00:00 --end 
 linenloop --db plant.db load-plan queued --plant NORTH
 linenloop --db plant.db kpi dashboard --period-start 2027-01-01 --period-end 2027-01-31
 linenloop --db plant.db --actor sam kpi snapshot --code KPI-2027-01 --period-start 2027-01-01 --period-end 2027-01-31
+```
+
+Piece traceability tracks identity under the pooled balances. Scanner
+imports exit `1` when any line is anomalous; the anomaly lines are
+stored for follow-up:
+
+```bash
+linenloop --db plant.db --actor sam piece register-range --item SHT-Q --prefix SHT --first-serial 1 --count 4 --plant NORTH
+linenloop --db plant.db --actor sam piece life-rule --item SHT-Q --max-washes 100 --warn-washes 80
+linenloop --db plant.db --actor sam scan import --code SC-1 --event deliver --tags SHT-000001,SHT-000002 --customer HTL-01 --site north --at 2027-01-12T10:00
+linenloop --db plant.db trace site --customer HTL-01 --site north --on 2027-01-12
+linenloop --db plant.db piece position --customer HTL-01
+linenloop --db plant.db piece coverage
 ```
