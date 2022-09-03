@@ -60,6 +60,13 @@ _CODED_TABLES = frozenset(
         "load_plans",
         "kpi_snapshots",
         "scan_imports",
+        "notification_templates",
+        "notification_rules",
+        "notification_outbox",
+        "generated_documents",
+        "service_levels",
+        "service_credits",
+        "cases",
     }
 )
 
