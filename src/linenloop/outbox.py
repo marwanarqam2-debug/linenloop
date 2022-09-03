@@ -256,7 +256,7 @@ def notify_delivery(db: Database, actor: str, delivery_code: str) -> list[Row]:
             "delivery",
             delivery_code,
         )
-    if delivery["status"] == "completed":
+    if delivery["status"] == "delivered":
         messages += enqueue(
             db,
             actor,
