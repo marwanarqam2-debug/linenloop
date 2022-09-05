@@ -85,6 +85,10 @@ cents; fractional cents are refused.
 | `piece` | `register`, `register-range`, `move`, `history`, `counts`, `coverage`, `life-rule`, `life-rules`, `due`, `approaching`, `sweep`, `age-profile`, `wash-distribution`, `forecast`, `loss-candidates`, `declare-losses`, `losses`, `write-off`, `recovery`, `position`, `attribution`, `list`, `show` |
 | `scan` | `import`, `lines`, `anomalies`, `reconcile`, `list`, `show` |
 | `trace` | `batch`, `forward`, `co-washed`, `site`, `exposure`, `dwell`, `turnaround`, `stale` |
+| `notify` | `template-add`, `templates`, `template-retire`, `rule-add`, `rules`, `rule-retire`, `delivery`, `invoice`, `overdue`, `outbox`, `show`, `sent`, `failed`, `requeue`, `summary` |
+| `document` | `generate`, `show`, `preview`, `list` |
+| `service` | `add`, `list`, `otif`, `otif-by-customer`, `assess`, `credits`, `approve`, `apply` |
+| `case` | `open`, `show`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `list` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
