@@ -14,6 +14,7 @@ from typing import Any
 from linenloop.db import Database
 from linenloop.health_common import check as _check
 from linenloop.health_common import count_check as _count_check
+from linenloop.health_customer import customer_checks
 from linenloop.health_pieces import piece_checks
 from linenloop.migrations import MIGRATIONS
 
@@ -416,6 +417,7 @@ def health_report(db: Database) -> dict[str, Any]:
     )
 
     checks.extend(piece_checks(db, table_set))
+    checks.extend(customer_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:
