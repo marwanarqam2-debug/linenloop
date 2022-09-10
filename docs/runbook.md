@@ -96,6 +96,19 @@
   (`trace forward WB-1`) or the site and date (`trace site`), and
   export the database before anyone tidies the register.
 
+## Customer service routines
+
+- Daily: `notify outbox --status queued` is the transport's work
+  list; record outcomes with `notify sent` / `notify failed` so the
+  delivery log stays truthful. Suppressed messages name the missing
+  contact -- fix the contact, then requeue is not needed; the next
+  event queues afresh.
+- Weekly: `notify overdue --as-of DATE` (safe to rerun same-day),
+  `case breaches --as-of MOMENT` for the service review.
+- Monthly: assess service credits per service level, approve as a
+  second person, apply against the period invoice. Generate customer
+  documents from the stored records, never by editing a copy.
+
 ## Backup and restore
 
 ```bash
