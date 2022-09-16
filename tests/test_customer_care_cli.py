@@ -24,18 +24,7 @@ def seeded(cli: Cli) -> Cli:
         "jo@example.com",
         "--primary",
     )
-    cli.ok(
-        "contract",
-        "add",
-        "--code",
-        "C-1",
-        "--customer",
-        "HTL-01",
-        "--starts",
-        "2027-01-01",
-        "--weekdays",
-        "mon,wed,fri",
-    )
+    cli.add_contract()
     cli.ok("contract", "line", "C-1", "--item", "SHT-Q", "--par", "100")
     cli.ok("contract", "activate", "C-1")
     cli.ok("stock", "receive", "--item", "SHT-Q", "--quantity", "300")
@@ -82,18 +71,7 @@ def test_notify_cli(seeded: Cli, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_document_and_service_cli(seeded: Cli, capsys: pytest.CaptureFixture[str]) -> None:
-    seeded.ok(
-        "invoice",
-        "generate",
-        "--code",
-        "INV-1",
-        "--customer",
-        "HTL-01",
-        "--period-start",
-        "2027-02-01",
-        "--period-end",
-        "2027-02-28",
-    )
+    seeded.generate_invoice()
     seeded.ok("invoice", "issue", "INV-1", "--on", "2027-03-01")
     seeded.ok(
         "document",

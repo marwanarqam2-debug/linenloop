@@ -183,18 +183,7 @@ def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.ok("schedule", "apply", "SCH-1")
     cli.ok("schedule", "list")
     cli.ok("schedule", "show", "SCH-1")
-    cli.ok(
-        "contract",
-        "add",
-        "--code",
-        "C-1",
-        "--customer",
-        "HTL-01",
-        "--starts",
-        "2027-01-01",
-        "--weekdays",
-        "mon,thu",
-    )
+    cli.add_contract(weekdays="mon,thu")
     cli.ok("contract", "line", "C-1", "--item", "SHT-Q", "--par", "80")
     cli.ok("contract", "activate", "C-1")
     generate = (

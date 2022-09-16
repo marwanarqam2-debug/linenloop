@@ -23,18 +23,7 @@ def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
     cli.add_site()
     cli.add_contact("HTL-01", "--site", "north", "--primary")
     cli.add_item(name="Queen sheet", weight_grams=650)
-    ok(
-        "contract",
-        "add",
-        "--code",
-        "C-1",
-        "--customer",
-        "HTL-01",
-        "--starts",
-        "2027-01-01",
-        "--site",
-        "north",
-    )
+    cli.add_contract("C-1", "HTL-01", "2027-01-01", "mon,wed,fri", "--site", "north")
     ok("contract", "line", "C-1", "--item", "SHT-Q", "--par", "120")
     ok("contract", "activate", "C-1")
 

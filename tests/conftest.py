@@ -56,6 +56,28 @@ class Cli:
             argv += ["--credit-limit", credit_limit]
         self.ok(*argv)
 
+    def add_contract(
+        self,
+        code: str = "C-1",
+        customer: str = "HTL-01",
+        starts: str = "2027-01-01",
+        weekdays: str = "mon,wed,fri",
+        *extra: str,
+    ) -> None:
+        self.ok(
+            "contract",
+            "add",
+            "--code",
+            code,
+            "--customer",
+            customer,
+            "--starts",
+            starts,
+            "--weekdays",
+            weekdays,
+            *extra,
+        )
+
     def add_staff(
         self, code: str = "WSH-1", name: str = "Wren", role: str = "washer_operator", *extra: str
     ) -> None:

@@ -35,47 +35,18 @@ CHANNELS = ("email", "sms", "portal", "letter")
 # Fields each event can supply to a template. Rendering with a missing
 # field fails loudly; a template asking for an unsuppliable field is
 # refused when written.
+_DELIVERY_FIELDS = ("customer_name", "delivery_code", "scheduled_on", "site_name")
+_INVOICE_FIELDS = ("customer_name", "invoice_code", "due_on")
+_CASE_FIELDS = ("customer_name", "case_code", "subject")
 EVENT_FIELDS: dict[str, tuple[str, ...]] = {
-    "delivery_scheduled": (
-        "customer_name",
-        "delivery_code",
-        "scheduled_on",
-        "site_name",
-        "pieces",
-    ),
-    "delivery_completed": (
-        "customer_name",
-        "delivery_code",
-        "scheduled_on",
-        "site_name",
-        "delivered_pieces",
-        "collected_pieces",
-    ),
-    "delivery_shortage": (
-        "customer_name",
-        "delivery_code",
-        "scheduled_on",
-        "site_name",
-        "shortage_pieces",
-        "item_code",
-    ),
-    "invoice_issued": (
-        "customer_name",
-        "invoice_code",
-        "total",
-        "due_on",
-        "period_end",
-    ),
-    "invoice_overdue": (
-        "customer_name",
-        "invoice_code",
-        "balance",
-        "due_on",
-        "days_overdue",
-    ),
+    "delivery_scheduled": (*_DELIVERY_FIELDS, "pieces"),
+    "delivery_completed": (*_DELIVERY_FIELDS, "delivered_pieces", "collected_pieces"),
+    "delivery_shortage": (*_DELIVERY_FIELDS, "shortage_pieces", "item_code"),
+    "invoice_issued": (*_INVOICE_FIELDS, "total", "period_end"),
+    "invoice_overdue": (*_INVOICE_FIELDS, "balance", "days_overdue"),
     "statement_ready": ("customer_name", "period_end", "closing_balance"),
-    "case_opened": ("customer_name", "case_code", "subject", "resolution_due"),
-    "case_resolved": ("customer_name", "case_code", "subject", "resolution"),
+    "case_opened": (*_CASE_FIELDS, "resolution_due"),
+    "case_resolved": (*_CASE_FIELDS, "resolution"),
 }
 
 _FORMATTER = string.Formatter()
