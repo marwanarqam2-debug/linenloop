@@ -181,6 +181,20 @@ rather than rounded.
   pieces still at customers), and loss attribution names whose pieces
   go missing, what they cost, and whether they came back.
 
+- **Customer-facing service.** Notification rules bind events
+  (delivery, shortage, invoice, overdue) to contact roles through
+  templates whose placeholders are validated against what each event
+  can supply; messages queue in an outbox with a delivery log,
+  bounded retries and suppression records instead of silent drops --
+  transport stays the operator's choice. Invoices, statements and
+  delivery notes generate as structured documents rendered to text,
+  HTML (every value escaped) or JSON and stored with a content hash.
+  OTIF service levels measure on-time-in-full per delivery and price
+  shortfalls as service credits a second person approves into credit
+  notes. Complaint cases carry severity-based SLA timers for first
+  response and resolution, root-cause requirements for serious cases,
+  and breach reporting that keeps late responses on the record.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

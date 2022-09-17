@@ -249,3 +249,16 @@ def leaves(
     """Register several leaves from a table of (verb, help, handler, args)."""
     for verb, help_text, handler, args in specs:
         leaf(group, verb, help_text, handler, *args)
+
+
+def register_table(
+    group: SubParsers, table: dict[str, tuple[str, Handler, tuple[ArgSpec, ...]]]
+) -> None:
+    """Register leaves from a verb -> (help, handler, args) table.
+
+    The dict form keeps one command per line at the call site, which
+    reads as the command catalogue it is; ``leaves`` remains for
+    callers building specs dynamically.
+    """
+    for verb, (help_text, handler, args) in table.items():
+        leaf(group, verb, help_text, handler, *args)

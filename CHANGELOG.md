@@ -6,6 +6,26 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2023-12-24
+
+### Added
+
+- Notification templates with per-event placeholder validation,
+  rules binding events to contact roles (customer rules beat global),
+  and an outbox with dedupe keys, suppression records, delivery log
+  and bounded retries. Generators for delivery scheduled/completed/
+  shortage, invoice issued and overdue sweeps; no real sending.
+- Document generation for invoices, statements and delivery notes as
+  structured data rendered to text, escaped HTML or JSON, stored
+  with a SHA-256 content hash and verified on read.
+- OTIF service levels measured per delivery with counts and fill
+  rate; service credits priced from the shortfall against invoiced
+  base, capped, second-person approved and applied as credit notes.
+- Complaint case management with severity SLA timers, assignment,
+  first-response clock, root-cause requirement for major/critical,
+  reopening, breach and ageing reports; export format v17 and
+  matching doctor checks.
+
 ## [0.12.0] - 2023-12-24
 
 ### Added

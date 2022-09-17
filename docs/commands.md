@@ -85,6 +85,10 @@ cents; fractional cents are refused.
 | `piece` | `register`, `register-range`, `move`, `history`, `counts`, `coverage`, `life-rule`, `life-rules`, `due`, `approaching`, `sweep`, `age-profile`, `wash-distribution`, `forecast`, `loss-candidates`, `declare-losses`, `losses`, `write-off`, `recovery`, `position`, `attribution`, `list`, `show` |
 | `scan` | `import`, `lines`, `anomalies`, `reconcile`, `list`, `show` |
 | `trace` | `batch`, `forward`, `co-washed`, `site`, `exposure`, `dwell`, `turnaround`, `stale` |
+| `notify` | `template-add`, `templates`, `template-retire`, `rule-add`, `rules`, `rule-retire`, `delivery`, `invoice`, `overdue`, `outbox`, `show`, `sent`, `failed`, `requeue`, `summary` |
+| `document` | `generate`, `show`, `preview`, `list` |
+| `service` | `add`, `list`, `otif`, `otif-by-customer`, `assess`, `credits`, `approve`, `apply` |
+| `case` | `open`, `show`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `list` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -306,4 +310,21 @@ linenloop --db plant.db --actor sam scan import --code SC-1 --event deliver --ta
 linenloop --db plant.db trace site --customer HTL-01 --site north --on 2027-01-12
 linenloop --db plant.db piece position --customer HTL-01
 linenloop --db plant.db piece coverage
+```
+
+Customer-facing work queues before it sends: the outbox is the
+delivery log, and `notify sent`/`notify failed` record what the
+transport did:
+
+```bash
+linenloop --db plant.db --actor sam notify template-add --code DEL-DONE --event delivery_completed --subject "Delivery {delivery_code} complete" --body "{delivered_pieces} pieces delivered to {customer_name}."
+linenloop --db plant.db --actor sam notify rule-add --code R-DEL --event delivery_completed --template DEL-DONE
+linenloop --db plant.db --actor sam notify delivery D-2
+linenloop --db plant.db notify outbox --status queued
+linenloop --db plant.db --actor sam document generate --code DOC-INV-1 --kind invoice --entity INV-1 --format html
+linenloop --db plant.db --actor sam service add --code SL-HTL --customer HTL-01 --otif-target-bps 9500
+linenloop --db plant.db service otif --period-start 2027-01-01 --period-end 2027-01-31 --customer HTL-01
+linenloop --db plant.db --actor sam case open --code CASE-1 --customer HTL-01 --kind shortage --subject "Short collection" --severity major --opened-at 2027-01-12T12:00
+linenloop --db plant.db --actor sam case respond CASE-1 --note "Investigating with the plant" --at 2027-01-12T15:00
+linenloop --db plant.db --actor sam case resolve CASE-1 --resolution "Credited and re-delivered" --root-cause "Cage miscount" --at 2027-01-13T12:00
 ```
