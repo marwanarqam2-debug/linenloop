@@ -89,6 +89,11 @@ cents; fractional cents are refused.
 | `document` | `generate`, `show`, `preview`, `list` |
 | `service` | `add`, `list`, `otif`, `otif-by-customer`, `assess`, `credits`, `approve`, `apply` |
 | `case` | `open`, `show`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `list` |
+| `gl` | `account-add`, `accounts`, `mapping-set`, `mappings`, `centre-add`, `centres`, `entry-add`, `entry-show`, `entries`, `entry-reverse`, `generate`, `post-drafts`, `trial-balance`, `ledger`, `export`, `account-retire`, `entry-post`, `entry-delete` |
+| `budget` | `add`, `line`, `show`, `vs-actual`, `by-plant`, `copy`, `list`, `approve`, `archive` |
+| `asset` | `add`, `show`, `schedule`, `depreciate`, `dispose`, `summary`, `list` |
+| `cashflow` | `run`, `show`, `compare`, `list` |
+| `period` | `add`, `checklist`, `item-add`, `item-done`, `reopen`, `list`, `close`, `lock` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
