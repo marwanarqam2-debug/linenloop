@@ -67,6 +67,13 @@ _CODED_TABLES = frozenset(
         "service_levels",
         "service_credits",
         "cases",
+        "gl_accounts",
+        "cost_centres",
+        "accounting_periods",
+        "journal_entries",
+        "budgets",
+        "fixed_assets",
+        "cashflow_runs",
     }
 )
 
