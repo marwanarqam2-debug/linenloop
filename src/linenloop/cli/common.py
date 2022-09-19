@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
 from linenloop.db import Database, Row
@@ -19,6 +19,8 @@ from linenloop.errors import ValidationError
 from linenloop.money import format_cents
 
 Handler = Callable[[Database, argparse.Namespace], tuple[Any, int]]
+Args = argparse.Namespace
+Result = tuple[Any, int]
 if TYPE_CHECKING:
     SubParsers = argparse._SubParsersAction[Any]
 
@@ -262,3 +264,12 @@ def register_table(
     """
     for verb, (help_text, handler, args) in table.items():
         leaf(group, verb, help_text, handler, *args)
+
+
+def negative(rows: Sequence[object]) -> tuple[Sequence[object], int]:
+    """Exit 1 when a report has rows: the negative-answer convention."""
+    return rows, 1 if rows else 0
+
+
+LIMIT_ARG = integer("--limit", 500)
+PERIOD_ARGS = (required("--period-start"), required("--period-end"))

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import argparse
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from linenloop import assets, budgets, cashflow, gl, journal_sources, periods
 from linenloop.cli import common as c
+from linenloop.cli.common import Args, Result
 from linenloop.db import Database
 from linenloop.errors import ValidationError
 from linenloop.money import parse_cents
@@ -14,13 +14,8 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req = c.required
-int_arg = c.integer
-dft = c.defaulted
-Args = argparse.Namespace
-Result = tuple[Any, int]
-LIMIT = int_arg("--limit", 500)
-PERIOD = (req("--period-start"), req("--period-end"))
+req, int_arg, dft = c.required, c.integer, c.defaulted
+LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
 def _parse_lines(text: str) -> list[gl.Line]:

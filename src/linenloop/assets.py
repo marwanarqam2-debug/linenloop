@@ -16,19 +16,12 @@ from datetime import date
 from typing import Any
 
 from linenloop import gl, periods
+from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.machines import get_machine
 from linenloop.plants import get_plant
 from linenloop.records import ensure_new_code, fetch_by_code
-from linenloop.validation import (
-    check_listing,
-    parse_date,
-    require_choice,
-    require_code,
-    require_int,
-    require_text,
-)
 from linenloop.vehicles import get_vehicle
 
 ASSET_KINDS = ("machine", "vehicle", "plant_equipment", "it", "other")
@@ -53,13 +46,13 @@ def register_asset(
     plant_code: str | None = None,
     cost_centre_code: str = "",
 ) -> Row:
-    code = require_code(code)
-    kind = require_choice(kind, ASSET_KINDS, "asset kind")
-    method = require_choice(method, METHODS, "depreciation method")
-    acquired = parse_date(acquired_on, "acquired date")
-    require_int(cost_cents, "cost", minimum=1)
-    require_int(residual_cents, "residual value", minimum=0)
-    require_int(life_months, "life months", minimum=1, maximum=600)
+    code = v.require_code(code)
+    kind = v.require_choice(kind, ASSET_KINDS, "asset kind")
+    method = v.require_choice(method, METHODS, "depreciation method")
+    acquired = v.parse_date(acquired_on, "acquired date")
+    v.require_int(cost_cents, "cost", minimum=1)
+    v.require_int(residual_cents, "residual value", minimum=0)
+    v.require_int(life_months, "life months", minimum=1, maximum=600)
     if residual_cents >= cost_cents:
         raise ValidationError("residual value must be below cost")
     ensure_new_code(db, "fixed_assets", code, "fixed asset")
@@ -85,7 +78,7 @@ def register_asset(
         " method, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             code,
-            require_text(name, "name"),
+            v.require_text(name, "name"),
             kind,
             machine_id,
             vehicle_id,
@@ -136,7 +129,7 @@ def list_assets(
     plant_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    check_listing(limit)
+    v.check_listing(limit)
     rows = [
         _with_book_value(row) for row in db.query(_SELECT + " ORDER BY fa.code LIMIT ?", (limit,))
     ]
@@ -194,7 +187,7 @@ def run_depreciation(db: Database, actor: str, period_code: str) -> dict[str, An
     lines: list[gl.Line] = []
     charged: list[dict[str, Any]] = []
     for asset in list_assets(db, status="active"):
-        acquired = parse_date(str(asset["acquired_on"]), "acquired date")
+        acquired = v.parse_date(str(asset["acquired_on"]), "acquired date")
         if acquired > ends:
             continue
         done = db.query_one(
@@ -289,10 +282,10 @@ def dispose_asset(
     asset = get_asset(db, code)
     if asset["status"] != "active":
         raise StateError(f"asset {code} is {asset['status']}")
-    disposed = parse_date(disposed_on, "disposal date")
-    if disposed < parse_date(str(asset["acquired_on"]), "acquired date"):
+    disposed = v.parse_date(disposed_on, "disposal date")
+    if disposed < v.parse_date(str(asset["acquired_on"]), "acquired date"):
         raise ValidationError("disposal cannot precede acquisition")
-    require_int(proceeds_cents, "proceeds", minimum=0)
+    v.require_int(proceeds_cents, "proceeds", minimum=0)
     periods.require_open_for_date(db, disposed.isoformat(), "dispose an asset")
     book = int(asset["book_value_cents"])
     gain = proceeds_cents - book
@@ -359,7 +352,7 @@ def dispose_asset(
 
 
 def asset_register_summary(db: Database, as_of: str) -> dict[str, Any]:
-    day = parse_date(as_of, "as of")
+    day = v.parse_date(as_of, "as of")
     rows = list_assets(db)
     by_kind: dict[str, dict[str, int]] = {}
     for row in rows:
