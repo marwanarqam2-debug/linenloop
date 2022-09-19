@@ -410,3 +410,30 @@ def move_piece(db: Database, tag: str, event: str, **kwargs: Any) -> Row:
     from linenloop import piece_lifecycle
 
     return piece_lifecycle.move_piece(db, ACTOR, tag, event, **kwargs)
+
+
+def seed_chart_of_accounts(db: Database) -> None:
+    """Accounts for every GL role plus a NORTH cost centre."""
+    from linenloop import gl
+
+    make_plant(db)
+    chart = [
+        ("1000", "Cash", "asset", "cash"),
+        ("1100", "Accounts receivable", "asset", "accounts_receivable"),
+        ("1200", "Input tax", "asset", "input_tax"),
+        ("1500", "Fixed assets", "asset", "fixed_assets"),
+        ("1590", "Accumulated depreciation", "asset", "accumulated_depreciation"),
+        ("2000", "Accounts payable", "liability", "accounts_payable"),
+        ("2100", "Tax payable", "liability", "tax_payable"),
+        ("2200", "Deposits held", "liability", "deposits_held"),
+        ("4000", "Rental revenue", "revenue", "revenue"),
+        ("4100", "Sales returns", "revenue", "sales_returns"),
+        ("4200", "Asset disposal", "revenue", "asset_disposal"),
+        ("5000", "Purchases", "expense", "purchases"),
+        ("5100", "Depreciation", "expense", "depreciation_expense"),
+    ]
+    for code, name, kind, role in chart:
+        gl.add_account(db, ACTOR, code, name, kind)
+        if role:
+            gl.set_mapping(db, ACTOR, role, code)
+    gl.add_cost_centre(db, ACTOR, "CC-NORTH", "North plant operations", "NORTH")

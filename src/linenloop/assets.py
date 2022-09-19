@@ -319,7 +319,7 @@ def dispose_asset(
                 str(asset["plant_code"] or ""),
             )
         )
-    lines.append((gl.mapped_account(db, "purchases"), 0, int(asset["cost_cents"]), "", ""))
+    lines.append((gl.mapped_account(db, "fixed_assets"), 0, int(asset["cost_cents"]), "", ""))
     if gain > 0:
         lines.append(
             (

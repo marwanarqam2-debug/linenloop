@@ -46,6 +46,7 @@ ROLES = (
     "depreciation_expense",
     "accumulated_depreciation",
     "asset_disposal",
+    "fixed_assets",
 )
 ENTRY_STATUSES = ("draft", "posted", "reversed")
 _DEFAULT_NORMAL = {
