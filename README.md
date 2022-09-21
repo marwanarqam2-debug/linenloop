@@ -195,6 +195,19 @@ rather than rounded.
   response and resolution, root-cause requirements for serious cases,
   and breach reporting that keeps late responses on the record.
 
+- **Finance depth.** A chart of accounts with role mappings turns
+  operational events -- invoices, payments, credit notes, supplier
+  bills, deposits, depreciation -- into balanced journal entries that
+  export as CSV for the external ledger; regeneration is refused, not
+  duplicated, and corrections are reversals. Budgets compare against
+  posted actuals by cost centre and plant, including unbudgeted
+  spend. Machines and vehicles sit on a fixed-asset register with
+  straight-line or declining-balance depreciation that never writes
+  below residual value. Cash-flow forecasts bucket open receivables
+  and payables by due week and are stored for forecast-versus-actual
+  review. Month-end close runs a signed checklist, needs a second
+  person to close, and locks back-dated posting and cash recording.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout
