@@ -128,3 +128,43 @@ def test_budget_asset_cashflow_period_cli(cli: Cli, capsys) -> None:  # type: ig
     cli.ok("period", "add", "--code", "2027-02")
     assert cli("period", "checklist", "2027-02") == 1  # outstanding items
     assert cli("period", "close", "2027-02") != 0
+
+
+def test_finance_cli_remaining_verbs(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    seed_chart(cli)
+    cli.ok("gl", "accounts", "--kind", "asset")
+    cli.ok("gl", "centres", "--plant", "NORTH")
+    cli.ok(
+        "gl",
+        "entry-add",
+        "--code",
+        "JE-9",
+        "--date",
+        "2027-02-01",
+        "--lines",
+        "5100:debit:10.00,1000:credit:10.00",
+    )
+    cli.ok("gl", "entries", "--status", "draft")
+    cli.ok("gl", "entry-show", "JE-9")
+    cli.ok("gl", "entry-delete", "JE-9")
+    cli.ok("gl", "generate", "--period-start", "2027-02-01", "--period-end", "2027-02-28")
+    cli.ok("gl", "post-drafts", "--period-start", "2027-02-01", "--period-end", "2027-02-28")
+    cli.ok(
+        "gl",
+        "ledger",
+        "--account",
+        "5100",
+        "--period-start",
+        "2027-02-01",
+        "--period-end",
+        "2027-02-28",
+    )
+    cli.ok("budget", "list")
+    cli.ok("asset", "list")
+    cli.ok("asset", "summary", "--as-of", "2027-02-28")
+    cli.ok("cashflow", "list")
+    cli.ok("period", "add", "--code", "2027-03")
+    cli.ok("period", "list", "--status", "open")
+    cli.ok("period", "item-add", "--item", "audit_pack", "--label", "Audit pack", "2027-03")
+    cli.ok("period", "item-done", "--item", "audit_pack", "2027-03")
+    capsys.readouterr()
