@@ -6,6 +6,28 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2023-12-24
+
+### Added
+
+- General ledger: chart of accounts, role mappings, cost centres,
+  balanced journal entries with posting, reversal and CSV export.
+  Journal generation from invoices, credit notes, customer and
+  supplier payments, supplier invoices and deposits, refusing
+  regeneration instead of duplicating.
+- Budgets versus posted actuals by cost centre and plant, including
+  unbudgeted spend, with approval freezing and period copying.
+- Fixed-asset register for machines and vehicles with straight-line
+  and declining-balance depreciation, monthly runs that journal
+  themselves, and disposal accounting.
+- Cash-flow forecasting from open receivables and payables bucketed
+  by due week, stored runs, negative-week warnings and
+  forecast-versus-actual comparison.
+- Accounting periods with a seeded month-end checklist, second-person
+  close, locking, and enforcement against back-dated journals,
+  depreciation, payments and deposits; export format v18 and
+  matching doctor checks.
+
 ## [0.13.0] - 2023-12-24
 
 ### Added

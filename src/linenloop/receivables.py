@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from linenloop import periods
 from linenloop import validation as v
 from linenloop.billing import PAYMENT_METHODS, get_invoice, list_invoices
 from linenloop.customers import get_customer
@@ -220,6 +221,7 @@ def record_customer_payment(
     v.require_int(amount_cents, "payment amount", minimum=1)
     method = v.require_choice(method, PAYMENT_METHODS, "payment method")
     paid = v.parse_date(paid_on, "payment date")
+    periods.require_open_for_date(db, paid.isoformat(), "record a customer payment")
     customer = get_customer(db, customer_code)
     ensure_new_code(db, "customer_payments", code, "customer payment")
     open_invoices = [

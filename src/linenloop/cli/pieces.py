@@ -6,25 +6,20 @@ group reads as a catalogue: verb, help, handler, arguments.
 
 from __future__ import annotations
 
-import argparse
-from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from linenloop import piece_life, piece_lifecycle, piece_loss, pieces, scans, traceability
 from linenloop.cli import common as c
+from linenloop.cli.common import Args, Result
 from linenloop.db import Database
 from linenloop.errors import ValidationError
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req = c.required
-int_arg = c.integer
-Args = argparse.Namespace
-Result = tuple[Any, int]
-LIMIT = int_arg("--limit", 500)
-PERIOD = (req("--period-start"), req("--period-end"))
+req, int_arg = c.required, c.integer
+LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 AS_OF = (req("--as-of"),)
 _CONTEXT_ARGS = ("--plant", "--customer", "--site", "--batch", "--delivery", "--at")
 _MOVE_ARGS = ("tag", req("--event"), *_CONTEXT_ARGS, c.defaulted("--note", ""))
@@ -36,10 +31,6 @@ _IMPORT_ARGS = (
     *_CONTEXT_ARGS,
     c.defaulted("--source", "handheld"),
 )
-
-
-def _negative(rows: Sequence[object]) -> tuple[Sequence[object], int]:
-    return rows, 1 if rows else 0
 
 
 def _tags(text: str | None) -> list[str]:
@@ -100,7 +91,7 @@ def _life_rules(db: Database, a: Args) -> Result:
 
 
 def _piece_due(db: Database, a: Args) -> Result:
-    return _negative(piece_life.due_for_retirement(db, a.as_of))
+    return c.negative(piece_life.due_for_retirement(db, a.as_of))
 
 
 def _piece_approaching(db: Database, a: Args) -> Result:
@@ -124,7 +115,7 @@ def _replacement_forecast(db: Database, a: Args) -> Result:
 
 
 def _loss_candidates(db: Database, a: Args) -> Result:
-    return _negative(piece_loss.loss_candidates(db, a.as_of, a.days))
+    return c.negative(piece_loss.loss_candidates(db, a.as_of, a.days))
 
 
 def _declare_losses(db: Database, a: Args) -> Result:
@@ -340,7 +331,7 @@ def _trace_turnaround(db: Database, a: Args) -> Result:
 
 
 def _trace_stale(db: Database, a: Args) -> Result:
-    return _negative(traceability.stale_pieces(db, a.as_of, a.days))
+    return c.negative(traceability.stale_pieces(db, a.as_of, a.days))
 
 
 def _register_trace(groups: SubParsers) -> None:

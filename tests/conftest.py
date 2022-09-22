@@ -410,3 +410,54 @@ def move_piece(db: Database, tag: str, event: str, **kwargs: Any) -> Row:
     from linenloop import piece_lifecycle
 
     return piece_lifecycle.move_piece(db, ACTOR, tag, event, **kwargs)
+
+
+def seed_chart_of_accounts(db: Database) -> None:
+    """Accounts for every GL role plus a NORTH cost centre."""
+    from linenloop import gl
+
+    make_plant(db)
+    chart = [
+        ("1000", "Cash", "asset", "cash"),
+        ("1100", "Accounts receivable", "asset", "accounts_receivable"),
+        ("1200", "Input tax", "asset", "input_tax"),
+        ("1500", "Fixed assets", "asset", "fixed_assets"),
+        ("1590", "Accumulated depreciation", "asset", "accumulated_depreciation"),
+        ("2000", "Accounts payable", "liability", "accounts_payable"),
+        ("2100", "Tax payable", "liability", "tax_payable"),
+        ("2200", "Deposits held", "liability", "deposits_held"),
+        ("4000", "Rental revenue", "revenue", "revenue"),
+        ("4100", "Sales returns", "revenue", "sales_returns"),
+        ("4200", "Asset disposal", "revenue", "asset_disposal"),
+        ("5000", "Purchases", "expense", "purchases"),
+        ("5100", "Depreciation", "expense", "depreciation_expense"),
+    ]
+    for code, name, kind, role in chart:
+        gl.add_account(db, ACTOR, code, name, kind)
+        if role:
+            gl.set_mapping(db, ACTOR, role, code)
+    gl.add_cost_centre(db, ACTOR, "CC-NORTH", "North plant operations", "NORTH")
+
+
+def approved_chemco_invoice(
+    db: Database, issued_on: str = "2027-01-09", tax_cents: int = 0
+) -> None:
+    """CHEMCO order received, invoiced, matched and approved (SINV-1)."""
+    from linenloop import receipts, supplier_invoices
+
+    make_chemco(db)
+    sent_chemco_order(db)
+    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": 4}, "2027-01-08")
+    supplier_invoices.record_supplier_invoice(
+        db,
+        ACTOR,
+        "SINV-1",
+        "CHEMCO",
+        "INV-900",
+        issued_on,
+        {"ALK-25L": (4, 5000)},
+        purchase_order_code="PO-1",
+        tax_cents=tax_cents,
+    )
+    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
+    supplier_invoices.approve_supplier_invoice(db, "pat", "SINV-1")

@@ -9,6 +9,7 @@ to the amount received -- the doctor checks that identity.
 
 from __future__ import annotations
 
+from linenloop import periods
 from linenloop import validation as v
 from linenloop.billing import get_invoice, record_payment
 from linenloop.contracts import get_contract
@@ -66,6 +67,7 @@ def receive_deposit(
     v.require_int(amount_cents, "deposit amount", 1, 100000000)
     method = v.require_choice(method, DEPOSIT_METHODS, "deposit method")
     received = v.parse_date(received_on, "received date")
+    periods.require_open_for_date(db, received.isoformat(), "receive a deposit")
     cursor = db.execute(
         "INSERT INTO deposits (code, customer_id, contract_id, amount_cents, method,"
         " received_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",

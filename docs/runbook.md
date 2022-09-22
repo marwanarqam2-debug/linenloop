@@ -121,6 +121,17 @@ Backups and exports are created `0600` and refuse to overwrite existing
 files. Restore verifies integrity before copying anything. Keep backups
 off the plant machine; the database file is the business.
 
+## Month-end close
+
+Create the period (`period add --code YYYY-MM`), journal the month
+(`gl generate`, then `gl post-drafts`), run depreciation
+(`asset depreciate --period YYYY-MM`), and sign off the checklist
+(`period checklist` exits 1 while required items are outstanding).
+A second person closes (`period close`); lock once the external
+ledger agrees (`period lock`). Closed and locked periods refuse
+back-dated journals, payments and deposits. A closed period can be
+reopened with a reason; a locked one cannot.
+
 ## When something looks wrong
 
 - `audit list --entity invoice` shows who did what, in order.

@@ -89,6 +89,11 @@ cents; fractional cents are refused.
 | `document` | `generate`, `show`, `preview`, `list` |
 | `service` | `add`, `list`, `otif`, `otif-by-customer`, `assess`, `credits`, `approve`, `apply` |
 | `case` | `open`, `show`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `list` |
+| `gl` | `account-add`, `accounts`, `mapping-set`, `mappings`, `centre-add`, `centres`, `entry-add`, `entry-show`, `entries`, `entry-reverse`, `generate`, `post-drafts`, `trial-balance`, `ledger`, `export`, `account-retire`, `entry-post`, `entry-delete` |
+| `budget` | `add`, `line`, `show`, `vs-actual`, `by-plant`, `copy`, `list`, `approve`, `archive` |
+| `asset` | `add`, `show`, `schedule`, `depreciate`, `dispose`, `summary`, `list` |
+| `cashflow` | `run`, `show`, `compare`, `list` |
+| `period` | `add`, `checklist`, `item-add`, `item-done`, `reopen`, `list`, `close`, `lock` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -327,4 +332,39 @@ linenloop --db plant.db service otif --period-start 2027-01-01 --period-end 2027
 linenloop --db plant.db --actor sam case open --code CASE-1 --customer HTL-01 --kind shortage --subject "Short collection" --severity major --opened-at 2027-01-12T12:00
 linenloop --db plant.db --actor sam case respond CASE-1 --note "Investigating with the plant" --at 2027-01-12T15:00
 linenloop --db plant.db --actor sam case resolve CASE-1 --resolution "Credited and re-delivered" --root-cause "Cage miscount" --at 2027-01-13T12:00
+```
+
+Finance journals operational events through role mappings, so account
+numbers live in the chart, not in code. Entries must balance to post,
+and a closed period refuses back-dated posting:
+
+```bash
+linenloop --db plant.db --actor sam gl account-add --code 1000 --name Cash --kind asset
+linenloop --db plant.db --actor sam gl account-add --code 1100 --name Receivables --kind asset
+linenloop --db plant.db --actor sam gl account-add --code 4000 --name Revenue --kind revenue
+linenloop --db plant.db --actor sam gl account-add --code 2100 --name "Tax payable" --kind liability
+linenloop --db plant.db --actor sam gl mapping-set --role cash --account 1000
+linenloop --db plant.db --actor sam gl mapping-set --role accounts_receivable --account 1100
+linenloop --db plant.db --actor sam gl mapping-set --role revenue --account 4000
+linenloop --db plant.db --actor sam gl mapping-set --role tax_payable --account 2100
+linenloop --db plant.db --actor sam gl account-add --code 2000 --name Payables --kind liability
+linenloop --db plant.db --actor sam gl account-add --code 5000 --name Purchases --kind expense
+linenloop --db plant.db --actor sam gl account-add --code 1200 --name "Input tax" --kind asset
+linenloop --db plant.db --actor sam gl account-add --code 2200 --name "Deposits held" --kind liability
+linenloop --db plant.db --actor sam gl account-add --code 4100 --name "Sales returns" --kind revenue
+linenloop --db plant.db --actor sam gl mapping-set --role accounts_payable --account 2000
+linenloop --db plant.db --actor sam gl mapping-set --role purchases --account 5000
+linenloop --db plant.db --actor sam gl mapping-set --role input_tax --account 1200
+linenloop --db plant.db --actor sam gl mapping-set --role deposits_held --account 2200
+linenloop --db plant.db --actor sam gl mapping-set --role sales_returns --account 4100
+linenloop --db plant.db --actor sam gl centre-add --code CC-NORTH --name "North ops" --plant NORTH
+linenloop --db plant.db --actor sam gl generate --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db --actor sam gl post-drafts --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db gl trial-balance --as-of 2027-01-31
+linenloop --db plant.db --actor sam budget add --code B-2027-02 --name February --period-start 2027-02-01 --period-end 2027-02-28
+linenloop --db plant.db --actor sam budget line B-2027-02 --centre CC-NORTH --category expense --amount 5000.00
+linenloop --db plant.db --actor sam budget approve B-2027-02
+linenloop --db plant.db budget vs-actual B-2027-02
+linenloop --db plant.db --actor sam cashflow run --code CF-2027-02 --as-of 2027-02-01 --weeks 8 --opening 10000.00
+linenloop --db plant.db --actor sam period add --code 2027-01
 ```

@@ -6,29 +6,19 @@ group reads as a catalogue: verb, help, handler, arguments.
 
 from __future__ import annotations
 
-import argparse
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from linenloop import cases, documents, notifications, outbox, service_levels
 from linenloop.cli import common as c
+from linenloop.cli.common import Args, Result
 from linenloop.db import Database
 from linenloop.documents_html import render_html
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req = c.required
-int_arg = c.integer
-dft = c.defaulted
-Args = argparse.Namespace
-Result = tuple[Any, int]
-LIMIT = int_arg("--limit", 500)
-PERIOD = (req("--period-start"), req("--period-end"))
-
-
-def _negative(rows: Sequence[object]) -> tuple[Sequence[object], int]:
-    return rows, 1 if rows else 0
+req, int_arg, dft = c.required, c.integer, c.defaulted
+LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
 # --- notify handlers --------------------------------------------------------
@@ -323,7 +313,7 @@ def _case_events(db: Database, a: Args) -> Result:
 
 
 def _case_breaches(db: Database, a: Args) -> Result:
-    return _negative(cases.sla_breaches(db, a.as_of))
+    return c.negative(cases.sla_breaches(db, a.as_of))
 
 
 def _case_ageing(db: Database, a: Args) -> Result:

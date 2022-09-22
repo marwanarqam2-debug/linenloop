@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
+from linenloop import periods
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
@@ -268,6 +269,9 @@ def pay_supplier_invoice(
         raise ConflictError(
             f"payment {amount_cents}c exceeds the invoice balance {invoice['balance_cents']}c"
         )
+    periods.require_open_for_date(
+        db, v.parse_date(paid_on, "paid date").isoformat(), "record a supplier payment"
+    )
     ensure_new_code(
         db, "supplier_payments", v.require_code(payment_code, "payment code"), "supplier payment"
     )
