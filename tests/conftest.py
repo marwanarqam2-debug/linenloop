@@ -437,3 +437,27 @@ def seed_chart_of_accounts(db: Database) -> None:
         if role:
             gl.set_mapping(db, ACTOR, role, code)
     gl.add_cost_centre(db, ACTOR, "CC-NORTH", "North plant operations", "NORTH")
+
+
+def approved_chemco_invoice(
+    db: Database, issued_on: str = "2027-01-09", tax_cents: int = 0
+) -> None:
+    """CHEMCO order received, invoiced, matched and approved (SINV-1)."""
+    from linenloop import receipts, supplier_invoices
+
+    make_chemco(db)
+    sent_chemco_order(db)
+    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": 4}, "2027-01-08")
+    supplier_invoices.record_supplier_invoice(
+        db,
+        ACTOR,
+        "SINV-1",
+        "CHEMCO",
+        "INV-900",
+        issued_on,
+        {"ALK-25L": (4, 5000)},
+        purchase_order_code="PO-1",
+        tax_cents=tax_cents,
+    )
+    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
+    supplier_invoices.approve_supplier_invoice(db, "pat", "SINV-1")

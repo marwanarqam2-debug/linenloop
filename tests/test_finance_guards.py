@@ -6,11 +6,10 @@ import pytest
 
 from conftest import (
     ACTOR,
-    make_chemco,
+    approved_chemco_invoice,
     run_delivery,
     seed_chart_of_accounts,
     seed_contract_stock,
-    sent_chemco_order,
 )
 from linenloop import (
     assets,
@@ -19,7 +18,6 @@ from linenloop import (
     gl,
     journal_sources,
     periods,
-    receipts,
     supplier_invoices,
 )
 from linenloop.billing import generate_invoice
@@ -37,24 +35,7 @@ def chart(db: Database) -> None:
 
 
 def test_supplier_and_credit_note_journals(db: Database, chart: None) -> None:
-    make_chemco(db)
-    sent_chemco_order(db)
-    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": 4}, "2027-01-08")
-    supplier_invoices.record_supplier_invoice(
-        db,
-        ACTOR,
-        "SINV-1",
-        "CHEMCO",
-        "INV-900",
-        "2027-01-09",
-        {"ALK-25L": (4, 5000)},
-        purchase_order_code="PO-1",
-        tax_cents=1000,
-    )
-    with pytest.raises(StateError, match="only approved"):
-        journal_sources.journal_supplier_invoice(db, ACTOR, "SINV-1")
-    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
-    supplier_invoices.approve_supplier_invoice(db, "pat", "SINV-1")
+    approved_chemco_invoice(db, tax_cents=1000)
     entry = journal_sources.journal_supplier_invoice(db, ACTOR, "SINV-1", "CC-NORTH")
     assert entry["total_cents"] == 21000
     purchases = [line for line in entry["lines"] if line["account_code"] == "5000"]
@@ -153,21 +134,7 @@ def test_asset_guards_and_full_depreciation(db: Database, chart: None) -> None:
 def test_cashflow_payables_deposits_negative(db: Database, chart: None) -> None:
     seed_contract_stock(db)
     receive_deposit(db, ACTOR, "DEP-1", "HTL-01", 9000, "2027-02-01")
-    make_chemco(db)
-    sent_chemco_order(db)
-    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": 4}, "2027-02-02")
-    supplier_invoices.record_supplier_invoice(
-        db,
-        ACTOR,
-        "SINV-1",
-        "CHEMCO",
-        "INV-900",
-        "2027-02-03",
-        {"ALK-25L": (4, 5000)},
-        purchase_order_code="PO-1",
-    )
-    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
-    supplier_invoices.approve_supplier_invoice(db, "pat", "SINV-1")
+    approved_chemco_invoice(db, issued_on="2027-02-03")
     run = cashflow.run_forecast(db, ACTOR, "CF-N", "2027-02-08", 6, 1000, include_deposits=True)
     assert run["negative_weeks"]
     assert cashflow.list_forecasts(db)[0]["code"] == "CF-N"
