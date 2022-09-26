@@ -94,6 +94,10 @@ cents; fractional cents are refused.
 | `asset` | `add`, `show`, `schedule`, `depreciate`, `dispose`, `summary`, `list` |
 | `cashflow` | `run`, `show`, `compare`, `list` |
 | `period` | `add`, `checklist`, `item-add`, `item-done`, `reopen`, `list`, `close`, `lock` |
+| `sustain` | `factor-set`, `factors`, `intensity`, `target-set`, `targets`, `target-progress` |
+| `textile` | `dispose`, `summary`, `mass-balance`, `list` |
+| `wearer` | `add`, `show`, `left`, `fitting`, `exchange`, `exchanges`, `size-demand`, `list` |
+| `room` | `add`, `show`, `line`, `par-model`, `scenario`, `list`, `retire` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
