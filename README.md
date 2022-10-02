@@ -208,6 +208,19 @@ rather than rounded.
   review. Month-end close runs a signed checklist, needs a second
   person to close, and locks back-dated posting and cash recording.
 
+- **Sustainability and lifecycle.** Water, energy and carbon per
+  kilogram washed by plant and programme, from metered batch
+  consumption divided by load weight; carbon uses operator-entered
+  emission factors with their source recorded, and unfactored kinds
+  are named rather than treated as zero. Intensity targets judge the
+  same arithmetic. Textiles leave by named end-of-life routes --
+  reuse, recycle, rag, donation, landfill -- with mass recorded, and
+  the mass balance reconciles stock received and pieces commissioned
+  against disposals, losses and what remains, reporting variance
+  instead of hiding it. Uniform wearers carry fitting profiles with
+  size-exchange history; hotel room types model par from rooms,
+  occupancy, pieces per room and par sets against contract par.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout
