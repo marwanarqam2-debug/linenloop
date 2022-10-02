@@ -7,22 +7,7 @@ from conftest import Cli
 
 def test_sustainability_cli(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.add_customer()
-    cli.ok(
-        "item",
-        "add",
-        "--code",
-        "SHT-Q",
-        "--name",
-        "Queen sheet",
-        "--category",
-        "sheet",
-        "--rental",
-        "1.85",
-        "--replacement",
-        "24.00",
-        "--weight-grams",
-        "500",
-    )
+    cli.add_item(name="Queen sheet", weight_grams=500)
     cli.ok(
         "sustain",
         "factor-set",
