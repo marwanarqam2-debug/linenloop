@@ -6,6 +6,28 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2023-12-24
+
+### Added
+
+- Utility intensity per kilogram by plant and programme from metered
+  batch consumption; carbon from operator-entered emission factors
+  with sources recorded and unfactored kinds named; per-plant
+  intensity targets with progress judgement.
+- Textile end-of-life disposals by route (reuse, recycle, rag,
+  donation, landfill) with mass, tagged-piece retirement in the same
+  transaction, diversion rate, and a mass balance reconciling stock
+  received and pieces commissioned against disposals, losses and
+  remaining stock with variance reported.
+- Uniform wearers with fitting profiles, size exchanges with history,
+  and size-demand rollups for purchasing.
+- Hotel room-type par modelling from rooms, occupancy, pieces per
+  room and par sets, compared with contract par and held stock, with
+  occupancy scenarios; export format v19 and matching doctor checks.
+- Module splits at real seams: GL chart from journal entries,
+  commercial money groups from tax/escalation, and purchasing CLI
+  converted to handler tables.
+
 ## [0.14.0] - 2023-12-24
 
 ### Added
