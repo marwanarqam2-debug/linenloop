@@ -94,6 +94,10 @@ cents; fractional cents are refused.
 | `asset` | `add`, `show`, `schedule`, `depreciate`, `dispose`, `summary`, `list` |
 | `cashflow` | `run`, `show`, `compare`, `list` |
 | `period` | `add`, `checklist`, `item-add`, `item-done`, `reopen`, `list`, `close`, `lock` |
+| `sustain` | `factor-set`, `factors`, `intensity`, `target-set`, `targets`, `target-progress` |
+| `textile` | `dispose`, `summary`, `mass-balance`, `list` |
+| `wearer` | `add`, `show`, `left`, `fitting`, `exchange`, `exchanges`, `size-demand`, `list` |
+| `room` | `add`, `show`, `line`, `par-model`, `scenario`, `list`, `retire` |
 | `errors` | `list`, `resolve` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
@@ -367,4 +371,22 @@ linenloop --db plant.db --actor sam budget approve B-2027-02
 linenloop --db plant.db budget vs-actual B-2027-02
 linenloop --db plant.db --actor sam cashflow run --code CF-2027-02 --as-of 2027-02-01 --weeks 8 --opening 10000.00
 linenloop --db plant.db --actor sam period add --code 2027-01
+```
+
+Sustainability figures divide metered consumption by load weight;
+carbon factors are operator-entered with their source, never invented
+by the software:
+
+```bash
+linenloop --db plant.db --actor sam sustain factor-set --kind energy --grams 400 --effective-from 2026-01-01 --source "operator grid factor"
+linenloop --db plant.db sustain intensity --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db --actor sam sustain target-set --code T-WATER --metric water_per_kg --target-milli 9000 --period-start 2027-01-01 --period-end 2027-01-31 --plant NORTH
+linenloop --db plant.db textile summary --period-start 2027-01-01 --period-end 2027-01-31
+linenloop --db plant.db textile mass-balance --item SHT-Q
+linenloop --db plant.db --actor sam wearer add --code W-1 --customer HTL-01 --name Ana --site north
+linenloop --db plant.db --actor sam wearer fitting W-1 --item SHT-Q --size M --sets 3
+linenloop --db plant.db wearer size-demand --customer HTL-01
+linenloop --db plant.db --actor sam room add --code RT-STD --customer HTL-01 --name Standard --rooms 50 --occupancy-bps 8000
+linenloop --db plant.db --actor sam room line RT-STD --item SHT-Q --pieces-per-room-milli 2000
+linenloop --db plant.db room scenario --customer HTL-01 --occupancy-bps 5000
 ```

@@ -74,6 +74,11 @@ _CODED_TABLES = frozenset(
         "budgets",
         "fixed_assets",
         "cashflow_runs",
+        "sustainability_targets",
+        "textile_disposals",
+        "wearers",
+        "size_exchanges",
+        "room_types",
     }
 )
 
