@@ -79,6 +79,10 @@ _CODED_TABLES = frozenset(
         "wearers",
         "size_exchanges",
         "room_types",
+        "app_users",
+        "roles",
+        "api_keys",
+        "webhook_subscriptions",
     }
 )
 
