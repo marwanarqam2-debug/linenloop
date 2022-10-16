@@ -28,34 +28,28 @@ cents; fractional cents are refused.
 | Group | Commands |
 |---|---|
 | (top level) | `init`, `doctor`, `health`, `metrics` |
+| `errors` | `list`, `resolve` |
 | `customer` | `add`, `list`, `show`, `suspend`, `activate`, `close`, `position`, `stock` |
-| `site` | `add`, `list`, `show`, `close`, `activate` |
-| `contact` | `add`, `list`, `primary`, `set-primary`, `deactivate` |
 | `item` | `add`, `list`, `show`, `price`, `retire` |
 | `contract` | `add`, `list`, `show`, `activate`, `pause`, `end`, `line`, `lines` |
+| `site` | `add`, `list`, `show`, `close`, `activate` |
+| `contact` | `add`, `list`, `primary`, `set-primary`, `deactivate` |
 | `plant` | `add`, `list`, `show`, `activate`, `pause`, `close`, `set-default`, `stock`, `items` |
 | `transfer` | `create`, `line`, `list`, `show`, `lines`, `dispatch`, `return`, `cancel`, `receive`, `loss`, `open` |
 | `repair` | `create`, `line`, `list`, `show`, `lines`, `inspect`, `start`, `complete`, `cancel`, `work`, `backlog`, `costs` |
 | `machine` | `add`, `list`, `show`, `activate`, `maintenance`, `retire`, `schedule`, `schedules`, `due`, `downtime`, `close-downtime`, `events`, `availability` |
-| `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
-| `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `complete`, `cancel` |
-| `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
-| `vehicle` | `add`, `list`, `show`, `activate`, `maintenance`, `retire` |
-| `route` | `create`, `list`, `show`, `stops`, `add-stop`, `remove-stop`, `reorder`, `optimise`, `optimise-windows`, `load`, `dispatch`, `complete`, `cancel`, `complete-stop` |
-| `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
-| `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
-| `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
 | `schedule` | `create`, `preview`, `list`, `show`, `assignments`, `apply` |
 | `forecast` | `create`, `list`, `show`, `lines`, `par-advice`, `backtest` |
 | `planning` | `generate-deliveries` |
 | `calendar` | `shift`, `shifts`, `blackout`, `blackouts` |
-| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
-| `csv` | `export`, `import`, `entities` |
-| `edi` | `export`, `parse` |
-| `invoice-run` | `create`, `list`, `show`, `candidates`, `generate`, `approve`, `issue`, `cancel`, `invoices` |
-| `credit-note` | `issue`, `list`, `void` |
-| `dunning` | `run`, `history`, `ageing` |
-| `payment` | `record`, `show`, `credit` |
+| `stock` | `receive`, `move`, `adjust`, `summary`, `movements` |
+| `delivery` | `plan`, `line`, `list`, `show`, `lines`, `pick`, `dispatch`, `cancel`, `complete` |
+| `wash` | `create`, `line`, `list`, `show`, `lines`, `advance`, `fail` |
+| `vehicle` | `add`, `list`, `show`, `activate`, `maintenance`, `retire` |
+| `route` | `create`, `list`, `show`, `stops`, `add-stop`, `remove-stop`, `reorder`, `optimise`, `optimise-windows`, `load`, `dispatch`, `complete`, `cancel`, `complete-stop` |
+| `invoice` | `generate`, `line`, `list`, `show`, `lines`, `issue`, `pay`, `void`, `mark-overdue` |
+| `rate-card` | `create`, `line`, `remove-line`, `list`, `show`, `lines`, `activate`, `retire`, `assign`, `assignments` |
+| `charge` | `generate`, `add`, `list`, `show`, `waive`, `dispute`, `reinstate` |
 | `staff` | `add`, `list`, `show`, `activate`, `suspend`, `leave-employment`, `renew-licence`, `expiring`, `headcount` |
 | `leave` | `request`, `list`, `approve`, `reject`, `cancel`, `balance`, `calendar` |
 | `training` | `course-add`, `courses`, `course-retire`, `record`, `records`, `compliance`, `summary`, `expiring`, `completion` |
@@ -64,31 +58,27 @@ cents; fractional cents are refused.
 | `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
 | `incident` | `report`, `list`, `show`, `investigate`, `close`, `rates`, `days-since` |
 | `action` | `add`, `list`, `show`, `start`, `complete`, `verify`, `cancel`, `overdue`, `ageing` |
-| `supplier` | `add`, `list`, `show`, `activate`, `suspend`, `close`, `product-add`, `products`, `cheapest` |
-| `purchase-order` | `create`, `line`, `list`, `show`, `lines`, `approve`, `send`, `cancel`, `overdue` |
-| `receipt` | `record`, `list`, `show`, `lines` |
-| `supplier-invoice` | `record`, `list`, `show`, `match`, `approve`, `pay`, `ageing` |
-| `consumable` | `add`, `list`, `show`, `receive`, `issue`, `adjust`, `movements`, `reorder`, `suggest`, `draft-orders`, `usage` |
-| `dosing` | `rule`, `rules`, `plan`, `dose`, `forecast` |
-| `count` | `abc`, `plan`, `list`, `show`, `lines`, `record`, `submit`, `approve`, `cancel`, `variance` |
-| `valuation` | `consumables`, `totals`, `linen`, `layers` |
-| `purchasing-report` | `spend`, `price-variance`, `lead-time`, `commitments`, `receipt-accuracy`, `scorecard`, `storage-audit`, `hazard-summary` |
-| `tax` | `add-jurisdiction`, `list`, `set-rate`, `rates`, `assign-site`, `liability`, `site-rate` |
-| `escalation` | `add-index`, `record-value`, `set-clause`, `apply`, `history`, `propose-renewal`, `list`, `decide-renewal`, `pipeline`, `expiring` |
-| `deposit` | `receive`, `list`, `show`, `apply`, `refund`, `forfeit`, `ageing`, `position` |
-| `statement` | `generate`, `list`, `show`, `list-for-run`, `customer`, `send` |
-| `claim` | `open`, `list`, `show`, `submit`, `settle`, `assess`, `reject`, `withdraw`, `ageing`, `recovery` |
-| `credit` | `behaviour`, `assess`, `show`, `latest`, `apply-limit`, `profitability`, `unit-costs`, `exposure`, `watchlist` |
-| `meter` | `add`, `list`, `show`, `reading`, `consumption`, `set-rate`, `batch`, `allocate`, `batch-cost`, `intensity` |
+| `supplier` | `add`, `product-add`, `products`, `cheapest`, `list`, `show`, `activate`, `suspend`, `close` |
+| `purchase-order` | `create`, `line`, `lines`, `send`, `cancel`, `overdue`, `list`, `show`, `approve` |
+| `receipt` | `record`, `lines`, `list`, `show` |
+| `supplier-invoice` | `record`, `match`, `pay`, `ageing`, `list`, `show`, `approve` |
+| `purchasing-report` | `price-variance`, `lead-time`, `commitments`, `storage-audit`, `hazard-summary`, `spend`, `receipt-accuracy`, `scorecard` |
+| `tax` | `add-jurisdiction`, `set-rate`, `rates`, `assign-site`, `site-rate`, `list`, `liability` |
+| `escalation` | `add-index`, `record-value`, `set-clause`, `apply`, `history`, `propose-renewal`, `decide-renewal`, `pipeline`, `expiring`, `list` |
+| `deposit` | `receive`, `apply`, `refund`, `forfeit`, `ageing`, `position`, `list`, `show` |
+| `statement` | `generate`, `list-for-run`, `customer`, `list`, `show`, `send` |
+| `claim` | `open`, `submit`, `settle`, `ageing`, `list`, `show`, `assess`, `reject`, `withdraw`, `recovery` |
+| `credit` | `behaviour`, `assess`, `latest`, `exposure`, `watchlist`, `show`, `apply-limit`, `profitability`, `unit-costs` |
+| `meter` | `add`, `reading`, `consumption`, `set-rate`, `batch`, `allocate`, `batch-cost`, `list`, `show`, `intensity` |
 | `load-plan` | `create`, `queued`, `show`, `balance` |
 | `kpi` | `dashboard`, `compare`, `snapshot`, `list`, `show` |
-| `piece` | `register`, `register-range`, `move`, `history`, `counts`, `coverage`, `life-rule`, `life-rules`, `due`, `approaching`, `sweep`, `age-profile`, `wash-distribution`, `forecast`, `loss-candidates`, `declare-losses`, `losses`, `write-off`, `recovery`, `position`, `attribution`, `list`, `show` |
+| `piece` | `register`, `register-range`, `move`, `history`, `counts`, `coverage`, `life-rule`, `life-rules`, `due`, `approaching`, `sweep`, `age-profile`, `wash-distribution`, `forecast`, `loss-candidates`, `declare-losses`, `losses`, `write-off`, `recovery`, `position`, `attribution`, `show`, `list` |
 | `scan` | `import`, `lines`, `anomalies`, `reconcile`, `list`, `show` |
 | `trace` | `batch`, `forward`, `co-washed`, `site`, `exposure`, `dwell`, `turnaround`, `stale` |
-| `notify` | `template-add`, `templates`, `template-retire`, `rule-add`, `rules`, `rule-retire`, `delivery`, `invoice`, `overdue`, `outbox`, `show`, `sent`, `failed`, `requeue`, `summary` |
+| `notify` | `template-add`, `templates`, `rule-add`, `rules`, `overdue`, `outbox`, `show`, `sent`, `failed`, `summary`, `delivery`, `invoice`, `template-retire`, `rule-retire`, `requeue` |
 | `document` | `generate`, `show`, `preview`, `list` |
-| `service` | `add`, `list`, `otif`, `otif-by-customer`, `assess`, `credits`, `approve`, `apply` |
-| `case` | `open`, `show`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `list` |
+| `service` | `add`, `otif`, `otif-by-customer`, `assess`, `credits`, `apply`, `list`, `approve` |
+| `case` | `open`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `show`, `list` |
 | `gl` | `account-add`, `accounts`, `mapping-set`, `mappings`, `centre-add`, `centres`, `entry-add`, `entry-show`, `entries`, `entry-reverse`, `generate`, `post-drafts`, `trial-balance`, `ledger`, `export`, `account-retire`, `entry-post`, `entry-delete` |
 | `budget` | `add`, `line`, `show`, `vs-actual`, `by-plant`, `copy`, `list`, `approve`, `archive` |
 | `asset` | `add`, `show`, `schedule`, `depreciate`, `dispose`, `summary`, `list` |
@@ -98,7 +88,22 @@ cents; fractional cents are refused.
 | `textile` | `dispose`, `summary`, `mass-balance`, `list` |
 | `wearer` | `add`, `show`, `left`, `fitting`, `exchange`, `exchanges`, `size-demand`, `list` |
 | `room` | `add`, `show`, `line`, `par-model`, `scenario`, `list`, `retire` |
-| `errors` | `list`, `resolve` |
+| `user` | `add`, `show`, `passwd`, `authenticate`, `update`, `list`, `disable`, `enable`, `unlock` |
+| `role` | `add`, `show`, `grant`, `revoke`, `assign`, `unassign`, `permissions`, `effective`, `seed-defaults`, `matrix`, `list`, `delete` |
+| `apikey` | `issue`, `show`, `rotate`, `expiring`, `authenticate`, `list`, `revoke` |
+| `webhook` | `add`, `show`, `enqueue`, `deliveries`, `due`, `attempt`, `report`, `list`, `disable`, `enable` |
+| `api` | `routes`, `openapi`, `drift`, `usage`, `prune-usage`, `summary`, `dormant`, `failed-logins`, `serve` |
+| `consumable` | `add`, `list`, `show`, `receive`, `issue`, `adjust`, `movements`, `reorder`, `suggest`, `draft-orders`, `usage` |
+| `dosing` | `rule`, `rules`, `plan`, `dose`, `forecast` |
+| `count` | `abc`, `plan`, `list`, `show`, `lines`, `record`, `submit`, `approve`, `cancel`, `variance` |
+| `valuation` | `consumables`, `totals`, `linen`, `layers` |
+| `csv` | `export`, `import`, `entities` |
+| `edi` | `export`, `parse` |
+| `invoice-run` | `create`, `list`, `show`, `candidates`, `generate`, `approve`, `issue`, `cancel`, `invoices` |
+| `credit-note` | `issue`, `list`, `void` |
+| `dunning` | `run`, `history`, `ageing` |
+| `payment` | `record`, `show`, `credit` |
+| `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
 

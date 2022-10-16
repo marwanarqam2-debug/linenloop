@@ -18,6 +18,7 @@ from collections.abc import Sequence
 
 from linenloop import __version__
 from linenloop.cli import (
+    access,
     accounts,
     catalogue,
     commercial,
@@ -97,6 +98,7 @@ def build_parser() -> argparse.ArgumentParser:
     customer_care.register(groups)
     finance.register(groups)
     sustainability.register(groups)
+    access.register(groups)
     stores.register(groups)
     interchange.register(groups)
     system.register_reports(groups)
