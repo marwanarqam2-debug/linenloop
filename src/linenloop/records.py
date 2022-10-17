@@ -10,6 +10,8 @@ held) stay in the entity modules where they belong.
 
 from __future__ import annotations
 
+import re
+
 from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.validation import require_code, require_int
@@ -140,6 +142,29 @@ def sum_query(db: Database, sql: str, params: tuple[object, ...]) -> int:
     """Run an aggregate query aliased ``total``; NULL reads as zero."""
     row = db.query_one(sql, params)
     return int(row["total"]) if row and row["total"] is not None else 0
+
+
+def list_coded_columns(
+    db: Database, table: str, columns: str, limit: int, *filters: tuple[str, object]
+) -> list[Row]:
+    """List a coded table with an explicit column list.
+
+    Entities carrying secrets (password hashes, signing secrets) must
+    never SELECT *: the caller names the safe columns, validated as
+    plain identifiers because they cannot be bound parameters.
+    """
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    names = [name.strip() for name in columns.split(",")]
+    # Plain identifiers, plus the one derived shape secret-bearing
+    # entities need: "(secret_column <> '') AS has_secret".
+    derived = re.compile(r"^\([A-Za-z_][A-Za-z0-9_]* <> ''\) AS [A-Za-z_][A-Za-z0-9_]*$")
+    if not names or not all(name.isidentifier() or derived.match(name) for name in names):
+        raise StateError(f"column list {columns!r} is not plain identifiers")
+    require_int(limit, "limit", 1, 10000)
+    where, params = optional_where(*filters)
+    sql = f"SELECT {', '.join(names)} FROM {table}{where} ORDER BY code LIMIT ?"  # noqa: S608
+    return db.query(sql, (*params, limit))
 
 
 def list_coded(db: Database, table: str, limit: int, *filters: tuple[str, object]) -> list[Row]:

@@ -52,23 +52,21 @@ ADMIN_PERMISSION = "admin.users"
 ROLE_STATUSES = ("active", "disabled")
 
 _READ = tuple(permission for permission in PERMISSIONS if permission.endswith(".read"))
+
+
+def _areas(*names: str, write: bool = True) -> tuple[str, ...]:
+    """Read (and optionally write) permissions for whole areas."""
+    suffixes = ("read", "write") if write else ("read",)
+    return tuple(f"{name}.{suffix}" for name in names for suffix in suffixes)
+
+
 DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "admin": ("Administrator", "Every permission, including access administration", PERMISSIONS),
     "operator": (
         "Operator",
         "Day-to-day plant and customer operations",
         (
-            "customers.read",
-            "customers.write",
-            "items.read",
-            "items.write",
-            "contracts.read",
-            "contracts.write",
-            "deliveries.read",
-            "deliveries.write",
-            "inventory.read",
-            "inventory.write",
-            "plants.read",
+            *_areas("customers", "items", "contracts", "deliveries", "inventory", "plants"),
             "reports.read",
         ),
     ),
@@ -77,14 +75,9 @@ DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
         "Finance",
         "Invoicing, purchasing and the ledger",
         (
+            *_areas("invoices", "purchasing", "finance"),
             "customers.read",
             "contracts.read",
-            "invoices.read",
-            "invoices.write",
-            "purchasing.read",
-            "purchasing.write",
-            "finance.read",
-            "finance.write",
             "reports.read",
         ),
     ),
@@ -209,28 +202,36 @@ def grant_permission(db: Database, actor: str, role_code: str, permission: str) 
     return get_role(db, role_code)
 
 
+def _admin_holders_excluding(db: Database, role_id: int) -> int:
+    """Active users holding admin.users through some other active role."""
+    row = db.query_one(
+        "SELECT COUNT(DISTINCT u.id) AS n FROM app_users u"
+        " JOIN user_roles ur ON ur.user_id = u.id"
+        " JOIN roles r ON r.id = ur.role_id AND r.status = 'active' AND r.id <> ?"
+        " JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = ?"
+        " WHERE u.status = 'active'",
+        (role_id, ADMIN_PERMISSION),
+    )
+    return int(row["n"]) if row else 0
+
+
 @mutation
 def revoke_permission(db: Database, actor: str, role_code: str, permission: str) -> Row:
     permission = require_permission_name(permission)
     role = get_role(db, role_code)
     if permission not in role_permissions(db, role_code):
         raise StateError(f"role {role_code} does not hold {permission}")
-    if permission == ADMIN_PERMISSION:
-        # Would any holder keep admin.users through another role?
-        others = db.query_one(
-            "SELECT COUNT(DISTINCT u.id) AS n FROM app_users u"
-            " JOIN user_roles ur ON ur.user_id = u.id"
-            " JOIN roles r ON r.id = ur.role_id AND r.status = 'active' AND r.id <> ?"
-            " JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = ?"
-            " WHERE u.status = 'active'",
-            (role["id"], ADMIN_PERMISSION),
+    # Only a lockout if somebody currently relies on this role for
+    # admin.users and no other active role would still grant it.
+    if (
+        permission == ADMIN_PERMISSION
+        and _admin_holders_excluding(db, int(role["id"])) == 0
+        and _admin_holders(db)
+    ):
+        raise StateError(
+            "refused: revoking admin.users here would leave no active"
+            " administrator; grant it elsewhere first"
         )
-        # Only a lockout if somebody currently relies on this role.
-        if (not others or int(others["n"]) == 0) and _admin_holders(db):
-            raise StateError(
-                "refused: revoking admin.users here would leave no active"
-                " administrator; grant it elsewhere first"
-            )
     db.execute(
         "DELETE FROM role_permissions WHERE role_id = ? AND permission = ?",
         (role["id"], permission),
@@ -297,17 +298,13 @@ def set_role_status(db: Database, actor: str, code: str, status: str) -> Row:
     role = get_role(db, code)
     if role["status"] == status:
         raise StateError(f"role {code} is already {status}")
-    if status == "disabled" and ADMIN_PERMISSION in role_permissions(db, code):
-        holders_via_others = db.query_one(
-            "SELECT COUNT(DISTINCT u.id) AS n FROM app_users u"
-            " JOIN user_roles ur ON ur.user_id = u.id"
-            " JOIN roles r ON r.id = ur.role_id AND r.status = 'active' AND r.id <> ?"
-            " JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = ?"
-            " WHERE u.status = 'active'",
-            (role["id"], ADMIN_PERMISSION),
-        )
-        if _admin_holders(db) and (not holders_via_others or int(holders_via_others["n"]) == 0):
-            raise StateError("refused: disabling this role would leave no active administrator")
+    if (
+        status == "disabled"
+        and ADMIN_PERMISSION in role_permissions(db, code)
+        and _admin_holders(db)
+        and _admin_holders_excluding(db, int(role["id"])) == 0
+    ):
+        raise StateError("refused: disabling this role would leave no active administrator")
     db.execute("UPDATE roles SET status = ? WHERE id = ?", (status, role["id"]))
     db.audit(actor, "role.status", "role", int(role["id"]), {"from": role["status"], "to": status})
     return get_role(db, code)

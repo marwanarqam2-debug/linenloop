@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError, StateError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, list_coded_columns
 
 EVENT_KINDS = (
     "customer.created",
@@ -149,11 +149,7 @@ def get_subscription(db: Database, code: str) -> Row:
 
 def list_subscriptions(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     status = v.check_listing(limit, status, SUBSCRIPTION_STATUSES)
-    return db.query(
-        f"SELECT {_SAFE_COLUMNS} FROM webhook_subscriptions"  # noqa: S608
-        " WHERE (? IS NULL OR status = ?) ORDER BY code LIMIT ?",
-        (status, status, limit),
-    )
+    return list_coded_columns(db, "webhook_subscriptions", _SAFE_COLUMNS, limit, ("status", status))
 
 
 def _set_status(db: Database, actor: str, code: str, status: str) -> Row:

@@ -140,31 +140,17 @@ def test_health_checks_pass_on_clean_access_data(db: Database) -> None:
     seed_people(db)
     api_keys.issue_api_key(db, ACTOR, "KEY-1", "ada", "Dashboard", "read")
     webhooks.create_subscription(db, ACTOR, "HOOK-1", "https://hooks.example.com/x", "*")
-    tables = {
-        "app_users",
-        "roles",
-        "role_permissions",
-        "user_roles",
-        "api_keys",
-        "api_usage",
-        "webhook_subscriptions",
-        "webhook_deliveries",
-    }
+    tables = set(export_spec_access.TABLES)
     checks = health_access.access_checks(db, tables)
     assert checks
     assert all(check["status"] == "ok" for check in checks), checks
     # Export spec and migration agree on the table set, parents first.
-    assert list(export_spec_access.TABLES) == [
-        "app_users",
-        "roles",
-        "role_permissions",
-        "user_roles",
-        "api_keys",
-        "api_usage",
-        "webhook_subscriptions",
-        "webhook_deliveries",
-    ]
-    assert set(export_spec_access.TABLES) == tables
+    # Parents before children: users/roles precede their join rows,
+    # subscriptions precede deliveries.
+    order = list(export_spec_access.TABLES)
+    assert order.index("app_users") < order.index("user_roles")
+    assert order.index("roles") < order.index("role_permissions")
+    assert order.index("webhook_subscriptions") < order.index("webhook_deliveries")
     assert [version for version, _ in migrations_access.ACCESS_MIGRATIONS] == [23]
     for table, columns in export_spec_access.TABLES.items():
         assert columns[0] in ("id", "role_id", "user_id")

@@ -232,34 +232,17 @@ def test_delivery_write_flow_and_body_validation(db: Database, key: str) -> None
     status, payload = dispatch(db, "POST", "/deliveries/D-1/pick", api_key=key, at=AT)
     assert status == 200
     assert payload["data"]["status"] == "picked"
+
+    def complete(body: dict[str, object]) -> tuple[int, dict[str, object]]:
+        return dispatch(db, "POST", "/deliveries/D-1/complete", body=body, api_key=key, at=AT)
+
     status, payload = dispatch(db, "POST", "/deliveries/D-1/dispatch", api_key=key, at=AT)
     assert payload["data"]["status"] == "dispatched"
-    status, payload = dispatch(
-        db,
-        "POST",
-        "/deliveries/D-1/complete",
-        body={"collected": {"SHT-Q": "many"}},
-        api_key=key,
-        at=AT,
-    )
+    status, payload = complete({"collected": {"SHT-Q": "many"}})
     assert status == 400
-    status, payload = dispatch(
-        db,
-        "POST",
-        "/deliveries/D-1/complete",
-        body={"collected": {"SHT-Q": 100}, "bogus": {}},
-        api_key=key,
-        at=AT,
-    )
+    status, payload = complete({"collected": {"SHT-Q": 100}, "bogus": {}})
     assert status == 400
-    status, payload = dispatch(
-        db,
-        "POST",
-        "/deliveries/D-1/complete",
-        body={"collected": {"SHT-Q": 100}},
-        api_key=key,
-        at=AT,
-    )
+    status, payload = complete({"collected": {"SHT-Q": 100}})
     assert status == 200
     assert payload["data"]["status"] == "delivered"
     # The API actor in the audit trail is the key's owner.

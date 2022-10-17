@@ -137,20 +137,9 @@ def test_webhook_flow(cli: Cli) -> None:
         )
         == 2
     )
-    cli.ok(
-        "webhook",
-        "enqueue",
-        "--event",
-        "delivery.completed",
-        "--entity",
-        "D-1",
-        "--payload",
-        '{"pieces": 100}',
-        "--at",
-        "2027-03-01T09:00",
-    )
-    assert (
-        cli(
+
+    def enqueue(payload: str) -> int:
+        return cli(
             "webhook",
             "enqueue",
             "--event",
@@ -158,12 +147,13 @@ def test_webhook_flow(cli: Cli) -> None:
             "--entity",
             "D-1",
             "--payload",
-            "not json",
+            payload,
             "--at",
             "2027-03-01T09:00",
         )
-        == 2
-    )
+
+    assert enqueue('{"pieces": 100}') == 0
+    assert enqueue("not json") == 2
     cli.ok("webhook", "deliveries")
     assert cli("webhook", "due", "--at", "2027-03-01T10:00") == 1
     assert cli("webhook", "due", "--at", "2027-03-01T08:00") == 0

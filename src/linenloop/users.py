@@ -23,7 +23,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, list_coded_columns
 
 USER_STATUSES = ("active", "disabled")
 PASSWORD_ITERATIONS = 210_000
@@ -161,11 +161,7 @@ def get_user(db: Database, code: str) -> Row:
 
 def list_users(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     status = v.check_listing(limit, status, USER_STATUSES)
-    return db.query(
-        f"SELECT {_SAFE_COLUMNS} FROM app_users"  # noqa: S608
-        " WHERE (? IS NULL OR status = ?) ORDER BY code LIMIT ?",
-        (status, status, limit),
-    )
+    return list_coded_columns(db, "app_users", _SAFE_COLUMNS, limit, ("status", status))
 
 
 @mutation
