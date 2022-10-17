@@ -221,6 +221,16 @@ rather than rounded.
   size-exchange history; hotel room types model par from rooms,
   occupancy, pieces per room and par sets against contract par.
 
+- **Access and API.** Application users with PBKDF2-hashed passwords,
+  lockout and a named password policy; roles over a fixed permission
+  catalogue with last-admin guards; scoped API keys stored hashed,
+  shown once, with expiry and rotation. A stdlib HTTP JSON API serves
+  the domain behind those keys — routing, scope checks, pagination, a
+  single error envelope and persisted per-key rate limiting — with an
+  OpenAPI document generated from the route table and drift-tested.
+  Webhook subscriptions sign every payload (HMAC-SHA256) and retry
+  with recorded backoff until they succeed or go dead.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

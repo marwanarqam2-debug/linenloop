@@ -6,6 +6,23 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2023-12-24
+
+### Added
+
+- Application users with PBKDF2-hashed passwords, password policy,
+  failed-login lockout; roles over a fixed permission catalogue with
+  last-admin guards and seeded defaults; scoped API keys hashed at
+  rest, shown once, with expiry, rotation and usage accounting.
+- Stdlib HTTP JSON API over the domain: route table as data, key
+  authentication and scope checks, pagination, one error envelope,
+  unknown-field refusal, persisted per-key rate limiting, and an
+  OpenAPI 3.1 document generated from the routes with a drift test.
+- Webhook subscriptions with HMAC-signed payloads, fan-out enqueue,
+  injected transport, exponential-backoff retry log and dead-letter
+  state; access-review, dormancy and failed-login reports. Schema
+  v23, export format v20, matching doctor checks.
+
 ## [0.15.0] - 2023-12-24
 
 ### Added
