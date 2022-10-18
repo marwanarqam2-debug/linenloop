@@ -8,7 +8,14 @@
   it, the same trust boundary as the database file itself. Anyone who can
   run the CLI against the database can act as any actor name. Protect the
   file and the machine accordingly.
-- No secrets are stored in the database or the repository. Configuration
+- Application users, roles and API keys now exist for the HTTP API:
+  passwords are PBKDF2-HMAC-SHA256 hashes with per-user salts, API
+  keys are stored as SHA-256 hashes and shown once, and both lock or
+  expire rather than failing open. Webhook signing secrets are the
+  exception — HMAC needs the secret itself, so subscriptions store it
+  and exports/backups therefore contain credential material; treat
+  snapshots accordingly and rotate secrets after sharing one.
+- No other secrets are stored in the database or the repository. Configuration
   comes from command-line flags and the environment variables documented
   in `.env.example` (database path, actor name, log level and format).
   Structured logs carry command names, the actor, exit status and

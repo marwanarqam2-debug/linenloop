@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
+from linenloop.health_access import access_checks
 from linenloop.health_common import check as _check
 from linenloop.health_common import count_check as _count_check
 from linenloop.health_customer import customer_checks
@@ -422,6 +423,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(customer_checks(db, table_set))
     checks.extend(finance_checks(db, table_set))
     checks.extend(sustainability_checks(db, table_set))
+    checks.extend(access_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:

@@ -10,6 +10,7 @@ or strings cannot truncate a statement.
 
 from __future__ import annotations
 
+from linenloop.migrations_access import ACCESS_MIGRATIONS
 from linenloop.migrations_commercial import COMMERCIAL_MIGRATIONS
 from linenloop.migrations_customer import CUSTOMER_MIGRATIONS
 from linenloop.migrations_finance import FINANCE_MIGRATIONS
@@ -320,4 +321,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + CUSTOMER_MIGRATIONS
     + FINANCE_MIGRATIONS
     + SUSTAINABILITY_MIGRATIONS
+    + ACCESS_MIGRATIONS
 )

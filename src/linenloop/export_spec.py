@@ -8,6 +8,7 @@ Core tables live here; later domains declare theirs in sibling
 from __future__ import annotations
 
 from linenloop import (
+    export_spec_access,
     export_spec_commercial,
     export_spec_customer,
     export_spec_finance,
@@ -168,10 +169,11 @@ TABLES.update(export_spec_pieces.TABLES)
 TABLES.update(export_spec_customer.TABLES)
 TABLES.update(export_spec_finance.TABLES)
 TABLES.update(export_spec_sustainability.TABLES)
+TABLES.update(export_spec_access.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 19
+EXPORT_VERSION = 20
