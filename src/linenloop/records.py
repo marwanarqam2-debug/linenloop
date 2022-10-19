@@ -85,6 +85,11 @@ _CODED_TABLES = frozenset(
         "roles",
         "api_keys",
         "webhook_subscriptions",
+        "workflow_instances",
+        "approval_requests",
+        "approval_policies",
+        "delegations",
+        "sod_rules",
     }
 )
 
