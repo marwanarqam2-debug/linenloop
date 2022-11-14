@@ -12,7 +12,7 @@ wait, how long they take, and who carries them.
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any
 
 from linenloop import sod
@@ -22,13 +22,6 @@ from linenloop.delegation import delegations_held
 from linenloop.workflow_instances import actor_role
 
 AGE_BUCKETS = ("0-1d", "1-3d", "3-7d", "7d+")
-
-
-def _naive(moment: datetime) -> datetime:
-    """UTC-naive form: utc_now() is aware, parse_moment is naive."""
-    if moment.tzinfo is not None:
-        return moment.astimezone(timezone.utc).replace(tzinfo=None)
-    return moment
 
 
 def _bucket(age_hours: float) -> str:
@@ -65,7 +58,7 @@ def _eligible(db: Database, person: str, request: Row, on: date, strict: bool) -
 def inbox_for(db: Database, person: str, as_of: str) -> dict[str, Any]:
     """Pending requests ``person`` can decide, oldest first, with ageing."""
     person = v.require_text(person, "person", 80)
-    moment = _naive(v.parse_moment(as_of, "as-of time"))
+    moment = v.naive_utc(v.parse_moment(as_of, "as-of time"))
     strict = sod.strict_actor_mode(db)
     rows = db.query(
         "SELECT r.* FROM approval_requests r WHERE r.status = 'pending'"
@@ -83,7 +76,7 @@ def inbox_for(db: Database, person: str, as_of: str) -> dict[str, Any]:
         eligible, via = _eligible(db, person, row, moment.date(), strict)
         if not eligible:
             continue
-        requested = _naive(datetime.fromisoformat(str(row["requested_at"])))
+        requested = v.naive_utc(datetime.fromisoformat(str(row["requested_at"])))
         age_hours = round((moment - requested).total_seconds() / 3600, 2)
         bucket = _bucket(age_hours)
         buckets[bucket] += 1
@@ -114,12 +107,12 @@ def inbox_for(db: Database, person: str, as_of: str) -> dict[str, Any]:
 
 def ageing_report(db: Database, as_of: str) -> dict[str, Any]:
     """All pending requests by age bucket and kind."""
-    moment = _naive(v.parse_moment(as_of, "as-of time"))
+    moment = v.naive_utc(v.parse_moment(as_of, "as-of time"))
     rows = db.query("SELECT kind, requested_at FROM approval_requests WHERE status = 'pending'")
     buckets = {bucket: 0 for bucket in AGE_BUCKETS}
     by_kind: dict[str, dict[str, int]] = {}
     for row in rows:
-        requested = _naive(datetime.fromisoformat(str(row["requested_at"])))
+        requested = v.naive_utc(datetime.fromisoformat(str(row["requested_at"])))
         bucket = _bucket((moment - requested).total_seconds() / 3600)
         buckets[bucket] += 1
         by_kind.setdefault(str(row["kind"]), {name: 0 for name in AGE_BUCKETS})[bucket] += 1
@@ -168,8 +161,8 @@ def decision_latency(db: Database, kind: str | None = None) -> dict[str, Any]:
     )
     hours = [
         (
-            _naive(datetime.fromisoformat(str(row["decided_at"])))
-            - _naive(datetime.fromisoformat(str(row["requested_at"])))
+            v.naive_utc(datetime.fromisoformat(str(row["decided_at"])))
+            - v.naive_utc(datetime.fromisoformat(str(row["requested_at"])))
         ).total_seconds()
         / 3600
         for row in rows
@@ -225,7 +218,7 @@ def bottleneck_states(db: Database, as_of: str) -> list[dict[str, Any]]:
     its current state, so a state people enter and leave quickly does
     not look like a bottleneck just because instances are old.
     """
-    moment = _naive(v.parse_moment(as_of, "as-of time"))
+    moment = v.naive_utc(v.parse_moment(as_of, "as-of time"))
     rows = db.query(
         "SELECT i.current_state, d.code AS definition_code,"
         " (SELECT MAX(e.created_at) FROM workflow_events e WHERE e.instance_id = i.id)"
@@ -235,7 +228,7 @@ def bottleneck_states(db: Database, as_of: str) -> list[dict[str, Any]]:
     )
     groups: dict[tuple[str, str], list[float]] = {}
     for row in rows:
-        entered = _naive(datetime.fromisoformat(str(row["entered_at"])))
+        entered = v.naive_utc(datetime.fromisoformat(str(row["entered_at"])))
         wait = (moment - entered).total_seconds() / 3600
         key = (str(row["definition_code"]), str(row["current_state"]))
         groups.setdefault(key, []).append(wait)

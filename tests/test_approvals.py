@@ -130,6 +130,34 @@ def test_contract_approval_records_only(db: Database) -> None:
     assert get_renewal(db, "REN-1")["status"] == "proposed"
 
 
+def request_general(db: Database, expires_on: str) -> None:
+    approvals.request_approval(
+        db,
+        ACTOR,
+        "APR-1",
+        "general",
+        "GEN-1",
+        expires_on=expires_on,
+        requested_at="2027-01-01T09:00",
+    )
+
+
+def delegate_boss(db: Database, scope: str, max_amount_cents: int) -> None:
+    from linenloop import delegation
+
+    delegation.create_delegation(
+        db,
+        ACTOR,
+        "DEL-1",
+        "boss",
+        "pat",
+        "2026-01-01",
+        "2027-12-31",
+        scope=scope,
+        max_amount_cents=max_amount_cents,
+    )
+
+
 def test_request_validation(db: Database) -> None:
     with pytest.raises(NotFoundError, match="no such purchase entity"):
         approvals.request_approval(db, ACTOR, "APR-1", "purchase", "PO-404")
@@ -138,15 +166,7 @@ def test_request_validation(db: Database) -> None:
     with pytest.raises(ValidationError, match="amount"):
         approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1", amount_cents=-1)
     with pytest.raises(ConflictError, match="expiry"):
-        approvals.request_approval(
-            db,
-            ACTOR,
-            "APR-1",
-            "general",
-            "GEN-1",
-            expires_on="2026-12-31",
-            requested_at="2027-01-01T09:00",
-        )
+        request_general(db, expires_on="2026-12-31")
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1")
     with pytest.raises(ConflictError, match="pending request APR-1"):
         approvals.request_approval(db, "pat", "APR-2", "general", "GEN-1")
@@ -157,15 +177,7 @@ def test_request_validation(db: Database) -> None:
 
 
 def test_withdraw_and_expire(db: Database) -> None:
-    approvals.request_approval(
-        db,
-        ACTOR,
-        "APR-1",
-        "general",
-        "GEN-1",
-        expires_on="2027-01-10",
-        requested_at="2027-01-01T09:00",
-    )
+    request_general(db, expires_on="2027-01-10")
     with pytest.raises(StateError, match="only the requester"):
         approvals.withdraw(db, "pat", "APR-1")
     with pytest.raises(StateError, match="expired on 2027-01-10"):
@@ -197,24 +209,13 @@ def test_list_requests_filters(db: Database) -> None:
 
 
 def test_delegate_inherits_delegator_role_for_decision(db: Database) -> None:
-    from linenloop import delegation
 
     workflow_seed.seed_workflows(db, ACTOR)
     make_customer(db)
     add_contract(db, ACTOR, "C-1", "HTL-01", "2027-01-01", ends_on="2027-12-31")
     propose_renewal(db, ACTOR, "REN-1", "C-1", "C-2")
     add_staff(db, ACTOR, "boss", "Boss", "supervisor")
-    delegation.create_delegation(
-        db,
-        ACTOR,
-        "DEL-1",
-        "boss",
-        "pat",
-        "2026-01-01",
-        "2027-12-31",
-        scope="contract",
-        max_amount_cents=600000,
-    )
+    delegate_boss(db, scope="contract", max_amount_cents=600000)
     approvals.request_approval(db, ACTOR, "APR-1", "contract", "REN-1", amount_cents=500000)
     # Pat is not a supervisor, but exercises boss's authority.
     decided = approvals.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
@@ -223,19 +224,8 @@ def test_delegate_inherits_delegator_role_for_decision(db: Database) -> None:
 
 
 def test_delegation_cap_blocks_decision(db: Database) -> None:
-    from linenloop import delegation
 
-    delegation.create_delegation(
-        db,
-        ACTOR,
-        "DEL-1",
-        "boss",
-        "pat",
-        "2026-01-01",
-        "2027-12-31",
-        scope="general",
-        max_amount_cents=100,
-    )
+    delegate_boss(db, scope="general", max_amount_cents=100)
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1", amount_cents=500)
     with pytest.raises(StateError, match="no delegation"):
         approvals.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")

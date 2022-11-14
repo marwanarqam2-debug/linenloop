@@ -12,7 +12,7 @@ supervisor, and office at the top rung.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
 
 from linenloop import validation as v
@@ -24,13 +24,6 @@ LEVELS = ("warn", "breach", "escalate")
 # Fraction of the SLA clock at which each rung is reached, in bps.
 _LEVEL_BPS = {"warn": 7500, "breach": 10000, "escalate": 20000}
 REF_KINDS = ("request", "instance")
-
-
-def _naive(moment: datetime) -> datetime:
-    """UTC-naive form: utc_now() is aware, parse_moment is naive."""
-    if moment.tzinfo is not None:
-        return moment.astimezone(timezone.utc).replace(tzinfo=None)
-    return moment
 
 
 def _level_for(elapsed_hours: float, sla_hours: float) -> str | None:
@@ -52,7 +45,7 @@ def _request_clocks(db: Database, as_of: datetime) -> list[dict[str, Any]]:
     )
     clocks: list[dict[str, Any]] = []
     for row in rows:
-        started = _naive(datetime.fromisoformat(str(row["requested_at"])))
+        started = v.naive_utc(datetime.fromisoformat(str(row["requested_at"])))
         sla_hours = float(row["sla_hours"])
         elapsed = (as_of - started).total_seconds() / 3600
         clocks.append(
@@ -81,8 +74,8 @@ def _instance_clocks(db: Database, as_of: datetime) -> list[dict[str, Any]]:
     )
     clocks: list[dict[str, Any]] = []
     for row in rows:
-        started = _naive(datetime.fromisoformat(str(row["started_at"])))
-        due = _naive(datetime.fromisoformat(str(row["due_at"])))
+        started = v.naive_utc(datetime.fromisoformat(str(row["started_at"])))
+        due = v.naive_utc(datetime.fromisoformat(str(row["due_at"])))
         sla_hours = (due - started).total_seconds() / 3600
         elapsed = (as_of - started).total_seconds() / 3600
         clocks.append(
@@ -105,7 +98,7 @@ def _instance_clocks(db: Database, as_of: datetime) -> list[dict[str, Any]]:
 
 def sla_clocks(db: Database, as_of: str) -> list[dict[str, Any]]:
     """All live SLA clocks with their current ladder level (or None)."""
-    moment = _naive(v.parse_moment(as_of, "as-of time"))
+    moment = v.naive_utc(v.parse_moment(as_of, "as-of time"))
     clocks = _request_clocks(db, moment) + _instance_clocks(db, moment)
     clocks.sort(key=lambda clock: (-float(clock["hours_overdue"]), str(clock["ref_code"])))
     return clocks
@@ -134,7 +127,7 @@ def run_escalations(db: Database, actor: str, as_of: str) -> dict[str, Any]:
     in one sweep, so the trail shows the ladder was climbed even if
     nobody ran the sweep while it was merely warning.
     """
-    moment = _naive(v.parse_moment(as_of, "as-of time"))
+    moment = v.naive_utc(v.parse_moment(as_of, "as-of time"))
     created: list[dict[str, Any]] = []
     existing = {
         (str(row["ref_kind"]), str(row["ref_code"]), str(row["level"]))

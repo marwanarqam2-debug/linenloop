@@ -39,17 +39,15 @@ def test_decided_requests_leave_the_clock(db: Database) -> None:
     assert sla.sla_clocks(db, "2027-01-20T09:00") == []
 
 
-def test_instance_clocks_use_due_time(db: Database) -> None:
+def start_general_instance(db: Database, started_at: str) -> None:
     workflow_seed.seed_workflows(db, ACTOR)
     workflow_instances.start_instance(
-        db,
-        ACTOR,
-        "WI-1",
-        "general",
-        "GEN-1",
-        started_at="2027-01-04T09:00",
-        sla_hours=24,
+        db, ACTOR, "WI-1", "general", "GEN-1", started_at=started_at, sla_hours=24
     )
+
+
+def test_instance_clocks_use_due_time(db: Database) -> None:
+    start_general_instance(db, "2027-01-04T09:00")
     breaches = sla.sla_breaches(db, "2027-01-05T09:00")
     assert [(c["ref_kind"], c["ref_code"], c["level"], c["waiting_on"]) for c in breaches] == [
         ("instance", "WI-1", "breach", "submitted")
@@ -97,16 +95,7 @@ def test_acknowledge_escalation(db: Database) -> None:
 
 
 def test_instance_escalation_and_breach_ordering(db: Database) -> None:
-    workflow_seed.seed_workflows(db, ACTOR)
-    workflow_instances.start_instance(
-        db,
-        ACTOR,
-        "WI-1",
-        "general",
-        "GEN-1",
-        started_at="2027-01-01T09:00",
-        sla_hours=24,
-    )
+    start_general_instance(db, "2027-01-01T09:00")
     pending_request(db)
     breaches = sla.sla_breaches(db, "2027-01-06T09:00")
     # Instance is 96h overdue, request exactly at breach: instance first.
