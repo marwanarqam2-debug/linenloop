@@ -6,6 +6,20 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2023-12-24
+
+### Added
+
+- Generic workflow engine: versioned definitions validated for
+  reachability and dead ends, instances with guarded transitions and
+  a full event history, seeded purchase/credit/contract approvals.
+- Quorum approval requests with veto rejection, policy bands by kind
+  and amount, apply hooks into purchase orders and credit limits,
+  bounded delegation with cycle checks, segregation-of-duties rules
+  enforced in strict-actor mode, SLA escalation ladder, approval
+  inbox with ageing, workload and latency reports. Schema v24,
+  export format v21, matching doctor checks.
+
 ## [0.16.0] - 2023-12-24
 
 ### Added
