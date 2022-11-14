@@ -36,6 +36,7 @@ from linenloop.cli import (
     sustainability,
     system,
     telemetry,
+    workflow,
     workshop,
 )
 from linenloop.cli.common import Handler, actor_from, render
@@ -101,6 +102,7 @@ def build_parser() -> argparse.ArgumentParser:
     access.register(groups)
     stores.register(groups)
     interchange.register(groups)
+    workflow.register(groups)
     system.register_reports(groups)
     return parser
 
