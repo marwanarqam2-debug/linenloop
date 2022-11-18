@@ -70,6 +70,14 @@
   first); violations name overloads and driver-limit breaches.
 - Snapshot KPIs monthly (`kpi snapshot`) so comparisons stay frozen.
 
+## Approvals
+
+Seed the standard workflows once (`workflow seed`), then work the
+`approval inbox` daily: ageing shows what is stuck, `sla breaches`
+what is late, and `sla escalate` records the escalation ladder.
+Delegations are bounded and expiring by design — review
+`delegation expiring` weekly, and `sod violations` monthly.
+
 ## Weekly / monthly
 
 - Generate loss/damage charges from delivery variance

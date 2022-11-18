@@ -231,6 +231,14 @@ rather than rounded.
   Webhook subscriptions sign every payload (HMAC-SHA256) and retry
   with recorded backoff until they succeed or go dead.
 
+- **Workflow and approvals.** Versioned workflow definitions with
+  guarded transitions (amount, role, not-the-starter, field guards),
+  quorum approval requests that apply purchase-order and credit
+  outcomes when they pass, amount-band policies, bounded expiring
+  delegation, segregation-of-duties rules with a strict-actor mode,
+  SLA clocks with an escalation ladder, and an approval inbox with
+  ageing and decision-latency reporting.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

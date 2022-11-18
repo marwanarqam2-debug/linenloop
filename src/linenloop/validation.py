@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from linenloop.errors import ValidationError
 
@@ -131,6 +131,18 @@ def parse_moment(value: str, field: str = "datetime") -> datetime:
         raise ValidationError(
             f"{field} must be an ISO datetime (YYYY-MM-DDTHH:MM): {value!r}"
         ) from None
+
+
+def naive_utc(moment: datetime) -> datetime:
+    """UTC-naive form of a moment.
+
+    Stored timestamps mix aware ``utc_now()`` values with naive
+    operator-entered moments; arithmetic must normalise first or
+    subtraction raises instead of answering.
+    """
+    if moment.tzinfo is not None:
+        return moment.astimezone(timezone.utc).replace(tzinfo=None)
+    return moment
 
 
 def parse_period(period_start: str, period_end: str) -> tuple[date, date]:

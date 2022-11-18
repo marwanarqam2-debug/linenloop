@@ -103,6 +103,12 @@ cents; fractional cents are refused.
 | `credit-note` | `issue`, `list`, `void` |
 | `dunning` | `run`, `history`, `ageing` |
 | `payment` | `record`, `show`, `credit` |
+| `workflow` | `seed`, `define`, `show`, `validate`, `activate`, `retire`, `start`, `transition`, `cancel`, `history`, `actions`, `instances`, `list` |
+| `approval` | `request`, `decide`, `withdraw`, `show`, `inbox`, `expire`, `ageing`, `workload`, `latency`, `rates`, `bottlenecks`, `list` |
+| `delegation` | `create`, `revoke`, `active`, `held`, `can-act`, `expiring`, `list` |
+| `policy` | `create`, `retire`, `explain`, `seed`, `list` |
+| `sod` | `add`, `retire`, `check`, `violations`, `strict-mode`, `rules` |
+| `sla` | `breaches`, `clocks`, `escalate`, `events`, `ack` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
