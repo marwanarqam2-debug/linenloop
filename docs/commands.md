@@ -104,9 +104,9 @@ cents; fractional cents are refused.
 | `dunning` | `run`, `history`, `ageing` |
 | `payment` | `record`, `show`, `credit` |
 | `workflow` | `seed`, `define`, `show`, `validate`, `activate`, `retire`, `start`, `transition`, `cancel`, `history`, `actions`, `instances`, `list` |
-| `approval` | `request`, `decide`, `withdraw`, `show`, `inbox`, `expire`, `ageing`, `workload`, `latency`, `rates`, `bottlenecks`, `list` |
 | `delegation` | `create`, `revoke`, `active`, `held`, `can-act`, `expiring`, `list` |
 | `policy` | `create`, `retire`, `explain`, `seed`, `list` |
+| `approval` | `request`, `decide`, `withdraw`, `show`, `inbox`, `expire`, `ageing`, `workload`, `latency`, `rates`, `bottlenecks`, `list` |
 | `sod` | `add`, `retire`, `check`, `violations`, `strict-mode`, `rules` |
 | `sla` | `breaches`, `clocks`, `escalate`, `events`, `ack` |
 | `sim` | `scenario-add`, `scenario-list`, `scenario-show`, `scenario-clone`, `scenario-archive`, `scenario-run`, `run-list`, `compare`, `plant-run`, `capacity`, `contract`, `montecarlo-loss`, `montecarlo-demand`, `backtest`, `demand-paths`, `headroom`, `bottlenecks`, `overview` |
