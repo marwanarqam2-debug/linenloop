@@ -32,6 +32,7 @@ from linenloop.cli import (
     pieces,
     planning,
     purchasing,
+    simulation,
     stores,
     sustainability,
     system,
@@ -103,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     stores.register(groups)
     interchange.register(groups)
     workflow.register(groups)
+    simulation.register(groups)
     system.register_reports(groups)
     return parser
 

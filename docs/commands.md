@@ -109,6 +109,7 @@ cents; fractional cents are refused.
 | `policy` | `create`, `retire`, `explain`, `seed`, `list` |
 | `sod` | `add`, `retire`, `check`, `violations`, `strict-mode`, `rules` |
 | `sla` | `breaches`, `clocks`, `escalate`, `events`, `ack` |
+| `sim` | `scenario-add`, `scenario-list`, `scenario-show`, `scenario-clone`, `scenario-archive`, `scenario-run`, `run-list`, `compare`, `plant-run`, `capacity`, `contract`, `montecarlo-loss`, `montecarlo-demand`, `backtest`, `demand-paths`, `headroom`, `bottlenecks`, `overview` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
