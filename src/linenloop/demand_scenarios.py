@@ -23,6 +23,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.contracts import get_contract
 from linenloop.db import Database
+from linenloop.demand import delivered_quantities
 from linenloop.errors import ValidationError
 from linenloop.items import get_item
 from linenloop.sim_core import RngStreams, bps_of, percentile
@@ -271,19 +272,7 @@ def seasonality_indices(
 
 
 def _daily_history(db: Database, contract_code: str, item_code: str) -> list[tuple[date, int]]:
-    contract = get_contract(db, contract_code)
-    item = get_item(db, item_code)
-    rows = db.query(
-        "SELECT d.scheduled_on AS day, SUM(dl.quantity_actual) AS quantity"
-        " FROM delivery_lines dl JOIN deliveries d ON d.id = dl.delivery_id"
-        " WHERE d.contract_id = ? AND dl.item_id = ? AND dl.kind = 'deliver'"
-        "   AND d.status = 'delivered' AND COALESCE(dl.quantity_actual, 0) > 0"
-        " GROUP BY d.scheduled_on ORDER BY d.scheduled_on",
-        (contract["id"], item["id"]),
-    )
-    if not rows:
-        raise ValidationError(f"no delivered history for {item_code} on contract {contract_code}")
-    return [(v.parse_date(str(row["day"])), int(row["quantity"])) for row in rows]
+    return delivered_quantities(db, contract_code, item_code)
 
 
 def demand_paths_db(

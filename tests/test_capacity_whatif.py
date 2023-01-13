@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ACTOR
 from linenloop.capacity_whatif import (
+    FleetSpec,
     break_even_demand_grams,
     capacity_analysis,
     capacity_for_plant,
@@ -48,7 +49,7 @@ def test_programme_cycles_round_up_per_programme() -> None:
 
 def test_capacity_analysis_exact() -> None:
     # Demand 4.2t/day, 100kg loads, 45m cycles, 960m shifts, 2 machines.
-    result = capacity_analysis(4200000, 100000, 45, 960, 2)
+    result = capacity_analysis(4200000, FleetSpec(100000, 45, 960, 2))
     assert result["cycles_per_day"] == 42
     assert result["machine_minutes_needed"] == 1890
     assert result["throughput_grams_per_day"] == 4200000
@@ -61,17 +62,17 @@ def test_capacity_analysis_exact() -> None:
 
 
 def test_capacity_analysis_unmet_and_zero_demand() -> None:
-    result = capacity_analysis(5000000, 100000, 45, 960, 2)
+    result = capacity_analysis(5000000, FleetSpec(100000, 45, 960, 2))
     assert result["unmet_grams_per_day"] == 800000
     assert result["unmet_bps"] == 1600
     assert result["utilisation_bps"] == 11905
-    zero = capacity_analysis(0, 100000, 45, 960, 2)
+    zero = capacity_analysis(0, FleetSpec(100000, 45, 960, 2))
     assert zero["cycles_per_day"] == 0
     assert zero["required_machines"] == 0
     assert zero["unmet_bps"] == 0
     assert zero["utilisation_bps"] == 0
     with pytest.raises(ValidationError):
-        capacity_analysis(1000, 100000, 45, 30, 1)  # shift < one cycle
+        capacity_analysis(1000, FleetSpec(100000, 45, 30, 1))  # shift < one cycle
 
 
 def test_break_even_demand() -> None:
@@ -82,9 +83,8 @@ def test_break_even_demand() -> None:
     assert break_even_demand_grams(4200000, 0, 50) == 4200000
 
 
-def test_whatif_ranks_feasible_cheapest_first() -> None:
-    # 2 machines wash 4.2t; demand 5t leaves 800kg unmet.
-    result = whatif_variants(
+def whatif_5t(**kwargs: int) -> dict[str, object]:
+    return whatif_variants(
         5000000,
         100000,
         45,
@@ -92,8 +92,13 @@ def test_whatif_ranks_feasible_cheapest_first() -> None:
         2,
         machine_daily_cost_cents=5000,
         shift_extension_cost_cents_per_hour=1000,
-        outsource_cents_per_kg=10,
+        **kwargs,
     )
+
+
+def test_whatif_ranks_feasible_cheapest_first() -> None:
+    # 2 machines wash 4.2t; demand 5t leaves 800kg unmet.
+    result = whatif_5t(outsource_cents_per_kg=10)
     variants = {row["variant"]: row for row in result["variants"]}
     assert variants["base"]["feasible"] is False
     assert variants["base"]["unmet_grams_per_day"] == 800000
@@ -119,16 +124,7 @@ def test_whatif_ranks_feasible_cheapest_first() -> None:
 
 
 def test_whatif_service_constraint_can_allow_unmet() -> None:
-    result = whatif_variants(
-        5000000,
-        100000,
-        45,
-        960,
-        2,
-        machine_daily_cost_cents=5000,
-        shift_extension_cost_cents_per_hour=1000,
-        max_unmet_bps=2000,
-    )
+    result = whatif_5t(max_unmet_bps=2000)
     # Base leaves 16% unmet, inside a 20% ceiling, and is cheapest.
     assert result["recommendation"] == "base"
 
@@ -140,7 +136,7 @@ def test_whatif_no_feasible_variant_recommends_nothing() -> None:
 
 
 def test_sensitivity_table_spans_minus_30_to_plus_50() -> None:
-    rows = sensitivity_table(4000000, 100000, 45, 960, 2)
+    rows = sensitivity_table(4000000, FleetSpec(100000, 45, 960, 2))
     assert [row["factor_bps"] for row in rows] == [
         7000,
         8000,

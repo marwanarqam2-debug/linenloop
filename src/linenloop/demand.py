@@ -32,11 +32,15 @@ from linenloop.recurring import ContractTerms, GenerationPlan, plan_many
 from linenloop.validation import parse_date, parse_weekdays, require_int
 
 
-def delivery_history(
-    db: Database, contract_code: str, item_code: str, lookback_days: int = 180
-) -> list[Observation]:
-    """Daily delivered quantities, zero-filled, oldest first."""
-    require_int(lookback_days, "lookback days", 7, 3650)
+def delivered_quantities(
+    db: Database, contract_code: str, item_code: str
+) -> list[tuple[date, int]]:
+    """Delivered quantity per day for one contract item, oldest first.
+
+    The one home for this query: forecasting, demand scenarios and
+    seasonality all read the same delivered history, and a second
+    copy would eventually disagree about what counts as delivered.
+    """
     contract = get_contract(db, contract_code)
     item = get_item(db, item_code)
     rows = db.query(
@@ -49,7 +53,16 @@ def delivery_history(
     )
     if not rows:
         raise ValidationError(f"no delivered history for {item_code} on contract {contract_code}")
-    by_day = {parse_date(str(row["day"])): float(row["quantity"]) for row in rows}
+    return [(parse_date(str(row["day"])), int(row["quantity"])) for row in rows]
+
+
+def delivery_history(
+    db: Database, contract_code: str, item_code: str, lookback_days: int = 180
+) -> list[Observation]:
+    """Daily delivered quantities, zero-filled, oldest first."""
+    require_int(lookback_days, "lookback days", 7, 3650)
+    rows = delivered_quantities(db, contract_code, item_code)
+    by_day = {day: float(quantity) for day, quantity in rows}
     last = max(by_day)
     first = max(min(by_day), last - timedelta(days=lookback_days - 1))
     history: list[Observation] = []

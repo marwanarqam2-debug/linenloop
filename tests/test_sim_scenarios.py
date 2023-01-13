@@ -110,18 +110,22 @@ def test_create_list_show_and_duplicate_refusal(db: Database) -> None:
         get_scenario(db, "NOPE")
 
 
-def test_run_each_kind_and_compare(db: Database) -> None:
-    _seed(db)
+def create_plant_scenario(db: Database, jobs_per_day: int) -> None:
     create_scenario(
         db,
         ACTOR,
         "SC-PLANT",
         "Plant",
         "plant",
-        {"days": 5, "jobs_per_day": 10, "load_grams": 60000},
+        {"days": 5, "jobs_per_day": jobs_per_day, "load_grams": 60000},
         seed=3,
         plant_code="NORTH",
     )
+
+
+def test_run_each_kind_and_compare(db: Database) -> None:
+    _seed(db)
+    create_plant_scenario(db, jobs_per_day=10)
     run = run_scenario(db, ACTOR, "SC-PLANT", "RUN-1")
     assert run["status"] == "done"
     assert run["scenario_code"] == "SC-PLANT"
@@ -233,16 +237,7 @@ def test_failed_run_is_recorded_not_rolled_back(db: Database) -> None:
 
 def test_planning_reports_over_runs_and_actuals(db: Database) -> None:
     _seed(db)
-    create_scenario(
-        db,
-        ACTOR,
-        "SC-PLANT",
-        "Plant",
-        "plant",
-        {"days": 5, "jobs_per_day": 40, "load_grams": 60000},
-        seed=3,
-        plant_code="NORTH",
-    )
+    create_plant_scenario(db, jobs_per_day=40)
     run_scenario(db, ACTOR, "SC-PLANT", "RUN-1")
     ranking = bottleneck_ranking(db)
     assert ranking

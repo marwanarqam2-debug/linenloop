@@ -16,6 +16,7 @@ recommendation never quietly trades service for cost.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
 from typing import Any
 
 from linenloop import validation as v
@@ -28,6 +29,16 @@ from linenloop.sim_core import bps_of, ceil_div
 
 # Sensitivity factors: -30% .. +50% in 10-point steps, in bps of base.
 SENSITIVITY_BPS: tuple[int, ...] = (7000, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000)
+
+
+@dataclass(frozen=True)
+class FleetSpec:
+    """One representative machine type and how many of them run."""
+
+    capacity_grams: int
+    cycle_minutes: int
+    shift_minutes: int
+    machines: int
 
 
 def _check_demand(demand_grams_per_day: int) -> int:
@@ -91,10 +102,7 @@ def programme_cycles(
 
 def capacity_analysis(
     demand_grams_per_day: int,
-    capacity_grams: int,
-    cycle_minutes: int,
-    shift_minutes: int,
-    machines: int,
+    fleet: FleetSpec,
     *,
     target_utilisation_bps: int = 8500,
     machine_daily_cost_cents: int = 0,
@@ -106,26 +114,28 @@ def capacity_analysis(
     at 100% has no room for a breakdown, a late van, or a heavy Monday.
     """
     demand = _check_demand(demand_grams_per_day)
-    v.require_int(machines, "machines", 0, 100000)
+    v.require_int(fleet.machines, "fleet.machines", 0, 100000)
     v.require_int(target_utilisation_bps, "target utilisation bps", 1, 10000)
     v.require_int(machine_daily_cost_cents, "machine daily cost", minimum=0)
-    per_machine = machine_throughput_grams(capacity_grams, cycle_minutes, shift_minutes)
+    per_machine = machine_throughput_grams(
+        fleet.capacity_grams, fleet.cycle_minutes, fleet.shift_minutes
+    )
     if per_machine == 0:
         raise ValidationError("shift is shorter than one cycle; a machine completes nothing")
-    cycles = ceil_div(demand, capacity_grams) if demand else 0
-    needed_minutes = cycles * cycle_minutes
-    usable_minutes = shift_minutes * target_utilisation_bps // 10000
+    cycles = ceil_div(demand, fleet.capacity_grams) if demand else 0
+    needed_minutes = cycles * fleet.cycle_minutes
+    usable_minutes = fleet.shift_minutes * target_utilisation_bps // 10000
     if usable_minutes == 0:
         raise ValidationError("target utilisation leaves no usable shift minutes")
     required = ceil_div(needed_minutes, usable_minutes) if needed_minutes else 0
-    throughput = machines * per_machine
+    throughput = fleet.machines * per_machine
     unmet = max(0, demand - throughput)
     return {
         "demand_grams_per_day": demand,
-        "capacity_grams": capacity_grams,
-        "cycle_minutes": cycle_minutes,
-        "shift_minutes": shift_minutes,
-        "machines": machines,
+        "capacity_grams": fleet.capacity_grams,
+        "cycle_minutes": fleet.cycle_minutes,
+        "shift_minutes": fleet.shift_minutes,
+        "machines": fleet.machines,
         "cycles_per_day": cycles,
         "machine_minutes_needed": needed_minutes,
         "throughput_grams_per_day": throughput,
@@ -135,9 +145,9 @@ def capacity_analysis(
         "unmet_grams_per_day": unmet,
         "unmet_bps": bps_of(unmet, demand) if demand else 0,
         "required_machines": required,
-        "additional_machines_needed": max(0, required - machines),
+        "additional_machines_needed": max(0, required - fleet.machines),
         "target_utilisation_bps": target_utilisation_bps,
-        "fleet_daily_cost_cents": machines * machine_daily_cost_cents,
+        "fleet_daily_cost_cents": fleet.machines * machine_daily_cost_cents,
     }
 
 
@@ -212,13 +222,12 @@ def whatif_variants(
     v.require_int(max_unmet_bps, "max unmet bps", 0, 10000)
     v.require_int(machine_daily_cost_cents, "machine daily cost", minimum=0)
 
-    def analyse(fleet: int, shift: int) -> dict[str, Any]:
+    base_fleet = FleetSpec(capacity_grams, cycle_minutes, shift_minutes, machines)
+
+    def analyse(fleet_count: int, shift: int) -> dict[str, Any]:
         return capacity_analysis(
             demand_grams_per_day,
-            capacity_grams,
-            cycle_minutes,
-            shift,
-            fleet,
+            replace(base_fleet, shift_minutes=shift, machines=fleet_count),
             target_utilisation_bps=target_utilisation_bps,
             machine_daily_cost_cents=machine_daily_cost_cents,
         )
@@ -318,10 +327,7 @@ def whatif_variants(
 
 def sensitivity_table(
     demand_grams_per_day: int,
-    capacity_grams: int,
-    cycle_minutes: int,
-    shift_minutes: int,
-    machines: int,
+    fleet: FleetSpec,
     *,
     target_utilisation_bps: int = 8500,
     factors_bps: tuple[int, ...] = SENSITIVITY_BPS,
@@ -332,14 +338,7 @@ def sensitivity_table(
     for factor in factors_bps:
         v.require_int(factor, "sensitivity factor bps", 1, 100000)
         scaled = demand * factor // 10000
-        analysis = capacity_analysis(
-            scaled,
-            capacity_grams,
-            cycle_minutes,
-            shift_minutes,
-            machines,
-            target_utilisation_bps=target_utilisation_bps,
-        )
+        analysis = capacity_analysis(scaled, fleet, target_utilisation_bps=target_utilisation_bps)
         rows.append(
             {
                 "factor_bps": factor,
@@ -417,10 +416,7 @@ def capacity_for_plant(
             "exact_fleet_throughput_grams_per_day": exact_throughput,
             "sensitivity": sensitivity_table(
                 demand_grams_per_day,
-                representative_capacity,
-                cycle,
-                shift_minutes,
-                len(machines),
+                FleetSpec(representative_capacity, cycle, shift_minutes, len(machines)),
                 target_utilisation_bps=target_utilisation_bps,
             ),
         }
