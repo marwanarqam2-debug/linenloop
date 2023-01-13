@@ -6,6 +6,22 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2023-12-24
+
+### Added
+
+- Discrete-event simulation core and plant simulation with
+  shift-aware dispatch, seeded even/Poisson arrivals and a database
+  fleet loader; persisted scenarios and runs with per-kind parameter
+  allowlists, failure recording and run comparison.
+- Capacity what-if analysis with break-even and sensitivity, contract
+  profitability simulation with NPV/payback, Monte Carlo loss and
+  demand simulation with VaR, demand scenarios with backtesting and
+  seasonality, capacity headroom reporting. Schema v25, export
+  format v22, matching doctor checks.
+- CLI splits at real seams: approval/SoD/SLA groups out of the
+  workflow CLI module, webhook/API groups out of access.
+
 ## [0.17.0] - 2023-12-24
 
 ### Added
