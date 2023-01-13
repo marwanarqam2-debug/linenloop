@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR
-from linenloop.contracts import add_contract, set_contract_line, set_contract_status
+from conftest import ACTOR, make_contract
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -46,17 +45,7 @@ def _seed(db: Database) -> None:
     add_machine(db, ACTOR, "W-2", "NORTH", "Washer 2", "washer", 120000)
     add_customer(db, ACTOR, "HTL-01", "Harbour Hotel", "hotel")
     add_item(db, ACTOR, "SHT-Q", "Queen sheet", "sheet", 200, 2400, weight_grams=500)
-    add_contract(
-        db,
-        ACTOR,
-        "C-1",
-        "HTL-01",
-        "2027-01-01",
-        delivery_weekdays="mon,wed,fri",
-        plant_code="NORTH",
-    )
-    set_contract_line(db, ACTOR, "C-1", "SHT-Q", 100)
-    set_contract_status(db, ACTOR, "C-1", "active")
+    make_contract(db, delivery_weekdays="mon,wed,fri", plant_code="NORTH")
 
 
 def test_validate_params_defaults_unknown_and_types() -> None:

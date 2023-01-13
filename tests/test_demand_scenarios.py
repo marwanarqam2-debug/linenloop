@@ -6,8 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from conftest import ACTOR
-from linenloop.contracts import add_contract, set_contract_line, set_contract_status
+from conftest import ACTOR, make_contract
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.deliveries import (
@@ -133,16 +132,7 @@ def test_seasonality_indices_with_minimum_observation_guard() -> None:
 def _seed_weekly_deliveries(db: Database, weeks: int = 12, skip_week: int = 5) -> date:
     add_customer(db, ACTOR, "HTL-01", "Harbour Hotel", "hotel")
     add_item(db, ACTOR, "SHT-Q", "Queen sheet", "sheet", 185, 2400, weight_grams=500)
-    add_contract(
-        db,
-        ACTOR,
-        "C-1",
-        "HTL-01",
-        "2027-01-01",
-        delivery_weekdays="mon,tue,wed,thu,fri,sat,sun",
-    )
-    set_contract_line(db, ACTOR, "C-1", "SHT-Q", 500)
-    set_contract_status(db, ACTOR, "C-1", "active")
+    make_contract(db, par_level=500, delivery_weekdays="mon,tue,wed,thu,fri,sat,sun")
     receive_stock(db, ACTOR, "SHT-Q", 100000)
     monday = date(2027, 1, 4)
     for week in range(weeks):
