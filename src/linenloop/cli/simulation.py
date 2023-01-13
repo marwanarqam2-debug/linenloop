@@ -139,17 +139,19 @@ def _contract(db: Database, a: Args) -> Result:
     result = contract_sim.simulate_contract_db(
         db,
         a.contract,
-        horizon_months=a.horizon_months,
-        exchange_bps=a.exchange_bps,
-        wash_cents_per_kg=a.wash_cents_per_kg,
-        transport_cents_per_drop=a.transport_cents_per_drop,
-        loss_bps_monthly=a.loss_bps_monthly,
-        labour_minutes_per_drop=a.labour_minutes_per_drop,
-        labour_cents_per_hour=a.labour_cents_per_hour,
-        price_escalation_bps_year=a.escalation_bps,
-        volume_growth_bps_year=a.growth_bps,
-        discount_bps_monthly=a.discount_bps_monthly,
-        upfront_cents=a.upfront_cents,
+        contract_sim.ContractSimParams(
+            horizon_months=a.horizon_months,
+            exchange_bps=a.exchange_bps,
+            wash_cents_per_kg=a.wash_cents_per_kg,
+            transport_cents_per_drop=a.transport_cents_per_drop,
+            loss_bps_monthly=a.loss_bps_monthly,
+            labour_minutes_per_drop=a.labour_minutes_per_drop,
+            labour_cents_per_hour=a.labour_cents_per_hour,
+            price_escalation_bps_year=a.escalation_bps,
+            volume_growth_bps_year=a.growth_bps,
+            discount_bps_monthly=a.discount_bps_monthly,
+            upfront_cents=a.upfront_cents,
+        ),
     )
     return result, 1 if result["npv_cents"] < 0 else 0
 

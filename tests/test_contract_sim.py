@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from fractions import Fraction
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from conftest import ACTOR
 from linenloop.contract_sim import (
     ContractLineSim,
+    ContractSimParams,
     contract_scenario_deltas,
     project_contract,
     simulate_contract_db,
@@ -26,19 +28,19 @@ LINE = ContractLineSim(
     weight_grams=500,
     replacement_cents=2400,
 )
-COSTS = {
-    "wash_cents_per_kg": 100,
-    "transport_cents_per_drop": 1000,
-    "loss_bps_monthly": 100,
-    "labour_minutes_per_drop": 30,
-    "labour_cents_per_hour": 2000,
-}
+COSTS = ContractSimParams(
+    wash_cents_per_kg=100,
+    transport_cents_per_drop=1000,
+    loss_bps_monthly=100,
+    labour_minutes_per_drop=30,
+    labour_cents_per_hour=2000,
+)
 
 
 def test_monthly_projection_exact() -> None:
     # 3 deliveries/week = exactly 13 drops/month; half of par (50
     # pieces) exchanges per drop at 200c = 10000c revenue per drop.
-    result = project_contract([LINE], 3, horizon_months=12, **COSTS)
+    result = project_contract([LINE], 3, replace(COSTS, horizon_months=12))
     month = result["months"][0]
     assert month["drops_milli"] == 13000
     assert month["pieces_milli"] == 650000
@@ -64,10 +66,9 @@ def test_escalation_and_growth_step_annually() -> None:
     result = project_contract(
         [LINE],
         3,
-        horizon_months=25,
-        price_escalation_bps_year=1000,
-        volume_growth_bps_year=1000,
-        **COSTS,
+        replace(
+            COSTS, horizon_months=25, price_escalation_bps_year=1000, volume_growth_bps_year=1000
+        ),
     )
     months = result["months"]
     assert months[11]["revenue_cents"] == 130000  # month 12: base year
@@ -83,12 +84,7 @@ def test_escalation_and_growth_step_annually() -> None:
 
 def test_npv_discounting_and_payback() -> None:
     result = project_contract(
-        [LINE],
-        3,
-        horizon_months=2,
-        discount_bps_monthly=100,
-        upfront_cents=100000,
-        **COSTS,
+        [LINE], 3, replace(COSTS, horizon_months=2, discount_bps_monthly=100, upfront_cents=100000)
     )
     expected = (
         Fraction(-100000)
@@ -99,31 +95,37 @@ def test_npv_discounting_and_payback() -> None:
     assert result["months"][0]["discounted_profit_cents"] == 68416
     # Cumulative profit passes the 100000c upfront in month 2.
     assert result["payback_month"] == 2
-    never = project_contract([LINE], 3, horizon_months=3, upfront_cents=10**9, **COSTS)
+    never = project_contract([LINE], 3, replace(COSTS, horizon_months=3, upfront_cents=10**9))
     assert never["payback_month"] is None
     assert never["npv_cents"] < 0
 
 
 def test_scenario_deltas_price_loss_volume() -> None:
-    result = contract_scenario_deltas([LINE], 3, price_change_bps=1000, horizon_months=12, **COSTS)
+    result = contract_scenario_deltas(
+        [LINE], 3, price_change_bps=1000, params=replace(COSTS, horizon_months=12)
+    )
     # +10% rental: +13000c revenue/month, costs unchanged.
     assert result["deltas"]["total_revenue_cents"] == 13000 * 12
     assert result["deltas"]["total_profit_cents"] == 13000 * 12
     assert result["deltas"]["total_cost_cents"] == 0
 
-    loss = contract_scenario_deltas([LINE], 3, loss_change_bps=100, horizon_months=12, **COSTS)
+    loss = contract_scenario_deltas(
+        [LINE], 3, loss_change_bps=100, params=replace(COSTS, horizon_months=12)
+    )
     # +100bps monthly loss on 240000c par value = +2400c/month cost.
     assert loss["deltas"]["total_cost_cents"] == 2400 * 12
     assert loss["deltas"]["total_profit_cents"] == -2400 * 12
 
-    volume = contract_scenario_deltas([LINE], 3, volume_change_bps=10000, horizon_months=1, **COSTS)
+    volume = contract_scenario_deltas(
+        [LINE], 3, volume_change_bps=10000, params=replace(COSTS, horizon_months=1)
+    )
     # Double par doubles revenue and wash/loss, but drops (transport
     # and labour per drop) stay put.
     assert volume["variant"]["total_revenue_cents"] == 260000
     assert volume["deltas"]["total_profit_cents"] == 130000 - 32500 - 2400
 
     with pytest.raises(ValidationError):
-        contract_scenario_deltas([LINE], 3, loss_change_bps=-200, **COSTS)
+        contract_scenario_deltas([LINE], 3, loss_change_bps=-200, params=COSTS)
 
 
 def test_validation_is_loud() -> None:
@@ -138,9 +140,9 @@ def test_validation_is_loud() -> None:
     with pytest.raises(ValidationError):
         project_contract([ContractLineSim("X-1", 0, 100, 100, 100)], 3)
     with pytest.raises(ValidationError):
-        project_contract([LINE], 3, horizon_months=121)
+        project_contract([LINE], 3, ContractSimParams(horizon_months=121))
     with pytest.raises(ValidationError):
-        project_contract([LINE], 3, exchange_bps=0)
+        project_contract([LINE], 3, ContractSimParams(exchange_bps=0))
 
 
 def test_simulate_contract_db_reads_lines_and_weekdays(db: Database) -> None:
@@ -149,7 +151,7 @@ def test_simulate_contract_db_reads_lines_and_weekdays(db: Database) -> None:
     add_contract(db, ACTOR, "C-1", "HTL-01", "2027-01-01", delivery_weekdays="mon,wed,fri")
     set_contract_line(db, ACTOR, "C-1", "SHT-Q", 100)
     set_contract_status(db, ACTOR, "C-1", "active")
-    result = simulate_contract_db(db, "C-1", horizon_months=12, **COSTS)
+    result = simulate_contract_db(db, "C-1", replace(COSTS, horizon_months=12))
     assert result["contract_code"] == "C-1"
     assert result["customer_code"] == "HTL-01"
     assert result["deliveries_per_week"] == 3

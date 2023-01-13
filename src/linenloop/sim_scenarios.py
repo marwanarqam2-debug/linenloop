@@ -21,7 +21,7 @@ from typing import Any
 
 from linenloop import validation as v
 from linenloop.capacity_whatif import capacity_for_plant
-from linenloop.contract_sim import simulate_contract_db
+from linenloop.contract_sim import ContractSimParams, simulate_contract_db
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import LinenloopError, StateError, ValidationError
 from linenloop.items import WASH_PROGRAMS
@@ -293,17 +293,9 @@ def _run_engine(db: Database, scenario: Row, seed: int) -> dict[str, Any]:
         return simulate_contract_db(
             db,
             str(params["contract_code"]),
-            horizon_months=int(params["horizon_months"]),
-            exchange_bps=int(params["exchange_bps"]),
-            wash_cents_per_kg=int(params["wash_cents_per_kg"]),
-            transport_cents_per_drop=int(params["transport_cents_per_drop"]),
-            loss_bps_monthly=int(params["loss_bps_monthly"]),
-            labour_minutes_per_drop=int(params["labour_minutes_per_drop"]),
-            labour_cents_per_hour=int(params["labour_cents_per_hour"]),
-            price_escalation_bps_year=int(params["price_escalation_bps_year"]),
-            volume_growth_bps_year=int(params["volume_growth_bps_year"]),
-            discount_bps_monthly=int(params["discount_bps_monthly"]),
-            upfront_cents=int(params["upfront_cents"]),
+            ContractSimParams(
+                **{key: int(params[key]) for key in ContractSimParams.__dataclass_fields__}
+            ),
         )
     # montecarlo
     if params["mc_kind"] == "demand":

@@ -17,7 +17,7 @@ arithmetic so a 60-month projection does not drift on float error.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
 
@@ -39,6 +39,36 @@ class ContractLineSim:
     rental_cents: int
     weight_grams: int
     replacement_cents: int
+
+
+@dataclass(frozen=True)
+class ContractSimParams:
+    """Projection inputs; one home so every entry point agrees."""
+
+    horizon_months: int = 12
+    exchange_bps: int = 5000
+    wash_cents_per_kg: int = 0
+    transport_cents_per_drop: int = 0
+    loss_bps_monthly: int = 0
+    labour_minutes_per_drop: int = 0
+    labour_cents_per_hour: int = 0
+    price_escalation_bps_year: int = 0
+    volume_growth_bps_year: int = 0
+    discount_bps_monthly: int = 0
+    upfront_cents: int = 0
+
+    def validate(self) -> None:
+        v.require_int(self.horizon_months, "horizon months", 1, MAX_HORIZON_MONTHS)
+        v.require_int(self.exchange_bps, "exchange bps", 1, 10000)
+        v.require_int(self.wash_cents_per_kg, "wash cents per kg", minimum=0)
+        v.require_int(self.transport_cents_per_drop, "transport cents per drop", minimum=0)
+        v.require_int(self.loss_bps_monthly, "loss bps monthly", 0, 10000)
+        v.require_int(self.labour_minutes_per_drop, "labour minutes per drop", minimum=0)
+        v.require_int(self.labour_cents_per_hour, "labour cents per hour", minimum=0)
+        v.require_int(self.price_escalation_bps_year, "price escalation bps", -9000, 100000)
+        v.require_int(self.volume_growth_bps_year, "volume growth bps", -9000, 100000)
+        v.require_int(self.discount_bps_monthly, "discount bps monthly", 0, 10000)
+        v.require_int(self.upfront_cents, "upfront cents", minimum=0)
 
 
 def _round_fraction(value: Fraction) -> int:
@@ -68,18 +98,7 @@ def _validate_lines(lines: list[ContractLineSim]) -> None:
 def project_contract(
     lines: list[ContractLineSim],
     deliveries_per_week: int,
-    *,
-    horizon_months: int = 12,
-    exchange_bps: int = 5000,
-    wash_cents_per_kg: int = 0,
-    transport_cents_per_drop: int = 0,
-    loss_bps_monthly: int = 0,
-    labour_minutes_per_drop: int = 0,
-    labour_cents_per_hour: int = 0,
-    price_escalation_bps_year: int = 0,
-    volume_growth_bps_year: int = 0,
-    discount_bps_monthly: int = 0,
-    upfront_cents: int = 0,
+    params: ContractSimParams | None = None,
 ) -> dict[str, Any]:
     """Project monthly profit, NPV, payback and margin for a contract.
 
@@ -94,17 +113,8 @@ def project_contract(
     """
     _validate_lines(lines)
     v.require_int(deliveries_per_week, "deliveries per week", 1, 7)
-    v.require_int(horizon_months, "horizon months", 1, MAX_HORIZON_MONTHS)
-    v.require_int(exchange_bps, "exchange bps", 1, 10000)
-    v.require_int(wash_cents_per_kg, "wash cents per kg", minimum=0)
-    v.require_int(transport_cents_per_drop, "transport cents per drop", minimum=0)
-    v.require_int(loss_bps_monthly, "loss bps monthly", 0, 10000)
-    v.require_int(labour_minutes_per_drop, "labour minutes per drop", minimum=0)
-    v.require_int(labour_cents_per_hour, "labour cents per hour", minimum=0)
-    v.require_int(price_escalation_bps_year, "price escalation bps", -9000, 100000)
-    v.require_int(volume_growth_bps_year, "volume growth bps", -9000, 100000)
-    v.require_int(discount_bps_monthly, "discount bps monthly", 0, 10000)
-    v.require_int(upfront_cents, "upfront cents", minimum=0)
+    p = params or ContractSimParams()
+    p.validate()
 
     drops_per_month = Fraction(deliveries_per_week * 52, 12)
     par_pieces = sum(line.par_level for line in lines)
@@ -112,37 +122,41 @@ def project_contract(
     par_replacement_cents = sum(line.par_level * line.replacement_cents for line in lines)
     # Revenue per drop at base prices/volume: exchanged pieces x rental.
     revenue_per_drop = sum(
-        Fraction(line.par_level * exchange_bps, 10000) * line.rental_cents for line in lines
+        Fraction(line.par_level * p.exchange_bps, 10000) * line.rental_cents for line in lines
     )
-    wash_grams_per_drop = Fraction(par_weight_grams * exchange_bps, 10000)
-    pieces_per_drop = Fraction(par_pieces * exchange_bps, 10000)
+    wash_grams_per_drop = Fraction(par_weight_grams * p.exchange_bps, 10000)
+    pieces_per_drop = Fraction(par_pieces * p.exchange_bps, 10000)
 
     months: list[dict[str, Any]] = []
     cumulative = 0
-    npv = Fraction(-upfront_cents)
-    payback_month: int | None = 0 if upfront_cents == 0 else None
-    for month in range(1, horizon_months + 1):
+    npv = Fraction(-p.upfront_cents)
+    payback_month: int | None = 0 if p.upfront_cents == 0 else None
+    for month in range(1, p.horizon_months + 1):
         year = (month - 1) // 12
-        price_factor = Fraction(10000 + price_escalation_bps_year, 10000) ** year
-        volume_factor = Fraction(10000 + volume_growth_bps_year, 10000) ** year
+        price_factor = Fraction(10000 + p.price_escalation_bps_year, 10000) ** year
+        volume_factor = Fraction(10000 + p.volume_growth_bps_year, 10000) ** year
         revenue = _round_fraction(revenue_per_drop * drops_per_month * price_factor * volume_factor)
         wash = _round_fraction(
-            wash_grams_per_drop * drops_per_month * volume_factor * wash_cents_per_kg / 1000
+            wash_grams_per_drop * drops_per_month * volume_factor * p.wash_cents_per_kg / 1000
         )
-        transport = _round_fraction(drops_per_month * volume_factor * transport_cents_per_drop)
+        transport = _round_fraction(drops_per_month * volume_factor * p.transport_cents_per_drop)
         loss = _round_fraction(
-            Fraction(par_replacement_cents * loss_bps_monthly, 10000) * volume_factor
+            Fraction(par_replacement_cents * p.loss_bps_monthly, 10000) * volume_factor
         )
         labour = _round_fraction(
-            drops_per_month * volume_factor * labour_minutes_per_drop * labour_cents_per_hour / 60
+            drops_per_month
+            * volume_factor
+            * p.labour_minutes_per_drop
+            * p.labour_cents_per_hour
+            / 60
         )
         total_cost = wash + transport + loss + labour
         profit = revenue - total_cost
         cumulative += profit
-        discount_factor = Fraction(10000, 10000 + discount_bps_monthly) ** month
+        discount_factor = Fraction(10000, 10000 + p.discount_bps_monthly) ** month
         discounted = Fraction(profit) * discount_factor
         npv += discounted
-        if payback_month is None and cumulative >= upfront_cents:
+        if payback_month is None and cumulative >= p.upfront_cents:
             payback_month = month
         months.append(
             {
@@ -170,18 +184,18 @@ def project_contract(
     total_cost = sum(int(m["total_cost_cents"]) for m in months)
     total_profit = total_revenue - total_cost
     return {
-        "horizon_months": horizon_months,
+        "p.horizon_months": p.horizon_months,
         "deliveries_per_week": deliveries_per_week,
-        "exchange_bps": exchange_bps,
+        "p.exchange_bps": p.exchange_bps,
         "par_pieces": par_pieces,
         "par_weight_grams": par_weight_grams,
         "par_replacement_cents": par_replacement_cents,
-        "upfront_cents": upfront_cents,
+        "p.upfront_cents": p.upfront_cents,
         "months": months,
         "total_revenue_cents": total_revenue,
         "total_cost_cents": total_cost,
         "total_profit_cents": total_profit,
-        "average_monthly_profit_cents": total_profit // horizon_months,
+        "average_monthly_profit_cents": total_profit // p.horizon_months,
         "margin_bps": bps_of(total_profit, total_revenue) if total_revenue else None,
         "npv_cents": _round_fraction(npv),
         "payback_month": payback_month,
@@ -197,17 +211,7 @@ def contract_scenario_deltas(
     price_change_bps: int = 0,
     loss_change_bps: int = 0,
     volume_change_bps: int = 0,
-    horizon_months: int = 12,
-    exchange_bps: int = 5000,
-    wash_cents_per_kg: int = 0,
-    transport_cents_per_drop: int = 0,
-    loss_bps_monthly: int = 0,
-    labour_minutes_per_drop: int = 0,
-    labour_cents_per_hour: int = 0,
-    price_escalation_bps_year: int = 0,
-    volume_growth_bps_year: int = 0,
-    discount_bps_monthly: int = 0,
-    upfront_cents: int = 0,
+    params: ContractSimParams | None = None,
 ) -> dict[str, Any]:
     """Base projection against one changed lever set, with deltas.
 
@@ -220,21 +224,8 @@ def contract_scenario_deltas(
     v.require_int(price_change_bps, "price change bps", -9000, 100000)
     v.require_int(loss_change_bps, "loss change bps", -10000, 10000)
     v.require_int(volume_change_bps, "volume change bps", -9000, 100000)
-    base = project_contract(
-        lines,
-        deliveries_per_week,
-        horizon_months=horizon_months,
-        exchange_bps=exchange_bps,
-        wash_cents_per_kg=wash_cents_per_kg,
-        transport_cents_per_drop=transport_cents_per_drop,
-        loss_bps_monthly=loss_bps_monthly,
-        labour_minutes_per_drop=labour_minutes_per_drop,
-        labour_cents_per_hour=labour_cents_per_hour,
-        price_escalation_bps_year=price_escalation_bps_year,
-        volume_growth_bps_year=volume_growth_bps_year,
-        discount_bps_monthly=discount_bps_monthly,
-        upfront_cents=upfront_cents,
-    )
+    p = params or ContractSimParams()
+    base = project_contract(lines, deliveries_per_week, p)
     changed_lines = [
         ContractLineSim(
             item_code=line.item_code,
@@ -249,24 +240,11 @@ def contract_scenario_deltas(
         )
         for line in lines
     ]
-    new_loss = loss_bps_monthly + loss_change_bps
+    new_loss = p.loss_bps_monthly + loss_change_bps
     if new_loss < 0:
         raise ValidationError("loss change would take the loss rate below zero")
-    variant = project_contract(
-        changed_lines,
-        deliveries_per_week,
-        horizon_months=horizon_months,
-        exchange_bps=exchange_bps,
-        wash_cents_per_kg=wash_cents_per_kg,
-        transport_cents_per_drop=transport_cents_per_drop,
-        loss_bps_monthly=new_loss,
-        labour_minutes_per_drop=labour_minutes_per_drop,
-        labour_cents_per_hour=labour_cents_per_hour,
-        price_escalation_bps_year=price_escalation_bps_year,
-        volume_growth_bps_year=volume_growth_bps_year,
-        discount_bps_monthly=discount_bps_monthly,
-        upfront_cents=upfront_cents,
-    )
+    variant_params = replace(p, loss_bps_monthly=new_loss)
+    variant = project_contract(changed_lines, deliveries_per_week, variant_params)
     keys = (
         "total_revenue_cents",
         "total_cost_cents",
@@ -319,39 +297,13 @@ def load_contract_lines(db: Database, contract_code: str) -> list[ContractLineSi
 
 
 def simulate_contract_db(
-    db: Database,
-    contract_code: str,
-    horizon_months: int = 12,
-    exchange_bps: int = 5000,
-    wash_cents_per_kg: int = 0,
-    transport_cents_per_drop: int = 0,
-    loss_bps_monthly: int = 0,
-    labour_minutes_per_drop: int = 0,
-    labour_cents_per_hour: int = 0,
-    price_escalation_bps_year: int = 0,
-    volume_growth_bps_year: int = 0,
-    discount_bps_monthly: int = 0,
-    upfront_cents: int = 0,
+    db: Database, contract_code: str, params: ContractSimParams | None = None
 ) -> dict[str, Any]:
     """Project a registered contract; frequency comes from its weekdays."""
     contract = get_contract(db, contract_code)
     weekdays = v.parse_weekdays(str(contract["delivery_weekdays"]))
     lines = load_contract_lines(db, contract_code)
-    result = project_contract(
-        lines,
-        len(weekdays),
-        horizon_months=horizon_months,
-        exchange_bps=exchange_bps,
-        wash_cents_per_kg=wash_cents_per_kg,
-        transport_cents_per_drop=transport_cents_per_drop,
-        loss_bps_monthly=loss_bps_monthly,
-        labour_minutes_per_drop=labour_minutes_per_drop,
-        labour_cents_per_hour=labour_cents_per_hour,
-        price_escalation_bps_year=price_escalation_bps_year,
-        volume_growth_bps_year=volume_growth_bps_year,
-        discount_bps_monthly=discount_bps_monthly,
-        upfront_cents=upfront_cents,
-    )
+    result = project_contract(lines, len(weekdays), params)
     result.update(
         {
             "contract_code": contract_code,
