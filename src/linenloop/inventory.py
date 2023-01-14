@@ -166,17 +166,7 @@ def receive_stock(
         raise ConflictError(f"item {item_code} is retired")
     plant_id = resolve_plant_id(db, plant_code)
     _apply(db, int(item["id"]), "plant", None, quantity, plant_id)
-    _record(
-        db,
-        actor,
-        int(item["id"]),
-        _EXTERNAL,
-        "plant",
-        None,
-        quantity,
-        reason,
-        to_plant_id=plant_id,
-    )
+    _record(db, actor, int(item["id"]), _EXTERNAL, "plant", None, quantity, reason, 0, plant_id)
     db.audit(
         actor,
         "stock.receive",
@@ -229,6 +219,8 @@ def move_stock(
         quantity,
         _plant_for(target, plant_id),
     )
+    from_plant = _plant_for(source, plant_id)
+    to_plant = _plant_for(target, plant_id)
     _record(
         db,
         actor,
@@ -238,8 +230,8 @@ def move_stock(
         customer_id,
         quantity,
         reason,
-        _plant_for(source, plant_id),
-        _plant_for(target, plant_id),
+        from_plant,
+        to_plant,
     )
     db.audit(
         actor,
@@ -280,6 +272,8 @@ def adjust_stock(
     plant_id = _plant_for(location, resolve_plant_id(db, plant_code))
     _apply(db, int(item["id"]), location, customer_id, delta, plant_id)
     source, target = (location, _EXTERNAL) if delta < 0 else (_EXTERNAL, location)
+    from_plant = plant_id if delta < 0 else 0
+    to_plant = plant_id if delta > 0 else 0
     _record(
         db,
         actor,
@@ -289,8 +283,8 @@ def adjust_stock(
         customer_id,
         abs(delta),
         reason,
-        plant_id if delta < 0 else 0,
-        plant_id if delta > 0 else 0,
+        from_plant,
+        to_plant,
     )
     db.audit(
         actor,
