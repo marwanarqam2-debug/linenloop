@@ -34,7 +34,7 @@ from linenloop.validation import parse_date, parse_weekdays, require_int
 
 def delivered_quantities(
     db: Database, contract_code: str, item_code: str
-) -> list[tuple[date, int]]:
+) -> list[tuple[date, int, int]]:
     """Delivered quantity per day for one contract item, oldest first.
 
     The one home for this query: forecasting, demand scenarios and
@@ -44,7 +44,8 @@ def delivered_quantities(
     contract = get_contract(db, contract_code)
     item = get_item(db, item_code)
     rows = db.query(
-        "SELECT d.scheduled_on AS day, SUM(dl.quantity_actual) AS quantity"
+        "SELECT d.scheduled_on AS day, SUM(dl.quantity_actual) AS quantity,"
+        " COUNT(DISTINCT d.id) AS deliveries"
         " FROM delivery_lines dl JOIN deliveries d ON d.id = dl.delivery_id"
         " WHERE d.contract_id = ? AND dl.item_id = ? AND dl.kind = 'deliver'"
         "   AND d.status = 'delivered' AND COALESCE(dl.quantity_actual, 0) > 0"
@@ -53,7 +54,9 @@ def delivered_quantities(
     )
     if not rows:
         raise ValidationError(f"no delivered history for {item_code} on contract {contract_code}")
-    return [(parse_date(str(row["day"])), int(row["quantity"])) for row in rows]
+    return [
+        (parse_date(str(row["day"])), int(row["quantity"]), int(row["deliveries"])) for row in rows
+    ]
 
 
 def delivery_history(
@@ -62,7 +65,7 @@ def delivery_history(
     """Daily delivered quantities, zero-filled, oldest first."""
     require_int(lookback_days, "lookback days", 7, 3650)
     rows = delivered_quantities(db, contract_code, item_code)
-    by_day = {day: float(quantity) for day, quantity in rows}
+    by_day = {day: float(quantity) for day, quantity, _ in rows}
     last = max(by_day)
     first = max(min(by_day), last - timedelta(days=lookback_days - 1))
     history: list[Observation] = []
