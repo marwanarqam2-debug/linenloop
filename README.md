@@ -239,6 +239,15 @@ rather than rounded.
   SLA clocks with an escalation ladder, and an approval inbox with
   ageing and decision-latency reporting.
 
+- **Simulation and planning.** A discrete-event plant simulation
+  (machines, shift windows, seeded arrivals) with queue waits,
+  utilisation and lateness; capacity what-if variants ranked by cost
+  under a service constraint; contract profitability with NPV and
+  payback; Monte Carlo loss and demand distributions with
+  value-at-risk; demand scenarios fitted from delivery history with
+  holdout backtesting. Scenarios and runs persist with their seeds,
+  so every number replays exactly.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

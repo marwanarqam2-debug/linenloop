@@ -90,6 +90,8 @@ _CODED_TABLES = frozenset(
         "approval_policies",
         "delegations",
         "sod_rules",
+        "sim_scenarios",
+        "sim_runs",
     }
 )
 

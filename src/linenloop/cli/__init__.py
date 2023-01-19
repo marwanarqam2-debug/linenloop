@@ -20,6 +20,8 @@ from linenloop import __version__
 from linenloop.cli import (
     access,
     accounts,
+    api_admin,
+    approvals,
     catalogue,
     commercial,
     compliance,
@@ -32,6 +34,7 @@ from linenloop.cli import (
     pieces,
     planning,
     purchasing,
+    simulation,
     stores,
     sustainability,
     system,
@@ -100,9 +103,12 @@ def build_parser() -> argparse.ArgumentParser:
     finance.register(groups)
     sustainability.register(groups)
     access.register(groups)
+    api_admin.register(groups)
     stores.register(groups)
     interchange.register(groups)
     workflow.register(groups)
+    approvals.register(groups)
+    simulation.register(groups)
     system.register_reports(groups)
     return parser
 

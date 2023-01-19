@@ -156,9 +156,7 @@ def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         "60000",
     )
     cli.ok("wash", "line", "WB-1", "--item", "SHT-Q", "--quantity", "50")
-    cli.ok(
-        "schedule",
-        "preview",
+    horizon = (
         "--horizon-start",
         "2027-02-01T06:00",
         "--horizon-end",
@@ -166,18 +164,8 @@ def test_planning_cli(cli, capsys) -> None:  # type: ignore[no-untyped-def]
         "--plant",
         "NORTH",
     )
-    cli.ok(
-        "schedule",
-        "create",
-        "--code",
-        "SCH-1",
-        "--horizon-start",
-        "2027-02-01T06:00",
-        "--horizon-end",
-        "2027-02-01T22:00",
-        "--plant",
-        "NORTH",
-    )
+    cli.ok("schedule", "preview", *horizon)
+    cli.ok("schedule", "create", "--code", "SCH-1", *horizon)
     cli.ok("schedule", "assignments", "SCH-1")
     assert "batch_code=WB-1" in capsys.readouterr().out
     cli.ok("schedule", "apply", "SCH-1")
