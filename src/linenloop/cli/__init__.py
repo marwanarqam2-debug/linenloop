@@ -26,6 +26,7 @@ from linenloop.cli import (
     commercial,
     compliance,
     customer_care,
+    dataplat,
     facilities,
     finance,
     interchange,
@@ -34,6 +35,7 @@ from linenloop.cli import (
     pieces,
     planning,
     purchasing,
+    quality,
     simulation,
     stores,
     sustainability,
@@ -109,6 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
     workflow.register(groups)
     approvals.register(groups)
     simulation.register(groups)
+    dataplat.register(groups)
+    quality.register(groups)
     system.register_reports(groups)
     return parser
 
