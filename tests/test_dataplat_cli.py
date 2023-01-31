@@ -22,6 +22,40 @@ def _json_out(capsys: pytest.CaptureFixture[str]) -> Any:
     return json.loads(capsys.readouterr().out)
 
 
+def _add_by_kind(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
+    """Seed one customer and the BY-KIND report definition."""
+    cli.add_customer()
+    cli.ok(
+        "reportdef",
+        "add",
+        "--code",
+        "BY-KIND",
+        "--name",
+        "By kind",
+        "--dataset",
+        "customers",
+        "--definition",
+        DEFINITION,
+    )
+    capsys.readouterr()
+
+
+def _as_of(cli: Cli, attribute: str, on: str, *prefix: str) -> int:
+    return cli(
+        *prefix,
+        "scd",
+        "as-of",
+        "--kind",
+        "customer",
+        "--code",
+        "HTL-01",
+        "--attribute",
+        attribute,
+        "--on",
+        on,
+    )
+
+
 def test_reportdef_flow(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
     cli.add_customer()
     capsys.readouterr()
@@ -97,20 +131,7 @@ def test_reportdef_flow(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
 def test_reportdef_run_to_file_and_adhoc(
     cli: Cli, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    cli.add_customer()
-    cli.ok(
-        "reportdef",
-        "add",
-        "--code",
-        "BY-KIND",
-        "--name",
-        "By kind",
-        "--dataset",
-        "customers",
-        "--definition",
-        DEFINITION,
-    )
-    capsys.readouterr()
+    _add_by_kind(cli, capsys)
     output = tmp_path / "by-kind.md"
     assert cli("reportdef", "run", "BY-KIND", "--format", "markdown", "--output", str(output)) == 0
     capsys.readouterr()
@@ -226,39 +247,10 @@ def test_scd_and_auditx_flow(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
     cli.add_customer(credit_limit="1000.00")
     cli.ok("scd", "capture", "--kind", "customer", "--effective-on", "2027-01-01")
     capsys.readouterr()
-    assert (
-        cli(
-            "--json",
-            "scd",
-            "as-of",
-            "--kind",
-            "customer",
-            "--code",
-            "HTL-01",
-            "--attribute",
-            "credit_limit_cents",
-            "--on",
-            "2027-01-15",
-        )
-        == 0
-    )
+    assert _as_of(cli, "credit_limit_cents", "2027-01-15", "--json") == 0
     assert _json_out(capsys)["value"] == 100000
     # Before the first capture the answer is unknown: exit 1.
-    assert (
-        cli(
-            "scd",
-            "as-of",
-            "--kind",
-            "customer",
-            "--code",
-            "HTL-01",
-            "--attribute",
-            "status",
-            "--on",
-            "2026-01-01",
-        )
-        == 1
-    )
+    assert _as_of(cli, "status", "2026-01-01") == 1
     capsys.readouterr()
     assert (
         cli(
