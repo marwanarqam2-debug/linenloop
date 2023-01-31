@@ -22,21 +22,25 @@ def _json_out(capsys: pytest.CaptureFixture[str]) -> Any:
     return json.loads(capsys.readouterr().out)
 
 
-def _add_by_kind(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
-    """Seed one customer and the BY-KIND report definition."""
-    cli.add_customer()
-    cli.ok(
+def _add_report(cli: Cli, code: str, name: str, definition: str) -> int:
+    return cli(
         "reportdef",
         "add",
         "--code",
-        "BY-KIND",
+        code,
         "--name",
-        "By kind",
+        name,
         "--dataset",
         "customers",
         "--definition",
-        DEFINITION,
+        definition,
     )
+
+
+def _add_by_kind(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
+    """Seed one customer and the BY-KIND report definition."""
+    cli.add_customer()
+    assert _add_report(cli, "BY-KIND", "By kind", DEFINITION) == 0
     capsys.readouterr()
 
 
@@ -62,18 +66,7 @@ def test_reportdef_flow(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli("--json", "reportdef", "catalogue", "--dataset", "customers") == 0
     catalogue = _json_out(capsys)
     assert catalogue[0]["dataset"] == "customers"
-    cli.ok(
-        "reportdef",
-        "add",
-        "--code",
-        "BY-KIND",
-        "--name",
-        "By kind",
-        "--dataset",
-        "customers",
-        "--definition",
-        DEFINITION,
-    )
+    assert _add_report(cli, "BY-KIND", "By kind", DEFINITION) == 0
     capsys.readouterr()
     assert cli("--json", "reportdef", "show", "BY-KIND") == 0
     shown = _json_out(capsys)
@@ -94,37 +87,9 @@ def test_reportdef_flow(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     # Injection through the definition JSON is refused the same way.
     bad = json.dumps({"filters": [{"column": "x; DROP TABLE customers", "op": "eq", "value": 1}]})
-    assert (
-        cli(
-            "reportdef",
-            "add",
-            "--code",
-            "BAD",
-            "--name",
-            "Bad",
-            "--dataset",
-            "customers",
-            "--definition",
-            bad,
-        )
-        == 2
-    )
+    assert _add_report(cli, "BAD", "Bad", bad) == 2
     capsys.readouterr()
-    assert (
-        cli(
-            "reportdef",
-            "add",
-            "--code",
-            "BAD2",
-            "--name",
-            "Bad",
-            "--dataset",
-            "customers",
-            "--definition",
-            "not json",
-        )
-        == 2
-    )
+    assert _add_report(cli, "BAD2", "Bad", "not json") == 2
     capsys.readouterr()
 
 
