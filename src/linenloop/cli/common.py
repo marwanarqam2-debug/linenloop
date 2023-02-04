@@ -68,6 +68,22 @@ def render_row(row: dict[str, Any]) -> str:
     return "  ".join(parts)
 
 
+def json_object(text: str, field: str) -> dict[str, Any]:
+    """Parse a JSON-object argument (definitions, rule params).
+
+    Nested data arrives as JSON text; parsing failures are validation
+    errors here, and everything past parsing is validated again by the
+    domain against its allowlists.
+    """
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValidationError(f"{field} is not valid JSON: {exc.msg}") from None
+    if not isinstance(parsed, dict):
+        raise ValidationError(f"{field} must be a JSON object: {text!r}")
+    return parsed
+
+
 def parse_quantities(text: str | None, field: str) -> dict[str, int]:
     """Parse ``ITEM=qty,ITEM=qty`` actuals; duplicates are refused.
 

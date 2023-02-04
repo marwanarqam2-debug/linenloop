@@ -6,6 +6,20 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2023-12-24
+
+### Added
+
+- Report builder: curated dataset catalogue as the identifier
+  allowlist, definition validation, saved versioned definitions,
+  runner with bound values only, CSV/JSON/HTML/Markdown outputs,
+  scheduled runs with partial-failure recording.
+- Data-quality rules and runs over the same allowlist, quarantine
+  queue with accept/fix decisions, per-table quality scores and
+  seeded built-in rules; slowly-changing-dimension history with
+  as-of reads; audit analytics with unusual-activity findings.
+  Schema v26, export format v23, matching doctor checks.
+
 ## [0.18.0] - 2023-12-24
 
 ### Added

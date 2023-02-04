@@ -248,6 +248,20 @@ rather than rounded.
   holdout backtesting. Scenarios and runs persist with their seeds,
   so every number replays exactly.
 
+
+- **Data platform.** A report builder over a curated dataset
+  catalogue: definitions are user data, so table and column names
+  resolve only through a closed-world allowlist and every value is a
+  bound parameter -- nothing in a definition becomes SQL text.
+  Saved definitions version, run to CSV/JSON/HTML/Markdown, and
+  schedule with partial-failure recording. Data-quality rules
+  (not-null, unique, range, orphan, stale, duplicate code) run over
+  the same allowlist, quarantine violating rows for a human decision,
+  and score each table from its rules' latest runs.
+  Slowly-changing-dimension capture gives as-of reads and field-level
+  history for key entities, and audit analytics report activity
+  volume, actor dormancy and unusual bursts.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

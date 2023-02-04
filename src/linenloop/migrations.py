@@ -13,6 +13,7 @@ from __future__ import annotations
 from linenloop.migrations_access import ACCESS_MIGRATIONS
 from linenloop.migrations_commercial import COMMERCIAL_MIGRATIONS
 from linenloop.migrations_customer import CUSTOMER_MIGRATIONS
+from linenloop.migrations_dataplat import DATAPLAT_MIGRATIONS
 from linenloop.migrations_finance import FINANCE_MIGRATIONS
 from linenloop.migrations_late import LATER_MIGRATIONS
 from linenloop.migrations_people import PEOPLE_MIGRATIONS
@@ -326,4 +327,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + ACCESS_MIGRATIONS
     + WORKFLOW_MIGRATIONS
     + SIMULATION_MIGRATIONS
+    + DATAPLAT_MIGRATIONS
 )

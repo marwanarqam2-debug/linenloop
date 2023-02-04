@@ -92,6 +92,11 @@ _CODED_TABLES = frozenset(
         "sod_rules",
         "sim_scenarios",
         "sim_runs",
+        "report_definitions",
+        "report_schedules",
+        "report_runs",
+        "dq_rules",
+        "dq_runs",
     }
 )
 
