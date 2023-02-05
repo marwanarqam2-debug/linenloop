@@ -13,6 +13,7 @@ from linenloop import (
     export_spec_customer,
     export_spec_dataplat,
     export_spec_finance,
+    export_spec_logistics,
     export_spec_operations,
     export_spec_people,
     export_spec_pieces,
@@ -176,10 +177,11 @@ TABLES.update(export_spec_access.TABLES)
 TABLES.update(export_spec_workflow.TABLES)
 TABLES.update(export_spec_simulation.TABLES)
 TABLES.update(export_spec_dataplat.TABLES)
+TABLES.update(export_spec_logistics.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 23
+EXPORT_VERSION = 24

@@ -97,6 +97,15 @@ _CODED_TABLES = frozenset(
         "report_runs",
         "dq_rules",
         "dq_runs",
+        "territories",
+        "zones",
+        "vehicle_maintenance_events",
+        "fuel_purchases",
+        "driver_shifts",
+        "pod_records",
+        "route_exceptions",
+        "carriers",
+        "carrier_assignments",
     }
 )
 
