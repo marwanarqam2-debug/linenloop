@@ -29,7 +29,9 @@ from linenloop.cli import (
     dataplat,
     facilities,
     finance,
+    fleet,
     interchange,
+    logistics,
     operations,
     people,
     pieces,
@@ -113,6 +115,8 @@ def build_parser() -> argparse.ArgumentParser:
     simulation.register(groups)
     dataplat.register(groups)
     quality.register(groups)
+    logistics.register(groups)
+    fleet.register(groups)
     system.register_reports(groups)
     return parser
 

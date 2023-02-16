@@ -208,6 +208,14 @@ def integer(name: str, default: int | None = None) -> ArgSpec:
     return (name, options)
 
 
+def floating(name: str, required: bool = False) -> ArgSpec:
+    """A float argument (coordinates); required only when asked."""
+    options: dict[str, Any] = {"type": float}
+    if required:
+        options["required"] = True
+    return (name, options)
+
+
 def flag(name: str, help_text: str = "") -> ArgSpec:
     options: dict[str, Any] = {"action": "store_true"}
     if help_text:
