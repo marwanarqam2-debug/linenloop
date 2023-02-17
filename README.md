@@ -262,6 +262,20 @@ rather than rounded.
   history for key entities, and audit analytics report activity
   volume, actor dormancy and unusual bursts.
 
+
+- **Logistics depth.** Territories with exclusive site assignment,
+  coverage and workload balance; distance zones per plant with
+  half-open bands, classification and fee quotes; vehicle service
+  schedules due by date or odometer with downtime and cost per km;
+  fuel purchases measured full-tank to full-tank with anomaly
+  detection; driver-hours compliance (daily/weekly limits, breaks,
+  rest) from recorded shifts and route execution; proof of delivery
+  storing only the SHA-256 of the signature, with photo metadata and
+  exception re-attempts; dynamic re-routing that replans pending
+  stops around exceptions with ETAs and window misses; and
+  subcontractor carriers with scoped rate tables, quoting and
+  settlement variance.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout

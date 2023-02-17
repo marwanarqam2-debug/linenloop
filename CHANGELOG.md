@@ -6,6 +6,18 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] - 2023-12-24
+
+### Added
+
+- Territories and distance zones with coverage, balance,
+  classification and quotes; vehicle maintenance schedules and
+  events; fuel consumption segments and anomalies; driver-hours
+  compliance; proof of delivery with hashed signatures; dynamic
+  re-routing on exceptions; subcontractor carriers with rate tables
+  and settlement. Schema v27, export format v24, matching doctor
+  checks.
+
 ## [0.19.0] - 2023-12-24
 
 ### Added
