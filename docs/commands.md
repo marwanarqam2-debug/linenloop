@@ -123,6 +123,7 @@ cents; fractional cents are refused.
 | `pod` | `record`, `verify`, `coverage`, `exceptions`, `list`, `show` |
 | `reroute` | `report`, `exceptions`, `resolve`, `plan`, `apply`, `move-stop`, `show` |
 | `carrier` | `add`, `rate`, `rates`, `quote`, `assign`, `assignment`, `assignments`, `complete`, `invoice`, `pay`, `cancel`, `settlement`, `list`, `show`, `pause`, `activate`, `retire` |
+| `logistics` | `digest` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

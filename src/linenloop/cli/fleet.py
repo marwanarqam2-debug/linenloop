@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import carriers, driver_hours, proof_of_delivery, rerouting
+from linenloop import carriers, driver_hours, logistics_digest, proof_of_delivery, rerouting
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -479,8 +479,28 @@ def _register_carrier(groups: SubParsers) -> None:
     )
 
 
+def _digest(db: Database, a: Args) -> Result:
+    result = logistics_digest.digest(db, a.as_of, a.period_start, a.period_end)
+    return result, 1 if result["critical_findings"] else 0
+
+
+def _register_digest(groups: SubParsers) -> None:
+    g = c.add_group(groups, "logistics", "logistics readiness digest")
+    c.register_table(
+        g,
+        {
+            "digest": (
+                "readiness findings across logistics (exit 1 on critical)",
+                _digest,
+                (AS_OF, *PERIOD),
+            ),
+        },
+    )
+
+
 def register(groups: SubParsers) -> None:
     _register_driver_hours(groups)
     _register_pod(groups)
     _register_reroute(groups)
     _register_carrier(groups)
+    _register_digest(groups)
