@@ -18,8 +18,9 @@ def shift(db: Database, code: str, driver: str, starts: str, ends: str, **kwargs
     return dh.record_shift(db, ACTOR, code, driver, starts, ends, **kwargs)  # type: ignore[arg-type]
 
 
-def test_record_shift_derives_driving(db: Database) -> None:
-    row = shift(
+def jo_monday(db: Database) -> Row:
+    """Jo's 06:00-14:00 Monday shift with a 45-minute break."""
+    return shift(
         db,
         "S-1",
         "Jo",
@@ -28,6 +29,10 @@ def test_record_shift_derives_driving(db: Database) -> None:
         break_minutes=45,
         other_work_minutes=60,
     )
+
+
+def test_record_shift_derives_driving(db: Database) -> None:
+    row = jo_monday(db)
     assert row["duty_minutes"] == 480
     # Unspecified driving is the rest of the duty.
     assert row["driving_minutes"] == 375
@@ -149,15 +154,7 @@ def test_weekly_driving_rolling_window(db: Database) -> None:
 
 
 def test_hours_summary(db: Database) -> None:
-    shift(
-        db,
-        "S-1",
-        "Jo",
-        "2027-02-01T06:00",
-        "2027-02-01T14:00",
-        break_minutes=45,
-        other_work_minutes=60,
-    )
+    jo_monday(db)
     shift(db, "S-2", "Jo", "2027-02-02T06:00", "2027-02-02T12:00", break_minutes=45)
     shift(db, "S-3", "Ana", "2027-02-01T06:00", "2027-02-01T10:00")
     rows = dh.hours_summary(db, "2027-02-01", "2027-02-28")

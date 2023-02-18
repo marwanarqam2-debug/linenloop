@@ -53,6 +53,11 @@ def record(db: Database, code: str, delivery: str, receiver: str, at: str, **kwa
     return pod.record_pod(db, ACTOR, code, delivery, receiver, at, **kwargs)  # type: ignore[arg-type]
 
 
+def pod2(db: Database, **kwargs: object) -> Row:
+    """Ana's signed proof for D-2, with per-test overrides."""
+    return record(db, "POD-2", "D-2", "Ana", "2027-02-03T09:00", signature_payload="Ana", **kwargs)
+
+
 def test_record_and_verify_signature(db: Database, seeded: None) -> None:
     run_delivery(db, "D-1")
     row = pod.record_pod(
@@ -139,47 +144,27 @@ def test_photo_metadata_validation(db: Database, seeded: None) -> None:
     assert row["photo_hash"] == PHOTO_HASH
     run_delivery(db, "D-2", "2027-02-03")
     with pytest.raises(ValidationError):  # hash not hex 64
-        record(
+        pod2(
             db,
-            "POD-2",
-            "D-2",
-            "Ana",
-            "2027-02-03T09:00",
-            signature_payload="Ana",
             photo_ref="p.jpg",
             photo_hash="xyz",
             photo_taken_at="2027-02-03T08:59",
         )
     with pytest.raises(ValidationError):  # photo after receipt
-        record(
+        pod2(
             db,
-            "POD-2",
-            "D-2",
-            "Ana",
-            "2027-02-03T09:00",
-            signature_payload="Ana",
             photo_ref="p.jpg",
             photo_hash=PHOTO_HASH,
             photo_taken_at="2027-02-03T09:01",
         )
     with pytest.raises(ValidationError):  # hash without reference
-        record(
+        pod2(
             db,
-            "POD-2",
-            "D-2",
-            "Ana",
-            "2027-02-03T09:00",
-            signature_payload="Ana",
             photo_hash=PHOTO_HASH,
         )
     with pytest.raises(ValidationError):  # half a coordinate pair
-        record(
+        pod2(
             db,
-            "POD-2",
-            "D-2",
-            "Ana",
-            "2027-02-03T09:00",
-            signature_payload="Ana",
             latitude=51.51,
         )
 
@@ -188,13 +173,8 @@ def test_coverage_and_exception_reports(db: Database, seeded: None) -> None:
     run_delivery(db, "D-1", "2027-02-01")
     pod.record_pod(db, ACTOR, "POD-1", "D-1", "Ana", "2027-02-01T09:00", signature_payload="Ana")
     run_delivery(db, "D-2", "2027-02-03")
-    record(
+    pod2(
         db,
-        "POD-2",
-        "D-2",
-        "Ana",
-        "2027-02-03T09:00",
-        signature_payload="Ana",
         exception_kind="short",
         condition_notes="2 bags short",
     )
