@@ -22,11 +22,10 @@ from linenloop.repairs import (
     record_repair_work,
     start_repair,
 )
+from linenloop.transfer_execution import dispatch_transfer, receive_transfer
 from linenloop.transfers import (
     add_transfer_line,
     create_transfer,
-    dispatch_transfer,
-    receive_transfer,
 )
 
 

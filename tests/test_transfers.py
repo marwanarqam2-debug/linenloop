@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_item
-from linenloop import transfers
+from linenloop import transfer_execution, transfers
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.inventory import pool_balance, receive_stock
@@ -29,35 +29,37 @@ def test_full_transfer_cycle(two_plants: Database) -> None:
     transfers.add_transfer_line(db, ACTOR, "TR-1", "SHT-Q", 80)
     transfers.add_transfer_line(db, ACTOR, "TR-1", "SHT-Q", 20)
     transfers.add_transfer_line(db, ACTOR, "TR-1", "TWL-B", 10)
-    dispatched = transfers.dispatch_transfer(db, ACTOR, "TR-1")
+    dispatched = transfer_execution.dispatch_transfer(db, ACTOR, "TR-1")
     assert dispatched["status"] == "in_transit"
     assert pool_balance(db, "SHT-Q", "plant", plant_code="NORTH") == 100
     assert pool_balance(db, "SHT-Q", "transit", plant_code="SOUTH") == 100
-    assert transfers.open_transfers(db, "SOUTH")[0]["outstanding_pieces"] == 110
-    received = transfers.receive_transfer(db, ACTOR, "TR-1")
+    assert transfer_execution.open_transfers(db, "SOUTH")[0]["outstanding_pieces"] == 110
+    received = transfer_execution.receive_transfer(db, ACTOR, "TR-1")
     assert received["status"] == "received"
     assert received["outstanding_pieces"] == 0
     assert pool_balance(db, "SHT-Q", "plant", plant_code="SOUTH") == 100
     assert pool_balance(db, "SHT-Q", "transit", plant_code="SOUTH") == 0
-    assert transfers.open_transfers(db) == []
+    assert transfer_execution.open_transfers(db) == []
 
 
 def test_partial_receipt_damage_and_loss(two_plants: Database) -> None:
     db = two_plants
     transfers.create_transfer(db, ACTOR, "TR-2", "NORTH", "SOUTH")
     transfers.add_transfer_line(db, ACTOR, "TR-2", "SHT-Q", 60)
-    transfers.dispatch_transfer(db, ACTOR, "TR-2")
-    partial = transfers.receive_transfer(
+    transfer_execution.dispatch_transfer(db, ACTOR, "TR-2")
+    partial = transfer_execution.receive_transfer(
         db, ACTOR, "TR-2", received={"SHT-Q": 40}, damaged={"SHT-Q": 5}
     )
     assert partial["status"] == "partially_received"
     assert partial["outstanding_pieces"] == 15
     assert pool_balance(db, "SHT-Q", "repair", plant_code="SOUTH") == 5
     with pytest.raises(ConflictError, match="exceeds 15 outstanding"):
-        transfers.receive_transfer(db, ACTOR, "TR-2", received={"SHT-Q": 16})
+        transfer_execution.receive_transfer(db, ACTOR, "TR-2", received={"SHT-Q": 16})
     with pytest.raises(ValidationError, match="no line"):
-        transfers.receive_transfer(db, ACTOR, "TR-2", received={"TWL-B": 1})
-    closed = transfers.write_off_transfer_loss(db, ACTOR, "TR-2", {"SHT-Q": 15}, reason="van short")
+        transfer_execution.receive_transfer(db, ACTOR, "TR-2", received={"TWL-B": 1})
+    closed = transfer_execution.write_off_transfer_loss(
+        db, ACTOR, "TR-2", {"SHT-Q": 15}, reason="van short"
+    )
     assert closed["status"] == "received"
     line = transfers.list_transfer_lines(db, "TR-2")[0]
     assert (line["received_quantity"], line["damaged_quantity"], line["lost_quantity"]) == (
@@ -72,9 +74,9 @@ def test_return_sends_transit_stock_home(two_plants: Database) -> None:
     db = two_plants
     transfers.create_transfer(db, ACTOR, "TR-3", "NORTH", "SOUTH")
     transfers.add_transfer_line(db, ACTOR, "TR-3", "SHT-Q", 30)
-    transfers.dispatch_transfer(db, ACTOR, "TR-3")
-    transfers.receive_transfer(db, ACTOR, "TR-3", received={"SHT-Q": 10})
-    returned = transfers.return_transfer(db, ACTOR, "TR-3")
+    transfer_execution.dispatch_transfer(db, ACTOR, "TR-3")
+    transfer_execution.receive_transfer(db, ACTOR, "TR-3", received={"SHT-Q": 10})
+    returned = transfer_execution.return_transfer(db, ACTOR, "TR-3")
     assert returned["status"] == "returned"
     assert returned["outstanding_pieces"] == 0
     assert pool_balance(db, "SHT-Q", "plant", plant_code="NORTH") == 190
@@ -88,16 +90,16 @@ def test_transfer_guards(two_plants: Database) -> None:
         transfers.create_transfer(db, ACTOR, "TR-X", "NORTH", "NORTH")
     transfers.create_transfer(db, ACTOR, "TR-4", "NORTH", "SOUTH")
     with pytest.raises(StateError, match="no lines"):
-        transfers.dispatch_transfer(db, ACTOR, "TR-4")
+        transfer_execution.dispatch_transfer(db, ACTOR, "TR-4")
     transfers.add_transfer_line(db, ACTOR, "TR-4", "SHT-Q", 500)
     with pytest.raises(ConflictError, match="insufficient"):
-        transfers.dispatch_transfer(db, ACTOR, "TR-4")
+        transfer_execution.dispatch_transfer(db, ACTOR, "TR-4")
     # Failed dispatch rolled back: still planned, stock untouched.
     assert transfers.get_transfer(db, "TR-4")["status"] == "planned"
     assert pool_balance(db, "SHT-Q", "plant", plant_code="NORTH") == 200
-    assert transfers.cancel_transfer(db, ACTOR, "TR-4")["status"] == "cancelled"
+    assert transfer_execution.cancel_transfer(db, ACTOR, "TR-4")["status"] == "cancelled"
     with pytest.raises(StateError, match="only planned"):
-        transfers.cancel_transfer(db, ACTOR, "TR-4")
+        transfer_execution.cancel_transfer(db, ACTOR, "TR-4")
     assert [t["code"] for t in transfers.list_transfers(db, status="cancelled")] == ["TR-4"]
     assert transfers.list_transfers(db, plant_code="SOUTH")
 
