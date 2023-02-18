@@ -122,13 +122,6 @@ def _register_staff(groups: SubParsers) -> None:
     )
 
 
-def _leave_decision(status: str) -> c.Handler:
-    def handle(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
-        return leave.decide_leave(db, c.actor_from(a), a.id, status), 0
-
-    return handle
-
-
 def _register_leave(groups: SubParsers) -> None:
     group = c.add_group(groups, "leave", "staff leave requests and balances")
     c.leaf(
@@ -157,7 +150,7 @@ def _register_leave(groups: SubParsers) -> None:
             group,
             verb,
             f"mark leave {status}",
-            _leave_decision(status),
+            c.id_status_handler(leave.decide_leave, status),
             ("id", {"type": int}),
         )
     c.leaf(

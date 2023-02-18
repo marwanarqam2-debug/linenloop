@@ -5,7 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop.cli.common import actor_from, add_group, add_leaf, register_status_verbs, show_leaf
+from linenloop.cli.common import (
+    actor_from,
+    add_group,
+    add_leaf,
+    register_status_verbs,
+    scoped_status_handler,
+    show_leaf,
+)
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -77,13 +84,6 @@ def _contract_add(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
         site_code=args.site,
         plant_code=args.plant,
     ), 0
-
-
-def _site_status_handler(status: str) -> Any:
-    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
-        return set_site_status(db, actor_from(args), args.customer, args.code, status), 0
-
-    return handle
 
 
 def register(groups: SubParsers) -> None:
@@ -270,7 +270,7 @@ def register(groups: SubParsers) -> None:
             site,
             verb,
             f"mark a site {status}",
-            _site_status_handler(status),
+            scoped_status_handler(set_site_status, status, "customer"),
         )
         p.add_argument("--customer", required=True)
         p.add_argument("code")
