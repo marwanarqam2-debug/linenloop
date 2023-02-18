@@ -9,7 +9,7 @@ import pytest
 from linenloop import proof_of_delivery as pod
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
-from linenloop.db import Database
+from linenloop.db import Database, Row
 from linenloop.deliveries import (
     add_delivery_line,
     complete_delivery,
@@ -47,6 +47,10 @@ def run_delivery(db: Database, code: str, on: str = "2027-02-01", complete: bool
     dispatch_delivery(db, ACTOR, code)
     if complete:
         complete_delivery(db, ACTOR, code)
+
+
+def record(db: Database, code: str, delivery: str, receiver: str, at: str, **kwargs: object) -> Row:
+    return pod.record_pod(db, ACTOR, code, delivery, receiver, at, **kwargs)  # type: ignore[arg-type]
 
 
 def test_record_and_verify_signature(db: Database, seeded: None) -> None:
@@ -135,9 +139,8 @@ def test_photo_metadata_validation(db: Database, seeded: None) -> None:
     assert row["photo_hash"] == PHOTO_HASH
     run_delivery(db, "D-2", "2027-02-03")
     with pytest.raises(ValidationError):  # hash not hex 64
-        pod.record_pod(
+        record(
             db,
-            ACTOR,
             "POD-2",
             "D-2",
             "Ana",
@@ -148,9 +151,8 @@ def test_photo_metadata_validation(db: Database, seeded: None) -> None:
             photo_taken_at="2027-02-03T08:59",
         )
     with pytest.raises(ValidationError):  # photo after receipt
-        pod.record_pod(
+        record(
             db,
-            ACTOR,
             "POD-2",
             "D-2",
             "Ana",
@@ -161,9 +163,8 @@ def test_photo_metadata_validation(db: Database, seeded: None) -> None:
             photo_taken_at="2027-02-03T09:01",
         )
     with pytest.raises(ValidationError):  # hash without reference
-        pod.record_pod(
+        record(
             db,
-            ACTOR,
             "POD-2",
             "D-2",
             "Ana",
@@ -172,9 +173,8 @@ def test_photo_metadata_validation(db: Database, seeded: None) -> None:
             photo_hash=PHOTO_HASH,
         )
     with pytest.raises(ValidationError):  # half a coordinate pair
-        pod.record_pod(
+        record(
             db,
-            ACTOR,
             "POD-2",
             "D-2",
             "Ana",
@@ -188,9 +188,8 @@ def test_coverage_and_exception_reports(db: Database, seeded: None) -> None:
     run_delivery(db, "D-1", "2027-02-01")
     pod.record_pod(db, ACTOR, "POD-1", "D-1", "Ana", "2027-02-01T09:00", signature_payload="Ana")
     run_delivery(db, "D-2", "2027-02-03")
-    pod.record_pod(
+    record(
         db,
-        ACTOR,
         "POD-2",
         "D-2",
         "Ana",

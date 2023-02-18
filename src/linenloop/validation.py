@@ -123,6 +123,20 @@ def require_coordinate(value: float, field: str, minimum: float, maximum: float)
     return value
 
 
+def require_coordinates(
+    latitude: float | None, longitude: float | None
+) -> tuple[float | None, float | None]:
+    """A validated (lat, lon) pair, or (None, None); half a pair fails."""
+    if (latitude is None) != (longitude is None):
+        raise ValidationError("coordinates need both latitude and longitude, or neither")
+    if latitude is None or longitude is None:
+        return None, None
+    return (
+        require_coordinate(latitude, "latitude", -90.0, 90.0),
+        require_coordinate(longitude, "longitude", -180.0, 180.0),
+    )
+
+
 def parse_moment(value: str, field: str = "datetime") -> datetime:
     """An ISO datetime (``YYYY-MM-DDTHH:MM``), refused loudly otherwise."""
     try:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from linenloop import driver_hours as dh
-from linenloop.db import Database
+from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.routes import create_route
 from linenloop.staff import add_staff
@@ -14,14 +14,13 @@ from linenloop.vehicles import add_vehicle
 ACTOR = "sam"
 
 
-def shift(db: Database, code: str, driver: str, starts: str, ends: str, **kwargs: object) -> object:
+def shift(db: Database, code: str, driver: str, starts: str, ends: str, **kwargs: object) -> Row:
     return dh.record_shift(db, ACTOR, code, driver, starts, ends, **kwargs)  # type: ignore[arg-type]
 
 
 def test_record_shift_derives_driving(db: Database) -> None:
-    row = dh.record_shift(
+    row = shift(
         db,
-        ACTOR,
         "S-1",
         "Jo",
         "2027-02-01T06:00",

@@ -84,14 +84,7 @@ def record_pod(
             raise ValidationError("photo taken at must not be after the receipt it evidences")
     elif photo_hash or photo_taken_at:
         raise ValidationError("photo hash and capture time need a photo reference")
-    if (latitude is None) != (longitude is None):
-        raise ValidationError("coordinates need both latitude and longitude, or neither")
-    lat = v.require_coordinate(latitude, "latitude", -90.0, 90.0) if latitude is not None else None
-    lon = (
-        v.require_coordinate(longitude, "longitude", -180.0, 180.0)
-        if longitude is not None
-        else None
-    )
+    lat, lon = v.require_coordinates(latitude, longitude)
     ensure_new_code(db, "pod_records", code, "proof of delivery")
     delivery = get_delivery(db, delivery_code)
     if delivery["status"] not in ("dispatched", "delivered"):

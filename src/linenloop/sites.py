@@ -45,14 +45,7 @@ def add_site(
         raise ValidationError("delivery window needs both a start and an end, or neither")
     if start and end <= start:
         raise ValidationError("delivery window end must be after its start")
-    if (latitude is None) != (longitude is None):
-        raise ValidationError("coordinates need both latitude and longitude, or neither")
-    lat = v.require_coordinate(latitude, "latitude", -90.0, 90.0) if latitude is not None else None
-    lon = (
-        v.require_coordinate(longitude, "longitude", -180.0, 180.0)
-        if longitude is not None
-        else None
-    )
+    lat, lon = v.require_coordinates(latitude, longitude)
     customer = get_customer(db, customer_code)
     if customer["status"] == "closed":
         raise StateError(f"customer {customer_code} is closed")
