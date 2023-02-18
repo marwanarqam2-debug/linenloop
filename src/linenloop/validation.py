@@ -61,6 +61,16 @@ def require_choice(value: str, choices: tuple[str, ...], field: str) -> str:
     return cleaned
 
 
+def require_billing_period(
+    code: str, period_start: str, period_end: str, tax_rate_bps: int
+) -> tuple[str, date, date]:
+    """Validated invoice/run header: code, period bounds, tax rate."""
+    checked = require_code(code)
+    start, end = parse_period(period_start, period_end)
+    require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
+    return checked, start, end
+
+
 def require_int(
     value: int, field: str, minimum: int | None = None, maximum: int | None = None
 ) -> int:

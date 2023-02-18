@@ -60,9 +60,8 @@ def pod2(db: Database, **kwargs: object) -> Row:
 
 def test_record_and_verify_signature(db: Database, seeded: None) -> None:
     run_delivery(db, "D-1")
-    row = pod.record_pod(
+    row = record(
         db,
-        ACTOR,
         "POD-1",
         "D-1",
         "Ana",
@@ -129,9 +128,8 @@ def test_proof_needs_dispatched_delivery_and_signature(db: Database, seeded: Non
 
 def test_photo_metadata_validation(db: Database, seeded: None) -> None:
     run_delivery(db, "D-1")
-    row = pod.record_pod(
+    row = record(
         db,
-        ACTOR,
         "POD-1",
         "D-1",
         "",

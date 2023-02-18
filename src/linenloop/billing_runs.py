@@ -51,9 +51,7 @@ def create_run(
     period_end: str,
     tax_rate_bps: int = 0,
 ) -> Row:
-    code = v.require_code(code)
-    start, end = v.parse_period(period_start, period_end)
-    v.require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
+    code, start, end = v.require_billing_period(code, period_start, period_end, tax_rate_bps)
     ensure_new_code(db, "invoice_runs", code, "invoice run")
     cursor = db.execute(
         "INSERT INTO invoice_runs (code, period_start, period_end, tax_rate_bps,"
