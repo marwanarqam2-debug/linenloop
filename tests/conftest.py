@@ -319,6 +319,26 @@ def run_delivery(
     complete_delivery(db, ACTOR, code, **actuals)
 
 
+def make_site_delivery(
+    db: Database,
+    code: str,
+    customer: str,
+    site: str,
+    on: str,
+    quantity: int = 10,
+    line_quantity: int = 100,
+) -> None:
+    """One planned delivery on its own active site contract at NORTH."""
+    from linenloop.deliveries import add_delivery_line, plan_delivery
+
+    contract = f"C-{code}"
+    add_contract(db, ACTOR, contract, customer, "2027-01-01", site_code=site, plant_code="NORTH")
+    set_contract_line(db, ACTOR, contract, "SHT-Q", line_quantity)
+    set_contract_status(db, ACTOR, contract, "active")
+    plan_delivery(db, ACTOR, code, contract, on)
+    add_delivery_line(db, ACTOR, code, "SHT-Q", "deliver", quantity)
+
+
 def make_plant(db: Database, code: str = "NORTH", name: str = "North plant", **kwargs: Any) -> Row:
     from linenloop.plants import add_plant
 

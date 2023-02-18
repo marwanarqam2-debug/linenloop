@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import pytest
 
+from conftest import make_site_delivery
 from linenloop import territories
-from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
-from linenloop.deliveries import add_delivery_line, plan_delivery
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.items import add_item
 from linenloop.plants import add_plant
@@ -29,12 +28,7 @@ def seeded(db: Database) -> None:
 
 
 def make_delivery(db: Database, code: str, customer: str, site: str, on: str) -> None:
-    contract = f"C-{code}"
-    add_contract(db, ACTOR, contract, customer, "2027-01-01", site_code=site, plant_code="NORTH")
-    set_contract_line(db, ACTOR, contract, "SHT-Q", 100)
-    set_contract_status(db, ACTOR, contract, "active")
-    plan_delivery(db, ACTOR, code, contract, on)
-    add_delivery_line(db, ACTOR, code, "SHT-Q", "deliver", 10)
+    make_site_delivery(db, code, customer, site, on)
 
 
 def test_territory_crud_and_status(db: Database, seeded: None) -> None:

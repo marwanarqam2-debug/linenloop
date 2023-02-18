@@ -4,16 +4,14 @@ from __future__ import annotations
 
 import pytest
 
+from conftest import make_site_delivery
 from linenloop import rerouting
-from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.deliveries import (
-    add_delivery_line,
     complete_delivery,
     dispatch_delivery,
     pick_delivery,
-    plan_delivery,
 )
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.inventory import receive_stock
@@ -54,12 +52,7 @@ def seeded(db: Database) -> None:
 
 
 def make_delivery(db: Database, code: str, site: str, quantity: int = 10) -> None:
-    contract = f"C-{code}"
-    add_contract(db, ACTOR, contract, "HTL-01", "2027-01-01", site_code=site, plant_code="NORTH")
-    set_contract_line(db, ACTOR, contract, "SHT-Q", 500)
-    set_contract_status(db, ACTOR, contract, "active")
-    plan_delivery(db, ACTOR, code, contract, DAY)
-    add_delivery_line(db, ACTOR, code, "SHT-Q", "deliver", quantity)
+    make_site_delivery(db, code, "HTL-01", site, DAY, quantity=quantity, line_quantity=500)
 
 
 def make_route(db: Database, code: str = "R-1", vehicle: str = "VAN-1") -> None:
