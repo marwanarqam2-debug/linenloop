@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from linenloop import (
     fuel,
     territories,
+    territory_rebalance,
     vehicle_maintenance,
     zones,
 )
@@ -60,6 +61,16 @@ def _territory_balance(db: Database, a: Args) -> Result:
     return result, 1 if result["imbalance_bps"] > 2000 else 0
 
 
+def _territory_rebalance(db: Database, a: Args) -> Result:
+    result = territory_rebalance.suggest_rebalance(db, a.as_of, a.max_moves)
+    return result, 1 if result["moves"] else 0
+
+
+def _territory_rebalance_apply(db: Database, a: Args) -> Result:
+    result = territory_rebalance.apply_rebalance(db, c.actor_from(a), a.as_of, a.max_moves)
+    return result, 0
+
+
 def _register_territory(groups: SubParsers) -> None:
     g = c.add_group(groups, "territory", "territories and site assignment")
     c.register_table(
@@ -91,6 +102,16 @@ def _register_territory(groups: SubParsers) -> None:
                 "balance (exit 1 over 2000 bps)",
                 _territory_balance,
                 (AS_OF,),
+            ),
+            "rebalance": (
+                "suggested site moves (exit 1 when moves exist)",
+                _territory_rebalance,
+                (AS_OF, int_arg("--max-moves", 10)),
+            ),
+            "rebalance-apply": (
+                "apply suggested site moves",
+                _territory_rebalance_apply,
+                (AS_OF, int_arg("--max-moves", 10)),
             ),
         },
     )

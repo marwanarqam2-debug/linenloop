@@ -115,7 +115,7 @@ cents; fractional cents are refused.
 | `dq` | `rule-add`, `run`, `run-all`, `quarantine`, `decide`, `score`, `seed`, `list`, `rule-retire` |
 | `scd` | `capture`, `as-of`, `history`, `changes`, `reconstruct` |
 | `auditx` | `activity`, `volume`, `actors`, `unusual`, `timeline` |
-| `territory` | `add`, `assign`, `unassign`, `sites`, `unassigned`, `coverage`, `balance`, `list`, `show`, `pause`, `activate`, `retire` |
+| `territory` | `add`, `assign`, `unassign`, `sites`, `unassigned`, `coverage`, `balance`, `rebalance`, `rebalance-apply`, `list`, `show`, `pause`, `activate`, `retire` |
 | `zone` | `add`, `classify`, `classify-all`, `quote`, `no-coordinates`, `revenue`, `list`, `show`, `pause`, `activate`, `retire` |
 | `vehicle-service` | `schedule`, `schedules`, `record`, `due`, `list`, `show`, `downtime`, `cost-per-km` |
 | `fuel` | `record`, `segments`, `summary`, `anomalies`, `monthly`, `list`, `show` |
