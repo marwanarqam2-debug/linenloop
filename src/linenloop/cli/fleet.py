@@ -9,7 +9,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import carriers, driver_hours, logistics_digest, proof_of_delivery, rerouting
+from linenloop import (
+    carriers,
+    driver_hours,
+    fleet_costs,
+    logistics_digest,
+    proof_of_delivery,
+    rerouting,
+)
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -493,6 +500,14 @@ def _register_digest(groups: SubParsers) -> None:
                 "readiness findings across logistics (exit 1 on critical)",
                 _digest,
                 (AS_OF, *PERIOD),
+            ),
+            "costs": (
+                "all-in fleet running cost per vehicle",
+                lambda db, a: (
+                    fleet_costs.fleet_cost_report(db, a.period_start, a.period_end),
+                    0,
+                ),
+                PERIOD,
             ),
         },
     )
