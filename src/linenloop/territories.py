@@ -18,7 +18,13 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.plants import get_plant
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded,
+    record_status_change,
+)
 from linenloop.sites import get_site, require_active_site
 
 TERRITORY_STATUSES = ("active", "paused", "retired")
@@ -86,14 +92,7 @@ def set_territory_status(db: Database, actor: str, code: str, status: str) -> Ro
             f"territory {code} still holds {territory['sites']} site(s);"
             " unassign them before retiring it"
         )
-    db.execute("UPDATE territories SET status = ? WHERE id = ?", (status, territory["id"]))
-    db.audit(
-        actor,
-        "territory.status",
-        "territory",
-        int(territory["id"]),
-        {"code": code, "from": territory["status"], "to": status},
-    )
+    record_status_change(db, actor, "territories", "territory", code, territory, status)
     return get_territory(db, code)
 
 

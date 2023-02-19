@@ -14,7 +14,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, record_status_change
 
 PLANT_STATUSES = ("active", "paused", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -132,8 +132,9 @@ def set_plant_status(db: Database, actor: str, code: str, status: str) -> Row:
         if open_work:
             raise ConflictError(f"plant {code} has open work: {', '.join(open_work)}")
         db.execute("UPDATE plants SET is_default = 0 WHERE id = ?", (plant["id"],))
-    db.execute("UPDATE plants SET status = ? WHERE id = ?", (status, plant["id"]))
-    db.audit(actor, "plant.status", "plant", int(plant["id"]), {"from": current, "to": status})
+    record_status_change(
+        db, actor, "plants", "plant", code, plant, status, detail={"from": current, "to": status}
+    )
     return get_plant(db, code)
 
 

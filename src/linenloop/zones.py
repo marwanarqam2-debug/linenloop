@@ -19,7 +19,13 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.plants import get_plant
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded,
+    record_status_change,
+)
 from linenloop.sites import get_site
 
 ZONE_STATUSES = ("active", "paused", "retired")
@@ -128,14 +134,7 @@ def set_zone_status(db: Database, actor: str, code: str, status: str) -> Row:
             int(zone["max_km_milli"]),
             exclude_id=int(zone["id"]),
         )
-    db.execute("UPDATE zones SET status = ? WHERE id = ?", (status, zone["id"]))
-    db.audit(
-        actor,
-        "zone.status",
-        "zone",
-        int(zone["id"]),
-        {"code": code, "from": zone["status"], "to": status},
-    )
+    record_status_change(db, actor, "zones", "zone", code, zone, status)
     return get_zone(db, code)
 
 

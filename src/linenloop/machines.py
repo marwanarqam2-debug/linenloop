@@ -12,7 +12,12 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plants import require_active_plant
-from linenloop.records import check_transition, ensure_new_code, optional_where
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    optional_where,
+    record_status_change,
+)
 from linenloop.validation import (
     check_listing,
     parse_date,
@@ -133,13 +138,15 @@ def set_machine_status(db: Database, actor: str, code: str, status: str) -> Row:
         )
         if open_batches and int(open_batches["n"]) > 0:
             raise ConflictError(f"machine {code} has {open_batches['n']} unfinished batch(es)")
-    db.execute("UPDATE machines SET status = ? WHERE id = ?", (status, machine["id"]))
-    db.audit(
+    record_status_change(
+        db,
         actor,
-        "machine.status",
+        "machines",
         "machine",
-        int(machine["id"]),
-        {"from": current, "to": status},
+        code,
+        machine,
+        status,
+        detail={"from": current, "to": status},
     )
     return get_machine(db, code)
 

@@ -140,6 +140,38 @@ def check_transition(
         raise StateError(f"{label} {code} cannot move from {current} to {target}")
 
 
+def record_status_change(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    code: str,
+    row: Row,
+    status: str,
+    detail: dict[str, object] | None = None,
+) -> None:
+    """Apply a coded entity's status move and audit it.
+
+    Transition validation and entity-specific guards run before this
+    call, in that order; what remains -- the update and the
+    ``<entity>.status`` audit entry -- is identical for every coded
+    entity and lives here once. The audit detail defaults to
+    code/from/to; entities whose trail historically carries a
+    different shape pass it explicitly.
+    """
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    current = str(row["status"])
+    db.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (status, row["id"]))  # noqa: S608
+    db.audit(
+        actor,
+        f"{entity}.status",
+        entity,
+        int(row["id"]),
+        detail if detail is not None else {"code": code, "from": current, "to": status},
+    )
+
+
 def optional_where(*filters: tuple[str, object]) -> tuple[str, tuple[object, ...]]:
     """Build ``WHERE (? IS NULL OR col = ?) AND ...`` for optional filters.
 

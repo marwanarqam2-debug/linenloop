@@ -18,7 +18,13 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.deliveries import get_delivery
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded,
+    record_status_change,
+)
 from linenloop.routes import get_route
 from linenloop.territories import get_territory
 from linenloop.zones import require_zone
@@ -92,14 +98,7 @@ def set_carrier_status(db: Database, actor: str, code: str, status: str) -> Row:
                 f"carrier {code} has {open_rows['n']} open assignment(s);"
                 " settle them before retiring it"
             )
-    db.execute("UPDATE carriers SET status = ? WHERE id = ?", (status, carrier["id"]))
-    db.audit(
-        actor,
-        "carrier.status",
-        "carrier",
-        int(carrier["id"]),
-        {"code": code, "from": carrier["status"], "to": status},
-    )
+    record_status_change(db, actor, "carriers", "carrier", code, carrier, status)
     return get_carrier(db, code)
 
 
