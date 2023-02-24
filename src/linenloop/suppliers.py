@@ -13,7 +13,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.items import get_item
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, record_status_change
 
 SUPPLIER_STATUSES = ("active", "suspended", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -99,8 +99,9 @@ def set_supplier_status(db: Database, actor: str, code: str, status: str) -> Row
         )
         if open_orders and int(open_orders["n"]) > 0:
             raise ConflictError(f"supplier {code} has {open_orders['n']} open purchase order(s)")
-    db.execute("UPDATE suppliers SET status = ? WHERE id = ?", (status, supplier["id"]))
-    db.audit(actor, "supplier.status", "supplier", int(supplier["id"]), {"to": status})
+    record_status_change(
+        db, actor, "suppliers", "supplier", code, supplier, status, detail={"to": status}
+    )
     return get_supplier(db, code)
 
 

@@ -11,19 +11,7 @@ from conftest import Cli
 def seeded(cli: Cli) -> Cli:
     cli.add_customer()
     cli.add_item(weight_grams=650)
-    cli.ok(
-        "contact",
-        "add",
-        "--customer",
-        "HTL-01",
-        "--name",
-        "Jo",
-        "--role",
-        "operations",
-        "--email",
-        "jo@example.com",
-        "--primary",
-    )
+    cli.add_contact("HTL-01", "--primary")
     cli.add_contract()
     cli.ok("contract", "line", "C-1", "--item", "SHT-Q", "--par", "100")
     cli.ok("contract", "activate", "C-1")

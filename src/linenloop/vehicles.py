@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.records import ensure_new_code
+from linenloop.records import ensure_new_code, record_status_change
 from linenloop.validation import (
     check_listing,
     optional_text,
@@ -93,13 +93,15 @@ def set_vehicle_status(db: Database, actor: str, code: str, status: str) -> Row:
             raise ConflictError(
                 f"vehicle {code} has {open_routes['n']} open route(s); finish or cancel them first"
             )
-    db.execute("UPDATE vehicles SET status = ? WHERE id = ?", (status, vehicle["id"]))
-    db.audit(
+    record_status_change(
+        db,
         actor,
-        "vehicle.status",
+        "vehicles",
         "vehicle",
-        int(vehicle["id"]),
-        {"from": current, "to": status},
+        code,
+        vehicle,
+        status,
+        detail={"from": current, "to": status},
     )
     return get_vehicle(db, code)
 

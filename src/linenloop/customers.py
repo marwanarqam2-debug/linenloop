@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded,
+    record_status_change,
+)
 from linenloop.validation import (
     optional_text,
     require_choice,
@@ -90,12 +96,14 @@ def set_customer_status(db: Database, actor: str, code: str, status: str) -> Row
                 f"customer {code} has {open_invoices['n']} open invoice(s);"
                 " settle or void them before closing"
             )
-    db.execute("UPDATE customers SET status = ? WHERE id = ?", (status, customer["id"]))
-    db.audit(
+    record_status_change(
+        db,
         actor,
-        "customer.status",
+        "customers",
         "customer",
-        int(customer["id"]),
-        {"from": current, "to": status},
+        code,
+        customer,
+        status,
+        detail={"from": current, "to": status},
     )
     return get_customer(db, code)

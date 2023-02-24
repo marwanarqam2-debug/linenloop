@@ -319,6 +319,26 @@ def run_delivery(
     complete_delivery(db, ACTOR, code, **actuals)
 
 
+def make_site_delivery(
+    db: Database,
+    code: str,
+    customer: str,
+    site: str,
+    on: str,
+    quantity: int = 10,
+    line_quantity: int = 100,
+) -> None:
+    """One planned delivery on its own active site contract at NORTH."""
+    from linenloop.deliveries import add_delivery_line, plan_delivery
+
+    contract = f"C-{code}"
+    add_contract(db, ACTOR, contract, customer, "2027-01-01", site_code=site, plant_code="NORTH")
+    set_contract_line(db, ACTOR, contract, "SHT-Q", line_quantity)
+    set_contract_status(db, ACTOR, contract, "active")
+    plan_delivery(db, ACTOR, code, contract, on)
+    add_delivery_line(db, ACTOR, code, "SHT-Q", "deliver", quantity)
+
+
 def make_plant(db: Database, code: str = "NORTH", name: str = "North plant", **kwargs: Any) -> Row:
     from linenloop.plants import add_plant
 
@@ -375,23 +395,29 @@ def sent_chemco_order(db: Database, quantity: int = 4) -> None:
     purchase_orders.send_purchase_order(db, ACTOR, "PO-1", ordered_on="2027-01-04")
 
 
-def received_chemco_order(db: Database) -> None:
-    """Plant, Chemco, sent PO-1, and a 3-of-4 receipt with one rejection."""
+def chemco_receipt(db: Database, on: str = "2027-01-07", reason: str = "leaking") -> None:
+    """GR-1 against PO-1: three alkali drums accepted, one rejected."""
     from linenloop import receipts
 
-    make_plant(db)
-    make_chemco(db)
-    sent_chemco_order(db, quantity=4)
     receipts.record_receipt(
         db,
         ACTOR,
         "GR-1",
         "PO-1",
         {"ALK-25L": 3},
-        "2027-01-07",
+        on,
         rejected={"ALK-25L": 1},
-        rejection_reason="leaking",
+        rejection_reason=reason,
     )
+
+
+def received_chemco_order(db: Database) -> None:
+    """Plant, Chemco, sent PO-1, and a 3-of-4 receipt with one rejection."""
+
+    make_plant(db)
+    make_chemco(db)
+    sent_chemco_order(db, quantity=4)
+    chemco_receipt(db)
 
 
 def seed_piece_fleet(db: Database, count: int = 4, sites: tuple[str, ...] = ("north",)) -> None:

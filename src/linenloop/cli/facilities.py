@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import plants, transfers
+from linenloop import plants, transfer_execution, transfers
 from linenloop.cli import common as c
 from linenloop.db import Database
 
@@ -128,16 +128,18 @@ def _register_transfers(groups: SubParsers) -> None:
         transfer,
         "transfer",
         (
-            ("dispatch", transfers.dispatch_transfer),
-            ("return", transfers.return_transfer),
-            ("cancel", transfers.cancel_transfer),
+            ("dispatch", transfer_execution.dispatch_transfer),
+            ("return", transfer_execution.return_transfer),
+            ("cancel", transfer_execution.cancel_transfer),
         ),
     )
 
     def receive(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
         received = c.parse_quantities(a.received, "received") if a.received else None
         damaged = c.parse_quantities(a.damaged, "damaged")
-        return transfers.receive_transfer(db, c.actor_from(a), a.code, received, damaged), 0
+        return transfer_execution.receive_transfer(
+            db, c.actor_from(a), a.code, received, damaged
+        ), 0
 
     c.leaf(
         transfer,
@@ -153,7 +155,7 @@ def _register_transfers(groups: SubParsers) -> None:
         "loss",
         "write off pieces lost in transit",
         lambda db, a: (
-            transfers.write_off_transfer_loss(
+            transfer_execution.write_off_transfer_loss(
                 db, c.actor_from(a), a.code, c.parse_quantities(a.lost, "lost"), a.reason
             ),
             0,
@@ -164,7 +166,7 @@ def _register_transfers(groups: SubParsers) -> None:
     )
 
     def open_rows(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
-        rows = transfers.open_transfers(db, a.plant)
+        rows = transfer_execution.open_transfers(db, a.plant)
         return rows, 1 if rows else 0
 
     c.leaf(transfer, "open", "transfers still owing pieces", open_rows, "--plant")

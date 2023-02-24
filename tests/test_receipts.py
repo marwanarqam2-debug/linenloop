@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_chemco, make_item, make_plant
+from conftest import ACTOR, chemco_receipt, make_chemco, make_item, make_plant
 from linenloop import consumables, inventory, purchase_orders, receipts
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
@@ -23,16 +23,7 @@ def sent_order(db: Database) -> None:
 
 
 def test_partial_then_complete_receipt_stocks_goods(db: Database, sent_order: None) -> None:
-    receipts.record_receipt(
-        db,
-        ACTOR,
-        "GR-1",
-        "PO-1",
-        {"ALK-25L": 3},
-        "2027-01-08",
-        rejected={"ALK-25L": 1},
-        rejection_reason="leaking drum",
-    )
+    chemco_receipt(db, on="2027-01-08", reason="leaking drum")
     assert purchase_orders.get_purchase_order(db, "PO-1")["status"] == "partially_received"
     assert consumables.balance(db, "DET-ALK", "NORTH") == 75000
     receipts.record_receipt(db, ACTOR, "GR-2", "PO-1", {"ALK-25L": 1, "SHT-BALE": 2}, "2027-01-10")

@@ -61,6 +61,16 @@ def require_choice(value: str, choices: tuple[str, ...], field: str) -> str:
     return cleaned
 
 
+def require_billing_period(
+    code: str, period_start: str, period_end: str, tax_rate_bps: int
+) -> tuple[str, date, date]:
+    """Validated invoice/run header: code, period bounds, tax rate."""
+    checked = require_code(code)
+    start, end = parse_period(period_start, period_end)
+    require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
+    return checked, start, end
+
+
 def require_int(
     value: int, field: str, minimum: int | None = None, maximum: int | None = None
 ) -> int:
@@ -121,6 +131,20 @@ def require_coordinate(value: float, field: str, minimum: float, maximum: float)
     if value < minimum or value > maximum:
         raise ValidationError(f"{field} must be between {minimum} and {maximum}: {value}")
     return value
+
+
+def require_coordinates(
+    latitude: float | None, longitude: float | None
+) -> tuple[float | None, float | None]:
+    """A validated (lat, lon) pair, or (None, None); half a pair fails."""
+    if (latitude is None) != (longitude is None):
+        raise ValidationError("coordinates need both latitude and longitude, or neither")
+    if latitude is None or longitude is None:
+        return None, None
+    return (
+        require_coordinate(latitude, "latitude", -90.0, 90.0),
+        require_coordinate(longitude, "longitude", -180.0, 180.0),
+    )
 
 
 def parse_moment(value: str, field: str = "datetime") -> datetime:

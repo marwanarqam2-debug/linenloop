@@ -115,6 +115,15 @@ cents; fractional cents are refused.
 | `dq` | `rule-add`, `run`, `run-all`, `quarantine`, `decide`, `score`, `seed`, `list`, `rule-retire` |
 | `scd` | `capture`, `as-of`, `history`, `changes`, `reconstruct` |
 | `auditx` | `activity`, `volume`, `actors`, `unusual`, `timeline` |
+| `territory` | `add`, `assign`, `unassign`, `sites`, `unassigned`, `coverage`, `balance`, `rebalance`, `rebalance-apply`, `list`, `show`, `pause`, `activate`, `retire` |
+| `zone` | `add`, `classify`, `classify-all`, `quote`, `no-coordinates`, `revenue`, `list`, `show`, `pause`, `activate`, `retire` |
+| `vehicle-service` | `schedule`, `schedules`, `record`, `due`, `list`, `show`, `downtime`, `cost-per-km` |
+| `fuel` | `record`, `segments`, `summary`, `anomalies`, `monthly`, `list`, `show` |
+| `driver-hours` | `record`, `route-shift`, `void`, `violations`, `summary`, `rest`, `list`, `show` |
+| `pod` | `record`, `verify`, `coverage`, `exceptions`, `list`, `show` |
+| `reroute` | `report`, `exceptions`, `resolve`, `plan`, `apply`, `move-stop`, `show` |
+| `carrier` | `add`, `rate`, `rates`, `quote`, `assign`, `assignment`, `assignments`, `complete`, `invoice`, `pay`, `cancel`, `settlement`, `list`, `show`, `pause`, `activate`, `retire` |
+| `logistics` | `digest`, `costs` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

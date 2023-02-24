@@ -129,6 +129,27 @@ def status_handler(fn: Callable[[Database, str, str, str], Row], status: str) ->
     return _code_adapter(lambda db, actor, code: fn(db, actor, code, status))
 
 
+def id_status_handler(fn: Callable[[Database, str, int, str], Row], status: str) -> Handler:
+    """Adapt a ``(db, actor, id, status)`` decision to a leaf handler."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return fn(db, actor_from(args), int(args.id), status), 0
+
+    return handle
+
+
+def scoped_status_handler(
+    fn: Callable[[Database, str, str, str, str], Row], status: str, scope_attr: str
+) -> Handler:
+    """Adapt a ``(db, actor, scope, code, status)`` call to a leaf."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        scope = str(getattr(args, scope_attr))
+        return fn(db, actor_from(args), scope, str(args.code), status), 0
+
+    return handle
+
+
 def code_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
     return _code_adapter(fn)
 
@@ -205,6 +226,14 @@ def integer(name: str, default: int | None = None) -> ArgSpec:
         options["required"] = True
     else:
         options["default"] = default
+    return (name, options)
+
+
+def floating(name: str, required: bool = False) -> ArgSpec:
+    """A float argument (coordinates); required only when asked."""
+    options: dict[str, Any] = {"type": float}
+    if required:
+        options["required"] = True
     return (name, options)
 
 
