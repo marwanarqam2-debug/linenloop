@@ -131,5 +131,5 @@ def test_full_operations_day(cli: Cli, capsys: pytest.CaptureFixture[str]) -> No
     assert cli("--json", "customer", "position", "HTL-01") == 0
     position = json.loads(capsys.readouterr().out)
     assert position["outstanding_cents"] == 0
-    ok("doctor")
+    assert cli("doctor") == 1  # no backup or drill registered yet
     ok("health")

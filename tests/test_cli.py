@@ -81,7 +81,7 @@ def test_end_to_end_route_and_invoice(tmp_path: Path, capsys: pytest.CaptureFixt
     assert shown["status"] == "issued"
     # Site has 40 of a 120 par: the shortage report answers negatively.
     assert run(db, "report", "par-shortages") == 1
-    assert run(db, "doctor") == 0
+    assert run(db, "doctor") == 1  # no backup or drill registered yet
 
 
 def test_exit_codes_for_bad_input(tmp_path: Path) -> None:
@@ -104,7 +104,7 @@ def test_doctor_text_output_renders_nested_counts(
     db = tmp_path / "plant.db"
     assert run(db, "init") == 0
     capsys.readouterr()
-    assert run(db, "doctor") == 0
+    assert run(db, "doctor") == 1  # no backup or drill registered yet
     out = capsys.readouterr().out
     assert "name=integrity  status=ok" in out
     assert "counts:" in out

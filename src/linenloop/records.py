@@ -106,6 +106,12 @@ _CODED_TABLES = frozenset(
         "route_exceptions",
         "carriers",
         "carrier_assignments",
+        "backup_records",
+        "drill_runs",
+        "maintenance_runs",
+        "benchmark_runs",
+        "scale_snapshots",
+        "load_fixture_runs",
     }
 )
 
