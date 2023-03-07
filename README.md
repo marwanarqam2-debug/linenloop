@@ -276,6 +276,21 @@ rather than rounded.
   subcontractor carriers with scoped rate tables, quoting and
   settlement variance.
 
+
+- **Resilience and scale.** A backup registry that pins hash, size,
+  schema version and per-table counts, verification that re-opens
+  the file read-only, restore drills into throwaway targets, and
+  retention that keeps daily plus weekly copies; point-in-time
+  restore from a snapshot manifest plus audit replay plan (the audit
+  detail is not a row image, and the plan says so); database
+  maintenance (analyse, vacuum, integrity, index inventory) recorded
+  as runs; benchmarks with milli-millisecond budgets and regression
+  comparison; deterministic seeded load fixtures; concurrency retry
+  with optimistic locking; and scale snapshots with growth reporting
+  and a guarded explain. Doctor now fails until a backup is
+  registered and a drill has passed -- a database with no tested
+  restore is not healthy.
+
 ## Logging and health
 
 Diagnostics go to stderr, separate from command output, so JSON on stdout
