@@ -31,6 +31,17 @@ def db() -> Iterator[Database]:
     database.close()
 
 
+@pytest.fixture()
+def file_db(tmp_path: Path) -> Iterator[Database]:
+    """A file-backed database with one customer and item seeded."""
+    database = Database(tmp_path / "plant.db")
+    database.migrate()
+    make_customer(database)
+    make_item(database)
+    yield database
+    database.close()
+
+
 class Cli:
     """Run the real CLI against a throwaway database file."""
 

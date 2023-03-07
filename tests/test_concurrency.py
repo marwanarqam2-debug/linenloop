@@ -80,15 +80,14 @@ def test_apply_pragmas(db: Database) -> None:
         concurrency.apply_pragmas(db, busy_timeout_ms=-1)
 
 
+def update_customer(db: Database, token: str, changes: dict[str, object]) -> object:
+    return concurrency.update_if_unchanged(db, ACTOR, "customers", "HTL-01", token, changes)
+
+
 def test_update_if_unchanged(db: Database) -> None:
     customer = make_customer(db)
-    updated = concurrency.update_if_unchanged(
-        db,
-        ACTOR,
-        "customers",
-        "HTL-01",
-        str(customer["created_at"]),
-        {"name": "Harbour Grand", "credit_limit_cents": 500000},
+    updated = update_customer(
+        db, str(customer["created_at"]), {"name": "Harbour Grand", "credit_limit_cents": 500000}
     )
     assert updated["name"] == "Harbour Grand"
     assert updated["credit_limit_cents"] == 500000

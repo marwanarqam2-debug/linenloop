@@ -7,21 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from conftest import ACTOR, make_customer, make_item
+from conftest import ACTOR
 from linenloop import backup_drills, backup_retention
 from linenloop.db import Database
 from linenloop.errors import ConflictError, EnvironmentError_, ValidationError
 from linenloop.portability import backup_database, write_export
-
-
-@pytest.fixture()
-def file_db(tmp_path: Path):
-    database = Database(tmp_path / "plant.db")
-    database.migrate()
-    make_customer(database)
-    make_item(database)
-    yield database
-    database.close()
 
 
 def _backup(db: Database, tmp_path: Path, name: str = "backup.db") -> Path:

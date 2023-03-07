@@ -7,20 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from conftest import ACTOR, make_customer, make_item
+from conftest import ACTOR, make_customer
 from linenloop import db_maintenance
 from linenloop.db import Database
 from linenloop.errors import ConflictError, EnvironmentError_, ValidationError
-
-
-@pytest.fixture()
-def file_db(tmp_path: Path):
-    database = Database(tmp_path / "plant.db")
-    database.migrate()
-    make_customer(database)
-    make_item(database)
-    yield database
-    database.close()
 
 
 def test_analyse_records_run(db: Database) -> None:
