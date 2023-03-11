@@ -41,6 +41,7 @@ from linenloop.cli import (
     resilience,
     simulation,
     stores,
+    subcontract,
     sustainability,
     system,
     telemetry,
@@ -119,6 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     logistics.register(groups)
     fleet.register(groups)
     resilience.register(groups)
+    subcontract.register(groups)
     system.register_reports(groups)
     return parser
 
