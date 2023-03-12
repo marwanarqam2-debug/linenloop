@@ -22,7 +22,6 @@ linenloop --db plant.db --actor sam item add --code SHT-Q --name "Queen sheet" -
 linenloop --db plant.db customer list
 linenloop --db plant.db --json report stock-value
 linenloop --db plant.db health
-linenloop --db plant.db doctor
 ```
 
 Every command accepts `--json` for machine-readable output. Exit codes are
