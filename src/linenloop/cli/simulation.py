@@ -19,6 +19,7 @@ from linenloop import (
     montecarlo,
     planning_reports,
     plant_arrivals,
+    sim_runs,
     sim_scenarios,
 )
 from linenloop.cli import common as c
@@ -89,16 +90,16 @@ def _scenario_archive(db: Database, a: Args) -> Result:
 
 
 def _scenario_run(db: Database, a: Args) -> Result:
-    result = sim_scenarios.run_scenario(db, c.actor_from(a), a.code, a.run_code, seed=a.seed)
+    result = sim_runs.run_scenario(db, c.actor_from(a), a.code, a.run_code, seed=a.seed)
     return result, 0 if result["status"] == "done" else 1
 
 
 def _run_list(db: Database, a: Args) -> Result:
-    return sim_scenarios.list_runs(db, a.scenario, a.status, a.limit), 0
+    return sim_runs.list_runs(db, a.scenario, a.status, a.limit), 0
 
 
 def _run_compare(db: Database, a: Args) -> Result:
-    return sim_scenarios.compare_runs(db, a.run_a, a.run_b), 0
+    return sim_runs.compare_runs(db, a.run_a, a.run_b), 0
 
 
 def _plant_run(db: Database, a: Args) -> Result:
