@@ -20,30 +20,14 @@ from linenloop.health_dataplat import dataplat_checks
 from linenloop.health_finance import finance_checks
 from linenloop.health_logistics import logistics_checks
 from linenloop.health_pieces import piece_checks
+from linenloop.health_resilience import resilience_health_checks
 from linenloop.health_simulation import simulation_checks
 from linenloop.health_sustainability import sustainability_checks
 from linenloop.health_workflow import workflow_checks
 from linenloop.migrations import MIGRATIONS
+from linenloop.resilience_common import schema_version, user_tables
 
 LATEST_SCHEMA = MIGRATIONS[-1][0]
-
-
-def _schema_version(db: Database) -> int:
-    exists = db.query_one(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'"
-    )
-    if exists is None:
-        return 0
-    row = db.query_one("SELECT version FROM schema_version")
-    return int(row["version"]) if row else 0
-
-
-def _user_tables(db: Database) -> list[str]:
-    rows = db.query(
-        "SELECT name FROM sqlite_master WHERE type = 'table'"
-        " AND name NOT LIKE 'sqlite_%' AND name != 'schema_version' ORDER BY name"
-    )
-    return [str(row["name"]) for row in rows]
 
 
 def _integrity(db: Database) -> dict[str, Any]:
@@ -53,7 +37,7 @@ def _integrity(db: Database) -> dict[str, Any]:
 
 
 def _schema(db: Database) -> dict[str, Any]:
-    version = _schema_version(db)
+    version = schema_version(db)
     if version == 0:
         return _check("schema", "fail", "database is not initialised; run init")
     if version < LATEST_SCHEMA:
@@ -75,14 +59,14 @@ def quick_health(db: Database) -> dict[str, Any]:
     status = "ok" if all(check["status"] == "ok" for check in checks) else "fail"
     return {
         "status": status,
-        "schema_version": _schema_version(db),
+        "schema_version": schema_version(db),
         "checks": checks,
     }
 
 
 def health_report(db: Database) -> dict[str, Any]:
     """Full doctor report: every check, counts, and an overall status."""
-    tables = _user_tables(db)
+    tables = user_tables(db)
     table_set = set(tables)
     checks = [_integrity(db), _schema(db)]
 
@@ -97,6 +81,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(simulation_checks(db, table_set))
     checks.extend(dataplat_checks(db, table_set))
     checks.extend(logistics_checks(db, table_set))
+    checks.extend(resilience_health_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:
@@ -112,7 +97,7 @@ def health_report(db: Database) -> dict[str, Any]:
         status = "ok"
     return {
         "status": status,
-        "schema_version": _schema_version(db),
+        "schema_version": schema_version(db),
         "checks": checks,
         "counts": counts,
     }

@@ -11,7 +11,9 @@ from linenloop.health import health_report, quick_health
 
 def test_fresh_database_is_healthy(db: Database) -> None:
     report = health_report(db)
-    assert report["status"] == "ok"
+    # A fresh database has no registered backup and no passing drill:
+    # doctor fails on exactly those two checks until both exist.
+    assert report["status"] == "fail"
     from linenloop.migrations import MIGRATIONS
 
     assert report["schema_version"] == MIGRATIONS[-1][0]
@@ -24,7 +26,8 @@ def test_fresh_database_is_healthy(db: Database) -> None:
         "invoice_totals",
         "payments",
     }
-    assert all(c["status"] == "ok" for c in report["checks"])
+    failing = {c["name"] for c in report["checks"] if c["status"] == "fail"}
+    assert failing == {"backup_freshness", "drill_recency"}
 
 
 def test_counts_reflect_records(db: Database) -> None:
@@ -103,7 +106,8 @@ def test_health_and_doctor_cli_exit_codes(
     assert main(["--db", str(path), "--json", "health"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["status"] == "ok"
-    assert main(["--db", str(path), "--json", "doctor"]) == 0
+    # No backup registered yet: doctor answers negatively.
+    assert main(["--db", str(path), "--json", "doctor"]) == 1
     payload = json.loads(capsys.readouterr().out)
     assert payload["counts"]["audit_log"] == 0
 
@@ -113,7 +117,8 @@ def test_schema_behind_latest_warns(db: Database) -> None:
 
     db.execute("UPDATE schema_version SET version = ?", (MIGRATIONS[-1][0] - 1,))
     report = health_report(db)
-    assert report["status"] == "warn"
+    # Backup checks fail on a fresh database; schema itself only warns.
+    assert report["status"] == "fail"
     schema = next(c for c in report["checks"] if c["name"] == "schema")
     assert schema["status"] == "warn"
     assert quick_health(db)["status"] == "fail"

@@ -20,6 +20,7 @@ from linenloop.migrations_logistics import LOGISTICS_MIGRATIONS
 from linenloop.migrations_people import PEOPLE_MIGRATIONS
 from linenloop.migrations_pieces import PIECE_MIGRATIONS
 from linenloop.migrations_purchasing import PURCHASING_MIGRATIONS
+from linenloop.migrations_resilience import RESILIENCE_MIGRATIONS
 from linenloop.migrations_simulation import SIMULATION_MIGRATIONS
 from linenloop.migrations_sustainability import SUSTAINABILITY_MIGRATIONS
 from linenloop.migrations_telemetry import TELEMETRY_MIGRATIONS
@@ -330,4 +331,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + SIMULATION_MIGRATIONS
     + DATAPLAT_MIGRATIONS
     + LOGISTICS_MIGRATIONS
+    + RESILIENCE_MIGRATIONS
 )

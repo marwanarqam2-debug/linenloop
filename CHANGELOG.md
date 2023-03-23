@@ -6,6 +6,19 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2023-12-24
+
+### Added
+
+- Backup registry, verification, restore drills, retention and
+  freshness; point-in-time restore manifest and audit replay plan;
+  database maintenance runs and index inventory; benchmark budgets
+  with regression comparison; seeded load fixtures; concurrency
+  retry and optimistic locking; scale snapshots, growth reports and
+  guarded explain; export-spec drift doctor check. Doctor fails
+  until a backup is registered and a drill has passed. Schema v28,
+  export format v25, matching doctor checks.
+
 ## [0.20.0] - 2023-12-24
 
 ### Added

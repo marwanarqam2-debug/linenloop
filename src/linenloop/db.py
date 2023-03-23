@@ -164,6 +164,10 @@ class Database:
     def execute(self, sql: str, params: Sequence[Any] = ()) -> sqlite3.Cursor:
         return self._conn.execute(sql, params)
 
+    def executemany(self, sql: str, rows: Sequence[Sequence[Any]]) -> sqlite3.Cursor:
+        """Bulk-insert rows in the caller's transaction (load fixtures)."""
+        return self._conn.executemany(sql, rows)
+
     def query(self, sql: str, params: Sequence[Any] = ()) -> list[Row]:
         return [dict(row) for row in self._conn.execute(sql, params).fetchall()]
 
