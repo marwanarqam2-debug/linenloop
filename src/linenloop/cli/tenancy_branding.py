@@ -52,20 +52,7 @@ def _theme_show(db: Database, a: Args) -> Result:
 
 
 def _theme_update(db: Database, a: Args) -> Result:
-    changes = _changes(
-        a,
-        (
-            "name",
-            "primary_colour",
-            "accent_colour",
-            "background_colour",
-            "text_colour",
-            "font_family",
-            "logo_text",
-            "header_text",
-            "footer_text",
-        ),
-    )
+    changes = _changes(a, tenancy_themes.THEME_FIELDS)
     return tenancy_themes.update_theme(db, c.actor_from(a), a.code, **changes), 0
 
 
@@ -194,18 +181,7 @@ def _locale_show(db: Database, a: Args) -> Result:
 
 
 def _locale_update(db: Database, a: Args) -> Result:
-    changes = _changes(
-        a,
-        (
-            "name",
-            "date_pattern",
-            "grouping_separator",
-            "decimal_separator",
-            "week_start",
-            "timezone_name",
-            "time_format",
-        ),
-    )
+    changes = _changes(a, tenancy_locales.LOCALE_FIELDS)
     return tenancy_locales.update_locale(db, c.actor_from(a), a.code, **changes), 0
 
 

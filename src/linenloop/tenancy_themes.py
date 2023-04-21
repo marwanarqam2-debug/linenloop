@@ -26,6 +26,20 @@ from linenloop.records import (
 from linenloop.tenancy import get_tenant, require_active_tenant
 
 THEME_STATUSES = ("active", "retired")
+# One declaration of the editable theme fields: update validation, the
+# CLI change set and the export column list all derive from this tuple
+# so the three can never drift apart.
+THEME_FIELDS = (
+    "name",
+    "primary_colour",
+    "accent_colour",
+    "background_colour",
+    "text_colour",
+    "font_family",
+    "logo_text",
+    "header_text",
+    "footer_text",
+)
 # Generic families and widely available faces only: documents render
 # in mail clients and print stylesheets where web fonts cannot load.
 FONT_FAMILIES = ("sans-serif", "serif", "monospace", "Helvetica", "Arial", "Georgia")
@@ -175,17 +189,7 @@ def update_theme(db: Database, actor: str, code: str, **changes: str) -> Row:
     strand existing text below the contrast floor.
     """
     theme = get_theme(db, code)
-    allowed = {
-        "name",
-        "primary_colour",
-        "accent_colour",
-        "background_colour",
-        "text_colour",
-        "font_family",
-        "logo_text",
-        "header_text",
-        "footer_text",
-    }
+    allowed = set(THEME_FIELDS)
     unknown = sorted(set(changes) - allowed)
     if unknown:
         raise ValidationError(f"unknown theme field(s): {', '.join(unknown)}")

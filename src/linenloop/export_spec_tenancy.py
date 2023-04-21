@@ -12,37 +12,21 @@ who changed a tenant's configuration, or when.
 
 from __future__ import annotations
 
+from linenloop.tenancy_locales import LOCALE_FIELDS
+from linenloop.tenancy_themes import THEME_FIELDS
+
+_HISTORY_TAIL = (
+    "action",
+    "old_value",
+    "new_value",
+    "actor",
+    "reason",
+    "changed_at",
+)
+
 TABLES: dict[str, tuple[str, ...]] = {
-    "document_themes": (
-        "id",
-        "code",
-        "name",
-        "primary_colour",
-        "accent_colour",
-        "background_colour",
-        "text_colour",
-        "font_family",
-        "logo_text",
-        "header_text",
-        "footer_text",
-        "status",
-        "created_at",
-        "updated_at",
-    ),
-    "locale_profiles": (
-        "id",
-        "code",
-        "name",
-        "date_pattern",
-        "grouping_separator",
-        "decimal_separator",
-        "week_start",
-        "timezone_name",
-        "time_format",
-        "status",
-        "created_at",
-        "updated_at",
-    ),
+    "document_themes": ("id", "code", *THEME_FIELDS, "status", "created_at", "updated_at"),
+    "locale_profiles": ("id", "code", *LOCALE_FIELDS, "status", "created_at", "updated_at"),
     "tenants": (
         "id",
         "code",
@@ -73,17 +57,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "updated_by",
         "updated_at",
     ),
-    "tenant_config_history": (
-        "id",
-        "tenant_id",
-        "config_key",
-        "action",
-        "old_value",
-        "new_value",
-        "actor",
-        "reason",
-        "changed_at",
-    ),
+    "tenant_config_history": ("id", "tenant_id", "config_key", *_HISTORY_TAIL),
     "feature_flags": (
         "id",
         "code",
@@ -103,15 +77,5 @@ TABLES: dict[str, tuple[str, ...]] = {
         "updated_by",
         "updated_at",
     ),
-    "tenant_flag_history": (
-        "id",
-        "flag_id",
-        "tenant_id",
-        "action",
-        "old_value",
-        "new_value",
-        "actor",
-        "reason",
-        "changed_at",
-    ),
+    "tenant_flag_history": ("id", "flag_id", "tenant_id", *_HISTORY_TAIL),
 }

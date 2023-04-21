@@ -32,7 +32,10 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "active": ("retired",),
     "retired": ("active",),
 }
-_PROFILE_FIELDS = (
+# One declaration of the profile fields: update validation, the CLI
+# change set and the export column list derive from these tuples.
+LOCALE_FIELDS = (
+    "name",
     "date_pattern",
     "grouping_separator",
     "decimal_separator",
@@ -40,6 +43,7 @@ _PROFILE_FIELDS = (
     "timezone_name",
     "time_format",
 )
+_PROFILE_FIELDS = LOCALE_FIELDS[1:]
 
 
 def _present(row: Row) -> dict[str, Any]:
@@ -81,12 +85,7 @@ def add_locale(
         (
             code,
             v.require_text(name, "name"),
-            fields["date_pattern"],
-            fields["grouping_separator"],
-            fields["decimal_separator"],
-            fields["week_start"],
-            fields["timezone_name"],
-            fields["time_format"],
+            *(fields[field] for field in _PROFILE_FIELDS),
             now,
             now,
         ),
@@ -147,12 +146,7 @@ def update_locale(db: Database, actor: str, code: str, **changes: Any) -> dict[s
         " updated_at = ? WHERE id = ?",
         (
             name,
-            fields["date_pattern"],
-            fields["grouping_separator"],
-            fields["decimal_separator"],
-            fields["week_start"],
-            fields["timezone_name"],
-            fields["time_format"],
+            *(fields[field] for field in _PROFILE_FIELDS),
             utc_now(),
             row["id"],
         ),
