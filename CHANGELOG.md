@@ -6,6 +6,20 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.22.0] - 2023-12-24
+
+### Added
+
+- Tenancy and configuration: tenant registry with membership of
+  customers, sites, plants, users, staff and contracts; isolation
+  reporting and guards over the reference graph; declared typed
+  per-tenant configuration with tenant/global/default resolution,
+  history and audit; feature flags with deterministic rollout and
+  per-tenant overrides; document themes with contrast validation and
+  text/HTML preview; locale profiles with date, number, money and
+  percent formatting (English UI text). Schema v29, export format
+  v26, matching doctor checks.
+
 ## [0.21.0] - 2023-12-24
 
 ### Added
