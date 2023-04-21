@@ -130,6 +130,10 @@ cents; fractional cents are refused.
 | `loadfix` | `generate`, `presets`, `runs`, `verify` |
 | `scale` | `snapshot`, `growth`, `explain`, `checks`, `summary`, `largest`, `coverage` |
 | `carrier` | `add`, `rate`, `rates`, `quote`, `assign`, `assignment`, `assignments`, `complete`, `invoice`, `pay`, `cancel`, `settlement`, `list`, `show`, `pause`, `activate`, `retire` |
+| `tenant` | `add`, `list`, `show`, `update`, `activate`, `suspend`, `close`, `assign`, `reassign`, `unassign`, `members`, `owner`, `check-pair`, `isolation`, `unassigned`, `summary`, `overview` |
+| `tenant-config` | `keys`, `list`, `show`, `effective`, `set`, `unset`, `diff`, `history`, `snapshot`, `flag-add`, `flags`, `flag-show`, `flag-update`, `flag-retire`, `flag-override`, `flag-clear`, `flag-eval`, `flag-matrix`, `flag-overrides`, `flag-history` |
+| `theme` | `add`, `list`, `show`, `update`, `activate`, `retire`, `assign`, `unassign`, `usage`, `preview` |
+| `locale` | `add`, `list`, `show`, `update`, `activate`, `retire`, `assign`, `unassign`, `usage`, `preview` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
