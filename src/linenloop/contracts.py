@@ -14,6 +14,7 @@ from linenloop.items import get_item
 from linenloop.plants import default_plant, require_active_plant
 from linenloop.records import optional_where
 from linenloop.sites import require_active_site
+from linenloop.tenancy_isolation import require_same_tenant
 from linenloop.validation import (
     format_weekdays,
     parse_date,
@@ -59,11 +60,20 @@ def add_contract(
         site_id = int(require_active_site(db, customer_code, site_code)["id"])
     # A contract is served by one plant: named, else the default plant
     # when one exists, else the unassigned legacy pool.
+    serving_plant: str | None = plant_code
     if plant_code:
         plant_id: int | None = int(require_active_plant(db, plant_code)["id"])
     else:
         fallback = default_plant(db)
         plant_id = int(fallback["id"]) if fallback else None
+        serving_plant = str(fallback["code"]) if fallback else None
+    # Tenancy guard: a contract must not join entities assigned to
+    # different tenants. Unassigned entities stay linkable so tenancy
+    # can be adopted gradually (see tenancy_isolation).
+    if site_code:
+        require_same_tenant(db, "customer", customer_code, "site", f"{customer_code}/{site_code}")
+    if serving_plant:
+        require_same_tenant(db, "customer", customer_code, "plant", serving_plant)
     if db.query_one("SELECT id FROM contracts WHERE code = ?", (code,)):
         raise ConflictError(f"contract code already exists: {code}")
     cursor = db.execute(

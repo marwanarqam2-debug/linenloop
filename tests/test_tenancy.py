@@ -307,3 +307,22 @@ def test_tenant_summary_and_overview(db: Database) -> None:
         "members": 2,
         "members_by_kind": {"customer": 1, "site": 1},
     }
+
+
+def test_contract_creation_refuses_cross_tenant_plant(db: Database) -> None:
+    seed_two_tenants(db)
+    tenancy_members.assign_entity(db, ACTOR, "ACME", "customer", "HTL-01")
+    tenancy_members.assign_entity(db, ACTOR, "BETA", "plant", "NORTH")
+    with pytest.raises(ConflictError, match="belongs to tenant"):
+        add_contract(db, ACTOR, "C-1", "HTL-01", "2027-01-01", plant_code="NORTH")
+    # Unassigned customer stays linkable: gradual adoption.
+    contract = add_contract(db, ACTOR, "C-2", "GYM-01", "2027-01-01", plant_code="NORTH")
+    assert contract["code"] == "C-2"
+
+
+def test_contract_creation_refuses_cross_tenant_site(db: Database) -> None:
+    seed_two_tenants(db)
+    tenancy_members.assign_entity(db, ACTOR, "ACME", "customer", "HTL-01")
+    tenancy_members.assign_entity(db, ACTOR, "BETA", "site", "HTL-01/north")
+    with pytest.raises(ConflictError, match="belongs to tenant"):
+        add_contract(db, ACTOR, "C-1", "HTL-01", "2027-01-01", site_code="north")
