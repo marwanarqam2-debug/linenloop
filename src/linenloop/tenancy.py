@@ -226,3 +226,58 @@ def tenancy_overview(db: Database) -> dict[str, Any]:
         "members": sum(by_kind.values()),
         "members_by_kind": by_kind,
     }
+
+
+# Tenant branding assignments (theme/locale) share one shape: a code
+# column on tenants, an audit action, and a usage count. The column
+# and table names come only from this closed allowlist.
+_ASSIGNMENT_COLUMNS = {
+    "theme_code": ("theme", "theme"),
+    "locale_code": ("locale", "locale profile"),
+}
+_USAGE_TABLES = {"document_themes": "theme_code", "locale_profiles": "locale_code"}
+
+
+def clear_tenant_assignment(db: Database, actor: str, tenant_code: str, column: str) -> Row:
+    """Clear a tenant's theme/locale assignment, audited."""
+    assignment = _ASSIGNMENT_COLUMNS.get(column)
+    if assignment is None:
+        raise StateError(f"unknown tenant assignment column: {column}")
+    label, noun = assignment
+    tenant = get_tenant(db, tenant_code)
+    if not tenant[column]:
+        raise StateError(f"tenant {tenant_code} has no {noun} assigned")
+    db.execute(
+        f"UPDATE tenants SET {column} = NULL, updated_at = ? WHERE id = ?",  # noqa: S608
+        (utc_now(), tenant["id"]),
+    )
+    db.audit(
+        actor,
+        f"tenant.{label}",
+        "tenant",
+        int(tenant["id"]),
+        {"code": tenant_code, label: "", "previous": tenant[column]},
+    )
+    return get_tenant(db, tenant_code)
+
+
+def assignment_usage(db: Database, table: str) -> list[dict[str, Any]]:
+    """Theme/locale rows with tenant counts, unused ones included."""
+    column = _USAGE_TABLES.get(table)
+    if column is None:
+        raise StateError(f"unknown usage table: {table}")
+    rows = db.query(
+        f"SELECT x.code, x.name, x.status, COUNT(t.id) AS tenants"  # noqa: S608
+        f" FROM {table} x LEFT JOIN tenants t ON t.{column} = x.code"
+        " GROUP BY x.code, x.name, x.status ORDER BY x.code"
+    )
+    return [
+        {
+            "code": row["code"],
+            "name": row["name"],
+            "status": row["status"],
+            "tenants": int(row["tenants"]),
+            "unused": int(row["tenants"]) == 0,
+        }
+        for row in rows
+    ]

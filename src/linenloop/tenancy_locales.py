@@ -19,7 +19,12 @@ from linenloop.records import (
     fetch_by_code,
     list_coded,
 )
-from linenloop.tenancy import get_tenant, require_active_tenant
+from linenloop.tenancy import (
+    assignment_usage,
+    clear_tenant_assignment,
+    get_tenant,
+    require_active_tenant,
+)
 from linenloop.tenancy_format import (
     DEFAULT_PROFILE,
     format_preview,
@@ -121,13 +126,7 @@ def list_locales(db: Database, status: str | None = None, limit: int = 500) -> l
 @mutation
 def update_locale(db: Database, actor: str, code: str, **changes: Any) -> dict[str, Any]:
     """Update profile fields; the merged profile is re-validated whole."""
-    row = fetch_by_code(
-        db,
-        "SELECT * FROM locale_profiles WHERE code = ?",
-        code,
-        "locale profile",
-        "locale code",
-    )
+    row = get_locale(db, code)
     allowed = {"name", *_PROFILE_FIELDS}
     unknown = sorted(set(changes) - allowed)
     if unknown:
@@ -165,13 +164,7 @@ def update_locale(db: Database, actor: str, code: str, **changes: Any) -> dict[s
 def set_locale_status(db: Database, actor: str, code: str, status: str) -> dict[str, Any]:
     """Retire or reactivate a profile; retiring refuses while in use."""
     status = v.require_choice(status, LOCALE_STATUSES, "status")
-    row = fetch_by_code(
-        db,
-        "SELECT * FROM locale_profiles WHERE code = ?",
-        code,
-        "locale profile",
-        "locale code",
-    )
+    row = get_locale(db, code)
     check_transition(str(row["status"]), status, _TRANSITIONS, "locale profile", code)
     if status == "retired":
         users = db.query_one("SELECT COUNT(*) AS n FROM tenants WHERE locale_code = ?", (code,))
@@ -219,21 +212,7 @@ def assign_locale(db: Database, actor: str, tenant_code: str, locale_code: str) 
 
 @mutation
 def unassign_locale(db: Database, actor: str, tenant_code: str) -> Row:
-    tenant = get_tenant(db, tenant_code)
-    if not tenant["locale_code"]:
-        raise StateError(f"tenant {tenant_code} has no locale profile assigned")
-    db.execute(
-        "UPDATE tenants SET locale_code = NULL, updated_at = ? WHERE id = ?",
-        (utc_now(), tenant["id"]),
-    )
-    db.audit(
-        actor,
-        "tenant.locale",
-        "tenant",
-        int(tenant["id"]),
-        {"code": tenant_code, "locale": "", "previous": tenant["locale_code"]},
-    )
-    return get_tenant(db, tenant_code)
+    return clear_tenant_assignment(db, actor, tenant_code, "locale_code")
 
 
 def tenant_locale(db: Database, tenant_code: str) -> dict[str, Any]:
@@ -250,21 +229,7 @@ def tenant_locale(db: Database, tenant_code: str) -> dict[str, Any]:
 
 
 def locale_usage(db: Database) -> list[dict[str, Any]]:
-    rows = db.query(
-        "SELECT lp.code, lp.name, lp.status, COUNT(t.id) AS tenants"
-        " FROM locale_profiles lp LEFT JOIN tenants t ON t.locale_code = lp.code"
-        " GROUP BY lp.code, lp.name, lp.status ORDER BY lp.code"
-    )
-    return [
-        {
-            "code": row["code"],
-            "name": row["name"],
-            "status": row["status"],
-            "tenants": int(row["tenants"]),
-            "unused": int(row["tenants"]) == 0,
-        }
-        for row in rows
-    ]
+    return assignment_usage(db, "locale_profiles")
 
 
 def locale_preview(

@@ -28,6 +28,7 @@ from linenloop.records import (
     list_coded,
 )
 from linenloop.tenancy import get_tenant, require_active_tenant
+from linenloop.tenancy_history import record_history
 
 FLAG_STATUSES = ("active", "retired")
 OVERRIDE_STATES = ("on", "off")
@@ -69,11 +70,12 @@ def add_flag(
         ),
     )
     flag_id = int(cursor.lastrowid or 0)
-    _record_history(
+    record_history(
         db,
-        actor,
+        "tenant_flag_history",
         flag_id,
         0,
+        actor,
         "create",
         None,
         f"base={'on' if base_enabled else 'off'} rollout={rollout_percent}",
@@ -126,7 +128,7 @@ def update_flag(
         (1 if new_base else 0, new_rollout, utc_now(), flag["id"]),
     )
     new = f"base={'on' if new_base else 'off'} rollout={new_rollout}"
-    _record_history(db, actor, int(flag["id"]), 0, "update", old, new, reason)
+    record_history(db, "tenant_flag_history", int(flag["id"]), 0, actor, "update", old, new, reason)
     db.audit(
         actor,
         "flag.update",
@@ -146,7 +148,9 @@ def retire_flag(db: Database, actor: str, code: str, reason: str = "") -> Row:
         "UPDATE feature_flags SET status = 'retired', updated_at = ? WHERE id = ?",
         (utc_now(), flag["id"]),
     )
-    _record_history(db, actor, int(flag["id"]), 0, "retire", "active", "retired", reason)
+    record_history(
+        db, "tenant_flag_history", int(flag["id"]), 0, actor, "retire", "active", "retired", reason
+    )
     db.audit(actor, "flag.retire", "feature_flag", int(flag["id"]), {"code": code})
     return get_flag(db, code)
 
@@ -178,7 +182,17 @@ def set_flag_override(
             " updated_at) VALUES (?, ?, ?, ?, ?)",
             (flag["id"], tenant["id"], state, actor, utc_now()),
         )
-    _record_history(db, actor, int(flag["id"]), int(tenant["id"]), "override", old, state, reason)
+    record_history(
+        db,
+        "tenant_flag_history",
+        int(flag["id"]),
+        int(tenant["id"]),
+        actor,
+        "override",
+        old,
+        state,
+        reason,
+    )
     db.audit(
         actor,
         "flag.override",
@@ -203,11 +217,12 @@ def clear_flag_override(
     if existing is None:
         raise NotFoundError(f"flag {code} has no override for tenant {tenant_code}")
     db.execute("DELETE FROM tenant_flag_overrides WHERE id = ?", (existing["id"],))
-    _record_history(
+    record_history(
         db,
-        actor,
+        "tenant_flag_history",
         int(flag["id"]),
         int(tenant["id"]),
+        actor,
         "clear-override",
         str(existing["state"]),
         None,
@@ -276,29 +291,3 @@ def evaluate_flag(
     else:
         result["reason"] = "outside rollout"
     return result
-
-
-def _record_history(
-    db: Database,
-    actor: str,
-    flag_id: int,
-    tenant_id: int,
-    action: str,
-    old: str | None,
-    new: str | None,
-    reason: str,
-) -> None:
-    db.execute(
-        "INSERT INTO tenant_flag_history (flag_id, tenant_id, action, old_value, new_value,"
-        " actor, reason, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            flag_id,
-            tenant_id,
-            action,
-            old,
-            new,
-            actor,
-            v.optional_text(reason, "reason"),
-            utc_now(),
-        ),
-    )

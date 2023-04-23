@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError, StateError
 from linenloop.tenancy_config_keys import (
@@ -44,6 +43,7 @@ __all__ = [
     "unset_config_value",
 ]
 from linenloop.tenancy import get_tenant, require_active_tenant
+from linenloop.tenancy_history import record_history
 
 
 def _scope_tenant_id(db: Database, spec: ConfigKey, tenant_code: str | None) -> int:
@@ -91,7 +91,9 @@ def set_config_value(
             " updated_by, updated_at) VALUES (?, ?, ?, ?, ?)",
             (tenant_id, spec.key, canonical, actor, now),
         )
-    _record_history(db, actor, tenant_id, spec.key, "set", old, canonical, reason)
+    record_history(
+        db, "tenant_config_history", tenant_id, spec.key, actor, "set", old, canonical, reason
+    )
     db.audit(
         actor,
         "tenant_config.set",
@@ -118,11 +120,12 @@ def unset_config_value(
         scope = f"tenant {tenant_code}" if tenant_code else "the global scope"
         raise NotFoundError(f"{spec.key} is not set for {scope}")
     db.execute("DELETE FROM tenant_config_values WHERE id = ?", (existing["id"],))
-    _record_history(
+    record_history(
         db,
-        actor,
+        "tenant_config_history",
         tenant_id,
         spec.key,
+        actor,
         "unset",
         str(existing["value_text"]),
         None,
@@ -136,32 +139,6 @@ def unset_config_value(
         {"key": spec.key, "tenant": tenant_code or "", "old": existing["value_text"]},
     )
     return effective_config(db, spec.key, tenant_code)
-
-
-def _record_history(
-    db: Database,
-    actor: str,
-    tenant_id: int,
-    key: str,
-    action: str,
-    old: str | None,
-    new: str | None,
-    reason: str,
-) -> None:
-    db.execute(
-        "INSERT INTO tenant_config_history (tenant_id, config_key, action, old_value,"
-        " new_value, actor, reason, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            tenant_id,
-            key,
-            action,
-            old,
-            new,
-            actor,
-            v.optional_text(reason, "reason"),
-            utc_now(),
-        ),
-    )
 
 
 def effective_config(db: Database, key: str, tenant_code: str | None = None) -> dict[str, Any]:

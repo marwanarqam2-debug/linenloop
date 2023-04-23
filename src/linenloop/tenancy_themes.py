@@ -23,7 +23,12 @@ from linenloop.records import (
     fetch_by_code,
     list_coded,
 )
-from linenloop.tenancy import get_tenant, require_active_tenant
+from linenloop.tenancy import (
+    assignment_usage,
+    clear_tenant_assignment,
+    get_tenant,
+    require_active_tenant,
+)
 
 THEME_STATUSES = ("active", "retired")
 # One declaration of the editable theme fields: update validation, the
@@ -277,21 +282,7 @@ def assign_theme(db: Database, actor: str, tenant_code: str, theme_code: str) ->
 
 @mutation
 def unassign_theme(db: Database, actor: str, tenant_code: str) -> Row:
-    tenant = get_tenant(db, tenant_code)
-    if not tenant["theme_code"]:
-        raise StateError(f"tenant {tenant_code} has no theme assigned")
-    db.execute(
-        "UPDATE tenants SET theme_code = NULL, updated_at = ? WHERE id = ?",
-        (utc_now(), tenant["id"]),
-    )
-    db.audit(
-        actor,
-        "tenant.theme",
-        "tenant",
-        int(tenant["id"]),
-        {"code": tenant_code, "theme": "", "previous": tenant["theme_code"]},
-    )
-    return get_tenant(db, tenant_code)
+    return clear_tenant_assignment(db, actor, tenant_code, "theme_code")
 
 
 def tenant_theme(db: Database, tenant_code: str) -> dict[str, Any]:
@@ -305,19 +296,4 @@ def tenant_theme(db: Database, tenant_code: str) -> dict[str, Any]:
 
 
 def theme_usage(db: Database) -> list[dict[str, Any]]:
-    """Themes with their tenant counts, unused ones included."""
-    rows = db.query(
-        "SELECT th.code, th.name, th.status, COUNT(t.id) AS tenants"
-        " FROM document_themes th LEFT JOIN tenants t ON t.theme_code = th.code"
-        " GROUP BY th.code, th.name, th.status ORDER BY th.code"
-    )
-    return [
-        {
-            "code": row["code"],
-            "name": row["name"],
-            "status": row["status"],
-            "tenants": int(row["tenants"]),
-            "unused": int(row["tenants"]) == 0,
-        }
-        for row in rows
-    ]
+    return assignment_usage(db, "document_themes")

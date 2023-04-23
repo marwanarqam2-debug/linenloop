@@ -29,11 +29,7 @@ def list_flag_overrides(
     tenant_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if code is not None:
-        get_flag(db, code)
-    if tenant_code is not None:
-        get_tenant(db, tenant_code)
+    _validate_filters(db, code, tenant_code, limit)
     return db.query(
         "SELECT o.id, f.code AS flag_code, t.code AS tenant_code, o.state,"
         " o.updated_by, o.updated_at FROM tenant_flag_overrides o"
@@ -51,12 +47,7 @@ def flag_history(
     tenant_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
-    if code is not None:
-        get_flag(db, code)
-    tenant_id: int | None = None
-    if tenant_code is not None:
-        tenant_id = int(get_tenant(db, tenant_code)["id"])
+    tenant_id = _validate_filters(db, code, tenant_code, limit)
     return db.query(
         "SELECT h.id, f.code AS flag_code, COALESCE(t.code, '') AS tenant_code, h.action,"
         " h.old_value, h.new_value, h.actor, h.reason, h.changed_at"
@@ -66,3 +57,15 @@ def flag_history(
         " ORDER BY h.id DESC LIMIT ?",
         (code, code, tenant_id, tenant_id, limit),
     )
+
+
+def _validate_filters(
+    db: Database, code: str | None, tenant_code: str | None, limit: int
+) -> int | None:
+    """Validate listing filters; returns the tenant id when named."""
+    v.require_int(limit, "limit", 1, 10000)
+    if code is not None:
+        get_flag(db, code)
+    if tenant_code is not None:
+        return int(get_tenant(db, tenant_code)["id"])
+    return None
