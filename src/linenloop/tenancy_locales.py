@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from linenloop import tenancy
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
@@ -18,12 +19,6 @@ from linenloop.records import (
     ensure_new_code,
     fetch_by_code,
     list_coded,
-)
-from linenloop.tenancy import (
-    assignment_usage,
-    clear_tenant_assignment,
-    get_tenant,
-    require_active_tenant,
 )
 from linenloop.tenancy_format import (
     DEFAULT_PROFILE,
@@ -188,7 +183,7 @@ def set_locale_status(db: Database, actor: str, code: str, status: str) -> dict[
 
 @mutation
 def assign_locale(db: Database, actor: str, tenant_code: str, locale_code: str) -> Row:
-    tenant = require_active_tenant(db, tenant_code)
+    tenant = tenancy.require_active_tenant(db, tenant_code)
     profile = get_locale(db, locale_code)
     if profile["status"] != "active":
         raise StateError(f"locale profile {locale_code} is {profile['status']}")
@@ -207,17 +202,17 @@ def assign_locale(db: Database, actor: str, tenant_code: str, locale_code: str) 
             "previous": tenant["locale_code"] or "",
         },
     )
-    return get_tenant(db, tenant_code)
+    return tenancy.get_tenant(db, tenant_code)
 
 
 @mutation
 def unassign_locale(db: Database, actor: str, tenant_code: str) -> Row:
-    return clear_tenant_assignment(db, actor, tenant_code, "locale_code")
+    return tenancy.clear_tenant_assignment(db, actor, tenant_code, "locale_code")
 
 
 def tenant_locale(db: Database, tenant_code: str) -> dict[str, Any]:
     """A tenant's effective profile, defaulting when none is assigned."""
-    tenant = get_tenant(db, tenant_code)
+    tenant = tenancy.get_tenant(db, tenant_code)
     if tenant["locale_code"]:
         profile = get_locale(db, str(tenant["locale_code"]))
         profile["source"] = "assigned"
@@ -229,7 +224,7 @@ def tenant_locale(db: Database, tenant_code: str) -> dict[str, Any]:
 
 
 def locale_usage(db: Database) -> list[dict[str, Any]]:
-    return assignment_usage(db, "locale_profiles")
+    return tenancy.assignment_usage(db, "locale_profiles")
 
 
 def locale_preview(

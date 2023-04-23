@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from linenloop import tenancy
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
@@ -22,12 +23,6 @@ from linenloop.records import (
     ensure_new_code,
     fetch_by_code,
     list_coded,
-)
-from linenloop.tenancy import (
-    assignment_usage,
-    clear_tenant_assignment,
-    get_tenant,
-    require_active_tenant,
 )
 
 THEME_STATUSES = ("active", "retired")
@@ -258,7 +253,7 @@ def set_theme_status(db: Database, actor: str, code: str, status: str) -> Row:
 @mutation
 def assign_theme(db: Database, actor: str, tenant_code: str, theme_code: str) -> Row:
     """Brand a tenant's documents with a theme."""
-    tenant = require_active_tenant(db, tenant_code)
+    tenant = tenancy.require_active_tenant(db, tenant_code)
     theme = get_theme(db, theme_code)
     if theme["status"] != "active":
         raise StateError(f"theme {theme_code} is {theme['status']}")
@@ -277,17 +272,17 @@ def assign_theme(db: Database, actor: str, tenant_code: str, theme_code: str) ->
             "previous": tenant["theme_code"] or "",
         },
     )
-    return get_tenant(db, tenant_code)
+    return tenancy.get_tenant(db, tenant_code)
 
 
 @mutation
 def unassign_theme(db: Database, actor: str, tenant_code: str) -> Row:
-    return clear_tenant_assignment(db, actor, tenant_code, "theme_code")
+    return tenancy.clear_tenant_assignment(db, actor, tenant_code, "theme_code")
 
 
 def tenant_theme(db: Database, tenant_code: str) -> dict[str, Any]:
     """A tenant's effective theme, defaulting when none is assigned."""
-    tenant = get_tenant(db, tenant_code)
+    tenant = tenancy.get_tenant(db, tenant_code)
     if tenant["theme_code"]:
         theme = dict(get_theme(db, str(tenant["theme_code"])))
         theme["source"] = "assigned"
@@ -296,4 +291,4 @@ def tenant_theme(db: Database, tenant_code: str) -> dict[str, Any]:
 
 
 def theme_usage(db: Database) -> list[dict[str, Any]]:
-    return assignment_usage(db, "document_themes")
+    return tenancy.assignment_usage(db, "document_themes")
