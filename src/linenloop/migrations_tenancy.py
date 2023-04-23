@@ -21,10 +21,20 @@ can reference its assigned theme and locale by code.
 
 from __future__ import annotations
 
+# Both history tables share this event shape; one fragment keeps the
+# columns identical by construction.
+_HISTORY_COLUMNS = """            action TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            actor TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            changed_at TEXT NOT NULL
+"""
+
 TENANCY_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         29,
-        """
+        f"""
         CREATE TABLE document_themes (
             id INTEGER PRIMARY KEY,
             code TEXT NOT NULL UNIQUE,
@@ -95,13 +105,7 @@ TENANCY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             tenant_id INTEGER NOT NULL DEFAULT 0,
             config_key TEXT NOT NULL,
-            action TEXT NOT NULL,
-            old_value TEXT,
-            new_value TEXT,
-            actor TEXT NOT NULL,
-            reason TEXT NOT NULL DEFAULT '',
-            changed_at TEXT NOT NULL
-        );
+{_HISTORY_COLUMNS}        );
         CREATE INDEX idx_tenant_config_history
             ON tenant_config_history(config_key, tenant_id, id);
         CREATE TABLE feature_flags (
@@ -130,13 +134,7 @@ TENANCY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             flag_id INTEGER NOT NULL REFERENCES feature_flags(id),
             tenant_id INTEGER NOT NULL DEFAULT 0,
-            action TEXT NOT NULL,
-            old_value TEXT,
-            new_value TEXT,
-            actor TEXT NOT NULL,
-            reason TEXT NOT NULL DEFAULT '',
-            changed_at TEXT NOT NULL
-        );
+{_HISTORY_COLUMNS}        );
         CREATE INDEX idx_tenant_flag_history ON tenant_flag_history(flag_id, tenant_id, id);
         """,
     ),
