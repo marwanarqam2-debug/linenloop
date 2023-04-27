@@ -24,6 +24,7 @@ from linenloop.migrations_resilience import RESILIENCE_MIGRATIONS
 from linenloop.migrations_simulation import SIMULATION_MIGRATIONS
 from linenloop.migrations_sustainability import SUSTAINABILITY_MIGRATIONS
 from linenloop.migrations_telemetry import TELEMETRY_MIGRATIONS
+from linenloop.migrations_tenancy import TENANCY_MIGRATIONS
 from linenloop.migrations_workflow import WORKFLOW_MIGRATIONS
 
 _EARLY: tuple[tuple[int, str], ...] = (
@@ -332,4 +333,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + DATAPLAT_MIGRATIONS
     + LOGISTICS_MIGRATIONS
     + RESILIENCE_MIGRATIONS
+    + TENANCY_MIGRATIONS
 )

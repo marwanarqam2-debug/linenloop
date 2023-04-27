@@ -112,6 +112,10 @@ _CODED_TABLES = frozenset(
         "benchmark_runs",
         "scale_snapshots",
         "load_fixture_runs",
+        "tenants",
+        "document_themes",
+        "locale_profiles",
+        "feature_flags",
     }
 )
 
