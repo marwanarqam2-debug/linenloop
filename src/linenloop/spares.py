@@ -195,13 +195,7 @@ def recommend_min_max(
     mean, stddev, total = common.usage_by_consumable(db, on, window_days).get(
         int(profile["consumable_id"]), (0.0, 0.0, 0)
     )
-    band = maths.min_max(
-        mean,
-        stddev,
-        int(profile["lead_time_days"]),
-        int(profile["review_days"]),
-        int(profile["service_level_percent"]),
-    )
+    band = _band_for(profile, mean, stddev)
     on_hand = common.on_hand_by_consumable(db, None).get(int(profile["consumable_id"]), 0)
     return {
         "consumable_code": consumable_code,
@@ -284,13 +278,7 @@ def optimisation_report(
     for profile in list_profiles(db):
         consumable_id = int(profile["consumable_id"])
         mean, stddev, _total = usage.get(consumable_id, (0.0, 0.0, 0))
-        band = maths.min_max(
-            mean,
-            stddev,
-            int(profile["lead_time_days"]),
-            int(profile["review_days"]),
-            int(profile["service_level_percent"]),
-        )
+        band = _band_for(profile, mean, stddev)
         costs = {
             "unit_cost_cents": int(profile["unit_cost_cents"]),
             "holding_rate_bps": int(profile["holding_rate_bps"]),
@@ -370,3 +358,13 @@ def suggest_profile_cost(db: Database, consumable_code: str) -> Row:
             "SELECT lead_time_days FROM suppliers WHERE id = ?", (offer["supplier_id"],)
         )["lead_time_days"],  # type: ignore[index]
     }
+
+
+def _band_for(profile: Row, mean: float, stddev: float) -> maths.MinMax:
+    return maths.min_max(
+        mean,
+        stddev,
+        int(profile["lead_time_days"]),
+        int(profile["review_days"]),
+        int(profile["service_level_percent"]),
+    )

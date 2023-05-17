@@ -228,11 +228,7 @@ def generate_proposals(db: Database, actor: str, code_prefix: str, as_of: str) -
     hand_map, order_map = common.stock_maps(db)
     created: list[Row] = []
     for agreement in agreements:
-        plant_id = int(agreement["plant_id"]) if agreement["plant_id"] else None
-        consumable_id = int(agreement["consumable_id"])
-        on_hand = common.map_total(hand_map, consumable_id, plant_id)
-        on_order = common.map_total(order_map, consumable_id, plant_id)
-        projected = on_hand + on_order
+        on_hand, _on_order, projected = _projected(hand_map, order_map, agreement)
         if projected >= int(agreement["min_quantity"]):
             continue
         open_row = db.query_one(
@@ -363,11 +359,7 @@ def compliance_report(db: Database, supplier_code: str | None = None) -> list[Ro
     hand_map, order_map = common.stock_maps(db)
     result: list[Row] = []
     for agreement in agreements:
-        plant_id = int(agreement["plant_id"]) if agreement["plant_id"] else None
-        consumable_id = int(agreement["consumable_id"])
-        on_hand = common.map_total(hand_map, consumable_id, plant_id)
-        on_order = common.map_total(order_map, consumable_id, plant_id)
-        projected = on_hand + on_order
+        on_hand, on_order, projected = _projected(hand_map, order_map, agreement)
         minimum, maximum = int(agreement["min_quantity"]), int(agreement["max_quantity"])
         band = (
             "below_min"
@@ -398,3 +390,16 @@ def compliance_report(db: Database, supplier_code: str | None = None) -> list[Ro
             }
         )
     return sorted(result, key=lambda row: (int(row["score_bps"]), str(row["agreement_code"])))
+
+
+def _projected(
+    hand_map: dict[tuple[int, int], int],
+    order_map: dict[tuple[int, int], int],
+    agreement: Row,
+) -> tuple[int, int, int]:
+    """(on hand, on order, projected) from batched stock maps."""
+    plant_id = int(agreement["plant_id"]) if agreement["plant_id"] else None
+    consumable_id = int(agreement["consumable_id"])
+    on_hand = common.map_total(hand_map, consumable_id, plant_id)
+    on_order = common.map_total(order_map, consumable_id, plant_id)
+    return on_hand, on_order, on_hand + on_order
