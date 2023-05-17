@@ -14,22 +14,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from linenloop import sourcing_agreements as agreements
 from linenloop import validation as v
-from linenloop.consumables import get_consumable
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.plants import get_plant
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
-from linenloop.suppliers import get_supplier_product, require_active_supplier
+from linenloop.records import ensure_new_code, fetch_by_code
 
-AGREEMENT_STATUSES = ("draft", "active", "suspended", "closed")
+AGREEMENT_STATUSES = agreements.AGREEMENT_STATUSES
 PAYABLE_STATUSES = ("open", "settled")
-_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "closed"),
-    "active": ("suspended", "closed"),
-    "suspended": ("active", "closed"),
-    "closed": (),
-}
 _SELECT = (
     "SELECT ca.*, s.code AS supplier_code, p.code AS plant_code,"
     " c.code AS consumable_code, c.unit,"
@@ -41,6 +33,15 @@ _SELECT = (
     " FROM consignment_agreements ca JOIN suppliers s ON s.id = ca.supplier_id"
     " LEFT JOIN plants p ON p.id = ca.plant_id"
     " JOIN consumables c ON c.id = ca.consumable_id"
+)
+
+_SPEC = agreements.AgreementSpec(
+    table="consignment_agreements",
+    alias="ca",
+    label="consignment agreement",
+    audit_prefix="consignment",
+    entity="consignment_agreement",
+    select=_SELECT,
 )
 
 
@@ -67,13 +68,9 @@ def add_agreement(
     notes: str = "",
 ) -> Row:
     code = v.require_code(code, "consignment agreement code")
-    supplier = require_active_supplier(db, supplier_code)
-    consumable = get_consumable(db, consumable_code)
-    plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
-    if sku:
-        product = get_supplier_product(db, supplier_code, sku)
-        if int(product["consumable_id"] or 0) != int(consumable["id"]):
-            raise ConflictError(f"sku {sku} does not map to consumable {consumable_code}")
+    supplier, consumable, plant_id = agreements.resolve_parties(
+        db, supplier_code, consumable_code, plant_code, sku
+    )
     start = v.parse_date(starts_on, "start date")
     end = v.parse_date(ends_on, "end date") if ends_on else None
     if end and end < start:
@@ -129,20 +126,12 @@ def list_agreements(
     supplier_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    status = v.check_listing(limit, status, AGREEMENT_STATUSES)
-    return db.query(
-        f"{_SELECT} WHERE (? IS NULL OR ca.status = ?) AND (? IS NULL OR s.code = ?)"
-        " ORDER BY ca.code LIMIT ?",
-        (status, status, supplier_code, supplier_code, limit),
-    )
+    return agreements.list_agreements(db, _SPEC, status, supplier_code, limit)
 
 
 @mutation
 def set_agreement_status(db: Database, actor: str, code: str, status: str) -> Row:
-    status = v.require_choice(status, AGREEMENT_STATUSES, "status")
-    agreement = get_agreement(db, code)
-    check_transition(str(agreement["status"]), status, _TRANSITIONS, "consignment agreement", code)
-    if status == "closed":
+    def close_guard(agreement: Row) -> None:
         if int(agreement["held_quantity"]) > 0:
             raise ConflictError(
                 f"agreement {code} still holds {agreement['held_quantity']}"
@@ -153,16 +142,9 @@ def set_agreement_status(db: Database, actor: str, code: str, status: str) -> Ro
                 f"agreement {code} has open payables of"
                 f" {agreement['open_payable_cents']}c; settle them before closing"
             )
-    db.execute(
-        "UPDATE consignment_agreements SET status = ? WHERE id = ?",
-        (status, agreement["id"]),
-    )
-    db.audit(
-        actor,
-        "consignment.status",
-        "consignment_agreement",
-        int(agreement["id"]),
-        {"code": code, "from": agreement["status"], "to": status},
+
+    agreements.set_agreement_status(
+        db, _SPEC, actor, code, status, get_agreement(db, code), close_guard
     )
     return get_agreement(db, code)
 
@@ -206,12 +188,7 @@ def _move(
 
 
 def _require_active(db: Database, code: str) -> Row:
-    agreement = get_agreement(db, code)
-    if agreement["status"] != "active":
-        raise StateError(
-            f"consignment agreement {code} is {agreement['status']}; stock cannot move"
-        )
-    return agreement
+    return agreements.require_active(_SPEC, get_agreement(db, code), code, "stock cannot move")
 
 
 @mutation

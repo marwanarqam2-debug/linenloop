@@ -13,25 +13,18 @@ overfill is the supplier's cash sitting on our shelf.
 
 from __future__ import annotations
 
+from linenloop import sourcing_agreements as agreements
 from linenloop import sourcing_common as common
 from linenloop import sourcing_math as maths
 from linenloop import validation as v
-from linenloop.consumables import get_consumable
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.plants import get_plant
 from linenloop.purchase_orders import add_po_line, create_purchase_order
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
-from linenloop.suppliers import get_supplier_product, require_active_supplier
+from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.suppliers import get_supplier_product
 
-AGREEMENT_STATUSES = ("draft", "active", "suspended", "closed")
+AGREEMENT_STATUSES = agreements.AGREEMENT_STATUSES
 PROPOSAL_STATUSES = ("proposed", "accepted", "rejected", "converted")
-_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "closed"),
-    "active": ("suspended", "closed"),
-    "suspended": ("active", "closed"),
-    "closed": (),
-}
 _SELECT = (
     "SELECT va.*, s.code AS supplier_code, p.code AS plant_code,"
     " c.code AS consumable_code, c.unit"
@@ -47,6 +40,15 @@ _PROPOSAL_SELECT = (
     " JOIN suppliers s ON s.id = va.supplier_id"
     " JOIN consumables c ON c.id = va.consumable_id"
     " LEFT JOIN purchase_orders po ON po.id = vp.purchase_order_id"
+)
+
+_SPEC = agreements.AgreementSpec(
+    table="vmi_agreements",
+    alias="va",
+    label="vmi agreement",
+    audit_prefix="vmi",
+    entity="vmi_agreement",
+    select=_SELECT,
 )
 
 
@@ -66,16 +68,13 @@ def add_agreement(
     notes: str = "",
 ) -> Row:
     code = v.require_code(code, "vmi agreement code")
-    supplier = require_active_supplier(db, supplier_code)
-    consumable = get_consumable(db, consumable_code)
-    product = get_supplier_product(db, supplier_code, sku)
-    if int(product["consumable_id"] or 0) != int(consumable["id"]):
-        raise ConflictError(f"sku {sku} does not map to consumable {consumable_code}")
+    supplier, consumable, plant_id = agreements.resolve_parties(
+        db, supplier_code, consumable_code, plant_code, sku
+    )
     v.require_int(min_quantity, "min quantity", 0, 1000000000)
     v.require_int(max_quantity, "max quantity", 1, 1000000000)
     if max_quantity <= min_quantity:
         raise ConflictError("max quantity must exceed min quantity")
-    plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
     clash = db.query_one(
         "SELECT code FROM vmi_agreements WHERE consumable_id = ? AND plant_id IS ?"
         " AND status IN ('draft', 'active', 'suspended')",
@@ -122,20 +121,12 @@ def list_agreements(
     supplier_code: str | None = None,
     limit: int = 500,
 ) -> list[Row]:
-    status = v.check_listing(limit, status, AGREEMENT_STATUSES)
-    return db.query(
-        f"{_SELECT} WHERE (? IS NULL OR va.status = ?) AND (? IS NULL OR s.code = ?)"
-        " ORDER BY va.code LIMIT ?",
-        (status, status, supplier_code, supplier_code, limit),
-    )
+    return agreements.list_agreements(db, _SPEC, status, supplier_code, limit)
 
 
 @mutation
 def set_agreement_status(db: Database, actor: str, code: str, status: str) -> Row:
-    status = v.require_choice(status, AGREEMENT_STATUSES, "status")
-    agreement = get_agreement(db, code)
-    check_transition(str(agreement["status"]), status, _TRANSITIONS, "vmi agreement", code)
-    if status == "closed":
+    def close_guard(agreement: Row) -> None:
         open_proposals = db.query_one(
             "SELECT COUNT(*) AS n FROM vmi_proposals"
             " WHERE agreement_id = ? AND status IN ('proposed', 'accepted')",
@@ -143,13 +134,9 @@ def set_agreement_status(db: Database, actor: str, code: str, status: str) -> Ro
         )
         if open_proposals and int(open_proposals["n"]) > 0:
             raise ConflictError(f"agreement {code} has {open_proposals['n']} open proposal(s)")
-    db.execute("UPDATE vmi_agreements SET status = ? WHERE id = ?", (status, agreement["id"]))
-    db.audit(
-        actor,
-        "vmi.status",
-        "vmi_agreement",
-        int(agreement["id"]),
-        {"code": code, "from": agreement["status"], "to": status},
+
+    agreements.set_agreement_status(
+        db, _SPEC, actor, code, status, get_agreement(db, code), close_guard
     )
     return get_agreement(db, code)
 
