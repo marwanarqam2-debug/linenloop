@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from linenloop import validation as v
 from linenloop.db import Database, Row
+from linenloop.plants import get_plant
 
 
 def usage_by_consumable(
@@ -59,6 +60,19 @@ def on_hand_by_consumable(db: Database, plant_id: int | None) -> dict[int, int]:
     return {int(row["consumable_id"]): int(row["quantity"]) for row in rows}
 
 
+_ON_ORDER_FROM = (
+    " FROM purchase_order_lines l"
+    " JOIN purchase_orders po ON po.id = l.purchase_order_id"
+    " LEFT JOIN supplier_products p"
+    "   ON p.supplier_id = po.supplier_id AND p.sku = l.sku"
+    " WHERE l.consumable_id IS NOT NULL"
+    " AND po.status IN ('approved', 'sent', 'partially_received')"
+)
+_ON_ORDER_SUM = (
+    " SUM((l.quantity - l.received_quantity) * COALESCE(p.pack_quantity, 1)) AS quantity"
+)
+
+
 def on_order_by_consumable(db: Database, plant_id: int | None) -> dict[int, int]:
     """Base units already committed on open purchase orders, per consumable.
 
@@ -67,14 +81,7 @@ def on_order_by_consumable(db: Database, plant_id: int | None) -> dict[int, int]
     one base unit per pack rather than vanishing.
     """
     rows = db.query(
-        "SELECT l.consumable_id,"
-        " SUM((l.quantity - l.received_quantity) * COALESCE(p.pack_quantity, 1)) AS quantity"
-        " FROM purchase_order_lines l"
-        " JOIN purchase_orders po ON po.id = l.purchase_order_id"
-        " LEFT JOIN supplier_products p"
-        "   ON p.supplier_id = po.supplier_id AND p.sku = l.sku"
-        " WHERE l.consumable_id IS NOT NULL"
-        " AND po.status IN ('approved', 'sent', 'partially_received')"
+        f"SELECT l.consumable_id,{_ON_ORDER_SUM}{_ON_ORDER_FROM}"
         " AND (? IS NULL OR po.plant_id = ?)"
         " GROUP BY l.consumable_id",
         (plant_id, plant_id),
@@ -102,8 +109,6 @@ def plant_filter(db: Database, plant_code: str | None) -> tuple[int | None, Row 
     """(plant id or None for all plants, plant row) for a plan/report scope."""
     if plant_code is None:
         return None, None
-    from linenloop.plants import get_plant
-
     plant = get_plant(db, plant_code)
     return int(plant["id"]), plant
 
@@ -127,15 +132,7 @@ def stock_maps(
     on_order = {
         (int(row["consumable_id"]), int(row["plant_id"] or 0)): int(row["quantity"] or 0)
         for row in db.query(
-            "SELECT l.consumable_id, po.plant_id,"
-            " SUM((l.quantity - l.received_quantity)"
-            "   * COALESCE(p.pack_quantity, 1)) AS quantity"
-            " FROM purchase_order_lines l"
-            " JOIN purchase_orders po ON po.id = l.purchase_order_id"
-            " LEFT JOIN supplier_products p"
-            "   ON p.supplier_id = po.supplier_id AND p.sku = l.sku"
-            " WHERE l.consumable_id IS NOT NULL"
-            " AND po.status IN ('approved', 'sent', 'partially_received')"
+            f"SELECT l.consumable_id, po.plant_id,{_ON_ORDER_SUM}{_ON_ORDER_FROM}"
             " GROUP BY l.consumable_id, po.plant_id"
         )
     }

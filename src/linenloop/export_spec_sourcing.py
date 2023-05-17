@@ -4,14 +4,21 @@ Parents before children: plans before their lines, contracts before
 tiers/accruals/claims, consignment agreements before movements and
 payables, VMI agreements before proposals. ``spare_profiles`` only
 references consumables, which the purchasing spec already exports.
+Column groups shared by several tables are declared once so the
+snapshot shape cannot drift between sibling tables.
 """
 
 from __future__ import annotations
 
+_CODED = ("id", "code")
+_AGREEMENT_HEAD = (*_CODED, "supplier_id", "plant_id", "consumable_id", "sku")
+_CREATED = ("created_by", "notes", "created_at")
+_TERM = ("starts_on", "ends_on", "status", *_CREATED)
+_SETTLED = ("settled_on", "settlement_ref")
+
 TABLES: dict[str, tuple[str, ...]] = {
     "purchase_plans": (
-        "id",
-        "code",
+        *_CODED,
         "plant_id",
         "status",
         "as_of",
@@ -47,19 +54,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "purchase_order_id",
         "reason",
     ),
-    "supplier_contracts": (
-        "id",
-        "code",
-        "supplier_id",
-        "title",
-        "basis",
-        "starts_on",
-        "ends_on",
-        "status",
-        "created_by",
-        "notes",
-        "created_at",
-    ),
+    "supplier_contracts": (*_CODED, "supplier_id", "title", "basis", *_TERM),
     "rebate_tiers": ("id", "contract_id", "threshold_cents", "rate_bps"),
     "rebate_accruals": (
         "id",
@@ -73,35 +68,21 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "rebate_claims": (
-        "id",
-        "code",
+        *_CODED,
         "contract_id",
         "accrual_id",
         "amount_cents",
         "status",
         "submitted_on",
-        "settled_on",
-        "settlement_ref",
-        "created_by",
-        "notes",
-        "created_at",
+        *_SETTLED,
+        *_CREATED,
     ),
     "consignment_agreements": (
-        "id",
-        "code",
-        "supplier_id",
-        "plant_id",
-        "consumable_id",
-        "sku",
+        *_AGREEMENT_HEAD,
         "unit_price_millicents",
         "max_quantity",
         "held_quantity",
-        "starts_on",
-        "ends_on",
-        "status",
-        "created_by",
-        "notes",
-        "created_at",
+        *_TERM,
     ),
     "consignment_movements": (
         "id",
@@ -115,37 +96,27 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "consignment_payables": (
-        "id",
-        "code",
+        *_CODED,
         "agreement_id",
         "movement_id",
         "quantity",
         "amount_cents",
         "status",
         "due_on",
-        "settled_on",
-        "settlement_ref",
+        *_SETTLED,
         "created_at",
     ),
     "vmi_agreements": (
-        "id",
-        "code",
-        "supplier_id",
-        "plant_id",
-        "consumable_id",
-        "sku",
+        *_AGREEMENT_HEAD,
         "min_quantity",
         "max_quantity",
         "review_days",
         "status",
         "starts_on",
-        "created_by",
-        "notes",
-        "created_at",
+        *_CREATED,
     ),
     "vmi_proposals": (
-        "id",
-        "code",
+        *_CODED,
         "agreement_id",
         "proposed_on",
         "on_hand",
