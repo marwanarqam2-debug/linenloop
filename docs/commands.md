@@ -134,6 +134,11 @@ cents; fractional cents are refused.
 | `tenant-config` | `keys`, `list`, `show`, `effective`, `set`, `unset`, `diff`, `history`, `snapshot`, `flag-add`, `flags`, `flag-show`, `flag-update`, `flag-retire`, `flag-override`, `flag-clear`, `flag-eval`, `flag-matrix`, `flag-overrides`, `flag-history` |
 | `theme` | `add`, `list`, `show`, `update`, `activate`, `retire`, `assign`, `unassign`, `usage`, `preview` |
 | `locale` | `add`, `list`, `show`, `update`, `activate`, `retire`, `assign`, `unassign`, `usage`, `preview` |
+| `purchplan` | `generate`, `lines`, `adjust`, `add-line`, `convert`, `cancel`, `overdue`, `show`, `approve`, `list` |
+| `rebate` | `add-contract`, `contracts`, `add-tier`, `tiers`, `activate`, `terminate`, `spend`, `accrue`, `accruals`, `add-claim`, `claims`, `submit-claim`, `settle-claim`, `reject-claim`, `summary`, `expiring`, `show` |
+| `consignment` | `add`, `activate`, `suspend`, `close`, `receive`, `consume`, `return`, `reconcile`, `movements`, `payables`, `settle`, `overdue`, `position`, `show`, `list` |
+| `vmi` | `add`, `activate`, `suspend`, `close`, `record-proposal`, `generate`, `proposals`, `accept`, `reject`, `convert`, `compliance`, `show`, `list` |
+| `spares` | `profile`, `show`, `matrix`, `recommend`, `apply`, `optimise`, `unprofiled`, `suggest-cost`, `list` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
