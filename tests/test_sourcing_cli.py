@@ -9,32 +9,54 @@ from conftest import Cli
 TODAY = date.today().isoformat()
 
 
+def add_consumable(cli: Cli, code: str, name: str, category: str, unit: str) -> None:
+    cli.ok(
+        "consumable",
+        "add",
+        "--code",
+        code,
+        "--name",
+        name,
+        "--category",
+        category,
+        "--unit",
+        unit,
+    )
+
+
+def add_product(
+    cli: Cli, sku: str, name: str, price: str, consumable: str, pack: str | None = None
+) -> None:
+    args = [
+        "supplier",
+        "product-add",
+        "--supplier",
+        "CHEMCO",
+        "--sku",
+        sku,
+        "--name",
+        name,
+        "--price",
+        price,
+        "--consumable",
+        consumable,
+    ]
+    if pack:
+        args += ["--pack-quantity", pack]
+    cli.ok(*args)
+
+
+def receive(cli: Cli, code: str, quantity: str, cost: str | None = None) -> None:
+    args = ["consumable", "receive", code, "--quantity", quantity, "--plant", "NORTH"]
+    if cost:
+        args += ["--cost", cost]
+    cli.ok(*args)
+
+
 def seed_store(cli: Cli) -> None:
     cli.ok("plant", "add", "--code", "NORTH", "--name", "North plant")
-    cli.ok(
-        "consumable",
-        "add",
-        "--code",
-        "DET-ALK",
-        "--name",
-        "Alkali",
-        "--category",
-        "chemical",
-        "--unit",
-        "ml",
-    )
-    cli.ok(
-        "consumable",
-        "add",
-        "--code",
-        "SEAL-01",
-        "--name",
-        "Seal",
-        "--category",
-        "spare_part",
-        "--unit",
-        "piece",
-    )
+    add_consumable(cli, "DET-ALK", "Alkali", "chemical", "ml")
+    add_consumable(cli, "SEAL-01", "Seal", "spare_part", "piece")
     cli.ok(
         "supplier",
         "add",
@@ -47,53 +69,14 @@ def seed_store(cli: Cli) -> None:
         "--payment-terms",
         "30",
     )
-    cli.ok(
-        "supplier",
-        "product-add",
-        "--supplier",
-        "CHEMCO",
-        "--sku",
-        "ALK-500",
-        "--name",
-        "Alkali 500ml",
-        "--price",
-        "4.00",
-        "--consumable",
-        "DET-ALK",
-        "--pack-quantity",
-        "500",
-    )
-    cli.ok(
-        "supplier",
-        "product-add",
-        "--supplier",
-        "CHEMCO",
-        "--sku",
-        "SEAL-01-P",
-        "--name",
-        "Seal",
-        "--price",
-        "2.50",
-        "--consumable",
-        "SEAL-01",
-    )
-    cli.ok(
-        "consumable",
-        "receive",
-        "DET-ALK",
-        "--quantity",
-        "1500",
-        "--cost",
-        "12.00",
-        "--plant",
-        "NORTH",
-    )
+    add_product(cli, "ALK-500", "Alkali 500ml", "4.00", "DET-ALK", pack="500")
+    add_product(cli, "SEAL-01-P", "Seal", "2.50", "SEAL-01")
+    receive(cli, "DET-ALK", "1500", cost="12.00")
     cli.ok("consumable", "issue", "DET-ALK", "--quantity", "1000", "--plant", "NORTH")
 
 
-def test_purchplan_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
-    seed_store(cli)
-    cli.ok(
+def generate_plan(cli: Cli, horizon: str | None = None) -> int:
+    args = [
         "purchplan",
         "generate",
         "--code",
@@ -102,11 +85,17 @@ def test_purchplan_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-d
         TODAY,
         "--plant",
         "NORTH",
-        "--horizon-days",
-        "6",
         "--window-days",
         "10",
-    )
+    ]
+    if horizon:
+        args += ["--horizon-days", horizon]
+    return cli(*args)
+
+
+def test_purchplan_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
+    seed_store(cli)
+    assert generate_plan(cli, horizon="6") == 0
     assert "PLAN-1" in capsys.readouterr().out
     cli.ok("purchplan", "lines", "PLAN-1")
     assert "DET-ALK" in capsys.readouterr().out
@@ -132,31 +121,21 @@ def test_purchplan_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-d
 
 def test_purchplan_empty_plan_exit_1(cli: Cli) -> None:
     seed_store(cli)
-    cli.ok(
-        "consumable",
-        "receive",
-        "DET-ALK",
-        "--quantity",
-        "100000",
-        "--plant",
-        "NORTH",
-    )
-    assert (
-        cli(
-            "purchplan",
-            "generate",
-            "--code",
-            "PLAN-1",
-            "--as-of",
-            TODAY,
-            "--plant",
-            "NORTH",
-            "--window-days",
-            "10",
-        )
-        == 1
-    )
+    receive(cli, "DET-ALK", "100000")
+    assert generate_plan(cli) == 1
     cli.ok("purchplan", "cancel", "PLAN-1", "--reason", "covered")
+
+
+def rebate_period(cli: Cli, leaf: str) -> int:
+    return cli(
+        "rebate",
+        leaf,
+        "SC-1",
+        "--period-start",
+        "2027-01-01",
+        "--period-end",
+        "2027-03-31",
+    )
 
 
 def test_rebate_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
@@ -181,27 +160,8 @@ def test_rebate_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.ok("rebate", "contracts")
     cli.ok("rebate", "show", "SC-1")
     # No matched invoices yet: accruing nothing is exit 1.
-    assert (
-        cli(
-            "rebate",
-            "accrue",
-            "SC-1",
-            "--period-start",
-            "2027-01-01",
-            "--period-end",
-            "2027-03-31",
-        )
-        == 1
-    )
-    cli.ok(
-        "rebate",
-        "spend",
-        "SC-1",
-        "--period-start",
-        "2027-01-01",
-        "--period-end",
-        "2027-03-31",
-    )
+    assert rebate_period(cli, "accrue") == 1
+    assert rebate_period(cli, "spend") == 0
     cli.ok("rebate", "accruals", "SC-1")
     cli.ok("rebate", "summary")
     assert cli("rebate", "expiring", "--as-of", "2027-12-15") == 1
@@ -244,9 +204,8 @@ def test_consignment_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped
         "--on",
         "2027-01-10",
     )
-    cli.ok("consignment", "show", "CON-1")
-    cli.ok("consignment", "list")
-    cli.ok("consignment", "movements", "CON-1")
+    for leaf in ("show", "list", "movements"):
+        cli.ok("consignment", leaf, *(("CON-1",) if leaf != "list" else ()))
     cli.ok("consignment", "payables", "--status", "open")
     assert cli("consignment", "overdue", "--as-of", "2027-03-01") == 1
     # Counted 33 against held 34: variance is exit 1, billed as shrinkage.
@@ -283,43 +242,9 @@ def test_consignment_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped
 
 def test_vmi_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
     seed_store(cli)
-    cli.ok(
-        "consumable",
-        "add",
-        "--code",
-        "PKG-BAG",
-        "--name",
-        "Bags",
-        "--category",
-        "packaging",
-        "--unit",
-        "piece",
-    )
-    cli.ok(
-        "supplier",
-        "product-add",
-        "--supplier",
-        "CHEMCO",
-        "--sku",
-        "BAG-10",
-        "--name",
-        "Bag pack",
-        "--price",
-        "3.00",
-        "--consumable",
-        "PKG-BAG",
-        "--pack-quantity",
-        "10",
-    )
-    cli.ok(
-        "consumable",
-        "receive",
-        "PKG-BAG",
-        "--quantity",
-        "5",
-        "--plant",
-        "NORTH",
-    )
+    add_consumable(cli, "PKG-BAG", "Bags", "packaging", "piece")
+    add_product(cli, "BAG-10", "Bag pack", "3.00", "PKG-BAG", pack="10")
+    receive(cli, "PKG-BAG", "5")
     cli.ok(
         "vmi",
         "add",
@@ -353,18 +278,23 @@ def test_vmi_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.ok("purchase-order", "show", "PO-VMI")
 
 
+def spares_window(cli: Cli, leaf: str) -> int:
+    return cli(
+        "spares",
+        leaf,
+        "--consumable",
+        "SEAL-01",
+        "--as-of",
+        TODAY,
+        "--window-days",
+        "10",
+    )
+
+
 def test_spares_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
     seed_store(cli)
     assert cli("spares", "unprofiled") == 1
-    cli.ok(
-        "consumable",
-        "receive",
-        "SEAL-01",
-        "--quantity",
-        "50",
-        "--plant",
-        "NORTH",
-    )
+    receive(cli, "SEAL-01", "50")
     cli.ok("consumable", "issue", "SEAL-01", "--quantity", "20", "--plant", "NORTH")
     cli.ok(
         "spares",
@@ -389,29 +319,8 @@ def test_spares_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
     cli.ok("spares", "matrix", "--as-of", TODAY)
     assert "AV" in capsys.readouterr().out
     # On hand 30 below recommended min 48: exit 1.
-    assert (
-        cli(
-            "spares",
-            "recommend",
-            "--consumable",
-            "SEAL-01",
-            "--as-of",
-            TODAY,
-            "--window-days",
-            "10",
-        )
-        == 1
-    )
+    assert spares_window(cli, "recommend") == 1
     assert cli("spares", "optimise", "--as-of", TODAY, "--window-days", "10") == 1
-    cli.ok(
-        "spares",
-        "apply",
-        "--consumable",
-        "SEAL-01",
-        "--as-of",
-        TODAY,
-        "--window-days",
-        "10",
-    )
+    assert spares_window(cli, "apply") == 0
     cli.ok("spares", "suggest-cost", "--consumable", "SEAL-01")
     cli.ok("spares", "unprofiled")
