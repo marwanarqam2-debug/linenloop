@@ -20,14 +20,29 @@ would otherwise round to zero, matching consumable movements).
 
 from __future__ import annotations
 
+# Column groups shared by sibling tables, declared once so the
+# shapes cannot drift (same convention as the export spec).
+_CODED_HEAD = """            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+"""
+_CREATED_TAIL = """            created_by TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+"""
+_AGREEMENT_HEAD = """            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            plant_id INTEGER REFERENCES plants(id),
+            consumable_id INTEGER NOT NULL REFERENCES consumables(id),
+"""
+_SETTLED = """            settled_on TEXT,
+            settlement_ref TEXT NOT NULL DEFAULT '',
+"""
+
 SOURCING_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         30,
-        """
+        f"""
         CREATE TABLE purchase_plans (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            plant_id INTEGER REFERENCES plants(id),
+{_CODED_HEAD}            plant_id INTEGER REFERENCES plants(id),
             status TEXT NOT NULL DEFAULT 'draft',
             as_of TEXT NOT NULL,
             horizon_days INTEGER NOT NULL DEFAULT 30,
@@ -64,18 +79,13 @@ SOURCING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             UNIQUE (plan_id, consumable_id)
         );
         CREATE TABLE supplier_contracts (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+{_CODED_HEAD}            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             title TEXT NOT NULL,
             basis TEXT NOT NULL DEFAULT 'invoices',
             starts_on TEXT NOT NULL,
             ends_on TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
-            created_by TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
+{_CREATED_TAIL}        );
         CREATE TABLE rebate_tiers (
             id INTEGER PRIMARY KEY,
             contract_id INTEGER NOT NULL REFERENCES supplier_contracts(id),
@@ -96,36 +106,21 @@ SOURCING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             UNIQUE (contract_id, period_start, period_end)
         );
         CREATE TABLE rebate_claims (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            contract_id INTEGER NOT NULL REFERENCES supplier_contracts(id),
+{_CODED_HEAD}            contract_id INTEGER NOT NULL REFERENCES supplier_contracts(id),
             accrual_id INTEGER NOT NULL REFERENCES rebate_accruals(id),
             amount_cents INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
             submitted_on TEXT,
-            settled_on TEXT,
-            settlement_ref TEXT NOT NULL DEFAULT '',
-            created_by TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
+{_SETTLED}{_CREATED_TAIL}        );
         CREATE TABLE consignment_agreements (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
-            plant_id INTEGER REFERENCES plants(id),
-            consumable_id INTEGER NOT NULL REFERENCES consumables(id),
-            sku TEXT NOT NULL DEFAULT '',
+{_CODED_HEAD}{_AGREEMENT_HEAD}            sku TEXT NOT NULL DEFAULT '',
             unit_price_millicents INTEGER NOT NULL DEFAULT 0,
             max_quantity INTEGER NOT NULL DEFAULT 0,
             held_quantity INTEGER NOT NULL DEFAULT 0,
             starts_on TEXT NOT NULL,
             ends_on TEXT,
             status TEXT NOT NULL DEFAULT 'draft',
-            created_by TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
+{_CREATED_TAIL}        );
         CREATE TABLE consignment_movements (
             id INTEGER PRIMARY KEY,
             agreement_id INTEGER NOT NULL REFERENCES consignment_agreements(id),
@@ -138,38 +133,24 @@ SOURCING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             created_at TEXT NOT NULL
         );
         CREATE TABLE consignment_payables (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            agreement_id INTEGER NOT NULL REFERENCES consignment_agreements(id),
+{_CODED_HEAD}            agreement_id INTEGER NOT NULL REFERENCES consignment_agreements(id),
             movement_id INTEGER NOT NULL UNIQUE REFERENCES consignment_movements(id),
             quantity INTEGER NOT NULL,
             amount_cents INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
             due_on TEXT NOT NULL,
-            settled_on TEXT,
-            settlement_ref TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+{_SETTLED}            created_at TEXT NOT NULL
         );
         CREATE TABLE vmi_agreements (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
-            plant_id INTEGER REFERENCES plants(id),
-            consumable_id INTEGER NOT NULL REFERENCES consumables(id),
-            sku TEXT NOT NULL,
+{_CODED_HEAD}{_AGREEMENT_HEAD}            sku TEXT NOT NULL,
             min_quantity INTEGER NOT NULL,
             max_quantity INTEGER NOT NULL,
             review_days INTEGER NOT NULL DEFAULT 7,
             status TEXT NOT NULL DEFAULT 'draft',
             starts_on TEXT NOT NULL,
-            created_by TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
+{_CREATED_TAIL}        );
         CREATE TABLE vmi_proposals (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            agreement_id INTEGER NOT NULL REFERENCES vmi_agreements(id),
+{_CODED_HEAD}            agreement_id INTEGER NOT NULL REFERENCES vmi_agreements(id),
             proposed_on TEXT NOT NULL,
             on_hand INTEGER NOT NULL DEFAULT 0,
             packs INTEGER NOT NULL,
