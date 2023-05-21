@@ -136,6 +136,7 @@ cents; fractional cents are refused.
 | `locale` | `add`, `list`, `show`, `update`, `activate`, `retire`, `assign`, `unassign`, `usage`, `preview` |
 | `purchplan` | `generate`, `lines`, `adjust`, `add-line`, `convert`, `cancel`, `overdue`, `show`, `approve`, `list` |
 | `rebate` | `add-contract`, `contracts`, `add-tier`, `tiers`, `activate`, `terminate`, `spend`, `accrue`, `accruals`, `add-claim`, `claims`, `submit-claim`, `settle-claim`, `reject-claim`, `summary`, `expiring`, `show` |
+| `sourcing` | `digest`, `concentration`, `conversion`, `yield`, `exposure`, `bands`, `coverage` |
 | `consignment` | `add`, `activate`, `suspend`, `close`, `receive`, `consume`, `return`, `reconcile`, `movements`, `payables`, `settle`, `overdue`, `position`, `show`, `list` |
 | `vmi` | `add`, `activate`, `suspend`, `close`, `record-proposal`, `generate`, `proposals`, `accept`, `reject`, `convert`, `compliance`, `show`, `list` |
 | `spares` | `profile`, `show`, `matrix`, `recommend`, `apply`, `optimise`, `unprofiled`, `suggest-cost`, `list` |

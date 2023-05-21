@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import purchase_plans, supplier_rebates
+from linenloop import purchase_plans, sourcing_reports, supplier_rebates
 from linenloop.cli import common as c
 from linenloop.cli import sourcing_stock
 from linenloop.cli.common import Args, Result
@@ -319,7 +319,67 @@ def _register_rebate(groups: SubParsers) -> None:
     c.show_leaf(g, "supplier contract", supplier_rebates.get_contract)
 
 
+def _digest(db: Database, a: Args) -> Result:
+    digest = sourcing_reports.sourcing_digest(db, a.as_of)
+    actionable = (
+        digest["rebates"]["unclaimed_cents"] > 0
+        or digest["consignment"]["overdue_payable_cents"] > 0
+        or digest["spares"]["unprofiled"] > 0
+    )
+    return digest, 1 if actionable else 0
+
+
+def _concentration(db: Database, a: Args) -> Result:
+    report = sourcing_reports.spend_concentration(db, a.period_start, a.period_end)
+    return report, 1 if report["concentrated"] else 0
+
+
+def _register_sourcing(groups: SubParsers) -> None:
+    g = c.add_group(groups, "sourcing", "procurement digest and concentration reports")
+    c.register_table(
+        g,
+        {
+            "digest": (
+                "one-page sourcing picture (exit 1 when action is due)",
+                _digest,
+                (req("--as-of"),),
+            ),
+            "concentration": (
+                "supplier spend concentration (exit 1 when concentrated)",
+                _concentration,
+                c.PERIOD_ARGS,
+            ),
+            "conversion": (
+                "purchasing-plan conversion by plan",
+                lambda db, a: (sourcing_reports.plan_conversion(db), 0),
+                (),
+            ),
+            "yield": (
+                "rebate yield and claim rate by contract",
+                lambda db, a: (sourcing_reports.rebate_yield(db), 0),
+                (),
+            ),
+            "exposure": (
+                "consignment held value and open payables",
+                lambda db, a: (sourcing_reports.consignment_exposure(db, a.as_of), 0),
+                (req("--as-of"),),
+            ),
+            "bands": (
+                "active VMI agreements by band position",
+                lambda db, a: (sourcing_reports.vmi_band_summary(db), 0),
+                (),
+            ),
+            "coverage": (
+                "spare-parts criticality coverage",
+                lambda db, a: (sourcing_reports.spares_coverage(db), 0),
+                (),
+            ),
+        },
+    )
+
+
 def register(groups: SubParsers) -> None:
     _register_purchplan(groups)
     _register_rebate(groups)
+    _register_sourcing(groups)
     sourcing_stock.register(groups)
