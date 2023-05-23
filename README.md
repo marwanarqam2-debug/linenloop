@@ -327,6 +327,8 @@ and keeps the database on the `/data` volume. See `docker-compose.yaml`.
   with a worked example day.
 - [LLX1 interchange format](docs/edi.md) — fixed-format delivery and
   invoice files, control totals and checksums.
+- [Procurement and inventory optimisation](docs/sourcing.md) — purchasing
+  plans, supplier rebates, consignment, VMI and spare-parts bands.
 - [Tenancy and configuration](docs/tenancy.md) — tenants, isolation,
   per-tenant configuration, feature flags, themes and locales.
 - [Architecture](docs/architecture.md) — layering, transaction boundaries,
