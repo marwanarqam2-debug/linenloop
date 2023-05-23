@@ -155,13 +155,6 @@ def _contract_tiers(db: Database, a: Args) -> Result:
     return supplier_rebates.contract_tiers(db, a.code), 0
 
 
-def _contract_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return supplier_rebates.set_contract_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
-
-
 def _rebate_spend(db: Database, a: Args) -> Result:
     return supplier_rebates.contract_spend(db, a.code, a.period_start, a.period_end), 0
 
@@ -193,20 +186,6 @@ def _claim_add(db: Database, a: Args) -> Result:
 
 def _claim_list(db: Database, a: Args) -> Result:
     return supplier_rebates.list_claims(db, a.status, a.contract, a.limit), 0
-
-
-def _claim_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return supplier_rebates.set_claim_status(
-            db,
-            c.actor_from(a),
-            a.code,
-            status,
-            on=a.on,
-            settlement_ref=a.settlement_ref or "",
-        ), 0
-
-    return handle
 
 
 def _rebate_summary(db: Database, a: Args) -> Result:
@@ -254,12 +233,12 @@ def _register_rebate(groups: SubParsers) -> None:
             "tiers": ("list a contract's tiers", _contract_tiers, ("code",)),
             "activate": (
                 "activate a contract with tiers",
-                _contract_status("active"),
+                c.status_handler(supplier_rebates.set_contract_status, "active"),
                 ("code",),
             ),
             "terminate": (
                 "terminate a contract",
-                _contract_status("terminated"),
+                c.status_handler(supplier_rebates.set_contract_status, "terminated"),
                 ("code",),
             ),
             "spend": (
@@ -291,17 +270,17 @@ def _register_rebate(groups: SubParsers) -> None:
             ),
             "submit-claim": (
                 "submit a draft claim",
-                _claim_status("submitted"),
+                c.dated_status_handler(supplier_rebates.set_claim_status, "submitted"),
                 ("code", "--on", "--settlement-ref"),
             ),
             "settle-claim": (
                 "settle a submitted claim with a reference",
-                _claim_status("settled"),
+                c.dated_status_handler(supplier_rebates.set_claim_status, "settled"),
                 ("code", "--on", "--settlement-ref"),
             ),
             "reject-claim": (
                 "reject a claim",
-                _claim_status("rejected"),
+                c.dated_status_handler(supplier_rebates.set_claim_status, "rejected"),
                 ("code", "--on", "--settlement-ref"),
             ),
             "summary": (

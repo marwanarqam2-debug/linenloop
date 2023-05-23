@@ -40,13 +40,6 @@ def _cons_list(db: Database, a: Args) -> Result:
     return consignment.list_agreements(db, a.status, a.supplier, a.limit), 0
 
 
-def _cons_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return consignment.set_agreement_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
-
-
 def _cons_receive(db: Database, a: Args) -> Result:
     return consignment.receive_consignment(
         db, c.actor_from(a), a.code, a.quantity, a.on, reference=a.reference or ""
@@ -125,11 +118,19 @@ def _register_consignment(groups: SubParsers) -> None:
                     "--notes",
                 ),
             ),
-            "activate": ("activate an agreement", _cons_status("active"), ("code",)),
-            "suspend": ("suspend an agreement", _cons_status("suspended"), ("code",)),
+            "activate": (
+                "activate an agreement",
+                c.status_handler(consignment.set_agreement_status, "active"),
+                ("code",),
+            ),
+            "suspend": (
+                "suspend an agreement",
+                c.status_handler(consignment.set_agreement_status, "suspended"),
+                ("code",),
+            ),
             "close": (
                 "close an agreement holding nothing with no open payables",
-                _cons_status("closed"),
+                c.status_handler(consignment.set_agreement_status, "closed"),
                 ("code",),
             ),
             "receive": (
@@ -213,13 +214,6 @@ def _vmi_list(db: Database, a: Args) -> Result:
     return vmi.list_agreements(db, a.status, a.supplier, a.limit), 0
 
 
-def _vmi_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return vmi.set_agreement_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
-
-
 def _vmi_record(db: Database, a: Args) -> Result:
     result = vmi.record_proposal(
         db, c.actor_from(a), a.code, a.agreement, a.packs, a.on, notes=a.notes or ""
@@ -276,11 +270,19 @@ def _register_vmi(groups: SubParsers) -> None:
                     "--notes",
                 ),
             ),
-            "activate": ("activate an agreement", _vmi_status("active"), ("code",)),
-            "suspend": ("suspend an agreement", _vmi_status("suspended"), ("code",)),
+            "activate": (
+                "activate an agreement",
+                c.status_handler(vmi.set_agreement_status, "active"),
+                ("code",),
+            ),
+            "suspend": (
+                "suspend an agreement",
+                c.status_handler(vmi.set_agreement_status, "suspended"),
+                ("code",),
+            ),
             "close": (
                 "close an agreement with no open proposals",
-                _vmi_status("closed"),
+                c.status_handler(vmi.set_agreement_status, "closed"),
                 ("code",),
             ),
             "record-proposal": (

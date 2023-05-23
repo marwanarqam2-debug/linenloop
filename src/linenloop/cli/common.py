@@ -129,6 +129,22 @@ def status_handler(fn: Callable[[Database, str, str, str], Row], status: str) ->
     return _code_adapter(lambda db, actor, code: fn(db, actor, code, status))
 
 
+def dated_status_handler(fn: Callable[..., Row], status: str) -> Handler:
+    """Adapt a ``(db, actor, code, status, on=, settlement_ref=)`` decision."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return fn(
+            db,
+            actor_from(args),
+            args.code,
+            status,
+            on=args.on,
+            settlement_ref=args.settlement_ref or "",
+        ), 0
+
+    return handle
+
+
 def id_status_handler(fn: Callable[[Database, str, int, str], Row], status: str) -> Handler:
     """Adapt a ``(db, actor, id, status)`` decision to a leaf handler."""
 
