@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, make_consumable, make_plant
 from linenloop import consumables, spares, suppliers
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError
@@ -16,7 +16,7 @@ TODAY = date.today().isoformat()
 
 def seed_seal(db: Database, *, issued: int = 20, on_hand: int = 30) -> None:
     make_plant(db)
-    consumables.add_consumable(db, ACTOR, "SEAL-01", "Washer seal", "spare_part", unit="piece")
+    make_consumable(db, "SEAL-01", "Washer seal", "spare_part")
     consumables.receive_consumable(
         db, ACTOR, "SEAL-01", issued + on_hand, total_cost_cents=50000, plant_code="NORTH"
     )

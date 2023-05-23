@@ -498,3 +498,45 @@ def approved_chemco_invoice(
     )
     supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
     supplier_invoices.approve_supplier_invoice(db, "pat", "SINV-1")
+
+
+def make_consumable(db: Database, code: str, name: str, category: str, unit: str = "piece") -> None:
+    from linenloop import consumables
+
+    consumables.add_consumable(db, ACTOR, code, name, category, unit=unit)
+
+
+def make_supplier_offer(
+    db: Database,
+    supplier_code: str,
+    supplier_name: str,
+    sku: str,
+    product_name: str,
+    price_cents: int,
+    consumable_code: str,
+    *,
+    lead_time_days: int | None = None,
+    payment_terms_days: int | None = None,
+    pack_quantity: int | None = None,
+) -> None:
+    """A supplier listing one consumable product."""
+    from linenloop import suppliers
+
+    suppliers.add_supplier(
+        db,
+        ACTOR,
+        supplier_code,
+        supplier_name,
+        lead_time_days=lead_time_days or 7,
+        payment_terms_days=payment_terms_days or 30,
+    )
+    suppliers.add_supplier_product(
+        db,
+        ACTOR,
+        supplier_code,
+        sku,
+        product_name,
+        price_cents,
+        consumable_code=consumable_code,
+        pack_quantity=pack_quantity or 1,
+    )

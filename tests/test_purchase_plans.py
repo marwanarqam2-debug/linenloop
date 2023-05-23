@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, make_consumable, make_plant, make_supplier_offer
 from linenloop import consumables, purchase_orders, purchase_plans, suppliers
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -17,21 +17,21 @@ TODAY = date.today().isoformat()
 def seed_detergent(db: Database, *, with_supplier: bool = True) -> None:
     """DET-ALK: 500 on hand after issuing 1000 today; pack 500 at 400c, lead 4."""
     make_plant(db)
-    consumables.add_consumable(db, ACTOR, "DET-ALK", "Alkali", "chemical", unit="ml")
+    make_consumable(db, "DET-ALK", "Alkali", "chemical", unit="ml")
     consumables.receive_consumable(
         db, ACTOR, "DET-ALK", 1500, total_cost_cents=1200, plant_code="NORTH"
     )
     consumables.issue_consumable(db, ACTOR, "DET-ALK", 1000, plant_code="NORTH")
     if with_supplier:
-        suppliers.add_supplier(db, ACTOR, "CHEMCO", "Chem Co", lead_time_days=4)
-        suppliers.add_supplier_product(
+        make_supplier_offer(
             db,
-            ACTOR,
             "CHEMCO",
+            "Chem Co",
             "ALK-500",
             "Alkali 500ml",
             400,
-            consumable_code="DET-ALK",
+            "DET-ALK",
+            lead_time_days=4,
             pack_quantity=500,
         )
 

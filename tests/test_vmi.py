@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
-from linenloop import consumables, purchase_orders, suppliers, vmi
+from conftest import ACTOR, make_consumable, make_plant, make_supplier_offer
+from linenloop import consumables, purchase_orders, vmi
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -13,20 +13,20 @@ from linenloop.errors import ConflictError, StateError
 def seed_agreement(db: Database, on_hand: int = 5) -> None:
     """Bags: min 20, max 100 at NORTH; pack of 10 at 300c."""
     make_plant(db)
-    consumables.add_consumable(db, ACTOR, "PKG-BAG", "Bags", "packaging", unit="piece")
+    make_consumable(db, "PKG-BAG", "Bags", "packaging")
     if on_hand:
         consumables.receive_consumable(
             db, ACTOR, "PKG-BAG", on_hand, total_cost_cents=150, plant_code="NORTH"
         )
-    suppliers.add_supplier(db, ACTOR, "PACKCO", "Pack Co", lead_time_days=3)
-    suppliers.add_supplier_product(
+    make_supplier_offer(
         db,
-        ACTOR,
         "PACKCO",
+        "Pack Co",
         "BAG-10",
         "Bag pack",
         300,
-        consumable_code="PKG-BAG",
+        "PKG-BAG",
+        lead_time_days=3,
         pack_quantity=10,
     )
     vmi.add_agreement(

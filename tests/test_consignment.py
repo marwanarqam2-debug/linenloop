@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_plant
-from linenloop import consignment, consumables, suppliers, valuation
+from conftest import ACTOR, make_consumable, make_plant, make_supplier_offer
+from linenloop import consignment, consumables, valuation
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -13,11 +13,8 @@ from linenloop.errors import ConflictError, StateError
 def seed_agreement(db: Database, *, max_quantity: int = 100) -> None:
     """Seals at 250c each (250000 millicents), max 100 held at NORTH."""
     make_plant(db)
-    consumables.add_consumable(db, ACTOR, "SEAL-01", "Washer seal", "spare_part", unit="piece")
-    suppliers.add_supplier(db, ACTOR, "PARTCO", "Parts Co", payment_terms_days=30)
-    suppliers.add_supplier_product(
-        db, ACTOR, "PARTCO", "SEAL-01-P", "Seal", 250, consumable_code="SEAL-01"
-    )
+    make_consumable(db, "SEAL-01", "Washer seal", "spare_part")
+    make_supplier_offer(db, "PARTCO", "Parts Co", "SEAL-01-P", "Seal", 250, "SEAL-01")
     consignment.add_agreement(
         db,
         ACTOR,
@@ -47,7 +44,7 @@ def test_agreement_validation(db: Database) -> None:
             plant_code="NORTH",
         )
     with pytest.raises(ConflictError):  # sku maps elsewhere
-        consumables.add_consumable(db, ACTOR, "BELT-01", "Belt", "spare_part", unit="piece")
+        make_consumable(db, "BELT-01", "Belt", "spare_part")
         consignment.add_agreement(
             db,
             ACTOR,
