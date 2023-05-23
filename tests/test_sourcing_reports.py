@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_chemco, make_plant, sent_chemco_order
-from linenloop import receipts, sourcing_reports, supplier_invoices, supplier_rebates
+from conftest import ACTOR, chemco_matched_invoice, make_chemco, make_plant
+from linenloop import sourcing_reports, supplier_rebates
 from linenloop.db import Database
 from linenloop.errors import ValidationError
 
@@ -13,20 +13,7 @@ from linenloop.errors import ValidationError
 def seed_matched_invoice(db: Database) -> None:
     make_plant(db)
     make_chemco(db)
-    sent_chemco_order(db, quantity=4)
-    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": 4}, "2027-01-08")
-    supplier_invoices.record_supplier_invoice(
-        db,
-        ACTOR,
-        "SINV-1",
-        "CHEMCO",
-        "INV-900",
-        "2027-01-09",
-        {"ALK-25L": (4, 5000)},
-        purchase_order_code="PO-1",
-        tax_cents=1000,
-    )
-    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
+    chemco_matched_invoice(db)
 
 
 def test_spend_concentration_single_supplier(db: Database) -> None:

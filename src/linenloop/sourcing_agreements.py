@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Protocol
 
 from linenloop import validation as v
 from linenloop.consumables import get_consumable
@@ -105,3 +106,27 @@ def require_active(spec: AgreementSpec, agreement: Row, code: str, verb: str) ->
     if agreement["status"] != "active":
         raise StateError(f"{spec.label} {code} is {agreement['status']}; {verb}")
     return agreement
+
+
+class AgreementLister(Protocol):
+    def __call__(
+        self,
+        db: Database,
+        status: str | None = None,
+        supplier_code: str | None = None,
+        limit: int = 500,
+    ) -> list[Row]: ...
+
+
+def agreement_lister(spec: AgreementSpec) -> AgreementLister:
+    """The list function for one agreement kind, bound to its spec."""
+
+    def list_for(
+        db: Database,
+        status: str | None = None,
+        supplier_code: str | None = None,
+        limit: int = 500,
+    ) -> list[Row]:
+        return list_agreements(db, spec, status, supplier_code, limit)
+
+    return list_for

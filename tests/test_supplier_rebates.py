@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_chemco, make_plant, sent_chemco_order
-from linenloop import receipts, supplier_invoices, supplier_rebates
+from conftest import (
+    ACTOR,
+    chemco_matched_invoice,
+    chemco_receipt,
+    make_chemco,
+    make_plant,
+    sent_chemco_order,
+)
+from linenloop import supplier_invoices, supplier_rebates
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -29,21 +36,7 @@ def seed_contract(db: Database, basis: str = "invoices") -> None:
 
 
 def seed_invoice(db: Database, quantity: int = 4, tax_cents: int = 1000) -> None:
-    """PO-1 for drums at 5000c, fully received, invoiced, matched."""
-    sent_chemco_order(db, quantity=quantity)
-    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": quantity}, "2027-01-08")
-    supplier_invoices.record_supplier_invoice(
-        db,
-        ACTOR,
-        "SINV-1",
-        "CHEMCO",
-        "INV-900",
-        "2027-01-09",
-        {"ALK-25L": (quantity, 5000)},
-        purchase_order_code="PO-1",
-        tax_cents=tax_cents,
-    )
-    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
+    chemco_matched_invoice(db, quantity=quantity, tax_cents=tax_cents)
 
 
 def test_contract_lifecycle_and_tiers(db: Database) -> None:
@@ -97,16 +90,7 @@ def test_spend_ignores_unmatched_invoices(db: Database) -> None:
 def test_spend_from_receipts_basis(db: Database) -> None:
     seed_contract(db, basis="receipts")
     sent_chemco_order(db, quantity=4)
-    receipts.record_receipt(
-        db,
-        ACTOR,
-        "GR-1",
-        "PO-1",
-        {"ALK-25L": 3},
-        "2027-01-08",
-        rejected={"ALK-25L": 1},
-        rejection_reason="leaking",
-    )
+    chemco_receipt(db, on="2027-01-08")
     spend = supplier_rebates.contract_spend(db, "SC-1", "2027-01-01", "2027-03-31")
     assert spend["spend_cents"] == 15000  # accepted only, at ordered price
     assert spend["rebate_cents"] == 300

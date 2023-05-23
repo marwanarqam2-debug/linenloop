@@ -115,13 +115,7 @@ def get_agreement(db: Database, code: str) -> Row:
     )
 
 
-def list_agreements(
-    db: Database,
-    status: str | None = None,
-    supplier_code: str | None = None,
-    limit: int = 500,
-) -> list[Row]:
-    return agreements.list_agreements(db, _SPEC, status, supplier_code, limit)
+list_agreements = agreements.agreement_lister(_SPEC)
 
 
 @mutation

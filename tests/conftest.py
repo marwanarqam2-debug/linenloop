@@ -540,3 +540,23 @@ def make_supplier_offer(
         consumable_code=consumable_code,
         pack_quantity=pack_quantity or 1,
     )
+
+
+def chemco_matched_invoice(db: Database, quantity: int = 4, tax_cents: int = 1000) -> None:
+    """PO-1 for drums at 5000c, fully received, invoiced and matched."""
+    from linenloop import receipts, supplier_invoices
+
+    sent_chemco_order(db, quantity=quantity)
+    receipts.record_receipt(db, ACTOR, "GR-1", "PO-1", {"ALK-25L": quantity}, "2027-01-08")
+    supplier_invoices.record_supplier_invoice(
+        db,
+        ACTOR,
+        "SINV-1",
+        "CHEMCO",
+        "INV-900",
+        "2027-01-09",
+        {"ALK-25L": (quantity, 5000)},
+        purchase_order_code="PO-1",
+        tax_cents=tax_cents,
+    )
+    supplier_invoices.match_supplier_invoice(db, ACTOR, "SINV-1")
