@@ -123,6 +123,15 @@ _CODED_TABLES = frozenset(
         "consignment_payables",
         "vmi_agreements",
         "vmi_proposals",
+        "tunnel_washers",
+        "tunnel_runs",
+        "sequence_plans",
+        "labour_operations",
+        "time_studies",
+        "line_balance_studies",
+        "oee_loss_categories",
+        "oee_events",
+        "oee_runs",
     }
 )
 
