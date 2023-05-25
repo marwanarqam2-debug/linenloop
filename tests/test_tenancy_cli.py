@@ -24,8 +24,10 @@ from linenloop.sites import add_site
 
 
 def test_schema_and_export_versions(db: Database) -> None:
-    assert MIGRATIONS[-1][0] == 29
-    assert EXPORT_VERSION == 26
+    # Tenancy landed at schema v29; later rounds append after it.
+    assert MIGRATIONS[-1][0] >= 29
+    assert 29 in [version for version, _ in MIGRATIONS]
+    assert EXPORT_VERSION >= 26
     for table in (
         "document_themes",
         "locale_profiles",
@@ -300,7 +302,7 @@ def test_export_round_trip_carries_tenancy(db: Database) -> None:
     tenancy_flags.add_flag(db, ACTOR, "new-flow", "New")
     tenancy_flags.set_flag_override(db, ACTOR, "new-flow", "ACME", "on")
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == 26
+    assert snapshot["version"] == 27
     assert len(snapshot["tenants"]) == 1
     assert len(snapshot["tenant_members"]) == 1
     fresh = Database(":memory:")

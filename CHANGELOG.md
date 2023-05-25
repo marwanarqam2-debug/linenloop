@@ -6,6 +6,21 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.23.0] - 2023-12-24
+
+### Added
+
+- Procurement and inventory optimisation: demand-driven purchasing
+  plans with safety stock, need-by dates, second-person approval
+  and conversion to draft purchase orders; supplier contracts with
+  retroactive rebate tiers, accrual from documents and capped
+  claims; consignment stock held-not-owned with consumption
+  payables and reconciliation; vendor-managed inventory min/max
+  agreements, proposals and compliance scoring; spare-parts VED
+  criticality with service-level min/max optimisation; sourcing
+  digest reports. Schema v30, export format v27, matching doctor
+  checks.
+
 ## [0.22.0] - 2023-12-24
 
 ### Added

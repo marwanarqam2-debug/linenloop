@@ -116,6 +116,13 @@ _CODED_TABLES = frozenset(
         "document_themes",
         "locale_profiles",
         "feature_flags",
+        "purchase_plans",
+        "supplier_contracts",
+        "rebate_claims",
+        "consignment_agreements",
+        "consignment_payables",
+        "vmi_agreements",
+        "vmi_proposals",
     }
 )
 
