@@ -140,6 +140,11 @@ cents; fractional cents are refused.
 | `consignment` | `add`, `activate`, `suspend`, `close`, `receive`, `consume`, `return`, `reconcile`, `movements`, `payables`, `settle`, `overdue`, `position`, `show`, `list` |
 | `vmi` | `add`, `activate`, `suspend`, `close`, `record-proposal`, `generate`, `proposals`, `accept`, `reject`, `convert`, `compliance`, `show`, `list` |
 | `spares` | `profile`, `show`, `matrix`, `recommend`, `apply`, `optimise`, `unprofiled`, `suggest-cost`, `list` |
+| `tunnel` | `add`, `compartment-add`, `compartments`, `compartment-status`, `capacity`, `progression`, `occupancy`, `what-if`, `required-transfer`, `run-create`, `run-advance`, `runs`, `show`, `list`, `activate`, `pause`, `retire`, `run-show`, `run-cancel` |
+| `sequence` | `rule-set`, `rules`, `matrix`, `plan`, `plan-queue`, `compare`, `lines`, `show`, `list`, `apply`, `cancel` |
+| `timestudy` | `operation-add`, `operations`, `operation-show`, `operation-retire`, `study-create`, `observe`, `observe-many`, `exclude`, `analyse`, `finalise`, `history`, `efficiency`, `show`, `list`, `cancel` |
+| `linebalance` | `study-create`, `task-add`, `tasks`, `balance`, `assignments`, `what-if`, `show`, `list`, `finalise`, `cancel` |
+| `oee` | `category-add`, `seed-categories`, `categories`, `tree`, `event-record`, `event-close`, `events`, `run-create`, `compute`, `finalise`, `report`, `pareto`, `loss-tree`, `show`, `list`, `cancel` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |
