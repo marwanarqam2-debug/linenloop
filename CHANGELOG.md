@@ -6,6 +6,20 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] - 2023-12-24
+
+### Added
+
+- Production engineering: tunnel washer modelling with compartments,
+  transfer intervals, capacity/bottleneck and what-if analysis plus
+  tracked runs; batch sequencing optimisation against a changeover
+  matrix (exact for small plans, local search above, never worse
+  than FIFO); labour standards and time studies with outlier
+  screening and published standards; line balancing with takt,
+  precedence and efficiency reporting; OEE tracking with a seeded
+  loss tree, stop events, Pareto and period reports. Schema v31,
+  export format v28, matching doctor checks.
+
 ## [0.23.0] - 2023-12-24
 
 ### Added
