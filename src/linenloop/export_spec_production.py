@@ -4,21 +4,24 @@ Tunnel models, changeover rules, sequence plans, time studies, line
 balances and the OEE loss tree all travel with an export: a restored
 database should keep the standards and loss history its reports were
 judged against. Declaration order respects the foreign keys --
-``tunnel_washers`` before its compartments and runs,
+``tunnel_washers`` before its compartments and runs, plans
+before their lines, studies before observations.
 """
 
 from __future__ import annotations
 
+_CODED = ("id", "code")
+_ACTOR_CREATED = ("actor", "created_at")
+_STATUS_CREATED = ("status", "created_at")
+
 TABLES: dict[str, tuple[str, ...]] = {
     "tunnel_washers": (
-        "id",
-        "code",
+        *_CODED,
         "machine_id",
         "name",
         "transfer_seconds",
         "batch_capacity_grams",
-        "status",
-        "created_at",
+        *_STATUS_CREATED,
     ),
     "tunnel_compartments": (
         "id",
@@ -31,8 +34,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "status",
     ),
     "tunnel_runs": (
-        "id",
-        "code",
+        *_CODED,
         "tunnel_id",
         "program",
         "batch_grams",
@@ -65,8 +67,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "updated_at",
     ),
     "sequence_plans": (
-        "id",
-        "code",
+        *_CODED,
         "plant_id",
         "machine_id",
         "status",
@@ -86,8 +87,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "late_jobs",
         "objective_minutes",
         "saving_minutes",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "sequence_plan_lines": (
         "id",
@@ -104,18 +104,15 @@ TABLES: dict[str, tuple[str, ...]] = {
         "tardiness_minutes",
     ),
     "labour_operations": (
-        "id",
-        "code",
+        *_CODED,
         "plant_id",
         "name",
         "unit",
         "standard_milli_minutes",
-        "status",
-        "created_at",
+        *_STATUS_CREATED,
     ),
     "time_studies": (
-        "id",
-        "code",
+        *_CODED,
         "operation_id",
         "staff_id",
         "studied_on",
@@ -152,8 +149,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "changed_at",
     ),
     "line_balance_studies": (
-        "id",
-        "code",
+        *_CODED,
         "plant_id",
         "name",
         "available_minutes",
@@ -180,31 +176,19 @@ TABLES: dict[str, tuple[str, ...]] = {
         "operation_code",
     ),
     "line_assignments": ("id", "study_id", "task_code", "station_number", "position"),
-    "oee_loss_categories": (
-        "id",
-        "code",
-        "parent_code",
-        "name",
-        "kind",
-        "is_planned",
-        "status",
-        "created_at",
-    ),
+    "oee_loss_categories": (*_CODED, "parent_code", "name", "kind", "is_planned", *_STATUS_CREATED),
     "oee_events": (
-        "id",
-        "code",
+        *_CODED,
         "machine_id",
         "category_code",
         "started_at",
         "ended_at",
         "minutes",
         "notes",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "oee_runs": (
-        "id",
-        "code",
+        *_CODED,
         "machine_id",
         "period_start",
         "period_end",
