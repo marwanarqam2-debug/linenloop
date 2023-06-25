@@ -132,6 +132,14 @@ _CODED_TABLES = frozenset(
         "oee_loss_categories",
         "oee_events",
         "oee_runs",
+        "onboarding_templates",
+        "onboarding_plans",
+        "health_score_configs",
+        "health_snapshots",
+        "churn_assessments",
+        "qbr_packs",
+        "reference_customers",
+        "reference_visits",
     }
 )
 
