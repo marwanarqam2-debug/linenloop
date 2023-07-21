@@ -11,16 +11,12 @@ reproducible after a restore.
 
 from __future__ import annotations
 
+_CODED = ("id", "code")
+_ACTOR_CREATED = ("actor", "created_at")
+_STATUS_CREATED = ("status", "created_at")
+
 TABLES: dict[str, tuple[str, ...]] = {
-    "onboarding_templates": (
-        "id",
-        "code",
-        "name",
-        "customer_kind",
-        "status",
-        "actor",
-        "created_at",
-    ),
+    "onboarding_templates": (*_CODED, "name", "customer_kind", "status", *_ACTOR_CREATED),
     "onboarding_template_tasks": (
         "id",
         "template_id",
@@ -32,8 +28,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "gate",
     ),
     "onboarding_plans": (
-        "id",
-        "code",
+        *_CODED,
         "template_id",
         "customer_id",
         "contract_id",
@@ -60,8 +55,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "note",
     ),
     "health_score_configs": (
-        "id",
-        "code",
+        *_CODED,
         "name",
         "otif_weight_bps",
         "complaints_weight_bps",
@@ -69,12 +63,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "usage_weight_bps",
         "engagement_weight_bps",
         "status",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "health_snapshots": (
-        "id",
-        "code",
+        *_CODED,
         "customer_id",
         "contract_id",
         "config_code",
@@ -84,23 +76,19 @@ TABLES: dict[str, tuple[str, ...]] = {
         "band",
         "components",
         "facts",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "churn_assessments": (
-        "id",
-        "code",
+        *_CODED,
         "customer_id",
         "assessed_on",
         "points",
         "band",
         "factors",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "qbr_packs": (
-        "id",
-        "code",
+        *_CODED,
         "customer_id",
         "quarter",
         "period_start",
@@ -110,12 +98,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "content",
         "content_hash",
         "summary",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "reference_customers": (
-        "id",
-        "code",
+        *_CODED,
         "customer_id",
         "consent_status",
         "consent_on",
@@ -125,12 +111,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "contact_name",
         "notes",
         "status",
-        "actor",
-        "created_at",
+        *_ACTOR_CREATED,
     ),
     "reference_visits": (
-        "id",
-        "code",
+        *_CODED,
         "reference_id",
         "prospect_customer_id",
         "prospect_name",
