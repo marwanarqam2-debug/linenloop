@@ -145,6 +145,12 @@ cents; fractional cents are refused.
 | `timestudy` | `operation-add`, `operations`, `operation-show`, `operation-retire`, `study-create`, `observe`, `observe-many`, `exclude`, `analyse`, `finalise`, `history`, `efficiency`, `show`, `list`, `cancel` |
 | `linebalance` | `study-create`, `task-add`, `tasks`, `balance`, `assignments`, `what-if`, `show`, `list`, `finalise`, `cancel` |
 | `oee` | `category-add`, `seed-categories`, `categories`, `tree`, `event-record`, `event-close`, `events`, `run-create`, `compute`, `finalise`, `report`, `pareto`, `loss-tree`, `show`, `list`, `cancel` |
+| `onboard` | `template-add`, `template-show`, `template-list`, `template-retire`, `template-activate`, `task-add`, `task-remove`, `plan-start`, `plan-show`, `plan-list`, `task-done`, `task-skip`, `task-block`, `task-reopen`, `task-assign`, `readiness`, `overdue`, `plan-hold`, `plan-resume`, `plan-complete`, `summary`, `plan-cancel` |
+| `health-score` | `config-add`, `config-show`, `config-list`, `config-retire`, `explain`, `snapshot`, `show`, `list`, `trend`, `fleet` |
+| `churn` | `rules`, `assess`, `show`, `list`, `watchlist`, `assess-all`, `movement` |
+| `whitespace` | `gaps`, `matrix`, `adoption`, `opportunities` |
+| `qbr` | `preview`, `generate`, `generate-all`, `show`, `list` |
+| `reference` | `add`, `show`, `list`, `consent`, `pause`, `resume`, `eligibility`, `fatigue`, `visit-request`, `visit-schedule`, `visit-complete`, `visit-cancel`, `visit-decline`, `visit-show`, `visit-list`, `feedback` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

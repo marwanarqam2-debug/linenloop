@@ -46,6 +46,7 @@ from linenloop.cli import (
     sourcing,
     stores,
     subcontract,
+    success,
     sustainability,
     system,
     telemetry,
@@ -131,6 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     production.register(groups)
     production_labour.register(groups)
     production_oee.register(groups)
+    success.register(groups)
     system.register_reports(groups)
     return parser
 
