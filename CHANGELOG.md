@@ -6,6 +6,20 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] - 2023-12-24
+
+### Added
+
+- Customer success: onboarding checklist templates and plans with
+  a go-live readiness gate and overdue escalation; contract health
+  scores with named weighted components, frozen snapshots and
+  trend; churn-risk rules with evidence, watchlist and movement;
+  whitespace upsell/cross-sell analysis against peer segments; QBR
+  pack generation with stored hashed packs and prior-quarter
+  comparison; reference customers with consent lifecycle, fatigue
+  guard and site-visit tracking. Schema v32, export format v29,
+  matching doctor checks.
+
 ## [0.24.0] - 2023-12-24
 
 ### Added

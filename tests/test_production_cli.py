@@ -417,7 +417,7 @@ def test_migration_and_export_spec_shape(db: Database) -> None:
     }
     assert production_tables <= tables
     assert production_tables <= set(TABLES)
-    assert EXPORT_VERSION == 28
+    assert EXPORT_VERSION >= 28
     for table in production_tables:
         columns = {str(row["name"]) for row in db.query(f"PRAGMA table_info({table})")}
         assert set(TABLES[table]) == columns, table

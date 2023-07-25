@@ -327,6 +327,8 @@ and keeps the database on the `/data` volume. See `docker-compose.yaml`.
   with a worked example day.
 - [LLX1 interchange format](docs/edi.md) — fixed-format delivery and
   invoice files, control totals and checksums.
+- [Customer success](docs/customer-success.md) — onboarding, health
+  scores, churn risk, whitespace, QBR packs and references.
 - [Production engineering](docs/production.md) — tunnel washers, batch
   sequencing, labour standards, line balancing and OEE.
 - [Procurement and inventory optimisation](docs/sourcing.md) — purchasing
