@@ -140,6 +140,20 @@ _CODED_TABLES = frozenset(
         "qbr_packs",
         "reference_customers",
         "reference_visits",
+        "risk_entries",
+        "risk_controls",
+        "risk_reviews",
+        "bcp_plans",
+        "bcp_dependencies",
+        "bcp_exercises",
+        "bcp_findings",
+        "insurance_policies",
+        "corporate_insurance_claims",
+        "audit_engagements",
+        "audit_findings",
+        "compliance_obligations",
+        "compliance_occurrences",
+        "compliance_evidence",
     }
 )
 
