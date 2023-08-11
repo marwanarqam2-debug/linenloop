@@ -151,6 +151,11 @@ cents; fractional cents are refused.
 | `whitespace` | `gaps`, `matrix`, `adoption`, `opportunities` |
 | `qbr` | `preview`, `generate`, `generate-all`, `show`, `list` |
 | `reference` | `add`, `show`, `list`, `consent`, `pause`, `resume`, `eligibility`, `fatigue`, `visit-request`, `visit-schedule`, `visit-complete`, `visit-cancel`, `visit-decline`, `visit-show`, `visit-list`, `feedback` |
+| `risk` | `add`, `rescore`, `status`, `appetite`, `control-add`, `controls`, `control-test`, `control-retire`, `review`, `reviews`, `heatmap`, `breaches`, `currency`, `summary`, `control-health`, `show`, `list` |
+| `bcp` | `add`, `status`, `review`, `dependency-add`, `dependencies`, `dependency-risks`, `exercise-schedule`, `exercise-conduct`, `exercise-cancel`, `exercises`, `finding-add`, `findings`, `finding-status`, `currency`, `show`, `list` |
+| `insurance` | `policy-add`, `policy-show`, `policies`, `policy-status`, `policy-renew`, `renewal-pipeline`, `cover-summary`, `claim-open`, `claim-show`, `claims`, `claim-notify`, `claim-reserve`, `claim-payment`, `claim-settle`, `claim-close`, `loss-ratio`, `frequency-severity`, `claim-ageing`, `exposure` |
+| `audit-mgmt` | `plan`, `show`, `list`, `start`, `status`, `complete`, `programme`, `finding-add`, `finding-show`, `findings`, `finding-respond`, `finding-status`, `finding-verify`, `findings-overdue`, `findings-ageing`, `findings-summary` |
+| `compliance-cal` | `obligation-add`, `obligation-show`, `obligations`, `obligation-status`, `generate`, `occurrences`, `occurrence-show`, `upcoming`, `evidence-add`, `evidence`, `complete`, `waive`, `overdue`, `summary` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

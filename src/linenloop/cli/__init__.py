@@ -22,14 +22,18 @@ from linenloop.cli import (
     accounts,
     api_admin,
     approvals,
+    audit_mgmt,
+    bcp,
     catalogue,
     commercial,
     compliance,
+    compliance_cal,
     customer_care,
     dataplat,
     facilities,
     finance,
     fleet,
+    insurance,
     interchange,
     logistics,
     operations,
@@ -42,6 +46,7 @@ from linenloop.cli import (
     purchasing,
     quality,
     resilience,
+    risk,
     simulation,
     sourcing,
     stores,
@@ -133,6 +138,11 @@ def build_parser() -> argparse.ArgumentParser:
     production_labour.register(groups)
     production_oee.register(groups)
     success.register(groups)
+    risk.register(groups)
+    bcp.register(groups)
+    insurance.register(groups)
+    audit_mgmt.register(groups)
+    compliance_cal.register(groups)
     system.register_reports(groups)
     return parser
 
