@@ -8,10 +8,13 @@ carry metadata only, so an export never embeds artefact content.
 
 from __future__ import annotations
 
+_CODED = ("id", "code")
+_ACTOR_CREATED = ("actor", "created_at")
+_STATUS_CREATED = ("status", "created_at")
+
 TABLES: dict[str, tuple[str, ...]] = {
     "risk_entries": (
-        "id",
-        "code",
+        *_CODED,
         "title",
         "category",
         "description",
@@ -34,8 +37,7 @@ TABLES: dict[str, tuple[str, ...]] = {
     ),
     "risk_appetite": ("category", "max_residual_score", "actor", "updated_at"),
     "risk_controls": (
-        "id",
-        "code",
+        *_CODED,
         "risk_id",
         "kind",
         "description",
@@ -49,8 +51,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "risk_reviews": (
-        "id",
-        "code",
+        *_CODED,
         "risk_id",
         "reviewed_on",
         "reviewer",
@@ -62,8 +63,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "bcp_plans": (
-        "id",
-        "code",
+        *_CODED,
         "title",
         "process",
         "plant_id",
@@ -80,8 +80,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "bcp_dependencies": (
-        "id",
-        "code",
+        *_CODED,
         "plan_id",
         "kind",
         "name",
@@ -92,8 +91,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "bcp_exercises": (
-        "id",
-        "code",
+        *_CODED,
         "plan_id",
         "kind",
         "scheduled_on",
@@ -106,8 +104,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "bcp_findings": (
-        "id",
-        "code",
+        *_CODED,
         "exercise_id",
         "severity",
         "description",
@@ -122,8 +119,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "insurance_policies": (
-        "id",
-        "code",
+        *_CODED,
         "kind",
         "insurer",
         "policy_number",
@@ -141,8 +137,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "corporate_insurance_claims": (
-        "id",
-        "code",
+        *_CODED,
         "policy_id",
         "incident_id",
         "fixed_asset_id",
@@ -161,8 +156,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "audit_engagements": (
-        "id",
-        "code",
+        *_CODED,
         "kind",
         "title",
         "scope",
@@ -175,12 +169,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "actual_end_on",
         "report_reference",
         "overall_opinion",
-        "status",
-        "created_at",
+        *_STATUS_CREATED,
     ),
     "audit_findings": (
-        "id",
-        "code",
+        *_CODED,
         "engagement_id",
         "severity",
         "category",
@@ -201,8 +193,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "compliance_obligations": (
-        "id",
-        "code",
+        *_CODED,
         "title",
         "category",
         "description",
@@ -214,12 +205,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "lead_days",
         "evidence_required",
         "attestation_required",
-        "status",
-        "created_at",
+        *_STATUS_CREATED,
     ),
     "compliance_occurrences": (
-        "id",
-        "code",
+        *_CODED,
         "obligation_id",
         "due_on",
         "period_start_on",
@@ -235,8 +224,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
     ),
     "compliance_evidence": (
-        "id",
-        "code",
+        *_CODED,
         "occurrence_id",
         "filename",
         "sha256",
