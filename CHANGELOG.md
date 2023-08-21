@@ -6,6 +6,19 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2023-12-24
+
+### Added
+
+- Risk and insurance: risk register with inherent/residual scoring,
+  appetite, controls, reviews and heat map; business continuity
+  plans with dependencies, exercises and findings; corporate
+  insurance policies, renewal pipeline, claims and loss-ratio
+  analytics; audit management with findings and second-person
+  verification; regulatory compliance calendar with deterministic
+  occurrences and evidence-metadata completion. Schema v33, export
+  format v30, matching doctor checks.
+
 ## [0.25.0] - 2023-12-24
 
 ### Added
