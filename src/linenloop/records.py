@@ -277,6 +277,37 @@ def list_coded(db: Database, table: str, limit: int, *filters: tuple[str, object
     """List a coded table by code with optional equality filters."""
     if table not in _CODED_TABLES:
         raise StateError(f"table {table} is not a coded entity table")
+    return list_select(db, f"SELECT * FROM {table}", "code", limit, *filters)  # noqa: S608
+
+
+def _check_order_by(order_by: str) -> str:
+    """Validate an ORDER BY list of plain (qualified) identifiers."""
+    terms = [term.strip() for term in order_by.split(",")]
+    for term in terms:
+        column, _, direction = term.partition(" ")
+        parts = column.split(".")
+        if len(parts) > 2 or not all(part.isidentifier() for part in parts):
+            raise StateError(f"order column {column!r} is not a plain identifier")
+        if direction and direction.upper() not in {"ASC", "DESC"}:
+            raise StateError(f"order direction {direction!r} is not ASC or DESC")
+    if not terms or not all(terms):
+        raise StateError("order_by must name at least one column")
+    return ", ".join(terms)
+
+
+def list_select(
+    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
+) -> list[Row]:
+    """List rows from a module's joined ``_SELECT`` with optional filters.
+
+    The joined-list shape -- optional equality filters, a fixed order,
+    a bound limit -- was repeated in every entity module; it lives
+    here once. ``select`` is a code literal from the owning module
+    (never user input, exactly like ``fetch_by_code``'s SQL); filter
+    columns and order terms are validated plain identifiers because
+    they cannot be bound parameters, and every value is bound.
+    """
     require_int(limit, "limit", 1, 10000)
     where, params = optional_where(*filters)
-    return db.query(f"SELECT * FROM {table}{where} ORDER BY code LIMIT ?", (*params, limit))  # noqa: S608
+    sql = f"{select}{where} ORDER BY {_check_order_by(order_by)} LIMIT ?"
+    return db.query(sql, (*params, limit))
