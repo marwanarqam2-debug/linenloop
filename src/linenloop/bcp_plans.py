@@ -14,7 +14,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import optional_plant_id, optional_staff_id
 
 BCP_STATUSES = ("draft", "active", "retired")
@@ -104,10 +104,15 @@ def list_plans(
     limit: int = 500,
 ) -> list[Row]:
     status = v.check_listing(limit, status, BCP_STATUSES)
-    where, params = optional_where(
-        ("b.status", status), ("p.code", plant_code), ("b.process", process)
+    return list_select(
+        db,
+        _SELECT,
+        "b.code",
+        limit,
+        ("b.status", status),
+        ("p.code", plant_code),
+        ("b.process", process),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY b.code LIMIT ?", (*params, limit))
 
 
 @mutation
@@ -253,8 +258,14 @@ def list_dependencies(
     v.require_int(limit, "limit", 1, 10000)
     if criticality is not None:
         criticality = v.require_choice(criticality, CRITICALITIES, "criticality")
-    where, params = optional_where(("b.code", plan_code), ("d.criticality", criticality))
-    return db.query(f"{_DEP_SELECT}{where} ORDER BY d.plan_id, d.code LIMIT ?", (*params, limit))
+    return list_select(
+        db,
+        _DEP_SELECT,
+        "d.plan_id, d.code",
+        limit,
+        ("b.code", plan_code),
+        ("d.criticality", criticality),
+    )
 
 
 def dependency_risks(db: Database) -> list[Row]:

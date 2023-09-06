@@ -15,7 +15,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.incidents import get_incident
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.staff import get_staff
 
 ACTION_STATUSES = ("open", "in_progress", "completed", "verified", "cancelled")
@@ -81,10 +81,15 @@ def list_actions(
     limit: int = 500,
 ) -> list[Row]:
     status = v.check_listing(limit, status, ACTION_STATUSES)
-    where, params = optional_where(
-        ("i.code", incident_code), ("a.status", status), ("s.code", owner_code)
+    return list_select(
+        db,
+        _SELECT,
+        "a.due_on, a.code",
+        limit,
+        ("i.code", incident_code),
+        ("a.status", status),
+        ("s.code", owner_code),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY a.due_on, a.code LIMIT ?", (*params, limit))
 
 
 @mutation

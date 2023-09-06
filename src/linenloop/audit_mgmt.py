@@ -13,7 +13,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import optional_plant_id, optional_staff_id
 
 AUDIT_KINDS = ("internal", "external")
@@ -103,9 +103,14 @@ def list_audits(
     status = v.check_listing(limit, status, AUDIT_STATUSES)
     if kind is not None:
         kind = v.require_choice(kind, AUDIT_KINDS, "audit kind")
-    where, params = optional_where(("a.status", status), ("a.kind", kind), ("p.code", plant_code))
-    return db.query(
-        f"{_SELECT}{where} ORDER BY a.planned_start_on, a.code LIMIT ?", (*params, limit)
+    return list_select(
+        db,
+        _SELECT,
+        "a.planned_start_on, a.code",
+        limit,
+        ("a.status", status),
+        ("a.kind", kind),
+        ("p.code", plant_code),
     )
 
 

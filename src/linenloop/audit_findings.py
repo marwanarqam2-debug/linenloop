@@ -17,7 +17,7 @@ from linenloop import validation as v
 from linenloop.audit_mgmt import get_audit
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import (
     AGEING_BUCKETS,
     SEVERITIES,
@@ -132,13 +132,16 @@ def list_findings(
     status = v.check_listing(limit, status, FINDING_STATUSES)
     if severity is not None:
         severity = v.require_choice(severity, SEVERITIES, "severity")
-    where, params = optional_where(
+    return list_select(
+        db,
+        _SELECT,
+        "f.due_on, f.code",
+        limit,
         ("f.status", status),
         ("f.severity", severity),
         ("a.code", audit_code),
         ("s.code", owner_code),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY f.due_on, f.code LIMIT ?", (*params, limit))
 
 
 @mutation
