@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from linenloop.health_risk import risk_health_checks
-
 from conftest import ACTOR
 from linenloop import risk_controls as rc
 from linenloop import risk_register as rr
 from linenloop import risk_reports as rep
 from linenloop.db import Database
+from linenloop.health_risk import risk_health_checks
 from test_risk_register import add
 
 

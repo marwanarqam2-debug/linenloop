@@ -156,6 +156,11 @@ cents; fractional cents are refused.
 | `insurance` | `policy-add`, `policy-show`, `policies`, `policy-status`, `policy-renew`, `renewal-pipeline`, `cover-summary`, `claim-open`, `claim-show`, `claims`, `claim-notify`, `claim-reserve`, `claim-payment`, `claim-settle`, `claim-close`, `loss-ratio`, `frequency-severity`, `claim-ageing`, `exposure` |
 | `audit-mgmt` | `plan`, `show`, `list`, `start`, `status`, `complete`, `programme`, `finding-add`, `finding-show`, `findings`, `finding-respond`, `finding-status`, `finding-verify`, `findings-overdue`, `findings-ageing`, `findings-summary` |
 | `compliance-cal` | `obligation-add`, `obligation-show`, `obligations`, `obligation-status`, `generate`, `occurrences`, `occurrence-show`, `upcoming`, `evidence-add`, `evidence`, `complete`, `waive`, `overdue`, `summary` |
+| `cohort` | `run`, `show`, `matrix`, `curve`, `retention`, `list` |
+| `anomaly` | `scan`, `show`, `flags`, `list` |
+| `elasticity` | `estimate`, `show`, `scenarios`, `list` |
+| `predict` | `dataset`, `train`, `show`, `score`, `scores`, `explain`, `list` |
+| `experiment` | `create`, `show`, `start`, `stop`, `assign`, `assignments`, `observe`, `summary`, `analyse`, `plan`, `decide`, `list` |
 | `report` | `par-shortages`, `customer-balances`, `revenue`, `delivery-variance`, `wash-throughput`, `stock-value`, `open-charges`, `route-day`, `statement`, `loss-rates`, `wash-backlog`, `contracts-expiring`, `vehicle-utilisation`, `plant-capacity`, `transfer-performance`, `repair-yield`, `machine-cycles`, `stock-ageing` |
 | `audit` | `list` |
 | `data` | `export`, `import`, `backup`, `restore` |

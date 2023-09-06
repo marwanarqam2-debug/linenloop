@@ -6,6 +6,19 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] - 2023-12-24
+
+### Added
+
+- Analytics and ML-lite, all statistics from scratch on the
+  standard library: cohort retention/revenue analysis; anomaly
+  detection with robust statistics (MAD, IQR, EWMA); price
+  elasticity by log-log OLS with inference; churn/loss prediction
+  by logistic regression with seeded splits, AUC and explanations;
+  experiment framework with deterministic assignment, power and
+  decision reports. Schema v34, export format v31, matching doctor
+  checks.
+
 ## [0.26.0] - 2023-12-24
 
 ### Added

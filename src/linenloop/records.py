@@ -154,6 +154,11 @@ _CODED_TABLES = frozenset(
         "compliance_obligations",
         "compliance_occurrences",
         "compliance_evidence",
+        "cohort_runs",
+        "anomaly_runs",
+        "elasticity_runs",
+        "churn_model_runs",
+        "experiments",
     }
 )
 

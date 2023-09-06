@@ -13,6 +13,7 @@ from typing import Any
 
 from linenloop.db import Database
 from linenloop.health_access import access_checks
+from linenloop.health_analytics import analytics_health_checks
 from linenloop.health_common import check as _check
 from linenloop.health_core import core_checks
 from linenloop.health_customer import customer_checks
@@ -92,6 +93,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(production_health_checks(db, table_set))
     checks.extend(success_health_checks(db, table_set))
     checks.extend(risk_health_checks(db, table_set))
+    checks.extend(analytics_health_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:

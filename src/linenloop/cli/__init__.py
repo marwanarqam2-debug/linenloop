@@ -20,6 +20,7 @@ from linenloop import __version__
 from linenloop.cli import (
     access,
     accounts,
+    analytics,
     api_admin,
     approvals,
     audit_mgmt,
@@ -143,6 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
     insurance.register(groups)
     audit_mgmt.register(groups)
     compliance_cal.register(groups)
+    analytics.register(groups)
     system.register_reports(groups)
     return parser
 
