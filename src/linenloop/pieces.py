@@ -20,7 +20,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import get_plant
-from linenloop.records import optional_where
+from linenloop.records import list_select
 
 TAG_KINDS = ("barcode", "rfid")
 PIECE_STATUSES = (
@@ -230,14 +230,17 @@ def list_pieces(
     if tag_kind is not None:
         tag_kind = v.require_choice(tag_kind, TAG_KINDS, "tag kind")
     v.require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(
+    return list_select(
+        db,
+        _SELECT,
+        "p.tag",
+        limit,
         ("i.code", item_code),
         ("p.status", status),
         ("cu.code", customer_code),
         ("pl.code", plant_code),
         ("p.tag_kind", tag_kind),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY p.tag LIMIT ?", (*params, limit))
 
 
 def piece_counts(db: Database) -> list[Row]:

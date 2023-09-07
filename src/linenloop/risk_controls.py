@@ -13,7 +13,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import ensure_new_code, fetch_by_code, list_select, optional_where
 from linenloop.risk_common import linked_id, optional_staff_id
 from linenloop.risk_register import get_risk
 
@@ -89,8 +89,14 @@ def list_controls(
     limit: int = 500,
 ) -> list[Row]:
     status = v.check_listing(limit, status, CONTROL_STATUSES)
-    where, params = optional_where(("r.code", risk_code), ("c.status", status))
-    return db.query(f"{_CONTROL_SELECT}{where} ORDER BY c.code LIMIT ?", (*params, limit))
+    return list_select(
+        db,
+        _CONTROL_SELECT,
+        "c.code",
+        limit,
+        ("r.code", risk_code),
+        ("c.status", status),
+    )
 
 
 @mutation
