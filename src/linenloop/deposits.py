@@ -16,7 +16,7 @@ from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import ensure_new_code, fetch_by_code, list_select, optional_where
 
 DEPOSIT_STATUSES = ("held", "partly_applied", "exhausted", "refunded", "forfeited")
 DEPOSIT_METHODS = ("bank", "card", "cash", "bond", "guarantee")
@@ -93,10 +93,13 @@ def list_deposits(
     db: Database, customer_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     status = v.check_listing(limit, status, DEPOSIT_STATUSES)
-    where, params = optional_where(("cu.code", customer_code), ("d.status", status))
-    rows = db.query(
-        f"{_SELECT}{where} ORDER BY d.received_on, d.code LIMIT ?",
-        (*params, limit),
+    rows = list_select(
+        db,
+        _SELECT,
+        "d.received_on, d.code",
+        limit,
+        ("cu.code", customer_code),
+        ("d.status", status),
     )
     return [_with_held(row) for row in rows]
 

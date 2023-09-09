@@ -14,7 +14,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import band, linked_id, optional_plant_id, optional_staff_id, score
 
 RISK_CATEGORIES = (
@@ -137,14 +137,15 @@ def list_risks(
     status = v.check_listing(limit, status, RISK_STATUSES)
     if category is not None:
         category = v.require_choice(category, RISK_CATEGORIES, "category")
-    where, params = optional_where(
+    rows = list_select(
+        db,
+        _SELECT,
+        "residual_score DESC, r.code",
+        limit,
         ("r.status", status),
         ("r.category", category),
         ("s.code", owner_code),
         ("p.code", plant_code),
-    )
-    rows = db.query(
-        f"{_SELECT}{where} ORDER BY residual_score DESC, r.code LIMIT ?", (*params, limit)
     )
     return [_decorate(row) for row in rows]
 

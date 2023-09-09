@@ -15,7 +15,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.insurance_policies import get_policy
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import linked_id
 
 CORP_CLAIM_KINDS = (
@@ -126,10 +126,15 @@ def list_corp_claims(
     status = v.check_listing(limit, status, CORP_CLAIM_STATUSES)
     if kind is not None:
         kind = v.require_choice(kind, CORP_CLAIM_KINDS, "claim kind")
-    where, params = optional_where(
-        ("cc.status", status), ("pol.code", policy_code), ("cc.kind", kind)
+    rows = list_select(
+        db,
+        _SELECT,
+        "cc.occurred_on, cc.code",
+        limit,
+        ("cc.status", status),
+        ("pol.code", policy_code),
+        ("cc.kind", kind),
     )
-    rows = db.query(f"{_SELECT}{where} ORDER BY cc.occurred_on, cc.code LIMIT ?", (*params, limit))
     return [_decorate(row) for row in rows]
 
 
