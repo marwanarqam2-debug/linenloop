@@ -16,7 +16,7 @@ from linenloop.inventory import move_stock
 from linenloop.items import WASH_PROGRAMS, get_item
 from linenloop.machines import record_machine_cycle, require_machine_for_batch
 from linenloop.plants import resolve_plant_id
-from linenloop.records import optional_where
+from linenloop.records import list_select
 from linenloop.validation import optional_text, require_choice, require_code, require_int
 
 BATCH_STATUSES = ("queued", "washing", "drying", "finishing", "done", "failed")
@@ -100,8 +100,9 @@ def list_batches(
     db: Database, status: str | None = None, program: str | None = None, limit: int = 500
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(("status", status), ("program", program))
-    return db.query(f"SELECT * FROM wash_batches{where} ORDER BY id DESC LIMIT ?", (*params, limit))  # noqa: S608
+    return list_select(
+        db, "SELECT * FROM wash_batches", "id DESC", limit, ("status", status), ("program", program)
+    )
 
 
 def list_batch_lines(db: Database, code: str) -> list[Row]:

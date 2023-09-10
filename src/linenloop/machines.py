@@ -9,13 +9,14 @@ retired takes no new batches. Schedules and downtime live in
 from __future__ import annotations
 
 from linenloop.db import Database, Row, mutation, utc_now
-from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
+from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plants import require_active_plant
 from linenloop.records import (
     check_transition,
     ensure_new_code,
-    optional_where,
+    fetch_by_code,
+    list_select,
     record_status_change,
 )
 from linenloop.validation import (
@@ -34,6 +35,9 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "maintenance": ("active", "retired"),
     "retired": (),
 }
+
+
+_SELECT = "SELECT m.*, p.code AS plant_code FROM machines m JOIN plants p ON p.id = m.plant_id"
 
 
 def parse_programs(value: str) -> tuple[str, ...]:
@@ -95,13 +99,7 @@ def add_machine(
 
 
 def get_machine(db: Database, code: str) -> Row:
-    row = db.query_one(
-        "SELECT m.*, p.code AS plant_code FROM machines m"
-        " JOIN plants p ON p.id = m.plant_id WHERE m.code = ?",
-        (require_code(code, "machine code"),),
-    )
-    if row is None:
-        raise NotFoundError(f"no such machine: {code}")
+    row = fetch_by_code(db, f"{_SELECT} WHERE m.code = ?", code, "machine", "machine code")
     row["program_list"] = str(row["programs"]).split(",")
     return row
 
@@ -116,11 +114,14 @@ def list_machines(
     status = check_listing(limit, status, MACHINE_STATUSES)
     if kind is not None:
         kind = require_choice(kind, MACHINE_KINDS, "machine kind")
-    where, params = optional_where(("p.code", plant_code), ("m.status", status), ("m.kind", kind))
-    return db.query(
-        "SELECT m.*, p.code AS plant_code FROM machines m"  # noqa: S608
-        f" JOIN plants p ON p.id = m.plant_id{where} ORDER BY p.code, m.code LIMIT ?",
-        (*params, limit),
+    return list_select(
+        db,
+        _SELECT,
+        "p.code, m.code",
+        limit,
+        ("p.code", plant_code),
+        ("m.status", status),
+        ("m.kind", kind),
     )
 
 

@@ -12,7 +12,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import default_plant, require_active_plant
-from linenloop.records import optional_where
+from linenloop.records import list_select
 from linenloop.sites import require_active_site
 from linenloop.tenancy_isolation import require_same_tenant
 from linenloop.validation import (
@@ -31,6 +31,15 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "paused": ("active", "ended"),
     "ended": (),
 }
+
+
+_SELECT = (
+    "SELECT c.*, cu.code AS customer_code, s.code AS site_code,"
+    " p.code AS plant_code FROM contracts c"
+    " JOIN customers cu ON cu.id = c.customer_id"
+    " LEFT JOIN customer_sites s ON s.id = c.site_id"
+    " LEFT JOIN plants p ON p.id = c.plant_id"
+)
 
 
 @mutation
@@ -122,15 +131,8 @@ def list_contracts(
     db: Database, customer_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(("cu.code", customer_code), ("c.status", status))
-    return db.query(
-        "SELECT c.*, cu.code AS customer_code, s.code AS site_code,"  # noqa: S608
-        " p.code AS plant_code FROM contracts c"
-        " JOIN customers cu ON cu.id = c.customer_id"
-        " LEFT JOIN customer_sites s ON s.id = c.site_id"
-        " LEFT JOIN plants p ON p.id = c.plant_id"
-        f"{where} ORDER BY c.code LIMIT ?",
-        (*params, limit),
+    return list_select(
+        db, _SELECT, "c.code", limit, ("cu.code", customer_code), ("c.status", status)
     )
 
 
