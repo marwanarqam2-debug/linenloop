@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import count_check
+from linenloop.health_common import run_count_checks
 
 _CHECKS: tuple[tuple[str, str, str, str, str], ...] = (
     (
@@ -130,9 +130,7 @@ _CHECKS: tuple[tuple[str, str, str, str, str], ...] = (
 
 
 def risk_health_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
-    checks: list[dict[str, Any]] = []
     if "risk_entries" not in table_set:
-        return checks
-    for name, sql, ok, bad, status in _CHECKS:
-        count_check(db, checks, name, sql, ok, bad, status=status)
-    return checks
+        return []
+    specs = tuple(("risk_entries", *spec) for spec in _CHECKS)
+    return run_count_checks(db, table_set, specs)

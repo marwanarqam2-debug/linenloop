@@ -29,3 +29,25 @@ def count_check(
     row = db.query_one(sql)
     n = int(row["n"]) if row else 0
     checks.append(check(name, "ok" if n == 0 else status, ok if n == 0 else bad.format(n=n)))
+
+
+# One declared doctor check: the table whose presence enables it, its
+# name, the COUNT query, the ok/bad details, and the non-ok status.
+CountCheckSpec = tuple[str, str, str, str, str, str]
+
+
+def run_count_checks(
+    db: Database, table_set: set[str], specs: tuple[CountCheckSpec, ...]
+) -> list[dict[str, Any]]:
+    """Run declared count checks whose guard table exists.
+
+    Health modules declare their checks as data -- one spec per
+    invariant -- and this loop is the only place that knows how a
+    spec becomes a doctor result, so guard handling and status
+    mapping cannot drift between domains.
+    """
+    checks: list[dict[str, Any]] = []
+    for table, name, sql, ok, bad, status in specs:
+        if table in table_set:
+            count_check(db, checks, name, sql, ok, bad, status=status)
+    return checks

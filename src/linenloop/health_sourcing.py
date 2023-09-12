@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import count_check
+from linenloop.health_common import run_count_checks
 
 _CHECKS: tuple[tuple[str, str, str, str, str, str], ...] = (
     (
@@ -125,8 +125,4 @@ _CHECKS: tuple[tuple[str, str, str, str, str, str], ...] = (
 
 
 def sourcing_health_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
-    checks: list[dict[str, Any]] = []
-    for table, name, sql, ok_message, bad_message, severity in _CHECKS:
-        if table in table_set:
-            count_check(db, checks, name, sql, ok_message, bad_message, status=severity)
-    return checks
+    return run_count_checks(db, table_set, _CHECKS)
