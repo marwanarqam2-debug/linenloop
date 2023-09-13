@@ -17,6 +17,17 @@ def seed(db: Database) -> None:
     oee_losses.seed_loss_categories(db, ACTOR)
 
 
+def make_run(db: Database, **overrides: object) -> None:
+    """One OEE-1 run on W-1 for the standard 06:00-14:00 shift."""
+    args: dict[str, object] = {
+        "period_start": "2027-01-04T06:00",
+        "period_end": "2027-01-04T14:00",
+        "ideal_cycle_milli_minutes": 500,
+    }
+    args.update(overrides)
+    oee_reports.create_run(db, ACTOR, "OEE-1", "W-1", **args)  # type: ignore[arg-type]
+
+
 def seed_shift(db: Database) -> None:
     """480-minute shift: 30 planned, 45 breakdown, 700 pieces, 665 good."""
     seed(db)
@@ -32,19 +43,7 @@ def seed_shift(db: Database) -> None:
         "2027-01-04T08:00",
         "2027-01-04T08:45",
     )
-    oee_reports.create_run(
-        db,
-        ACTOR,
-        "OEE-1",
-        "W-1",
-        "2027-01-04T06:00",
-        "2027-01-04T14:00",
-        ideal_cycle_milli_minutes=500,
-        total_pieces=700,
-        good_pieces=665,
-        rewash_pieces=28,
-        reject_pieces=7,
-    )
+    make_run(db, total_pieces=700, good_pieces=665, rewash_pieces=28, reject_pieces=7)
 
 
 def test_seed_categories_idempotent(db: Database) -> None:
@@ -130,17 +129,7 @@ def test_compute_pareto_excludes_planned_stops(db: Database) -> None:
 
 def test_performance_over_ideal_flagged_and_capped(db: Database) -> None:
     seed(db)
-    oee_reports.create_run(
-        db,
-        ACTOR,
-        "OEE-1",
-        "W-1",
-        "2027-01-04T06:00",
-        "2027-01-04T07:00",
-        ideal_cycle_milli_minutes=500,
-        total_pieces=200,
-        good_pieces=200,
-    )
+    make_run(db, period_end="2027-01-04T07:00", total_pieces=200, good_pieces=200)
     result = oee_reports.compute_run(db, "OEE-1")
     assert result["performance_bps"] == 16667
     assert result["performance_over_ideal"] is True
@@ -151,18 +140,7 @@ def test_performance_over_ideal_flagged_and_capped(db: Database) -> None:
 def test_run_piece_counts_validated(db: Database) -> None:
     seed(db)
     with pytest.raises(ValidationError, match="cannot exceed total"):
-        oee_reports.create_run(
-            db,
-            ACTOR,
-            "OEE-1",
-            "W-1",
-            "2027-01-04T06:00",
-            "2027-01-04T14:00",
-            ideal_cycle_milli_minutes=500,
-            total_pieces=100,
-            good_pieces=90,
-            rewash_pieces=20,
-        )
+        make_run(db, total_pieces=100, good_pieces=90, rewash_pieces=20)
 
 
 def test_finalise_run_freezes_figures(db: Database) -> None:
@@ -205,17 +183,7 @@ def test_period_pareto_and_report(db: Database) -> None:
 def test_maintenance_downtime_folded_in_on_request(db: Database) -> None:
     seed(db)
     record_downtime(db, ACTOR, "W-1", "breakdown", "2027-01-04T08:00", "2027-01-04T09:00")
-    oee_reports.create_run(
-        db,
-        ACTOR,
-        "OEE-1",
-        "W-1",
-        "2027-01-04T06:00",
-        "2027-01-04T14:00",
-        ideal_cycle_milli_minutes=500,
-        total_pieces=700,
-        good_pieces=665,
-    )
+    make_run(db, total_pieces=700, good_pieces=665)
     without = oee_reports.compute_run(db, "OEE-1")
     assert without["unplanned_stop_minutes"] == 0
     with_maintenance = oee_reports.compute_run(db, "OEE-1", include_maintenance=True)
@@ -228,17 +196,7 @@ def test_maintenance_downtime_folded_in_on_request(db: Database) -> None:
 def test_open_event_counts_to_window_end(db: Database) -> None:
     seed(db)
     oee_events.record_event(db, ACTOR, "E1", "W-1", "breakdown", "2027-01-04T13:30")
-    oee_reports.create_run(
-        db,
-        ACTOR,
-        "OEE-1",
-        "W-1",
-        "2027-01-04T06:00",
-        "2027-01-04T14:00",
-        ideal_cycle_milli_minutes=500,
-        total_pieces=100,
-        good_pieces=100,
-    )
+    make_run(db, total_pieces=100, good_pieces=100)
     result = oee_reports.compute_run(db, "OEE-1")
     assert result["unplanned_stop_minutes"] == 30
     assert result["open_events"] == 1
@@ -249,15 +207,5 @@ def test_event_clipped_to_run_window(db: Database) -> None:
     oee_events.record_event(
         db, ACTOR, "E1", "W-1", "breakdown", "2027-01-04T05:00", "2027-01-04T06:30"
     )
-    oee_reports.create_run(
-        db,
-        ACTOR,
-        "OEE-1",
-        "W-1",
-        "2027-01-04T06:00",
-        "2027-01-04T14:00",
-        ideal_cycle_milli_minutes=500,
-        total_pieces=100,
-        good_pieces=100,
-    )
+    make_run(db, total_pieces=100, good_pieces=100)
     assert oee_reports.compute_run(db, "OEE-1")["unplanned_stop_minutes"] == 30
