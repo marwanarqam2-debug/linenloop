@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import consignment, spares, vmi
+from linenloop import consignment, consignment_payables, spares, vmi
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -78,23 +78,25 @@ def _cons_reconcile(db: Database, a: Args) -> Result:
 
 
 def _cons_movements(db: Database, a: Args) -> Result:
-    return consignment.list_movements(db, a.code, a.limit), 0
+    return consignment_payables.list_movements(db, a.code, a.limit), 0
 
 
 def _cons_payables(db: Database, a: Args) -> Result:
-    return consignment.list_payables(db, a.status, a.supplier, a.limit), 0
+    return consignment_payables.list_payables(db, a.status, a.supplier, a.limit), 0
 
 
 def _cons_settle(db: Database, a: Args) -> Result:
-    return consignment.settle_payable(db, c.actor_from(a), a.code, a.on, a.settlement_ref), 0
+    return consignment_payables.settle_payable(
+        db, c.actor_from(a), a.code, a.on, a.settlement_ref
+    ), 0
 
 
 def _cons_overdue(db: Database, a: Args) -> Result:
-    return c.negative(consignment.overdue_payables(db, a.as_of))
+    return c.negative(consignment_payables.overdue_payables(db, a.as_of))
 
 
 def _cons_position(db: Database, a: Args) -> Result:
-    return consignment.consignment_position(db), 0
+    return consignment_payables.consignment_position(db), 0
 
 
 def _register_consignment(groups: SubParsers) -> None:
