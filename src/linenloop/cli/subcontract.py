@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import carriers
+from linenloop import carrier_assignments, carriers
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -60,7 +60,7 @@ def _carrier_quote(db: Database, a: Args) -> Result:
 
 def _carrier_assign(db: Database, a: Args) -> Result:
     return (
-        carriers.assign_carrier(
+        carrier_assignments.assign_carrier(
             db,
             c.actor_from(a),
             a.code,
@@ -75,26 +75,28 @@ def _carrier_assign(db: Database, a: Args) -> Result:
 
 
 def _carrier_assignments(db: Database, a: Args) -> Result:
-    return carriers.list_assignments(db, a.carrier, a.status, a.limit), 0
+    return carrier_assignments.list_assignments(db, a.carrier, a.status, a.limit), 0
 
 
 def _carrier_complete(db: Database, a: Args) -> Result:
     return (
-        carriers.complete_assignment(db, c.actor_from(a), a.code, a.actual_cents, a.completed_on),
+        carrier_assignments.complete_assignment(
+            db, c.actor_from(a), a.code, a.actual_cents, a.completed_on
+        ),
         0,
     )
 
 
 def _carrier_invoice(db: Database, a: Args) -> Result:
-    return carriers.invoice_assignment(db, c.actor_from(a), a.code, a.reference), 0
+    return carrier_assignments.invoice_assignment(db, c.actor_from(a), a.code, a.reference), 0
 
 
 def _carrier_pay(db: Database, a: Args) -> Result:
-    return carriers.pay_assignment(db, c.actor_from(a), a.code, a.paid_on), 0
+    return carrier_assignments.pay_assignment(db, c.actor_from(a), a.code, a.paid_on), 0
 
 
 def _carrier_settlement(db: Database, a: Args) -> Result:
-    result = carriers.settlement_report(db, a.period_start, a.period_end, a.carrier)
+    result = carrier_assignments.settlement_report(db, a.period_start, a.period_end, a.carrier)
     return result, 1 if result["unpaid_cents"] else 0
 
 
@@ -146,7 +148,7 @@ def register(groups: SubParsers) -> None:
             ),
             "assignment": (
                 "show one assignment",
-                lambda db, a: (carriers.get_assignment(db, a.code), 0),
+                lambda db, a: (carrier_assignments.get_assignment(db, a.code), 0),
                 ("code",),
             ),
             "assignments": (
@@ -167,7 +169,10 @@ def register(groups: SubParsers) -> None:
             "pay": ("mark an assignment paid", _carrier_pay, ("code", req("--paid-on"))),
             "cancel": (
                 "cancel an open assignment",
-                lambda db, a: (carriers.cancel_assignment(db, c.actor_from(a), a.code), 0),
+                lambda db, a: (
+                    carrier_assignments.cancel_assignment(db, c.actor_from(a), a.code),
+                    0,
+                ),
                 ("code",),
             ),
             "settlement": (

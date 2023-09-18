@@ -21,7 +21,7 @@ from collections import Counter
 from typing import Any
 
 from linenloop import (
-    carriers,
+    carrier_assignments,
     driver_hours,
     fuel,
     proof_of_delivery,
@@ -122,7 +122,7 @@ def _proof(db: Database, start: str, end: str, findings: list[dict[str, Any]]) -
 
 
 def _carriers(db: Database, start: str, end: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
-    settlement = carriers.settlement_report(db, start, end)
+    settlement = carrier_assignments.settlement_report(db, start, end)
     unpaid = int(settlement["unpaid_cents"])
     if unpaid:
         findings.append(
