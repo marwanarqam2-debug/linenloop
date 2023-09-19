@@ -13,7 +13,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from linenloop import (
-    capacity_whatif,
+    capacity_variants,
     contract_sim,
     demand_scenarios,
     montecarlo,
@@ -120,7 +120,7 @@ def _plant_run(db: Database, a: Args) -> Result:
 
 
 def _capacity(db: Database, a: Args) -> Result:
-    result = capacity_whatif.capacity_for_plant(
+    result = capacity_variants.capacity_for_plant(
         db,
         a.plant,
         a.demand_grams_per_day,

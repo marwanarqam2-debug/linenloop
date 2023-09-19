@@ -16,7 +16,7 @@ from datetime import timedelta
 from typing import Any
 
 from linenloop import validation as v
-from linenloop.capacity_whatif import capacity_for_plant
+from linenloop.capacity_variants import capacity_for_plant
 from linenloop.db import Database
 from linenloop.sim_core import bps_of
 
