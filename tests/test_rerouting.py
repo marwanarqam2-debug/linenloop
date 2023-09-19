@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import make_site_delivery
-from linenloop import rerouting
+from linenloop import reroute_planning, rerouting
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.deliveries import (
@@ -96,7 +96,7 @@ def test_plan_reroute_nearest_neighbour_and_window(db: Database, seeded: None) -
     make_route(db)
     for code in ["D-FAR", "D-MID", "D-NEAR"]:
         add_stop(db, ACTOR, "R-1", code)
-    plan = rerouting.plan_reroute(db, "R-1", depart_at="2027-02-01T08:00")
+    plan = reroute_planning.plan_reroute(db, "R-1", depart_at="2027-02-01T08:00")
     assert plan["start_source"] == "depot"
     assert plan["ordered_delivery_codes"] == ["D-NEAR", "D-MID", "D-FAR"]
     assert plan["planned_km_milli"] == 3336
@@ -120,7 +120,7 @@ def test_plan_reroute_unplaced_and_exception_departure(db: Database, seeded: Non
     add_stop(db, ACTOR, "R-1", "D-LOST")
     add_stop(db, ACTOR, "R-1", "D-NEAR")
     rerouting.report_exception(db, ACTOR, "X-1", "R-1", "vehicle_breakdown", "2027-02-01T10:30")
-    plan = rerouting.plan_reroute(db, "R-1", exception_code="X-1")
+    plan = reroute_planning.plan_reroute(db, "R-1", exception_code="X-1")
     assert plan["exception_kind"] == "vehicle_breakdown"
     assert plan["depart_at"] == "2027-02-01T10:30"
     assert plan["ordered_delivery_codes"] == ["D-NEAR", "D-LOST"]
@@ -129,7 +129,7 @@ def test_plan_reroute_unplaced_and_exception_departure(db: Database, seeded: Non
     assert plan["stops"][1]["eta"] is None
     make_route(db, "R-2", "VAN-2")
     with pytest.raises(ValidationError):  # exception belongs to R-1
-        rerouting.plan_reroute(db, "R-2", exception_code="X-1")
+        reroute_planning.plan_reroute(db, "R-2", exception_code="X-1")
 
 
 def test_apply_reroute_planned_route(db: Database, seeded: None) -> None:
@@ -139,8 +139,8 @@ def test_apply_reroute_planned_route(db: Database, seeded: None) -> None:
     add_stop(db, ACTOR, "R-1", "D-FAR")
     add_stop(db, ACTOR, "R-1", "D-NEAR")
     with pytest.raises(ValidationError):  # must name exactly the pending stops
-        rerouting.apply_reroute(db, ACTOR, "R-1", ["D-NEAR"], "road closure")
-    rerouting.apply_reroute(db, ACTOR, "R-1", ["D-NEAR", "D-FAR"], "road closure")
+        reroute_planning.apply_reroute(db, ACTOR, "R-1", ["D-NEAR"], "road closure")
+    reroute_planning.apply_reroute(db, ACTOR, "R-1", ["D-NEAR", "D-FAR"], "road closure")
     assert [s["delivery_code"] for s in list_stops(db, "R-1")] == ["D-NEAR", "D-FAR"]
     assert [s["sequence"] for s in list_stops(db, "R-1")] == [1, 2]
 
@@ -156,7 +156,7 @@ def test_apply_reroute_mid_route_keeps_completed_history(db: Database, seeded: N
     dispatch_delivery(db, ACTOR, "D-NEAR")
     complete_delivery(db, ACTOR, "D-NEAR")
     complete_stop(db, ACTOR, "R-1", "D-NEAR")
-    rerouting.apply_reroute(db, ACTOR, "R-1", ["D-MID", "D-FAR"], "site_closed at far")
+    reroute_planning.apply_reroute(db, ACTOR, "R-1", ["D-MID", "D-FAR"], "site_closed at far")
     stops = list_stops(db, "R-1")
     assert [(s["delivery_code"], s["sequence"], s["status"]) for s in stops] == [
         ("D-NEAR", 1, "completed"),
@@ -173,12 +173,12 @@ def test_move_stop_capacity_and_transfer(db: Database, seeded: None) -> None:
     add_stop(db, ACTOR, "R-1", "D-SMALL")
     make_route(db, "R-2", "VAN-2")  # 50,000g / 50 pieces
     with pytest.raises(ConflictError):
-        rerouting.move_stop(db, ACTOR, "D-BIG", "R-1", "R-2")
-    moved = rerouting.move_stop(db, ACTOR, "D-SMALL", "R-1", "R-2")
+        reroute_planning.move_stop(db, ACTOR, "D-BIG", "R-1", "R-2")
+    moved = reroute_planning.move_stop(db, ACTOR, "D-SMALL", "R-1", "R-2")
     assert moved["code"] == "R-2"
     assert [s["delivery_code"] for s in list_stops(db, "R-1")] == ["D-BIG"]
     assert [(s["delivery_code"], s["sequence"]) for s in list_stops(db, "R-2")] == [("D-SMALL", 1)]
     with pytest.raises(NotFoundError):
-        rerouting.move_stop(db, ACTOR, "D-SMALL", "R-1", "R-2")
+        reroute_planning.move_stop(db, ACTOR, "D-SMALL", "R-1", "R-2")
     with pytest.raises(ValidationError):
-        rerouting.move_stop(db, ACTOR, "D-BIG", "R-1", "R-1")
+        reroute_planning.move_stop(db, ACTOR, "D-BIG", "R-1", "R-1")

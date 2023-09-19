@@ -14,6 +14,7 @@ from linenloop import (
     fleet_costs,
     logistics_digest,
     proof_of_delivery,
+    reroute_planning,
     rerouting,
 )
 from linenloop.cli import common as c
@@ -242,7 +243,7 @@ def _reroute_resolve(db: Database, a: Args) -> Result:
 
 
 def _reroute_plan(db: Database, a: Args) -> Result:
-    result = rerouting.plan_reroute(
+    result = reroute_planning.plan_reroute(
         db,
         a.route,
         a.exception,
@@ -257,11 +258,11 @@ def _reroute_plan(db: Database, a: Args) -> Result:
 
 def _reroute_apply(db: Database, a: Args) -> Result:
     codes = [code.strip() for code in a.stops.split(",") if code.strip()]
-    return rerouting.apply_reroute(db, c.actor_from(a), a.route, codes, a.reason), 0
+    return reroute_planning.apply_reroute(db, c.actor_from(a), a.route, codes, a.reason), 0
 
 
 def _reroute_move(db: Database, a: Args) -> Result:
-    return rerouting.move_stop(db, c.actor_from(a), a.delivery, a.from_route, a.to_route), 0
+    return reroute_planning.move_stop(db, c.actor_from(a), a.delivery, a.from_route, a.to_route), 0
 
 
 def _register_reroute(groups: SubParsers) -> None:
@@ -299,8 +300,8 @@ def _register_reroute(groups: SubParsers) -> None:
                     c.floating("--latitude"),
                     c.floating("--longitude"),
                     "--depart-at",
-                    int_arg("--speed-kmh-milli", rerouting.DEFAULT_SPEED_KMH_MILLI),
-                    int_arg("--service-minutes", rerouting.DEFAULT_SERVICE_MINUTES),
+                    int_arg("--speed-kmh-milli", reroute_planning.DEFAULT_SPEED_KMH_MILLI),
+                    int_arg("--service-minutes", reroute_planning.DEFAULT_SERVICE_MINUTES),
                 ),
             ),
             "apply": (
