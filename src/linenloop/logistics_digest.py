@@ -22,7 +22,7 @@ from typing import Any
 
 from linenloop import (
     carrier_assignments,
-    driver_hours,
+    driver_hours_reports,
     fuel,
     proof_of_delivery,
     rerouting,
@@ -87,7 +87,7 @@ def _fuel(db: Database, findings: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _drivers(db: Database, start: str, end: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
-    rows = driver_hours.violations(db, start, end)
+    rows = driver_hours_reports.violations(db, start, end)
     by_rule = Counter(str(row["rule"]) for row in rows)
     for rule, count in sorted(by_rule.items()):
         findings.append(
