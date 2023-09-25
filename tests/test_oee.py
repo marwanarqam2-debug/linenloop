@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_machine, make_plant
-from linenloop import oee_events, oee_losses, oee_reports
+from linenloop import oee_events, oee_loss_reports, oee_losses, oee_reports
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.maintenance import record_downtime
@@ -156,7 +156,7 @@ def test_finalise_run_freezes_figures(db: Database) -> None:
 
 def test_loss_tree_rollup_reconciles(db: Database) -> None:
     seed_shift(db)
-    rows = oee_losses.loss_tree_report(db, "2027-01-04", "2027-01-04")
+    rows = oee_loss_reports.loss_tree_report(db, "2027-01-04", "2027-01-04")
     by_code = {row["category_code"]: row for row in rows}
     assert by_code["breakdown_mechanical"]["own_minutes"] == 45
     assert by_code["breakdown"]["total_minutes"] == 45
@@ -189,7 +189,9 @@ def test_maintenance_downtime_folded_in_on_request(db: Database) -> None:
     with_maintenance = oee_reports.compute_run(db, "OEE-1", include_maintenance=True)
     assert with_maintenance["unplanned_stop_minutes"] == 60
     assert with_maintenance["availability_bps"] == 8750
-    tree = oee_losses.loss_tree_report(db, "2027-01-04", "2027-01-04", include_maintenance=True)
+    tree = oee_loss_reports.loss_tree_report(
+        db, "2027-01-04", "2027-01-04", include_maintenance=True
+    )
     assert any(row["category_code"] == "maintenance:breakdown" for row in tree)
 
 
