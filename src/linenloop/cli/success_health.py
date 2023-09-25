@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import churn, health_history, health_scores
+from linenloop import churn, churn_reports, health_history, health_scores
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -118,7 +118,7 @@ def _churn_assess(db: Database, a: Args) -> Result:
 
 
 def _movement(db: Database, a: Args) -> Result:
-    rows = churn.risk_movement(db, a.customer)
+    rows = churn_reports.risk_movement(db, a.customer)
     return rows, 1 if any((row["delta"] or 0) > 0 for row in rows) else 0
 
 
@@ -131,7 +131,7 @@ def _fleet(db: Database, a: Args) -> Result:
 
 
 def _assess_all(db: Database, a: Args) -> Result:
-    result = churn.assess_all(db, c.actor_from(a), a.code_prefix, a.as_of)
+    result = churn_reports.assess_all(db, c.actor_from(a), a.code_prefix, a.as_of)
     return result, 1 if result["high_or_critical"] else 0
 
 
@@ -162,7 +162,7 @@ def _register_churn(groups: SubParsers) -> None:
             ),
             "watchlist": (
                 "latest assessment per customer at/above a band (exit 1 when any)",
-                lambda db, a: c.negative(churn.watchlist(db, a.min_band)),
+                lambda db, a: c.negative(churn_reports.watchlist(db, a.min_band)),
                 (dft("--min-band", "medium"),),
             ),
             "assess-all": (

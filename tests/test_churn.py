@@ -12,7 +12,15 @@ from conftest import (
     run_delivery,
     seed_contract_stock,
 )
-from linenloop import cases, churn, contacts, health_history, onboarding, onboarding_plans
+from linenloop import (
+    cases,
+    churn,
+    churn_reports,
+    contacts,
+    health_history,
+    onboarding,
+    onboarding_plans,
+)
 from linenloop.contracts import set_contract_status
 from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
@@ -153,14 +161,14 @@ def test_assessment_storage_watchlist_movement(db: Database) -> None:
     contacts.add_contact(db, ACTOR, "HTL-01", "Jo", "operations", "jo@example.com", primary=True)
     second = churn.assess_churn(db, ACTOR, "CH-2", "HTL-01", "2027-03-01")
     assert second["points"] < first["points"]
-    movement = churn.risk_movement(db, "HTL-01")
+    movement = churn_reports.risk_movement(db, "HTL-01")
     assert len(movement) == 1
     assert movement[0]["delta"] == second["points"] - first["points"]
     assert "no_active_contract" in movement[0]["cleared_factors"]
-    assert churn.watchlist(db, "medium") == [] or second["points"] >= 20
+    assert churn_reports.watchlist(db, "medium") == [] or second["points"] >= 20
     assert churn.list_assessments(db, customer_code="HTL-01")[0]["code"] == "CH-2"
     with pytest.raises(ValidationError, match="minimum band"):
-        churn.watchlist(db, "severe")
+        churn_reports.watchlist(db, "severe")
 
 
 def test_watchlist_orders_worst_first(db: Database) -> None:
@@ -168,11 +176,11 @@ def test_watchlist_orders_worst_first(db: Database) -> None:
     make_customer(db, "SPA-01", "Spa", kind="spa")
     churn.assess_churn(db, ACTOR, "CH-1", "HTL-01", "2027-02-01")
     churn.assess_churn(db, ACTOR, "CH-2", "SPA-01", "2027-02-01")
-    rows = churn.watchlist(db, "low")
+    rows = churn_reports.watchlist(db, "low")
     assert {row["customer_code"] for row in rows} == {"HTL-01", "SPA-01"}
     assert rows[0]["points"] >= rows[1]["points"]
     assert rows[0]["top_factor"] == "no_active_contract"
-    assert churn.watchlist(db, "critical") == []
+    assert churn_reports.watchlist(db, "critical") == []
 
 
 def test_paused_contract_is_not_active(db: Database) -> None:
