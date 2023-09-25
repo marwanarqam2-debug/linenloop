@@ -8,7 +8,7 @@ import random
 import pytest
 
 from conftest import ACTOR, make_machine, make_plant
-from linenloop import sequence_plans
+from linenloop import changeover_rules, sequence_plans
 from linenloop.batch_sequencing import (
     SeqJob,
     changeover_minutes,
@@ -170,14 +170,14 @@ def seed_plant_machine(db: Database) -> None:
 
 def test_stored_rules_override_and_matrix_report(db: Database) -> None:
     seed_plant_machine(db)
-    sequence_plans.set_changeover_rule(db, ACTOR, "standard", "whites_hot", "light", "heavy", 3)
-    sequence_plans.set_changeover_rule(
+    changeover_rules.set_changeover_rule(db, ACTOR, "standard", "whites_hot", "light", "heavy", 3)
+    changeover_rules.set_changeover_rule(
         db, ACTOR, "standard", "whites_hot", "light", "heavy", 5, plant_code="NORTH"
     )
-    assert sequence_plans.stored_matrix(db)[(("standard", "light"), ("whites_hot", "heavy"))] == 3
-    plant_matrix = sequence_plans.stored_matrix(db, "NORTH")
+    assert changeover_rules.stored_matrix(db)[(("standard", "light"), ("whites_hot", "heavy"))] == 3
+    plant_matrix = changeover_rules.stored_matrix(db, "NORTH")
     assert plant_matrix[(("standard", "light"), ("whites_hot", "heavy"))] == 5
-    rows = sequence_plans.matrix_report(db, "NORTH", from_program="standard")
+    rows = changeover_rules.matrix_report(db, "NORTH", from_program="standard")
     cell = next(
         r
         for r in rows
