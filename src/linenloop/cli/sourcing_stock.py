@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import consignment, consignment_payables, vmi
+from linenloop import consignment, consignment_payables, vmi, vmi_proposals
 from linenloop.cli import common as c
 from linenloop.cli import sourcing_spares
 from linenloop.cli.common import Args, Result
@@ -218,7 +218,7 @@ def _vmi_list(db: Database, a: Args) -> Result:
 
 
 def _vmi_record(db: Database, a: Args) -> Result:
-    result = vmi.record_proposal(
+    result = vmi_proposals.record_proposal(
         db, c.actor_from(a), a.code, a.agreement, a.packs, a.on, notes=a.notes or ""
     )
     # A proposal that overfills past max is the negative answer.
@@ -226,29 +226,29 @@ def _vmi_record(db: Database, a: Args) -> Result:
 
 
 def _vmi_generate(db: Database, a: Args) -> Result:
-    rows = vmi.generate_proposals(db, c.actor_from(a), a.code_prefix, a.as_of)
+    rows = vmi_proposals.generate_proposals(db, c.actor_from(a), a.code_prefix, a.as_of)
     return rows, 1 if rows else 0
 
 
 def _vmi_proposals(db: Database, a: Args) -> Result:
-    return vmi.list_proposals(db, a.status, a.agreement, a.limit), 0
+    return vmi_proposals.list_proposals(db, a.status, a.agreement, a.limit), 0
 
 
 def _vmi_decide(accept: bool) -> c.Handler:
     def handle(db: Database, a: Args) -> Result:
-        return vmi.decide_proposal(db, c.actor_from(a), a.code, accept), 0
+        return vmi_proposals.decide_proposal(db, c.actor_from(a), a.code, accept), 0
 
     return handle
 
 
 def _vmi_convert(db: Database, a: Args) -> Result:
-    return vmi.convert_proposal(
+    return vmi_proposals.convert_proposal(
         db, c.actor_from(a), a.code, a.order_code, ordered_on=a.ordered_on
     ), 0
 
 
 def _vmi_compliance(db: Database, a: Args) -> Result:
-    rows = vmi.compliance_report(db, a.supplier)
+    rows = vmi_proposals.compliance_report(db, a.supplier)
     return rows, 1 if any(row["band"] != "in_band" for row in rows) else 0
 
 

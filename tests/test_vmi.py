@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_consumable, make_plant, make_supplier_offer
-from linenloop import consumables, purchase_orders, vmi
+from linenloop import consumables, purchase_orders, vmi, vmi_proposals
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -66,18 +66,18 @@ def test_agreement_validation(db: Database) -> None:
 
 def test_generate_proposal_to_max(db: Database) -> None:
     seed_agreement(db, on_hand=5)
-    (proposal,) = vmi.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
+    (proposal,) = vmi_proposals.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
     assert proposal["code"] == "PROP-1"
     assert proposal["packs"] == 10  # ceil((100 - 5) / 10)
     assert proposal["on_hand"] == 5
     assert proposal["estimated_cost_cents"] == 3000
     # Generating again must not double-order while a proposal is open.
-    assert vmi.generate_proposals(db, ACTOR, "PROP2", "2027-01-11") == []
+    assert vmi_proposals.generate_proposals(db, ACTOR, "PROP2", "2027-01-11") == []
 
 
 def test_generate_quiet_in_band(db: Database) -> None:
     seed_agreement(db, on_hand=50)
-    assert vmi.generate_proposals(db, ACTOR, "PROP", "2027-01-10") == []
+    assert vmi_proposals.generate_proposals(db, ACTOR, "PROP", "2027-01-10") == []
 
 
 def test_generate_counts_on_order(db: Database) -> None:
@@ -86,29 +86,31 @@ def test_generate_counts_on_order(db: Database) -> None:
     purchase_orders.add_po_line(db, ACTOR, "PO-1", "BAG-10", 2)
     purchase_orders.approve_purchase_order(db, "pat", "PO-1")
     # Projected 5 + 20 = 25, at or above min 20: no proposal.
-    assert vmi.generate_proposals(db, ACTOR, "PROP", "2027-01-10") == []
+    assert vmi_proposals.generate_proposals(db, ACTOR, "PROP", "2027-01-10") == []
 
 
 def test_record_supplier_proposal_flags_overfill(db: Database) -> None:
     seed_agreement(db, on_hand=50)
-    proposal = vmi.record_proposal(db, ACTOR, "PROP-S", "VMI-1", 6, "2027-01-10")
+    proposal = vmi_proposals.record_proposal(db, ACTOR, "PROP-S", "VMI-1", 6, "2027-01-10")
     assert proposal["projected_quantity"] == 110
     assert proposal["exceeds_max"] is True
-    small = vmi.record_proposal(db, ACTOR, "PROP-T", "VMI-1", 2, "2027-01-10")
+    small = vmi_proposals.record_proposal(db, ACTOR, "PROP-T", "VMI-1", 2, "2027-01-10")
     assert small["exceeds_max"] is False
 
 
 def test_decide_and_convert(db: Database) -> None:
     seed_agreement(db, on_hand=5)
-    (proposal,) = vmi.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
+    (proposal,) = vmi_proposals.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
     with pytest.raises(StateError):  # not yet accepted
-        vmi.convert_proposal(db, ACTOR, "PROP-1", "PO-VMI")
-    accepted = vmi.decide_proposal(db, "pat", "PROP-1", accept=True)
+        vmi_proposals.convert_proposal(db, ACTOR, "PROP-1", "PO-VMI")
+    accepted = vmi_proposals.decide_proposal(db, "pat", "PROP-1", accept=True)
     assert accepted["status"] == "accepted"
     assert accepted["decided_by"] == "pat"
     with pytest.raises(StateError):
-        vmi.decide_proposal(db, "pat", "PROP-1", accept=False)
-    converted = vmi.convert_proposal(db, ACTOR, "PROP-1", "PO-VMI", ordered_on="2027-01-12")
+        vmi_proposals.decide_proposal(db, "pat", "PROP-1", accept=False)
+    converted = vmi_proposals.convert_proposal(
+        db, ACTOR, "PROP-1", "PO-VMI", ordered_on="2027-01-12"
+    )
     assert converted["status"] == "converted"
     assert converted["purchase_order_code"] == "PO-VMI"
     order = purchase_orders.get_purchase_order(db, "PO-VMI")
@@ -119,16 +121,16 @@ def test_decide_and_convert(db: Database) -> None:
 
 def test_reject_proposal(db: Database) -> None:
     seed_agreement(db, on_hand=5)
-    vmi.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
-    rejected = vmi.decide_proposal(db, "pat", "PROP-1", accept=False)
+    vmi_proposals.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
+    rejected = vmi_proposals.decide_proposal(db, "pat", "PROP-1", accept=False)
     assert rejected["status"] == "rejected"
     # A rejected proposal no longer blocks regeneration.
-    assert len(vmi.generate_proposals(db, ACTOR, "PROP2", "2027-01-12")) == 1
+    assert len(vmi_proposals.generate_proposals(db, ACTOR, "PROP2", "2027-01-12")) == 1
 
 
 def test_compliance_below_min_score(db: Database) -> None:
     seed_agreement(db, on_hand=5)
-    (row,) = vmi.compliance_report(db)
+    (row,) = vmi_proposals.compliance_report(db)
     assert row["band"] == "below_min"
     assert row["projected_quantity"] == 5
     assert row["score_bps"] == 5500  # 10000 - 6000 * 15/20
@@ -137,21 +139,21 @@ def test_compliance_below_min_score(db: Database) -> None:
 
 def test_compliance_in_band_and_above_max(db: Database) -> None:
     seed_agreement(db, on_hand=50)
-    (row,) = vmi.compliance_report(db)
+    (row,) = vmi_proposals.compliance_report(db)
     assert row["band"] == "in_band"
     assert row["score_bps"] == 10000
     consumables.receive_consumable(db, ACTOR, "PKG-BAG", 100, plant_code="NORTH")
-    (row,) = vmi.compliance_report(db)
+    (row,) = vmi_proposals.compliance_report(db)
     assert row["band"] == "above_max"
     assert row["score_bps"] == 8125  # 10000 - 3000 * 50/80
 
 
 def test_close_blocked_by_open_proposal(db: Database) -> None:
     seed_agreement(db, on_hand=5)
-    vmi.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
+    vmi_proposals.generate_proposals(db, ACTOR, "PROP", "2027-01-10")
     with pytest.raises(ConflictError):
         vmi.set_agreement_status(db, ACTOR, "VMI-1", "closed")
-    vmi.decide_proposal(db, "pat", "PROP-1", accept=False)
+    vmi_proposals.decide_proposal(db, "pat", "PROP-1", accept=False)
     closed = vmi.set_agreement_status(db, ACTOR, "VMI-1", "closed")
     assert closed["status"] == "closed"
-    assert vmi.list_proposals(db, agreement_code="VMI-1")[0]["status"] == "rejected"
+    assert vmi_proposals.list_proposals(db, agreement_code="VMI-1")[0]["status"] == "rejected"
