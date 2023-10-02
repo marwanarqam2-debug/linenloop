@@ -7,7 +7,7 @@ import random
 import pytest
 
 from conftest import ACTOR, make_plant
-from linenloop import labour_operations, line_balance_studies, time_studies
+from linenloop import labour_operations, line_balance_studies, time_studies, time_study_analysis
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.labour_standards import (
@@ -123,13 +123,13 @@ def test_study_lifecycle_publishes_standard(db: Database) -> None:
         allowance_bps=1200,
     )
     time_studies.add_observations(db, ACTOR, "TS-1", [200, 210, 190, 205, 195, 200, 1000])
-    summary = time_studies.analyse_study(db, "TS-1")
+    summary = time_study_analysis.analyse_study(db, "TS-1")
     assert summary["standard_milli_minutes"] == 224
     assert summary["excluded_count"] == 1
-    finalised = time_studies.finalise_study(db, ACTOR, "TS-1")
+    finalised = time_study_analysis.finalise_study(db, ACTOR, "TS-1")
     assert finalised["status"] == "finalised"
     assert labour_operations.get_operation(db, "FOLD")["standard_milli_minutes"] == 224
-    history = time_studies.standard_history(db, "FOLD")
+    history = time_study_analysis.standard_history(db, "FOLD")
     assert history[-1]["new_milli_minutes"] == 224
     assert history[-1]["study_code"] == "TS-1"
     with pytest.raises(StateError, match="readings are closed"):
@@ -141,8 +141,8 @@ def test_finalise_refuses_thin_sample_without_force(db: Database) -> None:
     time_studies.create_study(db, ACTOR, "TS-1", "FOLD")
     time_studies.add_observations(db, ACTOR, "TS-1", [200, 210])
     with pytest.raises(ConflictError, match="fewer than the minimum"):
-        time_studies.finalise_study(db, ACTOR, "TS-1")
-    forced = time_studies.finalise_study(db, ACTOR, "TS-1", force=True)
+        time_study_analysis.finalise_study(db, ACTOR, "TS-1")
+    forced = time_study_analysis.finalise_study(db, ACTOR, "TS-1", force=True)
     assert forced["status"] == "finalised"
 
 
@@ -154,18 +154,18 @@ def test_manual_exclusion_needs_reason(db: Database) -> None:
         time_studies.set_observation_excluded(db, ACTOR, "TS-1", 4, True)
     study = time_studies.set_observation_excluded(db, ACTOR, "TS-1", 4, True, "dropped bundle")
     assert study["observations"][3]["excluded"] == 1
-    summary = time_studies.analyse_study(db, "TS-1")
+    summary = time_study_analysis.analyse_study(db, "TS-1")
     assert summary["manual_excluded_indices"] == [3]
 
 
 def test_efficiency_report_uses_published_standard(db: Database) -> None:
     seed_operation(db)
     with pytest.raises(StateError, match="no published standard"):
-        time_studies.efficiency_report(db, "FOLD", units=10, actual_minutes=60)
+        time_study_analysis.efficiency_report(db, "FOLD", units=10, actual_minutes=60)
     time_studies.create_study(db, ACTOR, "TS-1", "FOLD", allowance_bps=2500)
     time_studies.add_observations(db, ACTOR, "TS-1", [200] * 6)
-    time_studies.finalise_study(db, ACTOR, "TS-1")
-    report = time_studies.efficiency_report(
+    time_study_analysis.finalise_study(db, ACTOR, "TS-1")
+    report = time_study_analysis.efficiency_report(
         db, "FOLD", units=480, actual_minutes=120, hourly_rate_cents=1800
     )
     assert report["standard_milli_minutes"] == 250
@@ -178,7 +178,7 @@ def test_retire_operation_with_draft_study_refused(db: Database) -> None:
     time_studies.create_study(db, ACTOR, "TS-1", "FOLD")
     with pytest.raises(ConflictError, match="draft study"):
         labour_operations.retire_operation(db, ACTOR, "FOLD")
-    time_studies.cancel_study(db, ACTOR, "TS-1")
+    time_study_analysis.cancel_study(db, ACTOR, "TS-1")
     assert labour_operations.retire_operation(db, ACTOR, "FOLD")["status"] == "retired"
 
 
