@@ -6,6 +6,22 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2023-12-24
+
+### Changed
+
+- Consolidation round, behaviour preserved: a shared
+  `records.list_select` joined-list helper replaces the repeated
+  optional-filter/order/limit shape across entity list functions;
+  doctor checks are declared as data and run by one shared
+  `run_count_checks` loop; oversized modules split at real seams
+  (rebate claims, carrier assignments, consignment payables,
+  capacity variants, reroute planning, fixture rows, churn and
+  OEE-loss reports, changeover rules, driver-hours reports,
+  repair execution, workflow spec parsing, VMI proposals,
+  time-study analysis, and five CLI sections). No schema or
+  export-format change.
+
 ## [0.27.0] - 2023-12-24
 
 ### Added
