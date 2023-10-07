@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import purchase_plans, sourcing_reports, supplier_rebates
+from linenloop import purchase_plans, rebate_claims, sourcing_reports, supplier_rebates
 from linenloop.cli import common as c
 from linenloop.cli import sourcing_stock
 from linenloop.cli.common import Args, Result
@@ -172,7 +172,7 @@ def _rebate_accruals(db: Database, a: Args) -> Result:
 
 
 def _claim_add(db: Database, a: Args) -> Result:
-    return supplier_rebates.add_claim(
+    return rebate_claims.add_claim(
         db,
         c.actor_from(a),
         a.code,
@@ -185,11 +185,11 @@ def _claim_add(db: Database, a: Args) -> Result:
 
 
 def _claim_list(db: Database, a: Args) -> Result:
-    return supplier_rebates.list_claims(db, a.status, a.contract, a.limit), 0
+    return rebate_claims.list_claims(db, a.status, a.contract, a.limit), 0
 
 
 def _rebate_summary(db: Database, a: Args) -> Result:
-    rows = supplier_rebates.rebate_summary(db, a.supplier)
+    rows = rebate_claims.rebate_summary(db, a.supplier)
     outstanding = sum(
         int(row["accrued_cents"]) - int(row["settled_cents"]) - int(row["open_claims_cents"])
         for row in rows
@@ -270,17 +270,17 @@ def _register_rebate(groups: SubParsers) -> None:
             ),
             "submit-claim": (
                 "submit a draft claim",
-                c.dated_status_handler(supplier_rebates.set_claim_status, "submitted"),
+                c.dated_status_handler(rebate_claims.set_claim_status, "submitted"),
                 ("code", "--on", "--settlement-ref"),
             ),
             "settle-claim": (
                 "settle a submitted claim with a reference",
-                c.dated_status_handler(supplier_rebates.set_claim_status, "settled"),
+                c.dated_status_handler(rebate_claims.set_claim_status, "settled"),
                 ("code", "--on", "--settlement-ref"),
             ),
             "reject-claim": (
                 "reject a claim",
-                c.dated_status_handler(supplier_rebates.set_claim_status, "rejected"),
+                c.dated_status_handler(rebate_claims.set_claim_status, "rejected"),
                 ("code", "--on", "--settlement-ref"),
             ),
             "summary": (

@@ -16,7 +16,7 @@ from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 
 CLAIM_KINDS = ("loss", "damage", "liability", "business_interruption")
 CLAIM_STATUSES = ("opened", "submitted", "assessing", "settled", "rejected", "withdrawn")
@@ -118,10 +118,13 @@ def list_claims(
     db: Database, status: str | None = None, customer_code: str | None = None, limit: int = 500
 ) -> list[Row]:
     status = v.check_listing(limit, status, CLAIM_STATUSES)
-    where, params = optional_where(("cl.status", status), ("cu.code", customer_code))
-    rows = db.query(
-        f"{_SELECT}{where} ORDER BY cl.opened_on, cl.code LIMIT ?",
-        (*params, limit),
+    rows = list_select(
+        db,
+        _SELECT,
+        "cl.opened_on, cl.code",
+        limit,
+        ("cl.status", status),
+        ("cu.code", customer_code),
     )
     for row in rows:
         row["net_recoverable_cents"] = max(0, int(row["claimed_cents"]) - int(row["excess_cents"]))

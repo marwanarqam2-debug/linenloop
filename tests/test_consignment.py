@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_consumable, make_plant, make_supplier_offer
-from linenloop import consignment, consumables, valuation
+from linenloop import consignment, consignment_payables, consumables, valuation
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -84,7 +84,7 @@ def test_consume_opens_payable_at_agreed_price(db: Database) -> None:
     assert result["payable_cents"] == 1500
     assert result["due_on"] == "2027-02-09"  # 30-day supplier terms
     assert result["open_payable_cents"] == 1500
-    (payable,) = consignment.list_payables(db, "open")
+    (payable,) = consignment_payables.list_payables(db, "open")
     assert payable["code"] == "CPAY-1"
     assert payable["amount_cents"] == 1500
     with pytest.raises(ConflictError):  # cannot consume more than held
@@ -106,7 +106,7 @@ def test_return_and_close_guards(db: Database) -> None:
     consignment.return_consignment(db, ACTOR, "CON-1", 6, "2027-01-12")
     with pytest.raises(ConflictError):  # open payable remains
         consignment.set_agreement_status(db, ACTOR, "CON-1", "closed")
-    consignment.settle_payable(db, ACTOR, "CPAY-1", "2027-02-01", "PAY-9")
+    consignment_payables.settle_payable(db, ACTOR, "CPAY-1", "2027-02-01", "PAY-9")
     closed = consignment.set_agreement_status(db, ACTOR, "CON-1", "closed")
     assert closed["status"] == "closed"
     with pytest.raises(StateError):
@@ -117,13 +117,13 @@ def test_settle_twice_refused_and_overdue(db: Database) -> None:
     seed_agreement(db)
     consignment.receive_consignment(db, ACTOR, "CON-1", 10, "2027-01-05")
     consignment.consume_consignment(db, ACTOR, "CON-1", 2, "CPAY-1", "2027-01-10")
-    overdue = consignment.overdue_payables(db, "2027-03-01")
+    overdue = consignment_payables.overdue_payables(db, "2027-03-01")
     assert len(overdue) == 1
     assert overdue[0]["days_overdue"] == 20
-    consignment.settle_payable(db, ACTOR, "CPAY-1", "2027-03-02", "PAY-1")
+    consignment_payables.settle_payable(db, ACTOR, "CPAY-1", "2027-03-02", "PAY-1")
     with pytest.raises(StateError):
-        consignment.settle_payable(db, ACTOR, "CPAY-1", "2027-03-03", "PAY-2")
-    assert consignment.overdue_payables(db, "2027-03-04") == []
+        consignment_payables.settle_payable(db, ACTOR, "CPAY-1", "2027-03-03", "PAY-2")
+    assert consignment_payables.overdue_payables(db, "2027-03-04") == []
 
 
 def test_reconcile_shrinkage_billed(db: Database) -> None:
@@ -155,7 +155,7 @@ def test_reconcile_surplus_and_writeoff(db: Database) -> None:
     writeoff = consignment.reconcile_consignment(db, ACTOR, "CON-1", 11, "2027-02-28")
     assert writeoff["variance"] == -1
     assert writeoff["billed_cents"] == 0
-    kinds = [row["kind"] for row in consignment.list_movements(db, "CON-1")]
+    kinds = [row["kind"] for row in consignment_payables.list_movements(db, "CON-1")]
     assert kinds == ["adjustment", "adjustment", "receipt"]
 
 
@@ -163,7 +163,7 @@ def test_position_report(db: Database) -> None:
     seed_agreement(db)
     consignment.receive_consignment(db, ACTOR, "CON-1", 40, "2027-01-05")
     consignment.consume_consignment(db, ACTOR, "CON-1", 6, "CPAY-1", "2027-01-10")
-    (row,) = consignment.consignment_position(db)
+    (row,) = consignment_payables.consignment_position(db)
     assert row["supplier_code"] == "PARTCO"
     assert row["held_value_cents"] == 8500
     assert row["open_payable_cents"] == 1500

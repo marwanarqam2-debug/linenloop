@@ -17,7 +17,7 @@ from linenloop.errors import ConflictError, NotFoundError
 from linenloop.laundry import get_batch
 from linenloop.machines import get_machine
 from linenloop.plants import get_plant
-from linenloop.records import ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import ensure_new_code, fetch_by_code, list_select
 
 METER_KINDS = ("energy", "water", "gas", "chemical", "steam")
 KIND_UNITS = {
@@ -77,8 +77,7 @@ def list_meters(
     v.require_int(limit, "limit", 1, 10000)
     if kind is not None:
         kind = v.require_choice(kind, METER_KINDS, "meter kind")
-    where, params = optional_where(("p.code", plant_code), ("m.kind", kind))
-    return db.query(f"{_SELECT}{where} ORDER BY m.code LIMIT ?", (*params, limit))
+    return list_select(db, _SELECT, "m.code", limit, ("p.code", plant_code), ("m.kind", kind))
 
 
 @mutation

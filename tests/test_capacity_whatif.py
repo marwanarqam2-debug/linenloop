@@ -5,15 +5,13 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
+from linenloop.capacity_variants import capacity_for_plant, sensitivity_table, whatif_variants
 from linenloop.capacity_whatif import (
     FleetSpec,
     break_even_demand_grams,
     capacity_analysis,
-    capacity_for_plant,
     machine_throughput_grams,
     programme_cycles,
-    sensitivity_table,
-    whatif_variants,
 )
 from linenloop.db import Database
 from linenloop.errors import ValidationError

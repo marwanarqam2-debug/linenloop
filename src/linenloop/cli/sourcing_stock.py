@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import consignment, spares, vmi
+from linenloop import consignment, consignment_payables, vmi, vmi_proposals
 from linenloop.cli import common as c
+from linenloop.cli import sourcing_spares
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
 
@@ -78,23 +79,25 @@ def _cons_reconcile(db: Database, a: Args) -> Result:
 
 
 def _cons_movements(db: Database, a: Args) -> Result:
-    return consignment.list_movements(db, a.code, a.limit), 0
+    return consignment_payables.list_movements(db, a.code, a.limit), 0
 
 
 def _cons_payables(db: Database, a: Args) -> Result:
-    return consignment.list_payables(db, a.status, a.supplier, a.limit), 0
+    return consignment_payables.list_payables(db, a.status, a.supplier, a.limit), 0
 
 
 def _cons_settle(db: Database, a: Args) -> Result:
-    return consignment.settle_payable(db, c.actor_from(a), a.code, a.on, a.settlement_ref), 0
+    return consignment_payables.settle_payable(
+        db, c.actor_from(a), a.code, a.on, a.settlement_ref
+    ), 0
 
 
 def _cons_overdue(db: Database, a: Args) -> Result:
-    return c.negative(consignment.overdue_payables(db, a.as_of))
+    return c.negative(consignment_payables.overdue_payables(db, a.as_of))
 
 
 def _cons_position(db: Database, a: Args) -> Result:
-    return consignment.consignment_position(db), 0
+    return consignment_payables.consignment_position(db), 0
 
 
 def _register_consignment(groups: SubParsers) -> None:
@@ -215,7 +218,7 @@ def _vmi_list(db: Database, a: Args) -> Result:
 
 
 def _vmi_record(db: Database, a: Args) -> Result:
-    result = vmi.record_proposal(
+    result = vmi_proposals.record_proposal(
         db, c.actor_from(a), a.code, a.agreement, a.packs, a.on, notes=a.notes or ""
     )
     # A proposal that overfills past max is the negative answer.
@@ -223,29 +226,29 @@ def _vmi_record(db: Database, a: Args) -> Result:
 
 
 def _vmi_generate(db: Database, a: Args) -> Result:
-    rows = vmi.generate_proposals(db, c.actor_from(a), a.code_prefix, a.as_of)
+    rows = vmi_proposals.generate_proposals(db, c.actor_from(a), a.code_prefix, a.as_of)
     return rows, 1 if rows else 0
 
 
 def _vmi_proposals(db: Database, a: Args) -> Result:
-    return vmi.list_proposals(db, a.status, a.agreement, a.limit), 0
+    return vmi_proposals.list_proposals(db, a.status, a.agreement, a.limit), 0
 
 
 def _vmi_decide(accept: bool) -> c.Handler:
     def handle(db: Database, a: Args) -> Result:
-        return vmi.decide_proposal(db, c.actor_from(a), a.code, accept), 0
+        return vmi_proposals.decide_proposal(db, c.actor_from(a), a.code, accept), 0
 
     return handle
 
 
 def _vmi_convert(db: Database, a: Args) -> Result:
-    return vmi.convert_proposal(
+    return vmi_proposals.convert_proposal(
         db, c.actor_from(a), a.code, a.order_code, ordered_on=a.ordered_on
     ), 0
 
 
 def _vmi_compliance(db: Database, a: Args) -> Result:
-    rows = vmi.compliance_report(db, a.supplier)
+    rows = vmi_proposals.compliance_report(db, a.supplier)
     return rows, 1 if any(row["band"] != "in_band" for row in rows) else 0
 
 
@@ -321,114 +324,7 @@ def _register_vmi(groups: SubParsers) -> None:
 # --- spares -----------------------------------------------------------------
 
 
-def _spare_profile(db: Database, a: Args) -> Result:
-    return spares.set_profile(
-        db,
-        c.actor_from(a),
-        a.consumable,
-        a.criticality,
-        lead_time_days=a.lead_time_days,
-        unit_cost_cents=a.unit_cost_cents,
-        holding_rate_bps=a.holding_rate_bps,
-        stockout_cost_cents=a.stockout_cost_cents,
-        service_level_percent=a.service_level,
-        review_days=a.review_days,
-        notes=a.notes or "",
-    ), 0
-
-
-def _spare_list(db: Database, a: Args) -> Result:
-    return spares.list_profiles(db, a.criticality), 0
-
-
-def _spare_show(db: Database, a: Args) -> Result:
-    return spares.get_profile(db, a.consumable), 0
-
-
-def _spare_matrix(db: Database, a: Args) -> Result:
-    return spares.criticality_matrix(db, a.as_of), 0
-
-
-def _spare_recommend(db: Database, a: Args) -> Result:
-    result = spares.recommend_min_max(db, a.consumable, a.as_of, a.window_days)
-    return result, 1 if result["below_recommended_min"] else 0
-
-
-def _spare_apply(db: Database, a: Args) -> Result:
-    return spares.apply_min_max(db, c.actor_from(a), a.consumable, a.as_of, a.window_days), 0
-
-
-def _spare_optimise(db: Database, a: Args) -> Result:
-    rows = spares.optimisation_report(db, a.as_of, a.window_days)
-    return rows, 1 if any(int(row["saving_cents_per_year"]) > 0 for row in rows) else 0
-
-
-def _spare_unprofiled(db: Database, a: Args) -> Result:
-    return c.negative(spares.unprofiled_spares(db))
-
-
-def _spare_suggest_cost(db: Database, a: Args) -> Result:
-    return spares.suggest_profile_cost(db, a.consumable), 0
-
-
-def _register_spares(groups: SubParsers) -> None:
-    g = c.add_group(groups, "spares", "spare-parts criticality and min/max optimisation")
-    c.register_table(
-        g,
-        {
-            "profile": (
-                "set a spare's VED criticality and cost inputs",
-                _spare_profile,
-                (
-                    req("--consumable"),
-                    req("--criticality"),
-                    int_arg("--lead-time-days", 7),
-                    int_arg("--unit-cost-cents", 0),
-                    int_arg("--holding-rate-bps", 2000),
-                    int_arg("--stockout-cost-cents", 0),
-                    (("--service-level",), {"type": int}),
-                    (("--review-days",), {"type": int}),
-                    "--notes",
-                ),
-            ),
-            "show": ("show one spare profile", _spare_show, (req("--consumable"),)),
-            "matrix": (
-                "VED x ABC matrix with cell policies",
-                _spare_matrix,
-                ("--as-of",),
-            ),
-            "recommend": (
-                "service-level min/max for one spare"
-                " (exit 1 when stock is below the recommended min)",
-                _spare_recommend,
-                (req("--consumable"), "--as-of", int_arg("--window-days", 365)),
-            ),
-            "apply": (
-                "write the recommended band to profile and consumable",
-                _spare_apply,
-                (req("--consumable"), "--as-of", int_arg("--window-days", 365)),
-            ),
-            "optimise": (
-                "holding vs stockout cost, current vs recommended (exit 1 when a saving exists)",
-                _spare_optimise,
-                ("--as-of", int_arg("--window-days", 365)),
-            ),
-            "unprofiled": (
-                "spare parts without a profile (exit 1 when any)",
-                _spare_unprofiled,
-                (),
-            ),
-            "suggest-cost": (
-                "cheapest-offer unit cost for a new profile",
-                _spare_suggest_cost,
-                (req("--consumable"),),
-            ),
-        },
-    )
-    c.list_leaf(g, "list spare profiles", _spare_list, "--criticality")
-
-
 def register(groups: SubParsers) -> None:
+    sourcing_spares.register(groups)
     _register_consignment(groups)
     _register_vmi(groups)
-    _register_spares(groups)

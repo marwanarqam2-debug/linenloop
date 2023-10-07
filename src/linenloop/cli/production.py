@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import sequence_plans, tunnel_runs, tunnel_washers
+from linenloop import changeover_rules, sequence_plans, tunnel_runs, tunnel_washers
 from linenloop.batch_sequencing import SeqJob
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
@@ -249,7 +249,7 @@ def _parse_jobs(text: str) -> tuple[SeqJob, ...]:
 
 
 def _sequence_rule_set(db: Database, a: Args) -> Result:
-    return sequence_plans.set_changeover_rule(
+    return changeover_rules.set_changeover_rule(
         db,
         c.actor_from(a),
         a.from_program,
@@ -263,11 +263,11 @@ def _sequence_rule_set(db: Database, a: Args) -> Result:
 
 
 def _sequence_rules(db: Database, a: Args) -> Result:
-    return sequence_plans.list_changeover_rules(db, a.plant, a.limit), 0
+    return changeover_rules.list_changeover_rules(db, a.plant, a.limit), 0
 
 
 def _sequence_matrix(db: Database, a: Args) -> Result:
-    return sequence_plans.matrix_report(db, a.plant, a.from_program), 0
+    return changeover_rules.matrix_report(db, a.plant, a.from_program), 0
 
 
 def _sequence_plan(db: Database, a: Args) -> Result:

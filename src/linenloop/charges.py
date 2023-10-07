@@ -25,9 +25,17 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.deliveries import get_delivery, list_delivery_lines
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
-from linenloop.records import optional_where
+from linenloop.records import list_select
 
 CHARGE_KINDS = ("loss", "damage")
+_SELECT = (
+    "SELECT ch.*, cu.code AS customer_code, i.code AS item_code,"
+    " d.code AS delivery_code FROM charges ch"
+    " JOIN customers cu ON cu.id = ch.customer_id"
+    " JOIN items i ON i.id = ch.item_id"
+    " LEFT JOIN deliveries d ON d.id = ch.delivery_id"
+)
+
 CHARGE_STATUSES = ("pending", "invoiced", "waived", "disputed")
 
 
@@ -141,15 +149,13 @@ def list_charges(
     limit: int = 500,
 ) -> list[Row]:
     status = v.check_listing(limit, status, CHARGE_STATUSES)
-    where, params = optional_where(("cu.code", customer_code), ("ch.status", status))
-    return db.query(
-        "SELECT ch.*, cu.code AS customer_code, i.code AS item_code,"  # noqa: S608
-        " d.code AS delivery_code FROM charges ch"
-        " JOIN customers cu ON cu.id = ch.customer_id"
-        " JOIN items i ON i.id = ch.item_id"
-        " LEFT JOIN deliveries d ON d.id = ch.delivery_id"
-        f"{where} ORDER BY ch.incurred_on, ch.code LIMIT ?",
-        (*params, limit),
+    return list_select(
+        db,
+        _SELECT,
+        "ch.incurred_on, ch.code",
+        limit,
+        ("cu.code", customer_code),
+        ("ch.status", status),
     )
 
 

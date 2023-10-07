@@ -18,7 +18,7 @@ from linenloop.contacts import CONTACT_ROLES
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import ensure_new_code, fetch_by_code, list_select, optional_where
 
 EVENT_KINDS = (
     "delivery_scheduled",
@@ -256,8 +256,14 @@ def list_rules(
     if event_kind is not None:
         event_kind = v.require_choice(event_kind, EVENT_KINDS, "event kind")
     v.require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(("r.event_kind", event_kind), ("r.status", status))
-    return db.query(f"{_RULE_SELECT}{where} ORDER BY r.code LIMIT ?", (*params, limit))
+    return list_select(
+        db,
+        _RULE_SELECT,
+        "r.code",
+        limit,
+        ("r.event_kind", event_kind),
+        ("r.status", status),
+    )
 
 
 @mutation

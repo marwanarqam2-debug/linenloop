@@ -14,7 +14,7 @@ import json
 from typing import Any
 
 from linenloop import validation as v
-from linenloop.capacity_whatif import capacity_for_plant
+from linenloop.capacity_variants import capacity_for_plant
 from linenloop.contract_sim import ContractSimParams, simulate_contract_db
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import LinenloopError, StateError

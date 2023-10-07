@@ -17,7 +17,7 @@ from linenloop import validation as v
 from linenloop.compliance_calendar import get_occurrence
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import ageing_bucket, as_of_date, linked_id, require_sha256
 
 _SELECT = (
@@ -90,8 +90,7 @@ def get_evidence(db: Database, code: str) -> Row:
 
 def list_evidence(db: Database, occurrence_code: str | None = None, limit: int = 500) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(("occ.code", occurrence_code))
-    return db.query(f"{_SELECT}{where} ORDER BY e.captured_on, e.code LIMIT ?", (*params, limit))
+    return list_select(db, _SELECT, "e.captured_on, e.code", limit, ("occ.code", occurrence_code))
 
 
 @mutation

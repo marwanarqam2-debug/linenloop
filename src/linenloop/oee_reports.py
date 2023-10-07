@@ -13,7 +13,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ValidationError
 from linenloop.machines import get_machine
-from linenloop.oee_losses import loss_minutes_by_category, pareto_rows, period_window
+from linenloop.oee_loss_reports import loss_minutes_by_category, pareto_rows, period_window
 from linenloop.plants import get_plant
 from linenloop.production_common import bps_of, div_round
 from linenloop.records import check_transition, ensure_new_code, fetch_by_code

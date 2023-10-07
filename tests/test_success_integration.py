@@ -5,6 +5,7 @@ from __future__ import annotations
 from conftest import ACTOR, make_contract, make_customer, make_item
 from linenloop import (
     churn,
+    churn_reports,
     export_spec_success,
     health_success,
     migrations_success,
@@ -80,13 +81,13 @@ def test_plan_summary(db: Database) -> None:
 def test_assess_all_skips_existing(db: Database) -> None:
     make_customer(db)
     make_customer(db, "SPA-01", "Spa", kind="spa")
-    result = churn.assess_all(db, ACTOR, "CH-2027Q1", "2027-03-01")
+    result = churn_reports.assess_all(db, ACTOR, "CH-2027Q1", "2027-03-01")
     assert {row["customer_code"] for row in result["assessed"]} == {"HTL-01", "SPA-01"}  # type: ignore[union-attr]
     assert result["skipped"] == []
-    again = churn.assess_all(db, ACTOR, "CH-2027Q1", "2027-03-02")
+    again = churn_reports.assess_all(db, ACTOR, "CH-2027Q1", "2027-03-02")
     assert again["assessed"] == []
     assert set(again["skipped"]) == {"HTL-01", "SPA-01"}  # type: ignore[arg-type]
-    assert len(churn.watchlist(db, "low")) == 2
+    assert len(churn_reports.watchlist(db, "low")) == 2
 
 
 def test_category_adoption(db: Database) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from linenloop import carriers, territories, zones
+from linenloop import carrier_assignments, carriers, territories, zones
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.customers import add_customer
 from linenloop.db import Database
@@ -54,7 +54,9 @@ def test_carrier_crud_and_status(db: Database, seeded: None) -> None:
     carriers.set_carrier_status(db, ACTOR, "FASTCO", "paused")
     make_delivery(db)
     with pytest.raises(StateError):  # paused carriers take no work
-        carriers.assign_carrier(db, ACTOR, "A-1", "FASTCO", "2027-02-01", 1000, delivery_code="D-1")
+        carrier_assignments.assign_carrier(
+            db, ACTOR, "A-1", "FASTCO", "2027-02-01", 1000, delivery_code="D-1"
+        )
     carriers.set_carrier_status(db, ACTOR, "FASTCO", "active")
 
 
@@ -101,40 +103,50 @@ def test_assignment_lifecycle(db: Database, seeded: None) -> None:
     make_delivery(db)
     create_route(db, ACTOR, "R-1", "Monday", "2027-02-01", "VAN-1", driver="Jo")
     with pytest.raises(ValidationError):  # exactly one of route/delivery
-        carriers.assign_carrier(db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600)
+        carrier_assignments.assign_carrier(db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600)
     with pytest.raises(ValidationError):
-        carriers.assign_carrier(
+        carrier_assignments.assign_carrier(
             db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600, route_code="R-1", delivery_code="D-1"
         )
-    row = carriers.assign_carrier(db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600, route_code="R-1")
+    row = carrier_assignments.assign_carrier(
+        db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600, route_code="R-1"
+    )
     assert row["status"] == "assigned"
     assert row["route_code"] == "R-1"
     with pytest.raises(ConflictError):  # same work already assigned
-        carriers.assign_carrier(db, ACTOR, "A-2", "FASTCO", "2027-02-01", 3600, route_code="R-1")
+        carrier_assignments.assign_carrier(
+            db, ACTOR, "A-2", "FASTCO", "2027-02-01", 3600, route_code="R-1"
+        )
     with pytest.raises(StateError):  # cannot pay before invoicing
-        carriers.pay_assignment(db, ACTOR, "A-1", "2027-02-10")
-    done = carriers.complete_assignment(db, ACTOR, "A-1", 3960, "2027-02-01")
+        carrier_assignments.pay_assignment(db, ACTOR, "A-1", "2027-02-10")
+    done = carrier_assignments.complete_assignment(db, ACTOR, "A-1", 3960, "2027-02-01")
     assert done["actual_cents"] == 3960
-    invoiced = carriers.invoice_assignment(db, ACTOR, "A-1", "FC-100")
+    invoiced = carrier_assignments.invoice_assignment(db, ACTOR, "A-1", "FC-100")
     assert invoiced["invoice_reference"] == "FC-100"
-    paid = carriers.pay_assignment(db, ACTOR, "A-1", "2027-02-15")
+    paid = carrier_assignments.pay_assignment(db, ACTOR, "A-1", "2027-02-15")
     assert paid["status"] == "paid"
     assert paid["paid_on"] == "2027-02-15"
-    assert [a["code"] for a in carriers.list_assignments(db, "FASTCO", "paid")] == ["A-1"]
+    assert [a["code"] for a in carrier_assignments.list_assignments(db, "FASTCO", "paid")] == [
+        "A-1"
+    ]
 
 
 def test_cancel_and_retire_guard(db: Database, seeded: None) -> None:
     make_delivery(db)
-    carriers.assign_carrier(db, ACTOR, "A-1", "FASTCO", "2027-02-01", 1200, delivery_code="D-1")
+    carrier_assignments.assign_carrier(
+        db, ACTOR, "A-1", "FASTCO", "2027-02-01", 1200, delivery_code="D-1"
+    )
     with pytest.raises(ConflictError):
         carriers.set_carrier_status(db, ACTOR, "FASTCO", "retired")
-    cancelled = carriers.cancel_assignment(db, ACTOR, "A-1")
+    cancelled = carrier_assignments.cancel_assignment(db, ACTOR, "A-1")
     assert cancelled["status"] == "cancelled"
     # Cancelled work can be assigned again.
-    carriers.assign_carrier(db, ACTOR, "A-2", "FASTCO", "2027-02-01", 1200, delivery_code="D-1")
-    carriers.complete_assignment(db, ACTOR, "A-2", 1200, "2027-02-01")
-    carriers.invoice_assignment(db, ACTOR, "A-2", "FC-1")
-    carriers.pay_assignment(db, ACTOR, "A-2", "2027-02-15")
+    carrier_assignments.assign_carrier(
+        db, ACTOR, "A-2", "FASTCO", "2027-02-01", 1200, delivery_code="D-1"
+    )
+    carrier_assignments.complete_assignment(db, ACTOR, "A-2", 1200, "2027-02-01")
+    carrier_assignments.invoice_assignment(db, ACTOR, "A-2", "FC-1")
+    carrier_assignments.pay_assignment(db, ACTOR, "A-2", "2027-02-15")
     assert carriers.set_carrier_status(db, ACTOR, "FASTCO", "retired")["status"] == "retired"
 
 
@@ -142,15 +154,21 @@ def test_settlement_report_variance_and_unpaid(db: Database, seeded: None) -> No
     make_delivery(db, "D-1")
     make_delivery(db, "D-2")
     make_delivery(db, "D-3")
-    carriers.assign_carrier(db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600, delivery_code="D-1")
-    carriers.complete_assignment(db, ACTOR, "A-1", 3960, "2027-02-01")
-    carriers.invoice_assignment(db, ACTOR, "A-1", "FC-100")
-    carriers.assign_carrier(db, ACTOR, "A-2", "FASTCO", "2027-02-03", 2400, delivery_code="D-2")
-    carriers.complete_assignment(db, ACTOR, "A-2", 2400, "2027-02-03")
-    carriers.invoice_assignment(db, ACTOR, "A-2", "FC-101")
-    carriers.pay_assignment(db, ACTOR, "A-2", "2027-02-17")
-    carriers.assign_carrier(db, ACTOR, "A-3", "FASTCO", "2027-02-05", 1200, delivery_code="D-3")
-    report = carriers.settlement_report(db, "2027-02-01", "2027-02-28")
+    carrier_assignments.assign_carrier(
+        db, ACTOR, "A-1", "FASTCO", "2027-02-01", 3600, delivery_code="D-1"
+    )
+    carrier_assignments.complete_assignment(db, ACTOR, "A-1", 3960, "2027-02-01")
+    carrier_assignments.invoice_assignment(db, ACTOR, "A-1", "FC-100")
+    carrier_assignments.assign_carrier(
+        db, ACTOR, "A-2", "FASTCO", "2027-02-03", 2400, delivery_code="D-2"
+    )
+    carrier_assignments.complete_assignment(db, ACTOR, "A-2", 2400, "2027-02-03")
+    carrier_assignments.invoice_assignment(db, ACTOR, "A-2", "FC-101")
+    carrier_assignments.pay_assignment(db, ACTOR, "A-2", "2027-02-17")
+    carrier_assignments.assign_carrier(
+        db, ACTOR, "A-3", "FASTCO", "2027-02-05", 1200, delivery_code="D-3"
+    )
+    report = carrier_assignments.settlement_report(db, "2027-02-01", "2027-02-28")
     assert report["quoted_cents"] == 7200
     assert report["actual_cents"] == 6360
     assert report["unpaid_cents"] == 3960
@@ -161,4 +179,4 @@ def test_settlement_report_variance_and_unpaid(db: Database, seeded: None) -> No
     # Actual 6360 against 6000 quoted for completed work: +360, +600 bps.
     assert row["variance_cents"] == 360
     assert row["variance_bps"] == 600
-    assert carriers.settlement_report(db, "2027-03-01", "2027-03-31")["carriers"] == []
+    assert carrier_assignments.settlement_report(db, "2027-03-01", "2027-03-31")["carriers"] == []

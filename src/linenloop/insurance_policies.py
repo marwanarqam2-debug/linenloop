@@ -17,7 +17,7 @@ from datetime import date
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import as_of_date, optional_plant_id, percent
 
 POLICY_KINDS = (
@@ -127,10 +127,15 @@ def list_policies(
     status = v.check_listing(limit, status, POLICY_STATUSES)
     if kind is not None:
         kind = v.require_choice(kind, POLICY_KINDS, "policy kind")
-    where, params = optional_where(
-        ("pol.status", status), ("pol.kind", kind), ("p.code", plant_code)
+    return list_select(
+        db,
+        _SELECT,
+        "pol.ends_on, pol.code",
+        limit,
+        ("pol.status", status),
+        ("pol.kind", kind),
+        ("p.code", plant_code),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY pol.ends_on, pol.code LIMIT ?", (*params, limit))
 
 
 @mutation

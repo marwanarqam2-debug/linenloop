@@ -13,7 +13,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.plants import get_plant
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.staff import get_staff
 
 INCIDENT_KINDS = ("injury", "near_miss", "property_damage", "environmental", "vehicle", "other")
@@ -87,10 +87,15 @@ def list_incidents(
     status = v.check_listing(limit, status, INCIDENT_STATUSES)
     if severity is not None:
         severity = v.require_choice(severity, INCIDENT_SEVERITIES, "severity")
-    where, params = optional_where(
-        ("i.status", status), ("i.severity", severity), ("p.code", plant_code)
+    return list_select(
+        db,
+        _SELECT,
+        "i.occurred_at DESC",
+        limit,
+        ("i.status", status),
+        ("i.severity", severity),
+        ("p.code", plant_code),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY i.occurred_at DESC LIMIT ?", (*params, limit))
 
 
 @mutation

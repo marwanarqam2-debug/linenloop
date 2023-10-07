@@ -17,7 +17,13 @@ from linenloop import validation as v
 from linenloop.bcp_plans import get_plan
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_select,
+    optional_where,
+)
 from linenloop.risk_common import SEVERITIES, as_of_date, linked_id, optional_staff_id
 
 EXERCISE_KINDS = ("tabletop", "functional", "full")
@@ -221,8 +227,14 @@ def list_findings(
     limit: int = 500,
 ) -> list[Row]:
     status = v.check_listing(limit, status, FINDING_STATUSES)
-    where, params = optional_where(("f.status", status), ("b.code", plan_code))
-    return db.query(f"{_FINDING_SELECT}{where} ORDER BY f.due_on, f.code LIMIT ?", (*params, limit))
+    return list_select(
+        db,
+        _FINDING_SELECT,
+        "f.due_on, f.code",
+        limit,
+        ("f.status", status),
+        ("b.code", plan_code),
+    )
 
 
 @mutation

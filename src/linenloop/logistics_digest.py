@@ -21,8 +21,8 @@ from collections import Counter
 from typing import Any
 
 from linenloop import (
-    carriers,
-    driver_hours,
+    carrier_assignments,
+    driver_hours_reports,
     fuel,
     proof_of_delivery,
     rerouting,
@@ -87,7 +87,7 @@ def _fuel(db: Database, findings: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _drivers(db: Database, start: str, end: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
-    rows = driver_hours.violations(db, start, end)
+    rows = driver_hours_reports.violations(db, start, end)
     by_rule = Counter(str(row["rule"]) for row in rows)
     for rule, count in sorted(by_rule.items()):
         findings.append(
@@ -122,7 +122,7 @@ def _proof(db: Database, start: str, end: str, findings: list[dict[str, Any]]) -
 
 
 def _carriers(db: Database, start: str, end: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
-    settlement = carriers.settlement_report(db, start, end)
+    settlement = carrier_assignments.settlement_report(db, start, end)
     unpaid = int(settlement["unpaid_cents"])
     if unpaid:
         findings.append(

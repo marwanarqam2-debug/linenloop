@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from linenloop.contracts import get_contract
 from linenloop.db import Database, Row, mutation, utc_now
-from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
+from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.inventory import move_stock
 from linenloop.items import get_item
 from linenloop.plants import require_active_plant
-from linenloop.records import optional_where
+from linenloop.records import fetch_by_code, list_select
 from linenloop.validation import (
     optional_text,
     parse_date,
@@ -26,6 +26,15 @@ from linenloop.validation import (
 
 DELIVERY_STATUSES = ("planned", "picked", "dispatched", "delivered", "cancelled")
 LINE_KINDS = ("deliver", "collect")
+
+
+_SELECT = (
+    "SELECT d.*, c.code AS contract_code, cu.code AS customer_code,"
+    " p.code AS plant_code"
+    " FROM deliveries d JOIN contracts c ON c.id = d.contract_id"
+    " JOIN customers cu ON cu.id = c.customer_id"
+    " LEFT JOIN plants p ON p.id = d.plant_id"
+)
 
 
 @mutation
@@ -87,32 +96,20 @@ def plan_delivery(
 
 
 def get_delivery(db: Database, code: str) -> Row:
-    row = db.query_one(
-        "SELECT d.*, c.code AS contract_code, cu.code AS customer_code,"
-        " p.code AS plant_code"
-        " FROM deliveries d JOIN contracts c ON c.id = d.contract_id"
-        " JOIN customers cu ON cu.id = c.customer_id"
-        " LEFT JOIN plants p ON p.id = d.plant_id WHERE d.code = ?",
-        (require_code(code),),
-    )
-    if row is None:
-        raise NotFoundError(f"no such delivery: {code}")
-    return row
+    return fetch_by_code(db, f"{_SELECT} WHERE d.code = ?", code, "delivery")
 
 
 def list_deliveries(
     db: Database, status: str | None = None, contract_code: str | None = None, limit: int = 500
 ) -> list[Row]:
     require_int(limit, "limit", 1, 10000)
-    where, params = optional_where(("d.status", status), ("c.code", contract_code))
-    return db.query(
-        "SELECT d.*, c.code AS contract_code, cu.code AS customer_code,"  # noqa: S608
-        " p.code AS plant_code"
-        " FROM deliveries d JOIN contracts c ON c.id = d.contract_id"
-        " JOIN customers cu ON cu.id = c.customer_id"
-        " LEFT JOIN plants p ON p.id = d.plant_id"
-        f"{where} ORDER BY d.scheduled_on, d.code LIMIT ?",
-        (*params, limit),
+    return list_select(
+        db,
+        _SELECT,
+        "d.scheduled_on, d.code",
+        limit,
+        ("d.status", status),
+        ("c.code", contract_code),
     )
 
 

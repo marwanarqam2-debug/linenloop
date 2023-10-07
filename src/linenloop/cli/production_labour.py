@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import labour_operations, line_balance_studies, time_studies
+from linenloop import labour_operations, line_balance_studies, time_studies, time_study_analysis
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -87,13 +87,13 @@ def _study_exclude(db: Database, a: Args) -> Result:
 
 
 def _study_analyse(db: Database, a: Args) -> Result:
-    summary = time_studies.analyse_study(db, a.code, a.confidence, a.precision_bps)
+    summary = time_study_analysis.analyse_study(db, a.code, a.confidence, a.precision_bps)
     negative = not summary["sample_sufficient"] or int(summary["excluded_count"]) > 0
     return summary, 1 if negative else 0
 
 
 def _study_finalise(db: Database, a: Args) -> Result:
-    return time_studies.finalise_study(
+    return time_study_analysis.finalise_study(
         db, c.actor_from(a), a.code, a.min_observations, force=a.force
     ), 0
 
@@ -103,7 +103,7 @@ def _study_list(db: Database, a: Args) -> Result:
 
 
 def _efficiency(db: Database, a: Args) -> Result:
-    report = time_studies.efficiency_report(
+    report = time_study_analysis.efficiency_report(
         db, a.code, a.units, a.actual_minutes, a.hourly_rate_cents
     )
     return report, 1 if int(report["efficiency_bps"]) < 10000 else 0
@@ -189,7 +189,7 @@ def _register_timestudy(groups: SubParsers) -> None:
             ),
             "history": (
                 "standard history of one operation",
-                lambda db, a: (time_studies.standard_history(db, a.code, a.limit), 0),
+                lambda db, a: (time_study_analysis.standard_history(db, a.code, a.limit), 0),
                 ("code", LIMIT),
             ),
             "efficiency": (
@@ -206,7 +206,7 @@ def _register_timestudy(groups: SubParsers) -> None:
     )
     c.show_leaf(g, "time study", time_studies.get_study)
     c.list_leaf(g, "list time studies", _study_list, "--operation", "--status")
-    c.code_leaf(g, "cancel", "cancel a draft time study", time_studies.cancel_study)
+    c.code_leaf(g, "cancel", "cancel a draft time study", time_study_analysis.cancel_study)
 
 
 # --- linebalance ----------------------------------------------------------

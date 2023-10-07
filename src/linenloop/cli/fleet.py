@@ -11,9 +11,11 @@ from typing import TYPE_CHECKING
 
 from linenloop import (
     driver_hours,
+    driver_hours_reports,
     fleet_costs,
     logistics_digest,
     proof_of_delivery,
+    reroute_planning,
     rerouting,
 )
 from linenloop.cli import common as c
@@ -69,16 +71,16 @@ def _hours_list(db: Database, a: Args) -> Result:
 
 
 def _hours_violations(db: Database, a: Args) -> Result:
-    rows = driver_hours.violations(db, a.period_start, a.period_end, a.driver)
+    rows = driver_hours_reports.violations(db, a.period_start, a.period_end, a.driver)
     return rows, 1 if rows else 0
 
 
 def _hours_summary(db: Database, a: Args) -> Result:
-    return driver_hours.hours_summary(db, a.period_start, a.period_end, a.driver), 0
+    return driver_hours_reports.hours_summary(db, a.period_start, a.period_end, a.driver), 0
 
 
 def _hours_rest(db: Database, a: Args) -> Result:
-    result = driver_hours.rest_requirement(db, a.driver, a.as_of)
+    result = driver_hours_reports.rest_requirement(db, a.driver, a.as_of)
     return result, 0 if result["may_start"] else 1
 
 
@@ -242,7 +244,7 @@ def _reroute_resolve(db: Database, a: Args) -> Result:
 
 
 def _reroute_plan(db: Database, a: Args) -> Result:
-    result = rerouting.plan_reroute(
+    result = reroute_planning.plan_reroute(
         db,
         a.route,
         a.exception,
@@ -257,11 +259,11 @@ def _reroute_plan(db: Database, a: Args) -> Result:
 
 def _reroute_apply(db: Database, a: Args) -> Result:
     codes = [code.strip() for code in a.stops.split(",") if code.strip()]
-    return rerouting.apply_reroute(db, c.actor_from(a), a.route, codes, a.reason), 0
+    return reroute_planning.apply_reroute(db, c.actor_from(a), a.route, codes, a.reason), 0
 
 
 def _reroute_move(db: Database, a: Args) -> Result:
-    return rerouting.move_stop(db, c.actor_from(a), a.delivery, a.from_route, a.to_route), 0
+    return reroute_planning.move_stop(db, c.actor_from(a), a.delivery, a.from_route, a.to_route), 0
 
 
 def _register_reroute(groups: SubParsers) -> None:
@@ -299,8 +301,8 @@ def _register_reroute(groups: SubParsers) -> None:
                     c.floating("--latitude"),
                     c.floating("--longitude"),
                     "--depart-at",
-                    int_arg("--speed-kmh-milli", rerouting.DEFAULT_SPEED_KMH_MILLI),
-                    int_arg("--service-minutes", rerouting.DEFAULT_SERVICE_MINUTES),
+                    int_arg("--speed-kmh-milli", reroute_planning.DEFAULT_SPEED_KMH_MILLI),
+                    int_arg("--service-minutes", reroute_planning.DEFAULT_SERVICE_MINUTES),
                 ),
             ),
             "apply": (

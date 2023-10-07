@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
 from linenloop.risk_common import (
     FREQUENCIES,
     advance,
@@ -125,10 +125,15 @@ def list_obligations(
     status = v.check_listing(limit, status, OBLIGATION_STATUSES)
     if category is not None:
         category = v.require_choice(category, OBLIGATION_CATEGORIES, "category")
-    where, params = optional_where(
-        ("o.status", status), ("o.category", category), ("s.code", owner_code)
+    return list_select(
+        db,
+        _SELECT,
+        "o.code",
+        limit,
+        ("o.status", status),
+        ("o.category", category),
+        ("s.code", owner_code),
     )
-    return db.query(f"{_SELECT}{where} ORDER BY o.code LIMIT ?", (*params, limit))
 
 
 @mutation

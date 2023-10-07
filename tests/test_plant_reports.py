@@ -14,14 +14,8 @@ from linenloop.plant_reports import (
     transfer_performance,
 )
 from linenloop.plants import add_plant
-from linenloop.repairs import (
-    add_repair_line,
-    complete_repair_order,
-    create_repair_order,
-    inspect_repair_line,
-    record_repair_work,
-    start_repair,
-)
+from linenloop.repair_execution import complete_repair_order, record_repair_work, start_repair
+from linenloop.repairs import add_repair_line, create_repair_order, inspect_repair_line
 from linenloop.transfer_execution import dispatch_transfer, receive_transfer
 from linenloop.transfers import (
     add_transfer_line,

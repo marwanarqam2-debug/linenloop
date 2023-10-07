@@ -12,7 +12,7 @@ from conftest import (
     make_plant,
     sent_chemco_order,
 )
-from linenloop import supplier_invoices, supplier_rebates
+from linenloop import rebate_claims, supplier_invoices, supplier_rebates
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError
 
@@ -125,17 +125,17 @@ def test_claim_lifecycle_capped_at_accrual(db: Database) -> None:
     seed_invoice(db)
     supplier_rebates.accrue_rebate(db, ACTOR, "SC-1", "2027-01-01", "2027-03-31")
     with pytest.raises(ConflictError):
-        supplier_rebates.add_claim(db, ACTOR, "CLM-1", "SC-1", "2027-01-01", "2027-03-31", 401)
-    claim = supplier_rebates.add_claim(db, ACTOR, "CLM-1", "SC-1", "2027-01-01", "2027-03-31", 400)
+        rebate_claims.add_claim(db, ACTOR, "CLM-1", "SC-1", "2027-01-01", "2027-03-31", 401)
+    claim = rebate_claims.add_claim(db, ACTOR, "CLM-1", "SC-1", "2027-01-01", "2027-03-31", 400)
     assert claim["status"] == "draft"
     with pytest.raises(ConflictError):  # nothing unclaimed left
-        supplier_rebates.add_claim(db, ACTOR, "CLM-2", "SC-1", "2027-01-01", "2027-03-31", 1)
+        rebate_claims.add_claim(db, ACTOR, "CLM-2", "SC-1", "2027-01-01", "2027-03-31", 1)
     with pytest.raises(StateError):  # cannot settle a draft
-        supplier_rebates.set_claim_status(db, ACTOR, "CLM-1", "settled", settlement_ref="CR-1")
-    supplier_rebates.set_claim_status(db, ACTOR, "CLM-1", "submitted", on="2027-04-05")
+        rebate_claims.set_claim_status(db, ACTOR, "CLM-1", "settled", settlement_ref="CR-1")
+    rebate_claims.set_claim_status(db, ACTOR, "CLM-1", "submitted", on="2027-04-05")
     with pytest.raises(ConflictError):  # settlement needs a reference
-        supplier_rebates.set_claim_status(db, ACTOR, "CLM-1", "settled")
-    settled = supplier_rebates.set_claim_status(
+        rebate_claims.set_claim_status(db, ACTOR, "CLM-1", "settled")
+    settled = rebate_claims.set_claim_status(
         db, ACTOR, "CLM-1", "settled", on="2027-04-20", settlement_ref="CR-77"
     )
     assert settled["status"] == "settled"
@@ -148,18 +148,18 @@ def test_rejected_claim_frees_accrual(db: Database) -> None:
     seed_contract(db)
     seed_invoice(db)
     supplier_rebates.accrue_rebate(db, ACTOR, "SC-1", "2027-01-01", "2027-03-31")
-    supplier_rebates.add_claim(db, ACTOR, "CLM-1", "SC-1", "2027-01-01", "2027-03-31", 400)
-    supplier_rebates.set_claim_status(db, ACTOR, "CLM-1", "rejected")
-    claim = supplier_rebates.add_claim(db, ACTOR, "CLM-2", "SC-1", "2027-01-01", "2027-03-31", 400)
+    rebate_claims.add_claim(db, ACTOR, "CLM-1", "SC-1", "2027-01-01", "2027-03-31", 400)
+    rebate_claims.set_claim_status(db, ACTOR, "CLM-1", "rejected")
+    claim = rebate_claims.add_claim(db, ACTOR, "CLM-2", "SC-1", "2027-01-01", "2027-03-31", 400)
     assert claim["status"] == "draft"
-    assert len(supplier_rebates.list_claims(db, contract_code="SC-1")) == 2
+    assert len(rebate_claims.list_claims(db, contract_code="SC-1")) == 2
 
 
 def test_summary_and_expiring(db: Database) -> None:
     seed_contract(db)
     seed_invoice(db)
     supplier_rebates.accrue_rebate(db, ACTOR, "SC-1", "2027-01-01", "2027-03-31")
-    (row,) = supplier_rebates.rebate_summary(db)
+    (row,) = rebate_claims.rebate_summary(db)
     assert row["accrued_cents"] == 400
     assert row["open_claims_cents"] == 0
     assert row["settled_cents"] == 0

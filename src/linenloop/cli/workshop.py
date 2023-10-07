@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import TYPE_CHECKING, Any
 
-from linenloop import machines, maintenance, repairs
+from linenloop import machines, maintenance, repair_execution, repairs
 from linenloop.cli import common as c
 from linenloop.db import Database
 from linenloop.money import parse_cents
@@ -82,9 +82,9 @@ def _register_repairs(groups: SubParsers) -> None:
         repair,
         "repair order",
         (
-            ("start", repairs.start_repair),
-            ("complete", repairs.complete_repair_order),
-            ("cancel", repairs.cancel_repair_order),
+            ("start", repair_execution.start_repair),
+            ("complete", repair_execution.complete_repair_order),
+            ("cancel", repair_execution.cancel_repair_order),
         ),
     )
     c.leaf(
@@ -92,7 +92,7 @@ def _register_repairs(groups: SubParsers) -> None:
         "work",
         "record bench labour, parts and finished pieces",
         lambda db, a: (
-            repairs.record_repair_work(
+            repair_execution.record_repair_work(
                 db,
                 c.actor_from(a),
                 a.code,

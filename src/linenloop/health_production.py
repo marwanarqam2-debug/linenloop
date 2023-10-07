@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import count_check
+from linenloop.health_common import run_count_checks
 
 # (table guard, name, sql, ok, bad, status)
 _CHECKS: tuple[tuple[str, str, str, str, str, str], ...] = (
@@ -149,10 +149,6 @@ _CHECKS: tuple[tuple[str, str, str, str, str, str], ...] = (
 
 
 def production_health_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
-    checks: list[dict[str, Any]] = []
     if "tunnel_washers" not in table_set:
-        return checks
-    for guard, name, sql, ok, bad, status in _CHECKS:
-        if guard in table_set:
-            count_check(db, checks, name, sql, ok, bad, status=status)
-    return checks
+        return []
+    return run_count_checks(db, table_set, _CHECKS)

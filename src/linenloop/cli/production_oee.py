@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import oee_events, oee_losses, oee_reports
+from linenloop import oee_events, oee_loss_reports, oee_losses, oee_reports
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -100,7 +100,7 @@ def _oee_pareto(db: Database, a: Args) -> Result:
 
 
 def _oee_loss_tree(db: Database, a: Args) -> Result:
-    return oee_losses.loss_tree_report(
+    return oee_loss_reports.loss_tree_report(
         db,
         a.period_start,
         a.period_end,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from linenloop import driver_hours as dh
+from linenloop import driver_hours_reports as dhr
 from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.routes import create_route
@@ -66,10 +67,10 @@ def test_overlapping_shifts_refused_per_driver(db: Database) -> None:
 
 def test_void_shift_excluded_from_reports(db: Database) -> None:
     shift(db, "S-1", "Jo", "2027-02-01T06:00", "2027-02-01T20:00", break_minutes=45)
-    assert dh.violations(db, "2027-02-01", "2027-02-28")
+    assert dhr.violations(db, "2027-02-01", "2027-02-28")
     voided = dh.void_shift(db, ACTOR, "S-1", "entered twice")
     assert voided["status"] == "void"
-    assert dh.violations(db, "2027-02-01", "2027-02-28") == []
+    assert dhr.violations(db, "2027-02-01", "2027-02-28") == []
     with pytest.raises(StateError):
         dh.void_shift(db, ACTOR, "S-1")
 
@@ -98,7 +99,7 @@ def test_daily_driving_duty_and_break_violations(db: Database) -> None:
     shift(db, "S-1", "Jo", "2027-02-01T05:00", "2027-02-01T19:00", break_minutes=45)
     # 6h driving with only a 30-minute break.
     shift(db, "S-2", "Ana", "2027-02-01T06:00", "2027-02-01T12:30", break_minutes=30)
-    rows = dh.violations(db, "2027-02-01", "2027-02-28")
+    rows = dhr.violations(db, "2027-02-01", "2027-02-28")
     by_rule = {(r["driver"], r["rule"]): r for r in rows}
     assert by_rule[("Jo", "max_daily_driving")]["measured_minutes"] == 795
     assert by_rule[("Jo", "max_daily_driving")]["excess_minutes"] == 255
@@ -115,18 +116,18 @@ def test_min_daily_rest_violation_and_rest_requirement(db: Database) -> None:
     # Back at 22:00 the same day: 480 minutes rest, under the 660 floor.
     shift(db, "S-2", "Jo", "2027-02-01T22:00", "2027-02-02T02:00")
     rows = [
-        r for r in dh.violations(db, "2027-02-01", "2027-02-28") if r["rule"] == "min_daily_rest"
+        r for r in dhr.violations(db, "2027-02-01", "2027-02-28") if r["rule"] == "min_daily_rest"
     ]
     assert len(rows) == 1
     assert rows[0]["measured_minutes"] == 480
     assert rows[0]["excess_minutes"] == 180
-    rest = dh.rest_requirement(db, "Jo", "2027-02-02T08:00")
+    rest = dhr.rest_requirement(db, "Jo", "2027-02-02T08:00")
     assert rest["last_shift_code"] == "S-2"
     assert rest["earliest_next_start"] == "2027-02-02T13:00"
     assert rest["rest_remaining_minutes"] == 300
     assert rest["may_start"] is False
-    assert dh.rest_requirement(db, "Jo", "2027-02-02T13:00")["may_start"] is True
-    assert dh.rest_requirement(db, "Nobody", "2027-02-02T08:00")["may_start"] is True
+    assert dhr.rest_requirement(db, "Jo", "2027-02-02T13:00")["may_start"] is True
+    assert dhr.rest_requirement(db, "Nobody", "2027-02-02T08:00")["may_start"] is True
 
 
 def test_weekly_driving_rolling_window(db: Database) -> None:
@@ -144,7 +145,7 @@ def test_weekly_driving_rolling_window(db: Database) -> None:
         )
     rows = [
         r
-        for r in dh.violations(db, "2027-02-01", "2027-02-28")
+        for r in dhr.violations(db, "2027-02-01", "2027-02-28")
         if r["rule"] == "max_weekly_driving"
     ]
     assert len(rows) == 1
@@ -157,7 +158,7 @@ def test_hours_summary(db: Database) -> None:
     jo_monday(db)
     shift(db, "S-2", "Jo", "2027-02-02T06:00", "2027-02-02T12:00", break_minutes=45)
     shift(db, "S-3", "Ana", "2027-02-01T06:00", "2027-02-01T10:00")
-    rows = dh.hours_summary(db, "2027-02-01", "2027-02-28")
+    rows = dhr.hours_summary(db, "2027-02-01", "2027-02-28")
     assert [r["driver"] for r in rows] == ["Ana", "Jo"]
     jo = rows[1]
     assert jo["shifts"] == 2
@@ -166,4 +167,4 @@ def test_hours_summary(db: Database) -> None:
     assert jo["other_work_minutes"] == 60
     assert jo["break_minutes"] == 90
     assert jo["duty_minutes"] == 840
-    assert dh.hours_summary(db, "2027-03-01", "2027-03-31") == []
+    assert dhr.hours_summary(db, "2027-03-01", "2027-03-31") == []
