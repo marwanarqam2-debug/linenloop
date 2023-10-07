@@ -159,6 +159,12 @@ _CODED_TABLES = frozenset(
         "elasticity_runs",
         "churn_model_runs",
         "experiments",
+        "textile_specs",
+        "textile_programmes",
+        "textile_compatibility_checks",
+        "textile_lab_tests",
+        "textile_repair_assessments",
+        "textile_design_proposals",
     }
 )
 
