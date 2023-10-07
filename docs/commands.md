@@ -58,11 +58,11 @@ cents; fractional cents are refused.
 | `inspection` | `plan`, `open`, `record`, `list`, `show`, `defects`, `close`, `cancel`, `pareto`, `yield`, `defect-rate`, `inspectors` |
 | `incident` | `report`, `list`, `show`, `investigate`, `close`, `rates`, `days-since` |
 | `action` | `add`, `list`, `show`, `start`, `complete`, `verify`, `cancel`, `overdue`, `ageing` |
+| `supplier-invoice` | `record`, `match`, `pay`, `ageing`, `list`, `show`, `approve` |
+| `purchasing-report` | `price-variance`, `lead-time`, `commitments`, `storage-audit`, `hazard-summary`, `spend`, `receipt-accuracy`, `scorecard` |
 | `supplier` | `add`, `product-add`, `products`, `cheapest`, `list`, `show`, `activate`, `suspend`, `close` |
 | `purchase-order` | `create`, `line`, `lines`, `send`, `cancel`, `overdue`, `list`, `show`, `approve` |
 | `receipt` | `record`, `lines`, `list`, `show` |
-| `supplier-invoice` | `record`, `match`, `pay`, `ageing`, `list`, `show`, `approve` |
-| `purchasing-report` | `price-variance`, `lead-time`, `commitments`, `storage-audit`, `hazard-summary`, `spend`, `receipt-accuracy`, `scorecard` |
 | `tax` | `add-jurisdiction`, `set-rate`, `rates`, `assign-site`, `site-rate`, `list`, `liability` |
 | `escalation` | `add-index`, `record-value`, `set-clause`, `apply`, `history`, `propose-renewal`, `decide-renewal`, `pipeline`, `expiring`, `list` |
 | `deposit` | `receive`, `apply`, `refund`, `forfeit`, `ageing`, `position`, `list`, `show` |
@@ -79,13 +79,13 @@ cents; fractional cents are refused.
 | `document` | `generate`, `show`, `preview`, `list` |
 | `service` | `add`, `otif`, `otif-by-customer`, `assess`, `credits`, `apply`, `list`, `approve` |
 | `case` | `open`, `assign`, `respond`, `status`, `resolve`, `reopen`, `events`, `breaches`, `ageing`, `summary`, `show`, `list` |
-| `gl` | `account-add`, `accounts`, `mapping-set`, `mappings`, `centre-add`, `centres`, `entry-add`, `entry-show`, `entries`, `entry-reverse`, `generate`, `post-drafts`, `trial-balance`, `ledger`, `export`, `account-retire`, `entry-post`, `entry-delete` |
-| `budget` | `add`, `line`, `show`, `vs-actual`, `by-plant`, `copy`, `list`, `approve`, `archive` |
 | `asset` | `add`, `show`, `schedule`, `depreciate`, `dispose`, `summary`, `list` |
 | `cashflow` | `run`, `show`, `compare`, `list` |
 | `period` | `add`, `checklist`, `item-add`, `item-done`, `reopen`, `list`, `close`, `lock` |
+| `gl` | `account-add`, `accounts`, `mapping-set`, `mappings`, `centre-add`, `centres`, `entry-add`, `entry-show`, `entries`, `entry-reverse`, `generate`, `post-drafts`, `trial-balance`, `ledger`, `export`, `account-retire`, `entry-post`, `entry-delete` |
+| `budget` | `add`, `line`, `show`, `vs-actual`, `by-plant`, `copy`, `list`, `approve`, `archive` |
 | `sustain` | `factor-set`, `factors`, `intensity`, `target-set`, `targets`, `target-progress` |
-| `textile` | `dispose`, `summary`, `mass-balance`, `list` |
+| `textile` | `dispose`, `summary`, `mass-balance`, `list`, `spec-add`, `spec-show`, `spec-list`, `spec-approve`, `spec-withdraw`, `spec-current`, `spec-history`, `spec-compare`, `spec-coverage`, `coverage-gaps`, `programme-add`, `programme-show`, `programme-list`, `programme-retire`, `check`, `check-preview`, `check-show`, `check-list`, `matrix`, `batch-check`, `programme-risks`, `spec-clone`, `spec-timeline`, `programme-rank`, `items-by-fibre`, `blend-exposure`, `chemical-summary`, `programme-usage`, `dosing-comparison`, `lab-add`, `lab-show`, `lab-list`, `lab-trend`, `lab-summary`, `batch-gate`, `assess`, `assessment-show`, `assessment-list`, `break-even`, `fleet-economics`, `failures`, `field-signals`, `proposal-add`, `proposal-show`, `proposal-list`, `proposal-evidence`, `digest`, `item-card`, `stale-specs`, `design-outcomes`, `lab-alerts`, `retest-due`, `sensitivity`, `assessment-summary`, `pipeline`, `top-failures`, `review`, `risk-register`, `wear`, `compare-programmes`, `care-label`, `headroom`, `lab-failures`, `replacement-wave`, `repair-history`, `proposal-impact`, `evidence-summary`, `temperature-sweep`, `contract-exposure`, `proposal-review`, `proposal-approve`, `proposal-reject`, `proposal-implement`, `proposal-withdraw`, `proposal-measure` |
 | `wearer` | `add`, `show`, `left`, `fitting`, `exchange`, `exchanges`, `size-demand`, `list` |
 | `room` | `add`, `show`, `line`, `par-model`, `scenario`, `list`, `retire` |
 | `user` | `add`, `show`, `passwd`, `authenticate`, `update`, `list`, `disable`, `enable`, `unlock` |
@@ -123,12 +123,12 @@ cents; fractional cents are refused.
 | `pod` | `record`, `verify`, `coverage`, `exceptions`, `list`, `show` |
 | `reroute` | `report`, `exceptions`, `resolve`, `plan`, `apply`, `move-stop`, `show` |
 | `logistics` | `digest`, `costs` |
-| `backup` | `register`, `verify`, `verify-all`, `drill`, `drills`, `retention`, `list` |
-| `pitr` | `manifest`, `plan`, `restore` |
-| `dbmaint` | `analyse`, `vacuum`, `integrity`, `sizes`, `indexes`, `history`, `recommend` |
 | `bench` | `list`, `run`, `run-all`, `compare`, `history`, `budget` |
 | `loadfix` | `generate`, `presets`, `runs`, `verify` |
 | `scale` | `snapshot`, `growth`, `explain`, `checks`, `summary`, `largest`, `coverage` |
+| `backup` | `register`, `verify`, `verify-all`, `drill`, `drills`, `retention`, `list` |
+| `pitr` | `manifest`, `plan`, `restore` |
+| `dbmaint` | `analyse`, `vacuum`, `integrity`, `sizes`, `indexes`, `history`, `recommend` |
 | `carrier` | `add`, `rate`, `rates`, `quote`, `assign`, `assignment`, `assignments`, `complete`, `invoice`, `pay`, `cancel`, `settlement`, `list`, `show`, `pause`, `activate`, `retire` |
 | `tenant` | `add`, `list`, `show`, `update`, `activate`, `suspend`, `close`, `assign`, `reassign`, `unassign`, `members`, `owner`, `check-pair`, `isolation`, `unassigned`, `summary`, `overview` |
 | `tenant-config` | `keys`, `list`, `show`, `effective`, `set`, `unset`, `diff`, `history`, `snapshot`, `flag-add`, `flags`, `flag-show`, `flag-update`, `flag-retire`, `flag-override`, `flag-clear`, `flag-eval`, `flag-matrix`, `flag-overrides`, `flag-history` |
@@ -137,17 +137,17 @@ cents; fractional cents are refused.
 | `purchplan` | `generate`, `lines`, `adjust`, `add-line`, `convert`, `cancel`, `overdue`, `show`, `approve`, `list` |
 | `rebate` | `add-contract`, `contracts`, `add-tier`, `tiers`, `activate`, `terminate`, `spend`, `accrue`, `accruals`, `add-claim`, `claims`, `submit-claim`, `settle-claim`, `reject-claim`, `summary`, `expiring`, `show` |
 | `sourcing` | `digest`, `concentration`, `conversion`, `yield`, `exposure`, `bands`, `coverage` |
+| `spares` | `profile`, `show`, `matrix`, `recommend`, `apply`, `optimise`, `unprofiled`, `suggest-cost`, `list` |
 | `consignment` | `add`, `activate`, `suspend`, `close`, `receive`, `consume`, `return`, `reconcile`, `movements`, `payables`, `settle`, `overdue`, `position`, `show`, `list` |
 | `vmi` | `add`, `activate`, `suspend`, `close`, `record-proposal`, `generate`, `proposals`, `accept`, `reject`, `convert`, `compliance`, `show`, `list` |
-| `spares` | `profile`, `show`, `matrix`, `recommend`, `apply`, `optimise`, `unprofiled`, `suggest-cost`, `list` |
 | `tunnel` | `add`, `compartment-add`, `compartments`, `compartment-status`, `capacity`, `progression`, `occupancy`, `what-if`, `required-transfer`, `run-create`, `run-advance`, `runs`, `show`, `list`, `activate`, `pause`, `retire`, `run-show`, `run-cancel` |
 | `sequence` | `rule-set`, `rules`, `matrix`, `plan`, `plan-queue`, `compare`, `lines`, `show`, `list`, `apply`, `cancel` |
 | `timestudy` | `operation-add`, `operations`, `operation-show`, `operation-retire`, `study-create`, `observe`, `observe-many`, `exclude`, `analyse`, `finalise`, `history`, `efficiency`, `show`, `list`, `cancel` |
 | `linebalance` | `study-create`, `task-add`, `tasks`, `balance`, `assignments`, `what-if`, `show`, `list`, `finalise`, `cancel` |
 | `oee` | `category-add`, `seed-categories`, `categories`, `tree`, `event-record`, `event-close`, `events`, `run-create`, `compute`, `finalise`, `report`, `pareto`, `loss-tree`, `show`, `list`, `cancel` |
-| `onboard` | `template-add`, `template-show`, `template-list`, `template-retire`, `template-activate`, `task-add`, `task-remove`, `plan-start`, `plan-show`, `plan-list`, `task-done`, `task-skip`, `task-block`, `task-reopen`, `task-assign`, `readiness`, `overdue`, `plan-hold`, `plan-resume`, `plan-complete`, `summary`, `plan-cancel` |
 | `health-score` | `config-add`, `config-show`, `config-list`, `config-retire`, `explain`, `snapshot`, `show`, `list`, `trend`, `fleet` |
 | `churn` | `rules`, `assess`, `show`, `list`, `watchlist`, `assess-all`, `movement` |
+| `onboard` | `template-add`, `template-show`, `template-list`, `template-retire`, `template-activate`, `task-add`, `task-remove`, `plan-start`, `plan-show`, `plan-list`, `task-done`, `task-skip`, `task-block`, `task-reopen`, `task-assign`, `readiness`, `overdue`, `plan-hold`, `plan-resume`, `plan-complete`, `summary`, `plan-cancel` |
 | `whitespace` | `gaps`, `matrix`, `adoption`, `opportunities` |
 | `qbr` | `preview`, `generate`, `generate-all`, `show`, `list` |
 | `reference` | `add`, `show`, `list`, `consent`, `pause`, `resume`, `eligibility`, `fatigue`, `visit-request`, `visit-schedule`, `visit-complete`, `visit-cancel`, `visit-decline`, `visit-show`, `visit-list`, `feedback` |

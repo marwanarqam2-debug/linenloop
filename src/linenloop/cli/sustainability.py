@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import end_of_life, room_par, sustainability, uniforms
 from linenloop.cli import common as c
+from linenloop.cli import textile as textile_cli
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
 
@@ -105,7 +106,7 @@ def _mass_balance(db: Database, a: Args) -> Result:
 
 
 def _register_textile(groups: SubParsers) -> None:
-    g = c.add_group(groups, "textile", "textile end-of-life and mass balance")
+    g = c.add_group(groups, "textile", "fabric science, end-of-life and mass balance")
     c.register_table(
         g,
         {
@@ -132,6 +133,7 @@ def _register_textile(groups: SubParsers) -> None:
         },
     )
     c.list_leaf(g, "list disposals", _disposals, "--route", "--item")
+    textile_cli.register_leaves(g)
 
 
 def _wearer_add(db: Database, a: Args) -> Result:
