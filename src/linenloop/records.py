@@ -165,6 +165,16 @@ _CODED_TABLES = frozenset(
         "textile_lab_tests",
         "textile_repair_assessments",
         "textile_design_proposals",
+        "energy_tariffs",
+        "tariff_comparisons",
+        "shift_plans",
+        "heat_exchangers",
+        "heat_recovery_runs",
+        "reclaim_tanks",
+        "water_reuse_runs",
+        "dr_events",
+        "abatement_measures",
+        "abatement_curve_runs",
     }
 )
 

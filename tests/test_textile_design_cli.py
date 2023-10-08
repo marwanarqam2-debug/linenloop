@@ -258,7 +258,7 @@ def test_export_spec_matches_schema_and_round_trips(db: Database) -> None:
         actual = tuple(r["name"] for r in db.query(f"PRAGMA table_info({table})"))
         assert columns == actual, table
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == 32
+    assert snapshot["version"] == 33
     assert snapshot["textile_specs"][0]["code"] == "SPEC-1"
     fresh = Database(":memory:")
     fresh.migrate()
