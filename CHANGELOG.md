@@ -6,6 +6,19 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2023-12-24
+
+### Added
+
+- Textile science: versioned fabric/item engineering specs with
+  approval and supersession; wash-programme chemistry validation
+  against spec limits (temperature, pH, chlorine, peroxide, alkali,
+  mechanical action); compatibility checks and lab gates for
+  shrinkage, colourfastness and tensile strength; repair-vs-replace
+  economics; wear-life modelling; item design proposals with
+  feedback from lab and repair evidence. Schema v35, export format
+  v32, matching doctor checks.
+
 ## [0.28.0] - 2023-12-24
 
 ### Changed
