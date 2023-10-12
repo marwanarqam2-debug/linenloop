@@ -18,7 +18,7 @@ from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database
 from linenloop.errors import NotFoundError
-from linenloop.tariffs import meter_intervals
+from linenloop.tariff_billing import meter_intervals
 
 
 def hourly_buckets(intervals: list[tuple[datetime, int, int]]) -> dict[tuple[int, int], int]:

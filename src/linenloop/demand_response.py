@@ -21,7 +21,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, NotFoundError, ValidationError
 from linenloop.records import optional_where
-from linenloop.tariffs import meter_intervals
+from linenloop.tariff_billing import meter_intervals
 from linenloop.telemetry import get_meter
 
 STATUSES = ("scheduled", "notified", "active", "settled", "cancelled")
