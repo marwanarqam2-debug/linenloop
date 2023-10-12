@@ -31,6 +31,7 @@ from linenloop.cli import (
     compliance_cal,
     customer_care,
     dataplat,
+    energy,
     facilities,
     finance,
     fleet,
@@ -145,6 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit_mgmt.register(groups)
     compliance_cal.register(groups)
     analytics.register(groups)
+    energy.register(groups)
     system.register_reports(groups)
     return parser
 
