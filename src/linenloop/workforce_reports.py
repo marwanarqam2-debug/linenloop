@@ -15,7 +15,8 @@ from linenloop.absence_analytics import absence_overview, trigger_reviews
 from linenloop.db import Database, Row
 from linenloop.overtime_optimisation import overtime_overview
 from linenloop.payroll_prep import payroll_summary
-from linenloop.shift_bidding import bidding_summary, list_open_shifts, preview_award
+from linenloop.shift_awards import bidding_summary, preview_award
+from linenloop.shift_bidding import list_open_shifts
 from linenloop.skills_matrix import gap_report, matrix_summary, person_gaps
 from linenloop.workforce_common import bps_of, gini_bps
 
