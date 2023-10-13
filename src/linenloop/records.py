@@ -175,6 +175,12 @@ _CODED_TABLES = frozenset(
         "dr_events",
         "abatement_measures",
         "abatement_curve_runs",
+        "workforce_skills",
+        "skill_requirements",
+        "open_shifts",
+        "overtime_plans",
+        "payroll_runs",
+        "absence_cases",
     }
 )
 
