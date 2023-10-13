@@ -6,6 +6,17 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.30.0] - 2023-12-24
+
+### Added
+
+- Energy and utilities optimisation: time-of-use tariffs with
+  band coverage, interval billing, comparison, ratchets and
+  escalation; load shifting; heat-recovery modelling; water-reuse
+  loops; demand-response events; carbon abatement cost curves;
+  load profiles, energy audit and scenarios. Integer arithmetic
+  throughout. Schema v36, export format v33, doctor checks.
+
 ## [0.29.0] - 2023-12-24
 
 ### Added
