@@ -251,7 +251,7 @@ def test_export_spec_matches_schema_and_round_trips(db: Database) -> None:
     seed_programme(db)
     lab.record_lab_test(db, ACTOR, "LAB-1", "SPEC-1", "tensile", "2027-02-05", tensile_newtons=300)
     add_proposal(db)
-    assert EXPORT_VERSION == 32
+    assert EXPORT_VERSION == 33
     for table, columns in TABLES.items():
         if not table.startswith("textile"):
             continue
