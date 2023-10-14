@@ -59,6 +59,7 @@ from linenloop.cli import (
     telemetry,
     tenancy,
     workflow,
+    workforce,
     workshop,
 )
 from linenloop.cli.common import Handler, actor_from, render
@@ -147,6 +148,7 @@ def build_parser() -> argparse.ArgumentParser:
     compliance_cal.register(groups)
     analytics.register(groups)
     energy.register(groups)
+    workforce.register(groups)
     system.register_reports(groups)
     return parser
 
