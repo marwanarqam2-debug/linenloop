@@ -6,6 +6,16 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.31.0] - 2023-12-25
+
+### Added
+
+- Workforce depth: skills matrix with assessments, requirements
+  and gap reports; open-shift posting, bidding and award policies
+  reusing roster gates; overtime optimisation; payroll preparation
+  export (hours and allowances, gross only, no tax); absence
+  analytics. Schema v37, export format v34, doctor checks.
+
 ## [0.30.0] - 2023-12-24
 
 ### Added

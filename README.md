@@ -327,6 +327,8 @@ and keeps the database on the `/data` volume. See `docker-compose.yaml`.
   with a worked example day.
 - [LLX1 interchange format](docs/edi.md) — fixed-format delivery and
   invoice files, control totals and checksums.
+- [Workforce](docs/workforce.md) — skills matrix, shift bidding,
+  overtime optimisation, payroll preparation, absence analytics.
 - [Energy optimisation](docs/energy-optimisation.md) — tariffs,
   load shifting, heat recovery, water reuse, abatement curves.
 - [Textile science](docs/textile-science.md) — fabric specs, wash
