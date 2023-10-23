@@ -6,6 +6,16 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.0] - 2023-12-25
+
+### Added
+
+- Commercial depth: tender/bid management with competitor intel
+  and price buildups; margin guardrails and quote approvals;
+  pricing experiments; contract variation orders; customer
+  profitability with activity-based costing reconciling exactly
+  to the cent. Schema v38, export format v35, doctor checks.
+
 ## [0.31.0] - 2023-12-25
 
 ### Added

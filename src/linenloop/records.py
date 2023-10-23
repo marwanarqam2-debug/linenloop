@@ -181,6 +181,14 @@ _CODED_TABLES = frozenset(
         "overtime_plans",
         "payroll_runs",
         "absence_cases",
+        "tender_opportunities",
+        "tender_competitors",
+        "tender_price_buildups",
+        "margin_bands",
+        "quote_approvals",
+        "contract_variations",
+        "price_experiments",
+        "abc_cost_pools",
     }
 )
 

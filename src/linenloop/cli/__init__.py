@@ -58,6 +58,7 @@ from linenloop.cli import (
     system,
     telemetry,
     tenancy,
+    tenders,
     workflow,
     workforce,
     workshop,
@@ -149,6 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
     analytics.register(groups)
     energy.register(groups)
     workforce.register(groups)
+    tenders.register(groups)
     system.register_reports(groups)
     return parser
 
