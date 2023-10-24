@@ -189,6 +189,14 @@ _CODED_TABLES = frozenset(
         "contract_variations",
         "price_experiments",
         "abc_cost_pools",
+        "plugins",
+        "connectors",
+        "connector_runs",
+        "jobs",
+        "job_runs",
+        "config_exports",
+        "config_change_sets",
+        "diagnostics_bundles",
     }
 )
 
