@@ -6,6 +6,17 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2023-12-25
+
+### Added
+
+- Platform: plugin/extension API with closed-catalogue sandboxing
+  (no eval/exec); file-based import connectors framework with
+  path confinement; scheduled jobs engine with retries and
+  dead-letter handling; configuration as code export/import with
+  diff and drift detection; admin diagnostics bundle with
+  redaction. Schema v39, export format v36, doctor checks.
+
 ## [0.32.0] - 2023-12-25
 
 ### Added

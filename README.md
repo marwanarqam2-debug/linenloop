@@ -327,6 +327,8 @@ and keeps the database on the `/data` volume. See `docker-compose.yaml`.
   with a worked example day.
 - [LLX1 interchange format](docs/edi.md) — fixed-format delivery and
   invoice files, control totals and checksums.
+- [Platform](docs/platform.md) — plugins, connectors, scheduled
+  jobs, configuration as code, diagnostics.
 - [Commercial depth](docs/commercial-depth.md) — tenders, margin
   guardrails, price experiments, variations, ABC costing.
 - [Workforce](docs/workforce.md) — skills matrix, shift bidding,

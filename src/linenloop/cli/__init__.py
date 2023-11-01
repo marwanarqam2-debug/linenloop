@@ -42,6 +42,7 @@ from linenloop.cli import (
     people,
     pieces,
     planning,
+    platform,
     production,
     production_labour,
     production_oee,
@@ -151,6 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     energy.register(groups)
     workforce.register(groups)
     tenders.register(groups)
+    platform.register(groups)
     system.register_reports(groups)
     return parser
 
