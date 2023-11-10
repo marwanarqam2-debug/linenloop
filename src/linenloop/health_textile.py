@@ -13,10 +13,10 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import count_check
+from linenloop.health_common import CountCheckSpec, run_count_checks
 
 # (table guard, check name, count query, ok detail, bad detail, status)
-_CHECKS: tuple[tuple[str, str, str, str, str, str], ...] = (
+_CHECKS: tuple[CountCheckSpec, ...] = (
     (
         "textile_spec_fibres",
         "textile_blends_sum_to_whole",
@@ -187,8 +187,4 @@ _CHECKS: tuple[tuple[str, str, str, str, str, str], ...] = (
 
 
 def textile_health_checks(db: Database, table_set: set[str]) -> list[dict[str, Any]]:
-    checks: list[dict[str, Any]] = []
-    for table, name, sql, ok, bad, status in _CHECKS:
-        if table in table_set:
-            count_check(db, checks, name, sql, ok, bad, status=status)
-    return checks
+    return run_count_checks(db, table_set, _CHECKS)
