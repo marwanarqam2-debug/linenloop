@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, Cli, make_item
+from linenloop import textile_compatibility as compat
 from linenloop import textile_design as design
 from linenloop import textile_economics as econ
 from linenloop import textile_lab as lab
@@ -146,7 +147,7 @@ def test_rank_programmes(db: Database) -> None:
     seed_programme(db)
     seed_hot_programme(db)
     seed_programme(db, code="PROG-WARM", name="Warm", temp_c=63, chemicals="detergent=8")
-    ranked = prog.rank_programmes(db, "SPEC-1")
+    ranked = compat.rank_programmes(db, "SPEC-1")
     assert [r["programme_code"] for r in ranked] == ["PROG-STD", "PROG-WARM", "PROG-HOT"]
     assert ranked[1]["verdict"] == "warn"
     assert ranked[1]["severity_score"] == 1

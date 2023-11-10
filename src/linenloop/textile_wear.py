@@ -17,7 +17,8 @@ from linenloop import textile_common as tc
 from linenloop import validation as v
 from linenloop.db import Database, Row
 from linenloop.items import get_item
-from linenloop.textile_programmes import evaluate, get_programme, list_programmes
+from linenloop.textile_compatibility import evaluate
+from linenloop.textile_programmes import get_programme, list_programmes
 from linenloop.textile_specs import get_spec
 
 # Wear points of the reference programme a spec's life is rated at:
