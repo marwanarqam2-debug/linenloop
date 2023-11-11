@@ -7,6 +7,7 @@ from datetime import date
 import pytest
 
 from conftest import ACTOR
+from linenloop import skills_gaps as gaps
 from linenloop import skills_matrix as skills
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -102,7 +103,7 @@ def test_gap_report_counts_holders_expired_below_missing(db: Database, seeded: N
     assess(db, "WSH-1", 4)
     assess(db, "WSH-2", 5, "2027-01-04", "2027-02-28")  # expired by as-of
     assess(db, "WSH-3", 2)  # below level 3
-    rows = skills.gap_report(db, "2027-03-01")
+    rows = gaps.gap_report(db, "2027-03-01")
     assert rows == [
         {
             "requirement_code": "REQ-WASH",
@@ -122,7 +123,7 @@ def test_gap_report_counts_holders_expired_below_missing(db: Database, seeded: N
         }
     ]
     # Before the expiry the same matrix was met.
-    assert skills.gap_report(db, "2027-02-01")[0]["state"] == "met"
+    assert gaps.gap_report(db, "2027-02-01")[0]["state"] == "met"
 
 
 def test_gap_report_plant_scope_and_effective_window(db: Database) -> None:
@@ -133,18 +134,18 @@ def test_gap_report_plant_scope_and_effective_window(db: Database) -> None:
     make_skill(db)
     _requirement(db, min_holders=1)
     assess(db, "WSH-9", 5)  # right level, wrong plant: does not count
-    row = skills.gap_report(db, "2027-03-01")[0]
+    row = gaps.gap_report(db, "2027-03-01")[0]
     assert (row["eligible"], row["holders"], row["shortfall"]) == (1, 0, 1)
     # Not yet effective, and filtered out by plant, both read empty.
-    assert skills.gap_report(db, "2026-12-31") == []
-    assert skills.gap_report(db, "2027-03-01", plant_code="SOUTH") == []
+    assert gaps.gap_report(db, "2026-12-31") == []
+    assert gaps.gap_report(db, "2027-03-01", plant_code="SOUTH") == []
 
 
 def test_person_gaps_name_deficits(db: Database, seeded: None) -> None:
     _requirement(db)
     assess(db, "WSH-1", 4)
     assess(db, "WSH-2", 1)
-    rows = skills.person_gaps(db, "2027-03-01")
+    rows = gaps.person_gaps(db, "2027-03-01")
     assert [(r["staff_code"], r["held_level"], r["deficit"], r["state"]) for r in rows] == [
         ("WSH-2", 1, 2, "current"),
         ("WSH-3", 0, 3, "missing"),
@@ -158,7 +159,7 @@ def test_staff_matrix_strictest_requirement_wins(db: Database, seeded: None) -> 
     )
     skills.add_skill(db, ACTOR, "FOLD", "Folding", "quality")
     assess(db, "WSH-1", 3)
-    rows = {row["skill_code"]: row for row in skills.staff_matrix(db, "WSH-1", "2027-03-01")}
+    rows = {row["skill_code"]: row for row in gaps.staff_matrix(db, "WSH-1", "2027-03-01")}
     assert rows["WASH"]["required_level"] == 3 and rows["WASH"]["deficit"] == 0
     assert rows["FOLD"]["required_level"] == 0 and rows["FOLD"]["state"] == "missing"
 
@@ -168,7 +169,7 @@ def test_expiring_skills_latest_only(db: Database, seeded: None) -> None:
     assess(db, "WSH-1", 4, "2027-02-01", "2027-12-31")  # supersedes
     assess(db, "WSH-2", 3, "2027-01-04", "2027-03-10")
     assess(db, "WSH-3", 3, "2027-01-04", "2027-02-01")  # already expired, stays in
-    rows = skills.expiring_skills(db, "2027-03-01", 30)
+    rows = gaps.expiring_skills(db, "2027-03-01", 30)
     assert [(r["staff_code"], r["days_left"]) for r in rows] == [("WSH-3", -28), ("WSH-2", 9)]
 
 
@@ -198,7 +199,7 @@ def test_requirement_validation(db: Database, seeded: None) -> None:
 def test_matrix_summary(db: Database, seeded: None) -> None:
     _requirement(db, min_holders=2)
     assess(db, "WSH-1", 4, "2027-01-04", "2027-03-15")
-    summary = skills.matrix_summary(db, "2027-03-01")
+    summary = gaps.matrix_summary(db, "2027-03-01")
     assert summary == {
         "as_of": "2027-03-01",
         "requirements": 1,
