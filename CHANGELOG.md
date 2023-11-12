@@ -6,6 +6,16 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.34.0] - 2023-12-25
+
+### Changed
+
+- Consolidation: doctor checks for textile, energy, workforce,
+  tenders and platform declared as data tables run by the shared
+  loop; variation/ABC command groups, textile compatibility and
+  skill gap analysis split into their own modules. Behaviour
+  preserved; no schema or export-format change.
+
 ## [0.33.0] - 2023-12-25
 
 ### Added
