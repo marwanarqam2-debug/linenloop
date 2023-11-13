@@ -16,10 +16,10 @@ from linenloop import validation as v
 from linenloop.db import Database, Row
 from linenloop.errors import NotFoundError
 from linenloop.items import get_item
+from linenloop.textile_compatibility import compatibility_matrix
 from linenloop.textile_design import failure_modes, field_signals, list_proposals
 from linenloop.textile_economics import fleet_economics, list_assessments
 from linenloop.textile_lab import lab_summary
-from linenloop.textile_programmes import compatibility_matrix
 from linenloop.textile_specs import current_spec, spec_coverage, uncovered_items
 
 

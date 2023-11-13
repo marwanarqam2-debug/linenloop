@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from linenloop import textile_compatibility as compat
 from linenloop import textile_programmes as prog
 from linenloop import textile_reports as reports
 from linenloop import textile_specs as specs
@@ -71,17 +72,17 @@ def _programme_add(db: Database, a: Args) -> Result:
 
 
 def _check(db: Database, a: Args) -> Result:
-    row = prog.check_compatibility(db, c.actor_from(a), a.code, a.spec, a.programme, on=a.on)
+    row = compat.check_compatibility(db, c.actor_from(a), a.code, a.spec, a.programme, on=a.on)
     return row, 0 if row["verdict"] == "pass" else 1
 
 
 def _preview(db: Database, a: Args) -> Result:
-    row = prog.preview_compatibility(db, a.spec, a.programme)
+    row = compat.preview_compatibility(db, a.spec, a.programme)
     return row, 0 if row["verdict"] == "pass" else 1
 
 
 def _batch_check(db: Database, a: Args) -> Result:
-    rows = prog.batch_compatibility(db, a.batch, a.as_of)
+    rows = compat.batch_compatibility(db, a.batch, a.as_of)
     return rows, 1 if any(r["verdict"] != "pass" for r in rows) else 0
 
 
@@ -228,17 +229,17 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "check-show": (
                 "show one compatibility check",
-                lambda db, a: (prog.get_check(db, a.code), 0),
+                lambda db, a: (compat.get_check(db, a.code), 0),
                 ("code",),
             ),
             "check-list": (
                 "list compatibility checks",
-                lambda db, a: (prog.list_checks(db, a.verdict, a.spec, a.limit), 0),
+                lambda db, a: (compat.list_checks(db, a.verdict, a.spec, a.limit), 0),
                 ("--verdict", "--spec", c.LIMIT_ARG),
             ),
             "matrix": (
                 "approved specs against active programmes",
-                lambda db, a: (prog.compatibility_matrix(db), 0),
+                lambda db, a: (compat.compatibility_matrix(db), 0),
                 (),
             ),
             "batch-check": (
@@ -267,7 +268,7 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "programme-rank": (
                 "active programmes for a spec, safest first",
-                lambda db, a: (prog.rank_programmes(db, a.spec), 0),
+                lambda db, a: (compat.rank_programmes(db, a.spec), 0),
                 (req("--spec"),),
             ),
             "items-by-fibre": (

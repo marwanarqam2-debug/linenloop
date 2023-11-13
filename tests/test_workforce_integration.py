@@ -9,6 +9,7 @@ from linenloop import payroll_prep as payroll
 from linenloop import roster
 from linenloop import shift_awards as awards
 from linenloop import shift_bidding as bidding
+from linenloop import skills_gaps as gaps
 from linenloop import skills_matrix as skills
 from linenloop import workforce_reports as reports
 from linenloop.db import Database
@@ -34,7 +35,7 @@ def test_full_workforce_flow(db: Database) -> None:
     )
     assess(db, "WSH-1", 4)
     assess(db, "WSH-2", 2)
-    assert skills.gap_report(db, "2027-03-01")[0]["state"] == "met"
+    assert gaps.gap_report(db, "2027-03-01")[0]["state"] == "met"
 
     # Sickness cover: WSH-2 is absent, the open shift links the case,
     # and only the skill holder can win it.

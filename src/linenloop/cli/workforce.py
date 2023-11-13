@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import shift_awards as awards
 from linenloop import shift_bidding as bidding
+from linenloop import skills_gaps as gaps
 from linenloop import skills_matrix as skills
 from linenloop import workforce_reports as reports
 from linenloop.cli import common as c
@@ -32,7 +33,7 @@ def _negative(rows: Sequence[object]) -> Result:
 
 
 def _gaps(db: Database, a: Args) -> Result:
-    rows = skills.gap_report(db, a.as_of, a.role, a.plant)
+    rows = gaps.gap_report(db, a.as_of, a.role, a.plant)
     return rows, 1 if any(row["state"] == "gap" for row in rows) else 0
 
 
@@ -166,22 +167,22 @@ def _register_skills(group: SubParsers) -> None:
             ),
             "person-gaps": (
                 "people below a requirement (exit 1 when any)",
-                lambda db, a: _negative(skills.person_gaps(db, a.as_of, a.role, a.plant)),
+                lambda db, a: _negative(gaps.person_gaps(db, a.as_of, a.role, a.plant)),
                 (req("--as-of"), "--role", "--plant"),
             ),
             "matrix": (
                 "one person's skills matrix",
-                lambda db, a: (skills.staff_matrix(db, a.staff, a.as_of), 0),
+                lambda db, a: (gaps.staff_matrix(db, a.staff, a.as_of), 0),
                 (req("--staff"), req("--as-of")),
             ),
             "expiring-skills": (
                 "skill assessments expiring soon (exit 1 when any)",
-                lambda db, a: _negative(skills.expiring_skills(db, a.as_of, a.within_days)),
+                lambda db, a: _negative(gaps.expiring_skills(db, a.as_of, a.within_days)),
                 (req("--as-of"), int_arg("--within-days", 60)),
             ),
             "matrix-summary": (
                 "skills matrix headline counts",
-                lambda db, a: (skills.matrix_summary(db, a.as_of), 0),
+                lambda db, a: (gaps.matrix_summary(db, a.as_of), 0),
                 (req("--as-of"),),
             ),
         },
