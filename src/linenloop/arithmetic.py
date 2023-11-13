@@ -1,0 +1,65 @@
+"""Exact integer arithmetic shared by every domain round.
+
+Ratios are basis points and quantities are integer units (cents,
+milli-kWh, milli-minutes), so divisions must state one rounding rule
+and never drift between the module that prices a thing and the module
+that reports on it. Rounding is half away from zero, applied once at
+the final division. Domain commons modules keep their speakable
+aliases (``bps_of``, ``share_bps``) but delegate here, so the rule
+lives in exactly one place.
+"""
+
+from __future__ import annotations
+
+from linenloop.errors import ValidationError
+from linenloop.validation import require_int
+
+BPS_WHOLE = 10000
+
+
+def round_div(numerator: int, denominator: int) -> int:
+    """``numerator / denominator`` rounded half away from zero."""
+    if denominator <= 0:
+        raise ValidationError(f"divisor must be positive: {denominator}")
+    if numerator >= 0:
+        return (2 * numerator + denominator) // (2 * denominator)
+    return -round_div(-numerator, denominator)
+
+
+def div_round(numerator: int, denominator: int, domain: str) -> int:
+    """Half-up division for domains whose quantities are non-negative.
+
+    The domain name stays in the refusal so an operator reading the
+    error knows which model's invariant was violated.
+    """
+    if denominator <= 0:
+        raise ValidationError("division by a non-positive denominator")
+    if numerator < 0:
+        raise ValidationError(f"{domain} arithmetic is non-negative")
+    return round_div(numerator, denominator)
+
+
+def ceil_div(numerator: int, denominator: int) -> int:
+    """Ceiling division; the divisor must be positive."""
+    if denominator <= 0:
+        raise ValidationError(f"divisor must be positive: {denominator}")
+    return -(-numerator // denominator)
+
+
+def ratio_bps(part: int, whole: int) -> int:
+    """``part / whole`` in basis points; an empty whole reads as zero."""
+    if whole <= 0:
+        return 0
+    if part < 0:
+        raise ValidationError("basis-point shares are non-negative")
+    return round_div(part * BPS_WHOLE, whole)
+
+
+def bps_amount(amount: int, bps: int) -> int:
+    """Basis-point share of an integer amount, rounded half away from zero."""
+    return round_div(amount * bps, BPS_WHOLE)
+
+
+def require_bps(value: int, field: str, maximum: int = BPS_WHOLE) -> int:
+    """Validate a basis-point value within ``0..maximum``."""
+    return require_int(value, field, 0, maximum)

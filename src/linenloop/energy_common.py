@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from linenloop import validation as v
+from linenloop.arithmetic import bps_amount, round_div
 from linenloop.db import Database, Row, utc_now
 from linenloop.errors import ValidationError
 from linenloop.plants import get_plant
@@ -31,28 +32,9 @@ MINUTES_PER_DAY = 1440
 WEEKDAY_NAMES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
-def round_div(numerator: int, denominator: int) -> int:
-    """``numerator / denominator`` rounded half away from zero."""
-    if denominator <= 0:
-        raise ValidationError(f"divisor must be positive: {denominator}")
-    if numerator >= 0:
-        return (2 * numerator + denominator) // (2 * denominator)
-    return -round_div(-numerator, denominator)
-
-
-def ceil_div(numerator: int, denominator: int) -> int:
-    if denominator <= 0:
-        raise ValidationError(f"divisor must be positive: {denominator}")
-    return -(-numerator // denominator)
-
-
-def bps_of(amount: int, bps: int) -> int:
-    """Basis-point share of an integer amount, rounded half-up."""
-    return round_div(amount * bps, 10000)
-
-
-def require_bps(value: int, field: str, maximum: int = 10000) -> int:
-    return v.require_int(value, field, 0, maximum)
+# Exact arithmetic lives in linenloop.arithmetic; these aliases keep
+# energy call sites speakable without a second rounding rule.
+bps_of = bps_amount
 
 
 def energy_cost_cents(milli_kwh: int, millicents_per_kwh: int) -> int:

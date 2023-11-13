@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
@@ -47,8 +48,8 @@ def simulate_loop(
 ) -> dict[str, Any]:
     """Day-stepped tank simulation; pure, exact, fully reported."""
     v.require_int(capacity_litres, "tank capacity (litres)", 1, 10**9)
-    ec.require_bps(reclaim_bps, "reclaim fraction (bps)")
-    ec.require_bps(removal_bps, "treatment removal (bps)")
+    arithmetic.require_bps(reclaim_bps, "reclaim fraction (bps)")
+    arithmetic.require_bps(removal_bps, "treatment removal (bps)")
     v.require_int(max_conc_milli_mg_l, "quality ceiling (milli-mg/L)", 1, 10**9)
     v.require_int(days, "simulation days", 1, 3650)
     v.require_int(rinse_litres, "rinse outflow (litres/day)", 0, 10**9)
@@ -127,14 +128,14 @@ def steady_state_conc(
     is load / (1 - return). None when the loop accumulates forever
     (return fraction >= 1), which no tank size can fix.
     """
-    ec.require_bps(removal_bps, "treatment removal (bps)")
-    ec.require_bps(reclaim_bps, "reclaim fraction (bps)")
-    ec.require_bps(reuse_fraction_bps, "reuse fraction (bps)")
+    arithmetic.require_bps(removal_bps, "treatment removal (bps)")
+    arithmetic.require_bps(reclaim_bps, "reclaim fraction (bps)")
+    arithmetic.require_bps(reuse_fraction_bps, "reuse fraction (bps)")
     returned = reclaim_bps * reuse_fraction_bps * (10000 - removal_bps)
     if returned >= 10000**3:
         return None
     load = inflow_conc_milli_mg_l * reclaim_bps * (10000 - removal_bps) // 10000
-    return ec.round_div(load * 10000**2, 10000**3 - returned)
+    return arithmetic.round_div(load * 10000**2, 10000**3 - returned)
 
 
 @mutation
@@ -150,8 +151,8 @@ def add_tank(
     plant_code: str | None = None,
 ) -> Row:
     v.require_int(capacity_litres, "tank capacity (litres)", 1, 10**9)
-    ec.require_bps(reclaim_bps, "reclaim fraction (bps)")
-    ec.require_bps(treatment_removal_bps, "treatment removal (bps)")
+    arithmetic.require_bps(reclaim_bps, "reclaim fraction (bps)")
+    arithmetic.require_bps(treatment_removal_bps, "treatment removal (bps)")
     v.require_int(max_conc_milli_mg_l, "quality ceiling (milli-mg/L)", 1, 10**9)
     row_id = ec.insert_coded(
         db,
@@ -303,7 +304,7 @@ def loop_economics(
     return {
         "freshwater_saved_litres": freshwater_saved_litres,
         "combined_millicents_per_litre": combined,
-        "saving_cents": ec.round_div(freshwater_saved_litres * combined, 1000),
+        "saving_cents": arithmetic.round_div(freshwater_saved_litres * combined, 1000),
     }
 
 
@@ -432,4 +433,4 @@ def contaminant_load_kg(litres: int, conc_milli_mg_l: int) -> int:
     """Contaminant mass in kg x1000 (grams): litres x milli-mg/L = milli-mg."""
     v.require_int(litres, "litres", 0, 10**12)
     v.require_int(conc_milli_mg_l, "concentration (milli-mg/L)", 0, 10**9)
-    return ec.round_div(litres * conc_milli_mg_l, 1_000_000)
+    return arithmetic.round_div(litres * conc_milli_mg_l, 1_000_000)

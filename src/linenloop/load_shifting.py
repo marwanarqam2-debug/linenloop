@@ -18,6 +18,7 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
@@ -37,7 +38,7 @@ class Job:
     baseline_start: int
 
     def starts(self, slot: int) -> list[int]:
-        first = ec.ceil_div(self.earliest, slot) * slot
+        first = arithmetic.ceil_div(self.earliest, slot) * slot
         return list(range(first, self.latest_finish - self.duration + 1, slot))
 
 
@@ -111,7 +112,7 @@ def objective(
 
 
 def cost_cents(numerator: int) -> int:
-    return ec.round_div(numerator, 60_000_000)
+    return arithmetic.round_div(numerator, 60_000_000)
 
 
 def _feasible(jobs: list[Job], starts: list[int], capacity: int | None) -> bool:
@@ -399,7 +400,7 @@ def carbon_adjusted_prices(
         raise ValidationError("prices and carbon intensities must align by minute")
     v.require_int(carbon_cents_per_tonne, "carbon price (cents/tonne)", 0, 10**9)
     return [
-        price + ec.round_div(grams * carbon_cents_per_tonne, 1000)
+        price + arithmetic.round_div(grams * carbon_cents_per_tonne, 1000)
         for price, grams in zip(prices, grams_per_kwh, strict=True)
     ]
 

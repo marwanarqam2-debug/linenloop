@@ -18,6 +18,7 @@ import math
 from fractions import Fraction
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
@@ -43,7 +44,7 @@ def heat_milli_kwh(litres: int, delta_deci_c: int) -> int:
     kg * 4.186 kJ/kg/K * (deci/10) K / 3600 = kWh; in milli-kWh the
     constants collapse to litres * deci * 4186 / 36000.
     """
-    return ec.round_div(litres * delta_deci_c * 4186, 36000)
+    return arithmetic.round_div(litres * delta_deci_c * 4186, 36000)
 
 
 def effectiveness_from_ntu(ntu_milli: int, capacity_ratio_bps: int) -> int:
@@ -53,7 +54,7 @@ def effectiveness_from_ntu(ntu_milli: int, capacity_ratio_bps: int) -> int:
     It returns basis points immediately so downstream stays integer.
     """
     v.require_int(ntu_milli, "NTU (milli)", 0, 100_000)
-    ec.require_bps(capacity_ratio_bps, "capacity ratio (bps)")
+    arithmetic.require_bps(capacity_ratio_bps, "capacity ratio (bps)")
     ntu, ratio = ntu_milli / 1000, capacity_ratio_bps / 10000
     if ntu == 0:
         return 0
@@ -81,8 +82,8 @@ def heat_balance(
         v.require_int(value, field, 1, 10**9)
     for value, field in ((hot_in_deci, "hot inlet (deci-C)"), (cold_in_deci, "cold inlet")):
         v.require_int(value, field, -500, 2000)
-    ec.require_bps(effectiveness_bps, "effectiveness (bps)")
-    ec.require_bps(fouling_derate_bps, "fouling derate (bps)")
+    arithmetic.require_bps(effectiveness_bps, "effectiveness (bps)")
+    arithmetic.require_bps(fouling_derate_bps, "fouling derate (bps)")
     if hot_in_deci <= cold_in_deci:
         raise ValidationError("hot inlet must be warmer than cold inlet")
     delta = hot_in_deci - cold_in_deci
@@ -92,8 +93,8 @@ def heat_balance(
     recovered = ec.bps_of(max_milli, effective_bps)
     # Outlet drops/rises scale with each side's own flow; the limiting
     # side moves effectiveness*delta, the other proportionally less.
-    hot_drop = ec.round_div(effective_bps * delta * limiting, 10000 * hot_litres)
-    cold_rise = ec.round_div(effective_bps * delta * limiting, 10000 * cold_litres)
+    hot_drop = arithmetic.round_div(effective_bps * delta * limiting, 10000 * hot_litres)
+    cold_rise = arithmetic.round_div(effective_bps * delta * limiting, 10000 * cold_litres)
     return {
         "max_milli_kwh": max_milli,
         "recovered_milli_kwh": recovered,
@@ -114,18 +115,18 @@ def payback_months(capex_cents: int, annual_net_cents: int) -> int | None:
         return None
     if capex_cents <= 0:
         return 0
-    return ec.ceil_div(capex_cents * 12, annual_net_cents)
+    return arithmetic.ceil_div(capex_cents * 12, annual_net_cents)
 
 
 def npv_cents(capex_cents: int, annual_net_cents: int, years: int, discount_bps: int) -> int:
     """Exact-rational NPV of a level annual saving, rounded once."""
     v.require_int(years, "lifetime years", 1, 100)
-    ec.require_bps(discount_bps, "discount rate (bps)", 50000)
+    arithmetic.require_bps(discount_bps, "discount rate (bps)", 50000)
     rate = Fraction(discount_bps, 10000)
     total = Fraction(-capex_cents)
     for year in range(1, years + 1):
         total += Fraction(annual_net_cents) / (1 + rate) ** year
-    return ec.round_div(total.numerator, total.denominator)
+    return arithmetic.round_div(total.numerator, total.denominator)
 
 
 @mutation
@@ -142,8 +143,8 @@ def add_exchanger(
     plant_code: str | None = None,
 ) -> Row:
     kind = v.require_choice(kind, KINDS, "exchanger kind")
-    ec.require_bps(effectiveness_bps, "effectiveness (bps)")
-    ec.require_bps(fouling_derate_bps, "fouling derate (bps)")
+    arithmetic.require_bps(effectiveness_bps, "effectiveness (bps)")
+    arithmetic.require_bps(fouling_derate_bps, "fouling derate (bps)")
     v.require_int(capex_cents, "capex (cents)", 0, 10**12)
     v.require_int(annual_opex_cents, "annual opex (cents)", 0, 10**12)
     row_id = ec.insert_coded(
@@ -227,7 +228,7 @@ def assess_recovery(
     )
     annual_recovered = balance["recovered_milli_kwh"] * operating_days
     # Fuel displaced is recovered heat grossed up by boiler losses.
-    fuel_saved = ec.round_div(annual_recovered * 10000, boiler_efficiency_bps)
+    fuel_saved = arithmetic.round_div(annual_recovered * 10000, boiler_efficiency_bps)
     gross_saving = ec.energy_cost_cents(fuel_saved, fuel_millicents_per_kwh)
     annual_net = gross_saving - int(exchanger["annual_opex_cents"])
     payback = payback_months(int(exchanger["capex_cents"]), annual_net)
@@ -314,7 +315,7 @@ def recovery_sensitivity(
     for bps in effectiveness_steps:
         balance = heat_balance(hot_litres, cold_litres, hot_in_deci, cold_in_deci, bps)
         annual = balance["recovered_milli_kwh"] * operating_days
-        fuel = ec.round_div(annual * 10000, boiler_efficiency_bps)
+        fuel = arithmetic.round_div(annual * 10000, boiler_efficiency_bps)
         saving = ec.energy_cost_cents(fuel, fuel_millicents_per_kwh)
         rows.append(
             {
@@ -346,18 +347,18 @@ def required_effectiveness(
     v.require_int(target_payback_months, "target payback months", 1, 1200)
     v.require_int(max_annual_milli_kwh, "maximum annual heat (milli-kWh)", 1, 10**15)
     v.require_int(fuel_millicents_per_kwh, "fuel price (millicents/kWh)", 1, 10**9)
-    required_net = ec.ceil_div(capex_cents * 12, target_payback_months)
+    required_net = arithmetic.ceil_div(capex_cents * 12, target_payback_months)
     required_gross = required_net + annual_opex_cents
-    required_fuel = ec.ceil_div(required_gross * 1_000_000, fuel_millicents_per_kwh)
-    required_recovered = ec.ceil_div(required_fuel * boiler_efficiency_bps, 10000)
-    bps = ec.ceil_div(required_recovered * 10000, max_annual_milli_kwh)
+    required_fuel = arithmetic.ceil_div(required_gross * 1_000_000, fuel_millicents_per_kwh)
+    required_recovered = arithmetic.ceil_div(required_fuel * boiler_efficiency_bps, 10000)
+    bps = arithmetic.ceil_div(required_recovered * 10000, max_annual_milli_kwh)
     return bps if bps <= 10000 else None
 
 
 def carbon_saved_kg(fuel_saved_milli_kwh: int, grams_co2e_per_kwh: int) -> int:
     """CO2e avoided by displaced fuel, kg (milli-kWh x g/kWh = mg)."""
     v.require_int(grams_co2e_per_kwh, "emission factor (g CO2e/kWh)", 0, 10**6)
-    return ec.round_div(fuel_saved_milli_kwh * grams_co2e_per_kwh, 1_000_000)
+    return arithmetic.round_div(fuel_saved_milli_kwh * grams_co2e_per_kwh, 1_000_000)
 
 
 def rank_exchangers(db: Database) -> list[dict[str, Any]]:
@@ -384,7 +385,7 @@ def heat_pump_upgrade(
     v.require_int(cop_milli, "COP (milli)", 1001, 20000)
     v.require_int(recovered_milli_kwh, "recovered heat (milli-kWh)", 0, 10**15)
     # Q_hot = Q_cold * COP/(COP-1); work = Q_hot - Q_cold.
-    delivered = ec.round_div(recovered_milli_kwh * cop_milli, cop_milli - 1000)
+    delivered = arithmetic.round_div(recovered_milli_kwh * cop_milli, cop_milli - 1000)
     work = delivered - recovered_milli_kwh
     return {
         "delivered_milli_kwh": delivered,

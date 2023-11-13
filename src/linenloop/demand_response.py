@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
@@ -96,7 +97,7 @@ def baseline_from_meter(
             f"meter {meter_code} has {len(daily)} usable baseline day(s), needs {minimum_days}"
         )
     return {
-        "baseline_milli_kwh": ec.round_div(sum(daily), len(daily)),
+        "baseline_milli_kwh": arithmetic.round_div(sum(daily), len(daily)),
         "days_used": len(daily),
         "daily_milli_kwh": daily,
     }
@@ -329,7 +330,7 @@ def adjusted_baseline(
     baseline adjusts up (or down) by the pre-event delta, but never
     by more than the cap -- the standard anti-gaming guard.
     """
-    ec.require_bps(cap_bps, "adjustment cap (bps)")
+    arithmetic.require_bps(cap_bps, "adjustment cap (bps)")
     cap = ec.bps_of(baseline_milli_kwh, cap_bps)
     adjustment = max(-cap, min(cap, pre_event_delta_milli_kwh))
     return max(0, baseline_milli_kwh + adjustment)
