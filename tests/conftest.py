@@ -356,6 +356,18 @@ def make_plant(db: Database, code: str = "NORTH", name: str = "North plant", **k
     return add_plant(db, ACTOR, code, name, **kwargs)
 
 
+def make_meter_with_readings(
+    db: Database, readings: list[tuple[str, int]], code: str = "E-1"
+) -> None:
+    """Seed NORTH plant + an energy meter with cumulative readings."""
+    from linenloop.telemetry import add_meter, record_reading
+
+    make_plant(db)
+    add_meter(db, ACTOR, code, "energy", plant_code="NORTH")
+    for at, cumulative in readings:
+        record_reading(db, ACTOR, code, at, cumulative)
+
+
 def make_machine(db: Database, code: str = "W-1", plant_code: str = "NORTH", **kwargs: Any) -> Row:
     from linenloop.machines import add_machine
 

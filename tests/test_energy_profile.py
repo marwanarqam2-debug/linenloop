@@ -6,30 +6,28 @@ from datetime import datetime
 
 import pytest
 
-from conftest import ACTOR, Cli, make_plant
+from conftest import ACTOR, Cli, make_meter_with_readings, make_plant
 from linenloop import demand_response as dr
 from linenloop import energy_reports, load_profile
 from linenloop import heat_recovery as hr
 from linenloop.db import Database
 from linenloop.errors import NotFoundError, ValidationError
-from linenloop.telemetry import add_meter, record_reading
 
 
 def seed_meter(db: Database) -> None:
-    make_plant(db)
-    add_meter(db, ACTOR, "E-1", "energy", plant_code="NORTH")
-    readings = [
-        ("2027-01-04T00:00", 0),
-        ("2027-01-04T06:00", 60000),
-        ("2027-01-04T12:00", 180000),
-        ("2027-01-05T00:00", 240000),
-        ("2027-01-11T00:00", 240000),
-        ("2027-01-11T06:00", 300000),
-        ("2027-01-11T12:00", 420000),
-        ("2027-01-12T00:00", 480000),
-    ]
-    for at, cumulative in readings:
-        record_reading(db, ACTOR, "E-1", at, cumulative)
+    make_meter_with_readings(
+        db,
+        [
+            ("2027-01-04T00:00", 0),
+            ("2027-01-04T06:00", 60000),
+            ("2027-01-04T12:00", 180000),
+            ("2027-01-05T00:00", 240000),
+            ("2027-01-11T00:00", 240000),
+            ("2027-01-11T06:00", 300000),
+            ("2027-01-11T12:00", 420000),
+            ("2027-01-12T00:00", 480000),
+        ],
+    )
 
 
 def test_hourly_buckets_split_and_conserve() -> None:

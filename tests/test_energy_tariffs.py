@@ -6,12 +6,11 @@ from datetime import datetime
 
 import pytest
 
-from conftest import ACTOR, make_plant
+from conftest import ACTOR, make_meter_with_readings, make_plant
 from linenloop import arithmetic, tariff_billing, tariffs
 from linenloop import energy_common as ec
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, ValidationError
-from linenloop.telemetry import add_meter, record_reading
 
 
 def make_tou(db: Database, code: str = "TOU", **kwargs: object) -> None:
@@ -193,15 +192,15 @@ def test_bill_retired_refuses(db: Database) -> None:
 
 
 def seed_meter(db: Database) -> None:
-    make_plant(db)
-    add_meter(db, ACTOR, "E-1", "energy", plant_code="NORTH")
-    for at, cumulative in [
-        ("2027-01-04T00:00", 0),
-        ("2027-01-04T06:00", 60000),
-        ("2027-01-04T12:00", 160000),
-        ("2027-01-05T00:00", 200000),
-    ]:
-        record_reading(db, ACTOR, "E-1", at, cumulative)
+    make_meter_with_readings(
+        db,
+        [
+            ("2027-01-04T00:00", 0),
+            ("2027-01-04T06:00", 60000),
+            ("2027-01-04T12:00", 160000),
+            ("2027-01-05T00:00", 200000),
+        ],
+    )
 
 
 def test_meter_intervals_from_readings(db: Database) -> None:
