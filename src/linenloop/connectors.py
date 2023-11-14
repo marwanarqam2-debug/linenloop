@@ -34,7 +34,12 @@ from linenloop.platform_common import (
     read_bounded_text,
     refuse_control_characters,
 )
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded_by_status,
+)
 
 SOURCE_FORMATS = ("csv", "json")
 CONNECTOR_STATUSES = ("active", "disabled", "retired")
@@ -209,8 +214,7 @@ def get_connector(db: Database, code: str) -> Row:
 
 
 def list_connectors(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, CONNECTOR_STATUSES)
-    return list_coded(db, "connectors", limit, ("status", status))
+    return list_coded_by_status(db, "connectors", CONNECTOR_STATUSES, status, limit)
 
 
 @mutation

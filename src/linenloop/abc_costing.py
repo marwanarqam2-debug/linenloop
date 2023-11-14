@@ -18,7 +18,7 @@ from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError, StateError, ValidationError
-from linenloop.records import list_coded
+from linenloop.records import list_coded_by_status
 from linenloop.tenders_common import allocate_exact, check_period, fetch_coded, new_coded
 
 DRIVER_KINDS = ("pieces", "deliveries", "kilograms", "wash_cycles", "contracts", "manual")
@@ -68,9 +68,7 @@ def get_cost_pool(db: Database, code: str) -> Row:
 
 
 def list_cost_pools(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    if status is not None:
-        status = v.require_choice(status, POOL_STATUSES, "status")
-    return list_coded(db, "abc_cost_pools", limit, ("status", status))
+    return list_coded_by_status(db, "abc_cost_pools", POOL_STATUSES, status, limit)
 
 
 def _subject_ids(db: Database, kind: str, code: str) -> tuple[int | None, int | None]:

@@ -19,7 +19,7 @@ from datetime import date, timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.records import list_coded
+from linenloop.records import list_coded, list_coded_by_status
 from linenloop.tenders_common import (
     fetch_coded,
     margin_bps,
@@ -269,9 +269,7 @@ def get_quote_approval(db: Database, code: str) -> Row:
 
 
 def list_quote_approvals(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    if status is not None:
-        status = v.require_choice(status, QUOTE_STATUSES, "status")
-    return list_coded(db, "quote_approvals", limit, ("status", status))
+    return list_coded_by_status(db, "quote_approvals", QUOTE_STATUSES, status, limit)
 
 
 @mutation

@@ -25,7 +25,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
-    list_coded,
+    list_coded_by_status,
 )
 from linenloop.rostering import ShiftInterval, overtime_minutes
 from linenloop.workforce_common import (
@@ -256,8 +256,7 @@ def get_run(db: Database, code: str) -> Row:
 
 
 def list_runs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, RUN_STATUSES)
-    return list_coded(db, "payroll_runs", limit, ("status", status))
+    return list_coded_by_status(db, "payroll_runs", RUN_STATUSES, status, limit)
 
 
 def list_lines(db: Database, code: str) -> list[Row]:

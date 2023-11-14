@@ -389,3 +389,11 @@ def list_child_rows(
     direction = "DESC" if newest_first else "ASC"
     sql = f"SELECT * FROM {table} WHERE {fk_column} = ? ORDER BY id {direction} LIMIT ?"  # noqa: S608
     return db.query(sql, (fk_value, limit))
+
+
+def list_coded_by_status(
+    db: Database, table: str, statuses: tuple[str, ...], status: str | None, limit: int
+) -> list[Row]:
+    """List a coded table filtered by one validated status."""
+    cleaned = check_listing(limit, status, statuses)
+    return list_coded(db, table, limit, ("status", cleaned))

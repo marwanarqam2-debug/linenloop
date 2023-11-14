@@ -35,7 +35,12 @@ from linenloop.errors import NotFoundError, StateError
 from linenloop.job_handlers import validate_handler_params
 from linenloop.jobs_schedule import next_occurrence, parse_schedule
 from linenloop.platform_common import canonical_json
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded_by_status,
+)
 
 JOB_STATUSES = ("active", "paused", "retired")
 RUN_STATUSES = (
@@ -128,8 +133,7 @@ def get_job(db: Database, code: str) -> Row:
 
 
 def list_jobs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, JOB_STATUSES)
-    return list_coded(db, "jobs", limit, ("status", status))
+    return list_coded_by_status(db, "jobs", JOB_STATUSES, status, limit)
 
 
 @mutation

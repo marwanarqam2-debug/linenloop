@@ -30,7 +30,7 @@ from linenloop.experiments import (
 )
 from linenloop.items import get_item
 from linenloop.rate_cards import get_card, list_card_lines
-from linenloop.records import check_transition, list_coded
+from linenloop.records import check_transition, list_coded_by_status
 from linenloop.tenders_common import discount_bps, fetch_coded, margin_bps, new_coded
 
 STATUSES = ("draft", "running", "stopped", "decided")
@@ -195,9 +195,7 @@ def get_price_experiment(db: Database, code: str) -> Row:
 
 
 def list_price_experiments(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    if status is not None:
-        status = v.require_choice(status, STATUSES, "status")
-    return list_coded(db, "price_experiments", limit, ("status", status))
+    return list_coded_by_status(db, "price_experiments", STATUSES, status, limit)
 
 
 @mutation

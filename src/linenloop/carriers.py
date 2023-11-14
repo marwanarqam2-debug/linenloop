@@ -21,7 +21,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
-    list_coded,
+    list_coded_by_status,
     record_status_change,
 )
 from linenloop.territories import get_territory
@@ -75,8 +75,7 @@ def get_carrier(db: Database, code: str) -> Row:
 
 
 def list_carriers(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, CARRIER_STATUSES)
-    return list_coded(db, "carriers", limit, ("status", status))
+    return list_coded_by_status(db, "carriers", CARRIER_STATUSES, status, limit)
 
 
 @mutation
