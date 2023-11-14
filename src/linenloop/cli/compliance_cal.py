@@ -42,10 +42,6 @@ def _obligation_list(db: Database, a: Args) -> Result:
     return compliance_calendar.list_obligations(db, a.status, a.category, a.owner, a.limit), 0
 
 
-def _obligation_status(db: Database, a: Args) -> Result:
-    return compliance_calendar.set_obligation_status(db, c.actor_from(a), a.code, a.status), 0
-
-
 def _generate(db: Database, a: Args) -> Result:
     if a.code:
         return compliance_calendar.generate_occurrences(
@@ -139,7 +135,7 @@ def register(groups: SubParsers) -> None:
             ),
             "obligation-status": (
                 "move an obligation to active/paused/retired",
-                _obligation_status,
+                c.arg_status_handler(compliance_calendar.set_obligation_status),
                 ("code", req("--status")),
             ),
             "generate": (

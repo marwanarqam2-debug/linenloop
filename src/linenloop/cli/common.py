@@ -129,6 +129,45 @@ def status_handler(fn: Callable[[Database, str, str, str], Row], status: str) ->
     return _code_adapter(lambda db, actor, code: fn(db, actor, code, status))
 
 
+def arg_status_handler(fn: Callable[[Database, str, str, str], Row]) -> Handler:
+    """Adapt a ``(db, actor, code, status)`` call taking ``--status``."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        return fn(db, actor_from(args), str(args.code), str(args.status)), 0
+
+    return handle
+
+
+def arg_status_extra_handler(
+    fn: Callable[[Database, str, str, str, Any], Row], extra_attr: str
+) -> Handler:
+    """Like :func:`arg_status_handler` plus one trailing argument."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        extra = getattr(args, extra_attr)
+        return fn(db, actor_from(args), str(args.code), str(args.status), extra), 0
+
+    return handle
+
+
+def fixed_status_extra_handler(
+    fn: Callable[[Database, str, str, str, Any], Row],
+    status: str,
+    extra_attr: str,
+    *,
+    empty_default: bool = False,
+) -> Handler:
+    """Adapt a status verb carrying one trailing argument (reason, note...)."""
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        extra = getattr(args, extra_attr)
+        if empty_default:
+            extra = extra or ""
+        return fn(db, actor_from(args), str(args.code), status, extra), 0
+
+    return handle
+
+
 def dated_status_handler(fn: Callable[..., Row], status: str) -> Handler:
     """Adapt a ``(db, actor, code, status, on=, settlement_ref=)`` decision."""
 
