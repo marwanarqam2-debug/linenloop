@@ -21,6 +21,7 @@ from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
+from linenloop.records import list_by_status
 
 CATEGORIES = (
     "heat_recovery",
@@ -177,9 +178,7 @@ def get_measure(db: Database, code: str) -> Row:
 
 
 def list_measures(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    cleaned = v.check_listing(limit, status, STATUSES)
-    where, params = (" WHERE m.status = ?", (cleaned,)) if cleaned else ("", ())
-    return db.query(f"{_SELECT}{where} ORDER BY m.code LIMIT ?", (*params, limit))
+    return list_by_status(db, _SELECT, "m", STATUSES, status, limit)
 
 
 @mutation

@@ -23,6 +23,7 @@ from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
+from linenloop.records import list_by_status
 
 KINDS = ("plate", "shell_tube", "run_around", "heat_pump")
 STATUSES = ("proposed", "approved", "installed", "retired")
@@ -174,9 +175,7 @@ def get_exchanger(db: Database, code: str) -> Row:
 
 
 def list_exchangers(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    cleaned = v.check_listing(limit, status, STATUSES)
-    where, params = (" WHERE h.status = ?", (cleaned,)) if cleaned else ("", ())
-    return db.query(f"{_SELECT}{where} ORDER BY h.code LIMIT ?", (*params, limit))
+    return list_by_status(db, _SELECT, "h", STATUSES, status, limit)
 
 
 @mutation

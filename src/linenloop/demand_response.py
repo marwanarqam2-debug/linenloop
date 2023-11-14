@@ -21,7 +21,7 @@ from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, NotFoundError, ValidationError
-from linenloop.records import optional_where
+from linenloop.records import list_by_status, optional_where
 from linenloop.tariff_billing import meter_intervals
 from linenloop.telemetry import get_meter
 
@@ -159,9 +159,7 @@ def get_event(db: Database, code: str) -> Row:
 
 
 def list_events(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    cleaned = v.check_listing(limit, status, STATUSES)
-    where, params = (" WHERE e.status = ?", (cleaned,)) if cleaned else ("", ())
-    return db.query(f"{_SELECT}{where} ORDER BY e.window_start, e.code LIMIT ?", (*params, limit))
+    return list_by_status(db, _SELECT, "e", STATUSES, status, limit, "e.window_start, e.code")
 
 
 @mutation

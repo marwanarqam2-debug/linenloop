@@ -14,7 +14,7 @@ import re
 
 from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.validation import require_code, require_int
+from linenloop.validation import check_listing, require_code, require_int
 
 _CODED_TABLES = frozenset(
     {
@@ -349,3 +349,21 @@ def list_select(
     where, params = optional_where(*filters)
     sql = f"{select}{where} ORDER BY {_check_order_by(order_by)} LIMIT ?"
     return db.query(sql, (*params, limit))
+
+
+def list_by_status(
+    db: Database,
+    select: str,
+    alias: str,
+    statuses: tuple[str, ...],
+    status: str | None,
+    limit: int,
+    order_by: str | None = None,
+) -> list[Row]:
+    """List a joined ``_SELECT`` filtered by one validated status.
+
+    The energy round's five list functions were this shape verbatim;
+    the status vocabulary and table alias are the only real inputs.
+    """
+    cleaned = check_listing(limit, status, statuses)
+    return list_select(db, select, order_by or f"{alias}.code", limit, (f"{alias}.status", cleaned))
