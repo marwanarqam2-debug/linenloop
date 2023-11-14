@@ -367,3 +367,25 @@ def list_by_status(
     """
     cleaned = check_listing(limit, status, statuses)
     return list_select(db, select, order_by or f"{alias}.code", limit, (f"{alias}.status", cleaned))
+
+
+def list_child_rows(
+    db: Database,
+    table: str,
+    fk_column: str,
+    fk_value: int,
+    limit: int,
+    *,
+    newest_first: bool = False,
+) -> list[Row]:
+    """List child rows of one parent, oldest or newest first.
+
+    Event/run history tables repeat this shape; identifiers are
+    validated plain names because they cannot be bound parameters.
+    """
+    if not table.isidentifier() or not fk_column.isidentifier():
+        raise StateError(f"child table {table!r}.{fk_column!r} is not plain identifiers")
+    require_int(limit, "limit", 1, 10000)
+    direction = "DESC" if newest_first else "ASC"
+    sql = f"SELECT * FROM {table} WHERE {fk_column} = ? ORDER BY id {direction} LIMIT ?"  # noqa: S608
+    return db.query(sql, (fk_value, limit))
