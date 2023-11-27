@@ -10,6 +10,7 @@ held) stay in the entity modules where they belong.
 
 from __future__ import annotations
 
+import json
 import re
 
 from linenloop.db import Database, Row
@@ -397,3 +398,24 @@ def list_coded_by_status(
     """List a coded table filtered by one validated status."""
     cleaned = check_listing(limit, status, statuses)
     return list_coded(db, table, limit, ("status", cleaned))
+
+
+def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -> Row:
+    """Fetch a customer assessment row with its factors decoded.
+
+    Credit and churn assessments share the shape (customer join plus
+    a JSON factors column); the table is validated as a coded entity
+    table because identifiers cannot be bound parameters.
+    """
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    row = fetch_by_code(
+        db,
+        f"SELECT a.*, cu.code AS customer_code FROM {table} a"  # noqa: S608
+        " JOIN customers cu ON cu.id = a.customer_id WHERE a.code = ?",
+        code,
+        label,
+        "assessment code",
+    )
+    row["factors"] = json.loads(str(row["factors"]))
+    return row

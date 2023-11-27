@@ -20,7 +20,7 @@ from linenloop.billing import outstanding_cents
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_customer_assessment
 
 BANDS = ((85, "prime"), (70, "standard"), (50, "watch"), (0, "restricted"))
 
@@ -166,16 +166,7 @@ def assess_credit(db: Database, actor: str, code: str, customer_code: str, asses
 
 
 def get_assessment(db: Database, code: str) -> Row:
-    row = fetch_by_code(
-        db,
-        "SELECT a.*, cu.code AS customer_code FROM credit_assessments a"
-        " JOIN customers cu ON cu.id = a.customer_id WHERE a.code = ?",
-        code,
-        "credit assessment",
-        "assessment code",
-    )
-    row["factors"] = json.loads(str(row["factors"]))
-    return row
+    return fetch_customer_assessment(db, "credit_assessments", "credit assessment", code)
 
 
 def latest_assessment(db: Database, customer_code: str) -> Row | None:
