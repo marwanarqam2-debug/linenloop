@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from linenloop import textile_compatibility as compat
 from linenloop import textile_programmes as prog
 from linenloop import textile_reports as reports
+from linenloop import textile_spec_reports as spec_reports
 from linenloop import textile_specs as specs
 from linenloop.cli import common as c
 from linenloop.cli import textile_ops
@@ -188,12 +189,12 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "spec-compare": (
                 "deltas between two specs",
-                lambda db, a: (specs.compare_specs(db, a.first, a.second), 0),
+                lambda db, a: (spec_reports.compare_specs(db, a.first, a.second), 0),
                 ("first", "second"),
             ),
             "spec-coverage": (
                 "items with and without an approved spec",
-                lambda db, a: (specs.spec_coverage(db, a.as_of), 0),
+                lambda db, a: (spec_reports.spec_coverage(db, a.as_of), 0),
                 ("--as-of",),
             ),
             "coverage-gaps": (
@@ -263,7 +264,7 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "spec-timeline": (
                 "approved-spec coverage and gaps for an item",
-                lambda db, a: (specs.spec_timeline(db, a.item, a.as_of), 0),
+                lambda db, a: (spec_reports.spec_timeline(db, a.item, a.as_of), 0),
                 (req("--item"), "--as-of"),
             ),
             "programme-rank": (
@@ -273,12 +274,12 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "items-by-fibre": (
                 "approved specs containing a fibre",
-                lambda db, a: (specs.items_by_fibre(db, a.fibre, a.minimum_bps), 0),
+                lambda db, a: (spec_reports.items_by_fibre(db, a.fibre, a.minimum_bps), 0),
                 (req("--fibre"), num("--minimum-bps", 1)),
             ),
             "blend-exposure": (
                 "stock-weighted fibre exposure",
-                lambda db, a: (specs.blend_exposure(db, a.as_of), 0),
+                lambda db, a: (spec_reports.blend_exposure(db, a.as_of), 0),
                 ("--as-of",),
             ),
             "chemical-summary": (
