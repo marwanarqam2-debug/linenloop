@@ -16,6 +16,7 @@ from datetime import date
 
 from linenloop import arithmetic
 from linenloop import validation as v
+from linenloop.db import Row
 from linenloop.errors import ValidationError
 
 # Skill levels are a five-point assessed scale, not a percentage:
@@ -274,3 +275,16 @@ def gini_bps(values: list[int]) -> int:
     # Common denominator n*total keeps the subtraction exact.
     numerator = 2 * weighted * 10000 - (count + 1) * total * 10000
     return max(0, div_round(numerator, count * total)) if numerator > 0 else 0
+
+
+def payroll_line_totals(lines: list[Row]) -> Row:
+    """Column totals over payroll lines; one home for prep and export."""
+    return {
+        "staff_count": len(lines),
+        "paid_minutes": sum(int(line["paid_minutes"]) for line in lines),
+        "overtime_minutes": sum(int(line["overtime_minutes"]) for line in lines),
+        "base_cents": sum(int(line["base_cents"]) for line in lines),
+        "premium_cents": sum(int(line["premium_cents"]) for line in lines),
+        "allowance_cents": sum(int(line["allowance_cents"]) for line in lines),
+        "gross_cents": sum(int(line["gross_cents"]) for line in lines),
+    }

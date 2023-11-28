@@ -5,8 +5,8 @@ from __future__ import annotations
 from conftest import ACTOR
 from linenloop import absence_analytics as absence
 from linenloop import overtime_optimisation as overtime
+from linenloop import payroll_export, roster
 from linenloop import payroll_prep as payroll
-from linenloop import roster
 from linenloop import shift_awards as awards
 from linenloop import shift_bidding as bidding
 from linenloop import skills_gaps as gaps
@@ -64,8 +64,8 @@ def test_full_workforce_flow(db: Database) -> None:
     assert run["staff_count"] == 1 and run["paid_minutes"] == 450
     assert run["gross_cents"] == 15000
     payroll.set_run_status(db, ACTOR, "PAY-1", "finalised")
-    exported = payroll.export_run(db, ACTOR, "PAY-1")
-    assert payroll.verify_export(db, "PAY-1")["matches"] == 1
+    exported = payroll_export.export_run(db, ACTOR, "PAY-1")
+    assert payroll_export.verify_export(db, "PAY-1")["matches"] == 1
     assert len(exported["export_hash"]) == 64
 
     # Overtime plan for the same week sees the rostered 450 minutes.

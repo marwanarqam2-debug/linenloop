@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import absence_analytics as absence
 from linenloop import overtime_optimisation as overtime
+from linenloop import payroll_export
 from linenloop import payroll_prep as payroll
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
@@ -55,7 +56,7 @@ def _payroll_prepare(db: Database, a: Args) -> Result:
 
 
 def _payroll_export(db: Database, a: Args) -> Result:
-    result = payroll.export_run(db, c.actor_from(a), a.code, a.format)
+    result = payroll_export.export_run(db, c.actor_from(a), a.code, a.format)
     return {
         key: result[key]
         for key in ("code", "status", "export_format", "export_hash", "gross_cents", "export_body")
@@ -63,7 +64,7 @@ def _payroll_export(db: Database, a: Args) -> Result:
 
 
 def _payroll_verify(db: Database, a: Args) -> Result:
-    result = payroll.verify_export(db, a.code)
+    result = payroll_export.verify_export(db, a.code)
     return result, 0 if int(result["matches"]) else 1
 
 
