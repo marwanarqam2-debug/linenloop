@@ -6,6 +6,19 @@ All notable changes to Linenloop are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.35.0] - 2023-12-25
+
+### Changed
+
+- Duplication recovery: commons arithmetic merged into
+  `linenloop.arithmetic` (one rounding rule); CLI status-handler
+  factories in `cli.common`; `records.list_by_status`,
+  `list_coded_by_status`, `list_child_rows` and
+  `fetch_customer_assessment` replace repeated list/fetch shapes;
+  shared meter seeding in tests; tender intel/pricing CLI, textile
+  spec reports and payroll export split into their own modules.
+  Behaviour preserved; no schema or export-format change.
+
 ## [0.34.0] - 2023-12-25
 
 ### Changed
