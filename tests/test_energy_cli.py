@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli
+from conftest import Cli, table_names
 from linenloop.db import Database
 from linenloop.export_spec_energy import TABLES as ENERGY_TABLES
 from linenloop.health_energy import energy_health_checks
@@ -11,9 +11,7 @@ from linenloop.migrations_energy import ENERGY_MIGRATIONS
 
 def test_migration_and_export_spec_shape(db: Database) -> None:
     assert [version for version, _ in ENERGY_MIGRATIONS] == [36]
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     assert set(ENERGY_TABLES) <= tables
     for table, columns in ENERGY_TABLES.items():
         actual = tuple(str(row["name"]) for row in db.query(f"PRAGMA table_info({table})"))
@@ -51,9 +49,7 @@ def test_health_dirty_rows(db: Database) -> None:
         " created_at) VALUES ('DR-BAD', '2020-01-01T17:00', '2020-01-01T19:00', 1000,"
         " 1000, 1000, 'scheduled', 'sam', 'now')"
     )
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = {check["name"]: check["status"] for check in energy_health_checks(db, tables)}
     assert checks["tariff_bands_overlap"] == "fail"
     assert checks["shift_plans_worse_than_baseline"] == "fail"

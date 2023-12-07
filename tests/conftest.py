@@ -23,6 +23,13 @@ from linenloop.items import add_item
 ACTOR = "sam"
 
 
+def table_names(db: Database) -> set[str]:
+    """All table names in the test database (for health-check calls)."""
+    return {
+        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+
+
 @pytest.fixture()
 def db() -> Iterator[Database]:
     database = Database(":memory:")

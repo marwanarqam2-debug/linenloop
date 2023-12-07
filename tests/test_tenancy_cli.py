@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, Cli, make_customer
+from conftest import ACTOR, Cli, make_customer, table_names
 from linenloop import (
     tenancy,
     tenancy_config,
@@ -264,9 +264,7 @@ def test_locale_group(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_health_checks_clean_when_empty(db: Database) -> None:
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = tenancy_health_checks(db, tables)
     assert checks
     assert all(check["status"] == "ok" for check in checks)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ACTOR, make_contract, make_customer, make_item
+from conftest import ACTOR, make_contract, make_customer, make_item, table_names
 from linenloop import (
     churn,
     churn_reports,
@@ -41,9 +41,7 @@ def test_migration_and_export_spec_agree(db: Database) -> None:
 
 
 def test_doctor_checks_clean_then_warn(db: Database) -> None:
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = health_success.success_health_checks(db, tables)
     assert checks
     assert all(check["status"] == "ok" for check in checks)
@@ -167,9 +165,7 @@ def test_doctor_warns_on_stale_scheduled_visit(db: Database) -> None:
         db, ACTOR, "V-1", "REF-1", requested_on="2020-01-10", prospect_name="Old Hotels"
     )
     reference_visits.schedule_visit(db, ACTOR, "V-1", "2020-01-20")
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = {c["name"]: c for c in health_success.success_health_checks(db, tables)}
     assert checks["reference_visit_scheduled_past"]["status"] == "warn"
 

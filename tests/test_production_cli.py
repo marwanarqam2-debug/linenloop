@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli
+from conftest import Cli, table_names
 from linenloop.db import Database
 from linenloop.export_spec import EXPORT_VERSION, TABLES
 from linenloop.health_production import production_health_checks
@@ -393,9 +393,7 @@ def test_oee_group(cli: Cli, capsys) -> None:  # type: ignore[no-untyped-def]
 
 def test_migration_and_export_spec_shape(db: Database) -> None:
     assert PRODUCTION_MIGRATIONS[0][0] == 31
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     production_tables = {
         "tunnel_washers",
         "tunnel_compartments",
@@ -424,9 +422,7 @@ def test_migration_and_export_spec_shape(db: Database) -> None:
 
 
 def test_production_health_checks_clean_and_dirty(db: Database) -> None:
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = production_health_checks(db, tables)
     assert checks
     assert all(check["status"] == "ok" for check in checks)
