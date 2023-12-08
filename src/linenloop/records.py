@@ -419,3 +419,15 @@ def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -
     )
     row["factors"] = json.loads(str(row["factors"]))
     return row
+
+
+def column_tuple(names: str) -> tuple[str, ...]:
+    """Column names from a space-separated declaration.
+
+    Export specs declare hundreds of columns; one string per table
+    keeps the declaration readable without a line per column.
+    """
+    columns = tuple(names.split())
+    if not columns or not all(name.isidentifier() for name in columns):
+        raise StateError(f"column list {names!r} is not plain identifiers")
+    return columns

@@ -10,6 +10,8 @@ snapshot shape cannot drift between sibling tables.
 
 from __future__ import annotations
 
+from linenloop.records import column_tuple
+
 _CODED = ("id", "code")
 _AGREEMENT_HEAD = (*_CODED, "supplier_id", "plant_id", "consumable_id", "sku")
 _CREATED = ("created_by", "notes", "created_at")
@@ -30,42 +32,17 @@ TABLES: dict[str, tuple[str, ...]] = {
         "notes",
         "created_at",
     ),
-    "purchase_plan_lines": (
-        "id",
-        "plan_id",
-        "consumable_id",
-        "supplier_id",
-        "sku",
-        "status",
-        "on_hand",
-        "on_order",
-        "daily_mean_milli",
-        "daily_stddev_milli",
-        "lead_time_days",
-        "safety_stock",
-        "reorder_point",
-        "need_quantity",
-        "packs",
-        "pack_quantity",
-        "unit_price_cents",
-        "estimated_cost_cents",
-        "need_by_on",
-        "order_by_on",
-        "purchase_order_id",
-        "reason",
+    "purchase_plan_lines": column_tuple(
+        "id plan_id consumable_id supplier_id sku status on_hand on_order "
+        "daily_mean_milli daily_stddev_milli lead_time_days safety_stock reorder_point "
+        "need_quantity packs pack_quantity unit_price_cents estimated_cost_cents "
+        "need_by_on order_by_on purchase_order_id reason "
     ),
     "supplier_contracts": (*_CODED, "supplier_id", "title", "basis", *_TERM),
-    "rebate_tiers": ("id", "contract_id", "threshold_cents", "rate_bps"),
-    "rebate_accruals": (
-        "id",
-        "contract_id",
-        "period_start",
-        "period_end",
-        "spend_cents",
-        "rate_bps",
-        "accrued_cents",
-        "computed_by",
-        "created_at",
+    "rebate_tiers": column_tuple("id contract_id threshold_cents rate_bps"),
+    "rebate_accruals": column_tuple(
+        "id contract_id period_start period_end spend_cents rate_bps accrued_cents "
+        "computed_by created_at "
     ),
     "rebate_claims": (
         *_CODED,
@@ -84,16 +61,8 @@ TABLES: dict[str, tuple[str, ...]] = {
         "held_quantity",
         *_TERM,
     ),
-    "consignment_movements": (
-        "id",
-        "agreement_id",
-        "kind",
-        "quantity",
-        "payable_cents",
-        "occurred_on",
-        "reference",
-        "actor",
-        "created_at",
+    "consignment_movements": column_tuple(
+        "id agreement_id kind quantity payable_cents occurred_on reference actor created_at "
     ),
     "consignment_payables": (
         *_CODED,
@@ -129,20 +98,9 @@ TABLES: dict[str, tuple[str, ...]] = {
         "notes",
         "created_at",
     ),
-    "spare_profiles": (
-        "id",
-        "consumable_id",
-        "criticality",
-        "lead_time_days",
-        "unit_cost_cents",
-        "holding_rate_bps",
-        "stockout_cost_cents",
-        "service_level_percent",
-        "min_quantity",
-        "max_quantity",
-        "review_days",
-        "notes",
-        "updated_by",
-        "updated_at",
+    "spare_profiles": column_tuple(
+        "id consumable_id criticality lead_time_days unit_cost_cents holding_rate_bps "
+        "stockout_cost_cents service_level_percent min_quantity max_quantity "
+        "review_days notes updated_by updated_at "
     ),
 }

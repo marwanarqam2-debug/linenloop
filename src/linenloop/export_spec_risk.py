@@ -8,6 +8,8 @@ carry metadata only, so an export never embeds artefact content.
 
 from __future__ import annotations
 
+from linenloop.records import column_tuple
+
 _CODED = ("id", "code")
 _ACTOR_CREATED = ("actor", "created_at")
 _STATUS_CREATED = ("status", "created_at")
@@ -35,7 +37,7 @@ TABLES: dict[str, tuple[str, ...]] = {
         "closed_on",
         "created_at",
     ),
-    "risk_appetite": ("category", "max_residual_score", "actor", "updated_at"),
+    "risk_appetite": column_tuple("category max_residual_score actor updated_at"),
     "risk_controls": (
         *_CODED,
         "risk_id",
