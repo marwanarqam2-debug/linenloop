@@ -5,100 +5,89 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import CountCheckSpec, run_count_checks
+from linenloop.health_common import CountCheckSpec, fail, run_count_checks
 
 _CHECKS: tuple[CountCheckSpec, ...] = (
-    (
+    fail(
         "app_users",
         "user_password_hashes",
-        "SELECT COUNT(*) AS n FROM app_users WHERE status = 'active' AND "
-        "password_hash <> '' AND (password_salt = '' OR password_iterations < 10000)",
+        "SELECT COUNT(*) AS n FROM app_users WHERE status = 'active' AND password_hash <> '' "
+        "AND (password_salt = '' OR password_iterations < 10000)",
         "stored password hashes carry salt and a sane iteration count",
         "{n} user(s) with a weak or unsalted password hash",
-        "fail",
     ),
-    (
+    fail(
         "app_users",
         "user_emails_unique",
-        "SELECT COUNT(*) AS n FROM (SELECT lower(email) AS e FROM app_users WHERE "
-        "email <> '' GROUP BY e HAVING COUNT(*) > 1)",
+        "SELECT COUNT(*) AS n FROM (SELECT lower(email) AS e FROM app_users WHERE email <> "
+        "'' GROUP BY e HAVING COUNT(*) > 1)",
         "no two users share an email address",
         "{n} email address(es) shared by more than one user",
-        "fail",
     ),
-    (
+    fail(
         "app_users",
         "user_lockout_state",
-        "SELECT COUNT(*) AS n FROM app_users WHERE failed_login_count < 0 OR "
-        "(locked_until <> '' AND failed_login_count = 0)",
+        "SELECT COUNT(*) AS n FROM app_users WHERE failed_login_count < 0 OR (locked_until "
+        "<> '' AND failed_login_count = 0)",
         "lockout state is internally consistent",
         "{n} user(s) with inconsistent lockout state",
-        "fail",
     ),
-    (
+    fail(
         "app_users",
         "admin_present",
-        "SELECT CASE WHEN EXISTS (SELECT 1 FROM user_roles ur JOIN role_permissions "
-        "rp ON rp.role_id = ur.role_id JOIN app_users u ON u.id = ur.user_id WHERE "
-        "rp.permission = 'admin.users' AND u.status = 'active') OR NOT EXISTS (SELECT "
-        "1 FROM app_users) THEN 0 ELSE 1 END AS n",
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM user_roles ur JOIN role_permissions rp ON "
+        "rp.role_id = ur.role_id JOIN app_users u ON u.id = ur.user_id WHERE rp.permission = "
+        "'admin.users' AND u.status = 'active') OR NOT EXISTS (SELECT 1 FROM app_users) THEN "
+        "0 ELSE 1 END AS n",
         "an active user can administer users (or no users exist yet)",
         "users exist but none active holds admin.users; access is unmanageable",
-        "fail",
     ),
-    (
+    fail(
         "api_keys",
         "api_key_hashes",
-        "SELECT COUNT(*) AS n FROM api_keys WHERE length(key_hash) <> 64 OR "
-        "key_prefix NOT LIKE 'llk_%'",
+        "SELECT COUNT(*) AS n FROM api_keys WHERE length(key_hash) <> 64 OR key_prefix NOT "
+        "LIKE 'llk_%'",
         "API keys are stored as SHA-256 hashes with an llk_ prefix",
         "{n} API key(s) without a proper hash/prefix pair",
-        "fail",
     ),
-    (
+    fail(
         "api_keys",
         "api_keys_of_disabled_users",
-        "SELECT COUNT(*) AS n FROM api_keys k JOIN app_users u ON u.id = k.user_id "
-        "WHERE k.status = 'active' AND u.status <> 'active'",
+        "SELECT COUNT(*) AS n FROM api_keys k JOIN app_users u ON u.id = k.user_id WHERE "
+        "k.status = 'active' AND u.status <> 'active'",
         "no active API key belongs to a disabled user",
         "{n} active API key(s) belong to disabled users",
-        "fail",
     ),
-    (
+    fail(
         "webhook_subscriptions",
         "webhook_urls_https",
-        "SELECT COUNT(*) AS n FROM webhook_subscriptions WHERE status = 'active' AND "
-        "url NOT LIKE 'https://%' AND url NOT LIKE 'http://localhost%' AND url NOT "
-        "LIKE 'http://127.0.0.1%'",
+        "SELECT COUNT(*) AS n FROM webhook_subscriptions WHERE status = 'active' AND url NOT "
+        "LIKE 'https://%' AND url NOT LIKE 'http://localhost%' AND url NOT LIKE "
+        "'http://127.0.0.1%'",
         "active webhook URLs are https (or localhost http)",
         "{n} active webhook(s) point at a non-https URL",
-        "fail",
     ),
-    (
+    fail(
         "webhook_subscriptions",
         "webhook_dead_deliveries",
         "SELECT COUNT(*) AS n FROM webhook_deliveries WHERE status = 'dead'",
         "no webhook delivery has exhausted its retries",
         "{n} webhook deliver(ies) dead after exhausting retries",
-        "fail",
     ),
-    (
+    fail(
         "webhook_subscriptions",
         "webhook_delivery_state",
-        "SELECT COUNT(*) AS n FROM webhook_deliveries WHERE attempts < 0 OR attempts "
-        "> 5 OR (status = 'sent' AND sent_at = '') OR (status = 'dead' AND attempts < "
-        "5)",
+        "SELECT COUNT(*) AS n FROM webhook_deliveries WHERE attempts < 0 OR attempts > 5 OR "
+        "(status = 'sent' AND sent_at = '') OR (status = 'dead' AND attempts < 5)",
         "webhook delivery attempts and status agree",
         "{n} webhook deliver(ies) with inconsistent attempt state",
-        "fail",
     ),
-    (
+    fail(
         "api_usage",
         "api_usage_counts",
         "SELECT COUNT(*) AS n FROM api_usage WHERE request_count <= 0",
         "usage buckets only exist for minutes with requests",
         "{n} usage bucket(s) with a non-positive count",
-        "fail",
     ),
 )
 

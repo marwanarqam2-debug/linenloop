@@ -12,61 +12,54 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import CountCheckSpec, run_count_checks
+from linenloop.health_common import CountCheckSpec, fail, run_count_checks, warn
 
 _CHECKS: tuple[CountCheckSpec, ...] = (
-    (
+    fail(
         "cohort_cells",
         "cohort_cells_active_exceeds_total",
-        "SELECT COUNT(*) AS n FROM cohort_cells WHERE customers_active > "
-        "customers_total OR retention_bps NOT BETWEEN 0 AND 10000",
+        "SELECT COUNT(*) AS n FROM cohort_cells WHERE customers_active > customers_total OR "
+        "retention_bps NOT BETWEEN 0 AND 10000",
         "every cohort cell retains at most its whole cohort",
         "{n} cohort cell(s) with active customers above the cohort size",
-        "fail",
     ),
-    (
+    fail(
         "churn_scores",
         "churn_scores_probability_range",
         "SELECT COUNT(*) AS n FROM churn_scores WHERE probability < 0 OR probability > 1",
         "every churn score is a probability in [0, 1]",
         "{n} churn score(s) outside [0, 1]",
-        "fail",
     ),
-    (
+    fail(
         "elasticity_runs",
         "elasticity_runs_thin",
         "SELECT COUNT(*) AS n FROM elasticity_runs WHERE points_n < 3",
         "every elasticity fit rests on at least three points",
         "{n} elasticity run(s) fitted on fewer than three points",
-        "fail",
     ),
-    (
+    fail(
         "experiments",
         "experiments_decided_without_decision",
         "SELECT COUNT(*) AS n FROM experiments WHERE status = 'decided' AND decision = ''",
         "every decided experiment records its decision",
         "{n} decided experiment(s) without a recorded decision",
-        "fail",
     ),
-    (
+    warn(
         "experiments",
         "experiments_running_without_observations",
-        "SELECT COUNT(*) AS n FROM experiments e WHERE e.status = 'running' AND NOT "
-        "EXISTS (SELECT 1 FROM experiment_observations o WHERE o.experiment_id = "
-        "e.id)",
+        "SELECT COUNT(*) AS n FROM experiments e WHERE e.status = 'running' AND NOT EXISTS "
+        "(SELECT 1 FROM experiment_observations o WHERE o.experiment_id = e.id)",
         "every running experiment has observations",
         "{n} running experiment(s) with no observations yet",
-        "warn",
     ),
-    (
+    fail(
         "experiment_observations",
         "experiment_observations_variant_mismatch",
-        "SELECT COUNT(*) AS n FROM experiment_observations o JOIN "
-        "experiment_assignments a ON a.experiment_id = o.experiment_id AND "
-        "a.subject_code = o.subject_code WHERE a.variant != o.variant",
+        "SELECT COUNT(*) AS n FROM experiment_observations o JOIN experiment_assignments a "
+        "ON a.experiment_id = o.experiment_id AND a.subject_code = o.subject_code WHERE "
+        "a.variant != o.variant",
         "every observation agrees with its subject's assignment",
         "{n} observation(s) recorded against the wrong variant",
-        "fail",
     ),
 )
 
