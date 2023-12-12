@@ -47,11 +47,13 @@ def ceil_div(numerator: int, denominator: int) -> int:
 
 
 def ratio_bps(part: int, whole: int) -> int:
-    """``part / whole`` in basis points; an empty whole reads as zero."""
+    """``part / whole`` in basis points; an empty whole reads as zero.
+
+    Signed: a negative part is a genuine negative share (a measured
+    rate worse than baseline), not invalid input.
+    """
     if whole <= 0:
         return 0
-    if part < 0:
-        raise ValidationError("basis-point shares are non-negative")
     return round_div(part * BPS_WHOLE, whole)
 
 

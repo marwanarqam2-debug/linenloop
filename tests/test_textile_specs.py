@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ACTOR, make_item
 from linenloop import textile_common as tc
+from linenloop import textile_spec_reports as spec_reports
 from linenloop import textile_specs as specs
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -190,7 +191,7 @@ def test_compare_specs(db: Database) -> None:
         expected_life_washes=120,
         max_temp_c=65,
     )
-    diff = specs.compare_specs(db, "SPEC-1", "SPEC-2")
+    diff = spec_reports.compare_specs(db, "SPEC-1", "SPEC-2")
     assert diff["same_item"] is True
     assert diff["deltas"]["gsm"] == 15
     assert diff["deltas"]["max_temp_c"] == 5
@@ -205,10 +206,10 @@ def test_coverage_and_uncovered(db: Database) -> None:
     make_item(db, code="TWL-B", name="Bath towel", category="towel")
     make_item(db, code="NAP-W", name="Napkin", category="napkin")
     seed_spec(db, code="SPEC-N", item="NAP-W", approve=False)
-    coverage = specs.spec_coverage(db, "2027-02-01")
+    coverage = spec_reports.spec_coverage(db, "2027-02-01")
     by_item = {row["item_code"]: row["spec_code"] for row in coverage}
     assert by_item == {"NAP-W": None, "SHT-Q": "SPEC-1", "TWL-B": None}
-    gaps = specs.uncovered_items(db, "2027-02-01")
+    gaps = spec_reports.uncovered_items(db, "2027-02-01")
     assert [row["item_code"] for row in gaps] == ["NAP-W", "TWL-B"]
 
 

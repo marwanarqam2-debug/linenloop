@@ -37,7 +37,8 @@ def test_div_round_names_the_domain_in_its_refusal() -> None:
 
 
 @pytest.mark.parametrize(
-    ("part", "whole", "expected"), [(1, 4, 2500), (1, 3, 3333), (2, 3, 6667), (5, 0, 0)]
+    ("part", "whole", "expected"),
+    [(1, 4, 2500), (1, 3, 3333), (2, 3, 6667), (5, 0, 0), (-120, 400, -3000)],
 )
 def test_ratio_bps(part: int, whole: int, expected: int) -> None:
     assert arithmetic.ratio_bps(part, whole) == expected
