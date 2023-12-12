@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from datetime import date
 
+from linenloop import arithmetic
 from linenloop import validation as v
 from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
@@ -246,11 +247,8 @@ def decorate_programme(db: Database, row: Row) -> Row:
     return row
 
 
-def share_bps(part: int, whole: int) -> int:
-    """Basis-point share, rounded half up; zero whole reads as zero."""
-    if whole <= 0:
-        return 0
-    return (part * 10000 + whole // 2) // whole
+# Basis-point shares delegate to linenloop.arithmetic.
+share_bps = arithmetic.ratio_bps
 
 
 def trend_slope_per_30d(points: list[tuple[date, float]]) -> float:

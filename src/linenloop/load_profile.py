@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database
@@ -46,8 +47,8 @@ def profile_report(db: Database, meter_code: str, start: str, end: str) -> dict[
     buckets = hourly_buckets(intervals)
     total_milli = sum(milli for _, _, milli in intervals)
     total_minutes = sum(minutes for _, minutes, _ in intervals)
-    peak_milli_kw = max(ec.ceil_div(milli * 60, minutes) for _, minutes, milli in intervals)
-    average_milli_kw = ec.round_div(total_milli * 60, total_minutes)
+    peak_milli_kw = max(arithmetic.ceil_div(milli * 60, minutes) for _, minutes, milli in intervals)
+    average_milli_kw = arithmetic.round_div(total_milli * 60, total_minutes)
     by_hour: list[dict[str, Any]] = [
         {"weekday": ec.WEEKDAY_NAMES[day], "hour": hour, "milli_kwh": milli}
         for (day, hour), milli in sorted(buckets.items())
@@ -84,7 +85,7 @@ def forecast_week(
         v.parse_moment(end, "window end").date() - v.parse_moment(start, "window start").date()
     ).days
     observed_weeks = max(1, round(span_days / 7))
-    weekly_milli = ec.round_div(int(report["consumption_milli_kwh"]), observed_weeks)
+    weekly_milli = arithmetic.round_div(int(report["consumption_milli_kwh"]), observed_weeks)
     return {
         "meter_code": meter_code,
         "observed_weeks": observed_weeks,

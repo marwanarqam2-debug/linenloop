@@ -56,13 +56,6 @@ def _theme_update(db: Database, a: Args) -> Result:
     return tenancy_themes.update_theme(db, c.actor_from(a), a.code, **changes), 0
 
 
-def _theme_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return tenancy_themes.set_theme_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
-
-
 def _theme_assign(db: Database, a: Args) -> Result:
     return tenancy_themes.assign_theme(db, c.actor_from(a), a.tenant, a.code), 0
 
@@ -125,8 +118,16 @@ def _register_theme(groups: SubParsers) -> None:
                     "--footer-text",
                 ),
             ),
-            "activate": ("activate a theme", _theme_status("active"), ("code",)),
-            "retire": ("retire an unused theme", _theme_status("retired"), ("code",)),
+            "activate": (
+                "activate a theme",
+                c.status_handler(tenancy_themes.set_theme_status, "active"),
+                ("code",),
+            ),
+            "retire": (
+                "retire an unused theme",
+                c.status_handler(tenancy_themes.set_theme_status, "retired"),
+                ("code",),
+            ),
             "assign": (
                 "brand a tenant with a theme",
                 _theme_assign,
@@ -183,13 +184,6 @@ def _locale_show(db: Database, a: Args) -> Result:
 def _locale_update(db: Database, a: Args) -> Result:
     changes = _changes(a, tenancy_locales.LOCALE_FIELDS)
     return tenancy_locales.update_locale(db, c.actor_from(a), a.code, **changes), 0
-
-
-def _locale_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return tenancy_locales.set_locale_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
 
 
 def _locale_assign(db: Database, a: Args) -> Result:
@@ -252,12 +246,12 @@ def _register_locale(groups: SubParsers) -> None:
             ),
             "activate": (
                 "activate a locale profile",
-                _locale_status("active"),
+                c.status_handler(tenancy_locales.set_locale_status, "active"),
                 ("code",),
             ),
             "retire": (
                 "retire an unused locale profile",
-                _locale_status("retired"),
+                c.status_handler(tenancy_locales.set_locale_status, "retired"),
                 ("code",),
             ),
             "assign": (

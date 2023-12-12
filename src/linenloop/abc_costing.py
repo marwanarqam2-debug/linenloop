@@ -18,7 +18,7 @@ from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError, StateError, ValidationError
-from linenloop.records import list_coded
+from linenloop.records import list_coded_by_status
 from linenloop.tenders_common import allocate_exact, check_period, fetch_coded, new_coded
 
 DRIVER_KINDS = ("pieces", "deliveries", "kilograms", "wash_cycles", "contracts", "manual")
@@ -68,9 +68,7 @@ def get_cost_pool(db: Database, code: str) -> Row:
 
 
 def list_cost_pools(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    if status is not None:
-        status = v.require_choice(status, POOL_STATUSES, "status")
-    return list_coded(db, "abc_cost_pools", limit, ("status", status))
+    return list_coded_by_status(db, "abc_cost_pools", POOL_STATUSES, status, limit)
 
 
 def _subject_ids(db: Database, kind: str, code: str) -> tuple[int | None, int | None]:
@@ -124,15 +122,33 @@ def set_driver_quantity(
     }
 
 
+def _subject_query(
+    db: Database, pool_id: int, table: str, alias: str, extra: str, order: str
+) -> list[Row]:
+    """Driver/allocation rows with subject codes resolved, one join shape.
+
+    Table, alias and column fragments are literals chosen in this
+    module, never caller input; the pool id is bound.
+    """
+    return db.query(
+        f"SELECT {alias}.subject_kind, cu.code AS customer_code, c.code AS contract_code,"  # noqa: S608
+        f" {extra} FROM {table} {alias}"
+        f" LEFT JOIN customers cu ON cu.id = {alias}.customer_id"
+        f" LEFT JOIN contracts c ON c.id = {alias}.contract_id"
+        f" WHERE {alias}.pool_id = ? ORDER BY {order}",
+        (pool_id,),
+    )
+
+
 def list_driver_quantities(db: Database, pool_code: str) -> list[Row]:
     pool = get_cost_pool(db, pool_code)
-    return db.query(
-        "SELECT d.subject_kind, cu.code AS customer_code, c.code AS contract_code,"
-        " d.quantity FROM abc_driver_quantities d"
-        " LEFT JOIN customers cu ON cu.id = d.customer_id"
-        " LEFT JOIN contracts c ON c.id = d.contract_id"
-        " WHERE d.pool_id = ? ORDER BY d.subject_kind, cu.code, c.code",
-        (pool["id"],),
+    return _subject_query(
+        db,
+        int(pool["id"]),
+        "abc_driver_quantities",
+        "d",
+        "d.quantity",
+        "d.subject_kind, cu.code, c.code",
     )
 
 
@@ -194,13 +210,13 @@ def allocate_pool(db: Database, actor: str, pool_code: str) -> Row:
 
 def list_allocations(db: Database, pool_code: str) -> list[Row]:
     pool = get_cost_pool(db, pool_code)
-    return db.query(
-        "SELECT a.subject_kind, cu.code AS customer_code, c.code AS contract_code,"
-        " a.quantity, a.allocated_cents FROM abc_allocations a"
-        " LEFT JOIN customers cu ON cu.id = a.customer_id"
-        " LEFT JOIN contracts c ON c.id = a.contract_id"
-        " WHERE a.pool_id = ? ORDER BY a.allocated_cents DESC, cu.code, c.code",
-        (pool["id"],),
+    return _subject_query(
+        db,
+        int(pool["id"]),
+        "abc_allocations",
+        "a",
+        "a.quantity, a.allocated_cents",
+        "a.allocated_cents DESC, cu.code, c.code",
     )
 
 

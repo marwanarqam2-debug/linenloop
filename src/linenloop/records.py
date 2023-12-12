@@ -10,11 +10,12 @@ held) stay in the entity modules where they belong.
 
 from __future__ import annotations
 
+import json
 import re
 
 from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.validation import require_code, require_int
+from linenloop.validation import check_listing, require_code, require_int
 
 _CODED_TABLES = frozenset(
     {
@@ -349,3 +350,84 @@ def list_select(
     where, params = optional_where(*filters)
     sql = f"{select}{where} ORDER BY {_check_order_by(order_by)} LIMIT ?"
     return db.query(sql, (*params, limit))
+
+
+def list_by_status(
+    db: Database,
+    select: str,
+    alias: str,
+    statuses: tuple[str, ...],
+    status: str | None,
+    limit: int,
+    order_by: str | None = None,
+) -> list[Row]:
+    """List a joined ``_SELECT`` filtered by one validated status.
+
+    The energy round's five list functions were this shape verbatim;
+    the status vocabulary and table alias are the only real inputs.
+    """
+    cleaned = check_listing(limit, status, statuses)
+    return list_select(db, select, order_by or f"{alias}.code", limit, (f"{alias}.status", cleaned))
+
+
+def list_child_rows(
+    db: Database,
+    table: str,
+    fk_column: str,
+    fk_value: int,
+    limit: int,
+    *,
+    newest_first: bool = False,
+) -> list[Row]:
+    """List child rows of one parent, oldest or newest first.
+
+    Event/run history tables repeat this shape; identifiers are
+    validated plain names because they cannot be bound parameters.
+    """
+    if not table.isidentifier() or not fk_column.isidentifier():
+        raise StateError(f"child table {table!r}.{fk_column!r} is not plain identifiers")
+    require_int(limit, "limit", 1, 10000)
+    direction = "DESC" if newest_first else "ASC"
+    sql = f"SELECT * FROM {table} WHERE {fk_column} = ? ORDER BY id {direction} LIMIT ?"  # noqa: S608
+    return db.query(sql, (fk_value, limit))
+
+
+def list_coded_by_status(
+    db: Database, table: str, statuses: tuple[str, ...], status: str | None, limit: int
+) -> list[Row]:
+    """List a coded table filtered by one validated status."""
+    cleaned = check_listing(limit, status, statuses)
+    return list_coded(db, table, limit, ("status", cleaned))
+
+
+def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -> Row:
+    """Fetch a customer assessment row with its factors decoded.
+
+    Credit and churn assessments share the shape (customer join plus
+    a JSON factors column); the table is validated as a coded entity
+    table because identifiers cannot be bound parameters.
+    """
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    row = fetch_by_code(
+        db,
+        f"SELECT a.*, cu.code AS customer_code FROM {table} a"  # noqa: S608
+        " JOIN customers cu ON cu.id = a.customer_id WHERE a.code = ?",
+        code,
+        label,
+        "assessment code",
+    )
+    row["factors"] = json.loads(str(row["factors"]))
+    return row
+
+
+def column_tuple(names: str) -> tuple[str, ...]:
+    """Column names from a space-separated declaration.
+
+    Export specs declare hundreds of columns; one string per table
+    keeps the declaration readable without a line per column.
+    """
+    columns = tuple(names.split())
+    if not columns or not all(name.isidentifier() for name in columns):
+        raise StateError(f"column list {names!r} is not plain identifiers")
+    return columns

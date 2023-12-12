@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ACTOR
+from conftest import ACTOR, table_names
 from linenloop import risk_controls as rc
 from linenloop import risk_register as rr
 from linenloop import risk_reports as rep
@@ -101,9 +101,7 @@ def test_control_health(db: Database) -> None:
 def test_health_checks_warn_and_fail(db: Database) -> None:
     seed(db)
     rr.set_appetite(db, ACTOR, "safety", 12)
-    tables = {
-        str(r["name"]) for r in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = {c["name"]: c for c in risk_health_checks(db, tables)}
     assert checks["risk_scores_invalid"]["status"] == "ok"
     assert checks["risk_appetite_breaches"]["status"] == "warn"

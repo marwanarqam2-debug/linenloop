@@ -43,7 +43,12 @@ from linenloop.platform_common import (
     version_satisfies,
 )
 from linenloop.plugin_transforms import validate_transform
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    list_coded_by_status,
+)
 from linenloop.webhooks import EVENT_KINDS
 
 PLATFORM_API_VERSION = "1.2.0"
@@ -308,8 +313,7 @@ def get_plugin(db: Database, code: str) -> Row:
 
 
 def list_plugins(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, PLUGIN_STATUSES)
-    return list_coded(db, "plugins", limit, ("status", status))
+    return list_coded_by_status(db, "plugins", PLUGIN_STATUSES, status, limit)
 
 
 @mutation

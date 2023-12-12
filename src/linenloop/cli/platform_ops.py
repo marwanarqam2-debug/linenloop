@@ -52,13 +52,6 @@ def _job_create(db: Database, a: Args) -> Result:
     return row, 0
 
 
-def _job_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return jobs.set_job_status(db, c.actor_from(a), a.code, status, a.now), 0
-
-    return handle
-
-
 def _job_run_due(db: Database, a: Args) -> Result:
     runs = job_runs.run_due_jobs(db, c.actor_from(a), a.at, a.worker, a.limit)
     failed = [run for run in runs if run["status"] in ("failed", "dead")]
@@ -196,7 +189,14 @@ def _register_jobs(group: SubParsers) -> None:
         ("job-resume", "active"),
         ("job-retire", "retired"),
     ):
-        c.leaf(group, verb, f"mark a job {status}", _job_status(status), "code", "--now")
+        c.leaf(
+            group,
+            verb,
+            f"mark a job {status}",
+            c.fixed_status_extra_handler(jobs.set_job_status, status, "now"),
+            "code",
+            "--now",
+        )
 
 
 def _register_config(group: SubParsers) -> None:

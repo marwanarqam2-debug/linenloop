@@ -23,6 +23,13 @@ from linenloop.items import add_item
 ACTOR = "sam"
 
 
+def table_names(db: Database) -> set[str]:
+    """All table names in the test database (for health-check calls)."""
+    return {
+        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+
+
 @pytest.fixture()
 def db() -> Iterator[Database]:
     database = Database(":memory:")
@@ -354,6 +361,18 @@ def make_plant(db: Database, code: str = "NORTH", name: str = "North plant", **k
     from linenloop.plants import add_plant
 
     return add_plant(db, ACTOR, code, name, **kwargs)
+
+
+def make_meter_with_readings(
+    db: Database, readings: list[tuple[str, int]], code: str = "E-1"
+) -> None:
+    """Seed NORTH plant + an energy meter with cumulative readings."""
+    from linenloop.telemetry import add_meter, record_reading
+
+    make_plant(db)
+    add_meter(db, ACTOR, code, "energy", plant_code="NORTH")
+    for at, cumulative in readings:
+        record_reading(db, ACTOR, code, at, cumulative)
 
 
 def make_machine(db: Database, code: str = "W-1", plant_code: str = "NORTH", **kwargs: Any) -> Row:

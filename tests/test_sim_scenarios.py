@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import ACTOR, make_contract
+from conftest import ACTOR, make_contract, table_names
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -259,9 +259,7 @@ def test_health_checks_and_export_spec(db: Database) -> None:
     _seed(db)
     create_scenario(db, ACTOR, "SC-1", "Base", "montecarlo", {"trials": 10})
     run_scenario(db, ACTOR, "SC-1", "RUN-1")
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = simulation_checks(db, tables)
     assert checks
     assert all(check["status"] == "ok" for check in checks)

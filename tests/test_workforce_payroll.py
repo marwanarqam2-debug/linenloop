@@ -7,6 +7,7 @@ import hashlib
 import pytest
 
 from conftest import ACTOR
+from linenloop import payroll_export
 from linenloop import payroll_prep as payroll
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
@@ -77,9 +78,9 @@ def test_planned_shifts_do_not_pay(db: Database, seeded: None) -> None:
 def test_finalise_export_verify_csv(db: Database, seeded: None) -> None:
     _prepare(db)
     with pytest.raises(StateError, match="finalise it before export"):
-        payroll.export_run(db, ACTOR, "PAY-1")
+        payroll_export.export_run(db, ACTOR, "PAY-1")
     payroll.set_run_status(db, ACTOR, "PAY-1", "finalised")
-    exported = payroll.export_run(db, ACTOR, "PAY-1", "csv")
+    exported = payroll_export.export_run(db, ACTOR, "PAY-1", "csv")
     expected = (
         "linenloop-payroll,PAY-1,2027-03-01,2027-03-07\n"
         "staff_code,name,role,shifts,paid_minutes,contract_minutes,overtime_minutes,"
@@ -93,23 +94,23 @@ def test_finalise_export_verify_csv(db: Database, seeded: None) -> None:
     assert exported["export_hash"] == hashlib.sha256(expected.encode()).hexdigest()
     assert exported["status"] == "exported"
     # Re-export is byte-identical; verification agrees.
-    again = payroll.export_run(db, ACTOR, "PAY-1", "csv")
+    again = payroll_export.export_run(db, ACTOR, "PAY-1", "csv")
     assert again["export_body"] == expected and again["export_hash"] == exported["export_hash"]
-    assert payroll.verify_export(db, "PAY-1")["matches"] == 1
+    assert payroll_export.verify_export(db, "PAY-1")["matches"] == 1
 
 
 def test_text_export_and_format_switch(db: Database, seeded: None) -> None:
     _prepare(db)
     payroll.set_run_status(db, ACTOR, "PAY-1", "finalised")
-    csv_hash = payroll.export_run(db, ACTOR, "PAY-1", "csv")["export_hash"]
-    text = payroll.export_run(db, ACTOR, "PAY-1", "text")
+    csv_hash = payroll_export.export_run(db, ACTOR, "PAY-1", "csv")["export_hash"]
+    text = payroll_export.export_run(db, ACTOR, "PAY-1", "text")
     assert text["export_body"].splitlines()[0] == "linenloop payroll PAY-1 2027-03-01 to 2027-03-07"
     assert (
         text["export_body"].splitlines()[-1]
         == "TOTAL staff=2 paid_minutes=3150 overtime_minutes=300 gross_cents=105500"
     )
     assert text["export_hash"] != csv_hash
-    assert payroll.verify_export(db, "PAY-1")["format"] == "text"
+    assert payroll_export.verify_export(db, "PAY-1")["format"] == "text"
 
 
 def test_run_lifecycle_guards(db: Database, seeded: None) -> None:
@@ -119,7 +120,7 @@ def test_run_lifecycle_guards(db: Database, seeded: None) -> None:
     with pytest.raises(ValidationError, match="back to draft"):
         payroll.set_run_status(db, ACTOR, "PAY-1", "draft")
     payroll.set_run_status(db, ACTOR, "PAY-1", "finalised")
-    payroll.export_run(db, ACTOR, "PAY-1")
+    payroll_export.export_run(db, ACTOR, "PAY-1")
     with pytest.raises(StateError, match="cannot move"):
         payroll.set_run_status(db, ACTOR, "PAY-1", "cancelled")
 
@@ -127,7 +128,7 @@ def test_run_lifecycle_guards(db: Database, seeded: None) -> None:
 def test_verify_unexported_run(db: Database, seeded: None) -> None:
     _prepare(db)
     with pytest.raises(StateError, match="has not been exported"):
-        payroll.verify_export(db, "PAY-1")
+        payroll_export.verify_export(db, "PAY-1")
 
 
 def test_premium_bps_applies_to_overtime_only(db: Database, seeded: None) -> None:

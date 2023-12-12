@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import Cli
+from conftest import Cli, table_names
 from linenloop.db import Database
 from linenloop.export_spec_workforce import TABLES as WORKFORCE_TABLES
 from linenloop.health_workforce import workforce_health_checks
@@ -17,9 +17,7 @@ PERIOD = ("--period-start", "2027-03-01", "--period-end", "2027-03-31")
 def test_migration_and_export_spec_shape(db: Database) -> None:
     # Draft numbers: schema v37 (scratch renumbers), export v34 tables.
     assert [version for version, _ in WORKFORCE_MIGRATIONS] in ([37], [35])
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     assert set(WORKFORCE_TABLES) <= tables
     for table, columns in WORKFORCE_TABLES.items():
         actual = tuple(str(row["name"]) for row in db.query(f"PRAGMA table_info({table})"))
@@ -48,9 +46,7 @@ def test_health_dirty_rows_fail(db: Database) -> None:
         " VALUES ('PAY-BAD', '2027-03-01', '2027-03-07', 'exported', 100,"
         " 'sam', '2027-03-08')"
     )
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = {check["name"]: check["status"] for check in workforce_health_checks(db, tables)}
     assert checks["staff_skills_level_range"] == "fail"
     assert checks["payroll_runs_export_hash"] == "fail"

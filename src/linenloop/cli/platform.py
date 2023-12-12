@@ -58,14 +58,6 @@ def _plugin_update(db: Database, a: Args) -> Result:
     return plugins.update_plugin(db, c.actor_from(a), manifest), 0
 
 
-def _plugin_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        row = plugins.set_plugin_status(db, c.actor_from(a), a.code, status, a.reason or "")
-        return row, 0
-
-    return handle
-
-
 def _plugin_catalogue(db: Database, a: Args) -> Result:
     return {
         "api_version": plugins.PLATFORM_API_VERSION,
@@ -80,13 +72,6 @@ def _connector_create(db: Database, a: Args) -> Result:
     if definition is None:
         return connectors.create_connector_file(db, c.actor_from(a), a.file, a.base), 0
     return connectors.create_connector(db, c.actor_from(a), definition), 0
-
-
-def _connector_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return connectors.set_connector_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
 
 
 def _connector_run(db: Database, a: Args) -> Result:
@@ -157,7 +142,16 @@ def _register_plugins(group: SubParsers) -> None:
         ("plugin-disable", "disabled"),
         ("plugin-retire", "retired"),
     ):
-        c.leaf(group, verb, f"mark a plugin {status}", _plugin_status(status), "code", "--reason")
+        c.leaf(
+            group,
+            verb,
+            f"mark a plugin {status}",
+            c.fixed_status_extra_handler(
+                plugins.set_plugin_status, status, "reason", empty_default=True
+            ),
+            "code",
+            "--reason",
+        )
 
 
 def _register_connectors(group: SubParsers) -> None:
@@ -214,7 +208,13 @@ def _register_connectors(group: SubParsers) -> None:
         ("connector-disable", "disabled"),
         ("connector-retire", "retired"),
     ):
-        c.leaf(group, verb, f"mark a connector {status}", _connector_status(status), "code")
+        c.leaf(
+            group,
+            verb,
+            f"mark a connector {status}",
+            c.status_handler(connectors.set_connector_status, status),
+            "code",
+        )
 
 
 def register(groups: SubParsers) -> None:

@@ -25,7 +25,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
-    list_coded,
+    list_coded_by_status,
     record_status_change,
 )
 
@@ -81,9 +81,7 @@ def get_experiment(db: Database, code: str) -> Row:
 
 
 def list_experiments(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    if status is not None:
-        status = v.require_choice(status, STATUSES, "status")
-    return list_coded(db, "experiments", limit, ("status", status))
+    return list_coded_by_status(db, "experiments", STATUSES, status, limit)
 
 
 def variant_for(experiment: Row, subject_code: str) -> str:

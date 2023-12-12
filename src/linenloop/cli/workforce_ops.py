@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import absence_analytics as absence
 from linenloop import overtime_optimisation as overtime
+from linenloop import payroll_export
 from linenloop import payroll_prep as payroll
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
@@ -31,18 +32,6 @@ PERIOD = c.PERIOD_ARGS
 def _optimise(db: Database, a: Args) -> Result:
     result = overtime.optimise_plan(db, c.actor_from(a), a.code)
     return result, 1 if int(result["unfilled_minutes"]) else 0
-
-
-def _plan_status(status: str) -> c.Handler:
-    return lambda db, a: (overtime.set_plan_status(db, c.actor_from(a), a.code, status), 0)
-
-
-def _run_status(status: str) -> c.Handler:
-    return lambda db, a: (payroll.set_run_status(db, c.actor_from(a), a.code, status), 0)
-
-
-def _case_status(status: str) -> c.Handler:
-    return lambda db, a: (absence.set_absence_status(db, c.actor_from(a), a.code, status), 0)
 
 
 def _allowances(a: Args) -> tuple[int, int]:
@@ -67,7 +56,7 @@ def _payroll_prepare(db: Database, a: Args) -> Result:
 
 
 def _payroll_export(db: Database, a: Args) -> Result:
-    result = payroll.export_run(db, c.actor_from(a), a.code, a.format)
+    result = payroll_export.export_run(db, c.actor_from(a), a.code, a.format)
     return {
         key: result[key]
         for key in ("code", "status", "export_format", "export_hash", "gross_cents", "export_body")
@@ -75,7 +64,7 @@ def _payroll_export(db: Database, a: Args) -> Result:
 
 
 def _payroll_verify(db: Database, a: Args) -> Result:
-    result = payroll.verify_export(db, a.code)
+    result = payroll_export.verify_export(db, a.code)
     return result, 0 if int(result["matches"]) else 1
 
 
@@ -172,9 +161,21 @@ def _register_overtime(group: SubParsers) -> None:
                 lambda db, a: (overtime.plan_summary(db, a.code), 0),
                 ("code",),
             ),
-            "plan-approve": ("approve an optimised plan", _plan_status("approved"), ("code",)),
-            "plan-cancel": ("cancel an overtime plan", _plan_status("cancelled"), ("code",)),
-            "plan-reopen": ("reopen a plan to draft", _plan_status("draft"), ("code",)),
+            "plan-approve": (
+                "approve an optimised plan",
+                c.status_handler(overtime.set_plan_status, "approved"),
+                ("code",),
+            ),
+            "plan-cancel": (
+                "cancel an overtime plan",
+                c.status_handler(overtime.set_plan_status, "cancelled"),
+                ("code",),
+            ),
+            "plan-reopen": (
+                "reopen a plan to draft",
+                c.status_handler(overtime.set_plan_status, "draft"),
+                ("code",),
+            ),
             "plan-scenarios": (
                 "shortfall cost at other premium rates",
                 _scenarios,
@@ -218,8 +219,16 @@ def _register_payroll(group: SubParsers) -> None:
                 lambda db, a: (payroll.list_lines(db, a.code), 0),
                 ("code",),
             ),
-            "payroll-finalise": ("finalise a draft run", _run_status("finalised"), ("code",)),
-            "payroll-cancel": ("cancel a payroll run", _run_status("cancelled"), ("code",)),
+            "payroll-finalise": (
+                "finalise a draft run",
+                c.status_handler(payroll.set_run_status, "finalised"),
+                ("code",),
+            ),
+            "payroll-cancel": (
+                "cancel a payroll run",
+                c.status_handler(payroll.set_run_status, "cancelled"),
+                ("code",),
+            ),
             "payroll-export": (
                 "export a finalised run with its SHA-256",
                 _payroll_export,
@@ -294,11 +303,19 @@ def _register_absence(group: SubParsers) -> None:
             ),
             "absence-uncovered": (
                 "mark an absence uncovered",
-                _case_status("uncovered"),
+                c.status_handler(absence.set_absence_status, "uncovered"),
                 ("code",),
             ),
-            "absence-close": ("close an absence case", _case_status("closed"), ("code",)),
-            "absence-cancel": ("cancel an absence case", _case_status("cancelled"), ("code",)),
+            "absence-close": (
+                "close an absence case",
+                c.status_handler(absence.set_absence_status, "closed"),
+                ("code",),
+            ),
+            "absence-cancel": (
+                "cancel an absence case",
+                c.status_handler(absence.set_absence_status, "cancelled"),
+                ("code",),
+            ),
             "bradford": (
                 "Bradford factor report (exit 1 on high bands)",
                 _bradford,

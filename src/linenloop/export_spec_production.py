@@ -10,6 +10,8 @@ before their lines, studies before observations.
 
 from __future__ import annotations
 
+from linenloop.records import column_tuple
+
 _CODED = ("id", "code")
 _ACTOR_CREATED = ("actor", "created_at")
 _STATUS_CREATED = ("status", "created_at")
@@ -23,15 +25,8 @@ TABLES: dict[str, tuple[str, ...]] = {
         "batch_capacity_grams",
         *_STATUS_CREATED,
     ),
-    "tunnel_compartments": (
-        "id",
-        "tunnel_id",
-        "position",
-        "name",
-        "kind",
-        "min_dwell_seconds",
-        "capacity_grams",
-        "status",
+    "tunnel_compartments": column_tuple(
+        "id tunnel_id position name kind min_dwell_seconds capacity_grams status"
     ),
     "tunnel_runs": (
         *_CODED,
@@ -43,28 +38,12 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
         "finished_at",
     ),
-    "tunnel_run_batches": (
-        "id",
-        "run_id",
-        "sequence",
-        "batch_code",
-        "compartment_position",
-        "status",
-        "transfers",
-        "entered_at",
-        "exited_at",
+    "tunnel_run_batches": column_tuple(
+        "id run_id sequence batch_code compartment_position status transfers entered_at exited_at "
     ),
-    "changeover_rules": (
-        "id",
-        "plant_id",
-        "from_program",
-        "to_program",
-        "from_soil",
-        "to_soil",
-        "setup_minutes",
-        "rinse_required",
-        "actor",
-        "updated_at",
+    "changeover_rules": column_tuple(
+        "id plant_id from_program to_program from_soil to_soil setup_minutes "
+        "rinse_required actor updated_at "
     ),
     "sequence_plans": (
         *_CODED,
@@ -89,19 +68,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "saving_minutes",
         *_ACTOR_CREATED,
     ),
-    "sequence_plan_lines": (
-        "id",
-        "plan_id",
-        "position",
-        "batch_code",
-        "program",
-        "soil_class",
-        "processing_minutes",
-        "setup_minutes",
-        "start_offset_minutes",
-        "finish_offset_minutes",
-        "due_offset_minutes",
-        "tardiness_minutes",
+    "sequence_plan_lines": column_tuple(
+        "id plan_id position batch_code program soil_class processing_minutes "
+        "setup_minutes start_offset_minutes finish_offset_minutes due_offset_minutes "
+        "tardiness_minutes "
     ),
     "labour_operations": (
         *_CODED,
@@ -129,24 +99,11 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
         "finalised_at",
     ),
-    "time_study_observations": (
-        "id",
-        "study_id",
-        "sequence",
-        "observed_milli_minutes",
-        "rating_bps",
-        "excluded",
-        "exclude_reason",
-        "notes",
+    "time_study_observations": column_tuple(
+        "id study_id sequence observed_milli_minutes rating_bps excluded exclude_reason notes "
     ),
-    "labour_standard_history": (
-        "id",
-        "operation_id",
-        "study_id",
-        "old_milli_minutes",
-        "new_milli_minutes",
-        "actor",
-        "changed_at",
+    "labour_standard_history": column_tuple(
+        "id operation_id study_id old_milli_minutes new_milli_minutes actor changed_at"
     ),
     "line_balance_studies": (
         *_CODED,
@@ -166,16 +123,10 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
         "balanced_at",
     ),
-    "line_tasks": (
-        "id",
-        "study_id",
-        "code",
-        "name",
-        "standard_milli_minutes",
-        "predecessors",
-        "operation_code",
+    "line_tasks": column_tuple(
+        "id study_id code name standard_milli_minutes predecessors operation_code"
     ),
-    "line_assignments": ("id", "study_id", "task_code", "station_number", "position"),
+    "line_assignments": column_tuple("id study_id task_code station_number position"),
     "oee_loss_categories": (*_CODED, "parent_code", "name", "kind", "is_planned", *_STATUS_CREATED),
     "oee_events": (
         *_CODED,

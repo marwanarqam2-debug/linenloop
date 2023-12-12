@@ -296,10 +296,6 @@ def _case_respond(db: Database, a: Args) -> Result:
     return cases.respond_case(db, c.actor_from(a), a.code, a.note, a.at), 0
 
 
-def _case_status(db: Database, a: Args) -> Result:
-    return cases.set_case_status(db, c.actor_from(a), a.code, a.status, a.note), 0
-
-
 def _case_resolve(db: Database, a: Args) -> Result:
     return cases.resolve_case(db, c.actor_from(a), a.code, a.resolution, a.root_cause, a.at), 0
 
@@ -358,7 +354,7 @@ def _register_cases(groups: SubParsers) -> None:
             ),
             "status": (
                 "move a case to a status",
-                _case_status,
+                c.arg_status_extra_handler(cases.set_case_status, "note"),
                 ("code", req("--status"), dft("--note", "")),
             ),
             "resolve": (

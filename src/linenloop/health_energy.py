@@ -13,11 +13,11 @@ from __future__ import annotations
 from typing import Any
 
 from linenloop.db import Database
-from linenloop.health_common import CountCheckSpec, run_count_checks
+from linenloop.health_common import CountCheckSpec, fail, run_count_checks, warn
 
 # (table guard, check name, count query, ok detail, bad detail, status)
 _CHECKS: tuple[CountCheckSpec, ...] = (
-    (
+    fail(
         "tariff_bands",
         "tariff_bands_overlap",
         "SELECT COUNT(*) AS n FROM tariff_bands a JOIN tariff_bands b ON a.tariff_id = "
@@ -25,56 +25,48 @@ _CHECKS: tuple[CountCheckSpec, ...] = (
         "a.start_minute < b.end_minute AND b.start_minute < a.end_minute",
         "no tariff bands overlap",
         "{n} overlapping tariff band pair(s)",
-        "fail",
     ),
-    (
+    fail(
         "tariff_bands",
         "tariff_bands_bad_window",
         "SELECT COUNT(*) AS n FROM tariff_bands WHERE end_minute <= start_minute OR "
         "start_minute < 0 OR end_minute > 1440 OR millicents_per_kwh < 0",
         "every band window and price is sane",
         "{n} tariff band(s) out of range",
-        "fail",
     ),
-    (
+    fail(
         "energy_tariffs",
         "tariffs_active_without_bands",
-        "SELECT COUNT(*) AS n FROM energy_tariffs t WHERE t.status = 'active' AND NOT "
-        "EXISTS (SELECT 1 FROM tariff_bands b WHERE b.tariff_id = t.id)",
+        "SELECT COUNT(*) AS n FROM energy_tariffs t WHERE t.status = 'active' AND NOT EXISTS "
+        "(SELECT 1 FROM tariff_bands b WHERE b.tariff_id = t.id)",
         "every active tariff prices something",
         "{n} active tariff(s) with no bands",
-        "fail",
     ),
-    (
+    fail(
         "shift_plans",
         "shift_plans_worse_than_baseline",
         "SELECT COUNT(*) AS n FROM shift_plans WHERE optimised_cost_cents > "
-        "baseline_cost_cents OR savings_cents != baseline_cost_cents - "
-        "optimised_cost_cents",
+        "baseline_cost_cents OR savings_cents != baseline_cost_cents - optimised_cost_cents",
         "every shift plan beats or matches its baseline",
         "{n} shift plan(s) worse than baseline or mis-summed",
-        "fail",
     ),
-    (
+    fail(
         "shift_plan_jobs",
         "shift_plan_jobs_outside_window",
         "SELECT COUNT(*) AS n FROM shift_plan_jobs WHERE chosen_start_minute < "
-        "earliest_minute OR chosen_start_minute + duration_minutes > "
-        "latest_finish_minute",
+        "earliest_minute OR chosen_start_minute + duration_minutes > latest_finish_minute",
         "every shifted job sits inside its window",
         "{n} shifted job(s) outside their window",
-        "fail",
     ),
-    (
+    fail(
         "heat_recovery_runs",
         "heat_runs_above_maximum",
         "SELECT COUNT(*) AS n FROM heat_recovery_runs WHERE recovered_milli_kwh > "
         "max_milli_kwh OR payback_months < 0",
         "recovered heat never exceeds the maximum",
         "{n} heat run(s) above the thermodynamic maximum",
-        "fail",
     ),
-    (
+    fail(
         "water_reuse_days",
         "water_days_above_capacity",
         "SELECT COUNT(*) AS n FROM water_reuse_days d JOIN water_reuse_runs r ON r.id = "
@@ -82,9 +74,8 @@ _CHECKS: tuple[CountCheckSpec, ...] = (
         "t.capacity_litres OR d.level_litres < 0",
         "tank levels stay within capacity",
         "{n} water day(s) above capacity",
-        "fail",
     ),
-    (
+    fail(
         "water_reuse_days",
         "water_days_above_quality_ceiling",
         "SELECT COUNT(*) AS n FROM water_reuse_days d JOIN water_reuse_runs r ON r.id = "
@@ -92,45 +83,39 @@ _CHECKS: tuple[CountCheckSpec, ...] = (
         "d.conc_milli_mg_l > t.max_conc_milli_mg_l",
         "tank concentration stays under its ceiling",
         "{n} water day(s) above the quality ceiling",
-        "fail",
     ),
-    (
+    fail(
         "dr_events",
         "dr_settled_without_money",
-        "SELECT COUNT(*) AS n FROM dr_events WHERE status = 'settled' AND (net_cents IS "
-        "NULL OR performance_bps IS NULL OR net_cents != incentive_cents - "
-        "penalty_cents)",
+        "SELECT COUNT(*) AS n FROM dr_events WHERE status = 'settled' AND (net_cents IS NULL "
+        "OR performance_bps IS NULL OR net_cents != incentive_cents - penalty_cents)",
         "every settled event carries coherent settlement money",
         "{n} settled event(s) with missing or mis-summed money",
-        "fail",
     ),
-    (
+    warn(
         "dr_events",
         "dr_events_overdue_unsettled",
-        "SELECT COUNT(*) AS n FROM dr_events WHERE status IN ('scheduled', 'notified') "
-        "AND window_end < datetime('now')",
+        "SELECT COUNT(*) AS n FROM dr_events WHERE status IN ('scheduled', 'notified') AND "
+        "window_end < datetime('now')",
         "no demand-response event is overdue unsettled",
         "{n} demand-response event(s) overdue unsettled",
-        "warn",
     ),
-    (
+    fail(
         "abatement_curve_lines",
         "abatement_lines_out_of_order",
-        "SELECT COUNT(*) AS n FROM abatement_curve_lines a JOIN abatement_curve_lines b "
-        "ON a.run_id = b.run_id AND a.rank < b.rank WHERE a.cents_per_tonne > "
-        "b.cents_per_tonne OR a.cumulative_kg > b.cumulative_kg",
+        "SELECT COUNT(*) AS n FROM abatement_curve_lines a JOIN abatement_curve_lines b ON "
+        "a.run_id = b.run_id AND a.rank < b.rank WHERE a.cents_per_tonne > b.cents_per_tonne "
+        "OR a.cumulative_kg > b.cumulative_kg",
         "curve lines rank by marginal cost with rising cumulative abatement",
         "{n} abatement line pair(s) out of order",
-        "fail",
     ),
-    (
+    fail(
         "tariff_comparisons",
         "tariff_comparisons_mis_summed",
         "SELECT COUNT(*) AS n FROM tariff_comparisons WHERE savings_cents != "
         "ABS(cost_a_cents - cost_b_cents)",
         "comparison savings match the billed difference",
         "{n} tariff comparison(s) mis-summed",
-        "fail",
     ),
 )
 

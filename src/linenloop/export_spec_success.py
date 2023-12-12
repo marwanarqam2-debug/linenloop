@@ -11,21 +11,16 @@ reproducible after a restore.
 
 from __future__ import annotations
 
+from linenloop.records import column_tuple
+
 _CODED = ("id", "code")
 _ACTOR_CREATED = ("actor", "created_at")
 _STATUS_CREATED = ("status", "created_at")
 
 TABLES: dict[str, tuple[str, ...]] = {
     "onboarding_templates": (*_CODED, "name", "customer_kind", "status", *_ACTOR_CREATED),
-    "onboarding_template_tasks": (
-        "id",
-        "template_id",
-        "seq",
-        "title",
-        "owner_role",
-        "due_offset_days",
-        "required",
-        "gate",
+    "onboarding_template_tasks": column_tuple(
+        "id template_id seq title owner_role due_offset_days required gate"
     ),
     "onboarding_plans": (
         *_CODED,
@@ -39,20 +34,9 @@ TABLES: dict[str, tuple[str, ...]] = {
         "created_at",
         "completed_on",
     ),
-    "onboarding_tasks": (
-        "id",
-        "plan_id",
-        "seq",
-        "title",
-        "owner_role",
-        "owner",
-        "due_on",
-        "required",
-        "gate",
-        "status",
-        "completed_on",
-        "completed_by",
-        "note",
+    "onboarding_tasks": column_tuple(
+        "id plan_id seq title owner_role owner due_on required gate status completed_on "
+        "completed_by note "
     ),
     "health_score_configs": (
         *_CODED,

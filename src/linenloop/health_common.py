@@ -36,6 +36,16 @@ def count_check(
 CountCheckSpec = tuple[str, str, str, str, str, str]
 
 
+def fail(table: str, name: str, sql: str, ok: str, bad: str) -> CountCheckSpec:
+    """Declare a broken-invariant check (non-zero count fails doctor)."""
+    return (table, name, sql, ok, bad, "fail")
+
+
+def warn(table: str, name: str, sql: str, ok: str, bad: str) -> CountCheckSpec:
+    """Declare an operator-attention check (non-zero count warns)."""
+    return (table, name, sql, ok, bad, "warn")
+
+
 def run_count_checks(
     db: Database, table_set: set[str], specs: tuple[CountCheckSpec, ...]
 ) -> list[dict[str, Any]]:

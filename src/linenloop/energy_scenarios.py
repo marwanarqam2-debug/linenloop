@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from linenloop import energy_common as ec
+from linenloop import arithmetic
 from linenloop import validation as v
 from linenloop.db import Database, Row
 from linenloop.demand_response import get_event
@@ -71,13 +71,13 @@ def scenario(
     combined_water_price = water_millicents_per_litre + sewer_millicents_per_litre
     for code in _codes(water_run_codes, "water runs"):
         run = get_reuse_run(db, code)
-        annual_litres = ec.round_div(
+        annual_litres = arithmetic.round_div(
             int(run["freshwater_saved_litres"]) * operating_days, int(run["days"])
         )
         add(
             "water_reuse",
             code,
-            ec.round_div(annual_litres * combined_water_price, 1000),
+            arithmetic.round_div(annual_litres * combined_water_price, 1000),
             f"{annual_litres} litres/year saved",
         )
     for code in _codes(dr_event_codes, "demand response events"):

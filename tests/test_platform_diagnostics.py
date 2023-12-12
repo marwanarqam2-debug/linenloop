@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import ACTOR, make_customer
+from conftest import ACTOR, make_customer, table_names
 from linenloop import diagnostics, jobs, plugins
 from linenloop.db import Database
 from linenloop.errors import ValidationError
@@ -20,9 +20,7 @@ from linenloop.webhooks import create_subscription
 
 def test_migration_and_export_spec_shape(db: Database) -> None:
     assert [version for version, _ in PLATFORM_MIGRATIONS] == [39]
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     assert set(PLATFORM_TABLES) <= tables
     for table, columns in PLATFORM_TABLES.items():
         actual = tuple(str(row["name"]) for row in db.query(f"PRAGMA table_info({table})"))
@@ -30,9 +28,7 @@ def test_migration_and_export_spec_shape(db: Database) -> None:
 
 
 def test_platform_health_clean(db: Database) -> None:
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = platform_health_checks(db, tables)
     assert len(checks) == 13
     assert all(check["status"] == "ok" for check in checks)
@@ -72,9 +68,7 @@ def test_platform_health_dirty(db: Database) -> None:
             " VALUES ('c1-0001', ?, 'apply', 'x', 'ok', 5, 1, 1, 'sam', 'x', 'x')",
             (connector_id,),
         )
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     by_name = {c["name"]: c["status"] for c in platform_health_checks(db, tables)}
     assert by_name["job_runs_dead_lettered"] == "warn"
     assert by_name["connector_runs_counts_add_up"] == "fail"

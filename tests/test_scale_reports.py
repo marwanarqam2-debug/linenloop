@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from conftest import ACTOR, make_customer, make_item
+from conftest import ACTOR, make_customer, make_item, table_names
 from linenloop import load_fixtures, resilience_checks, scale_reports
 from linenloop.db import Database
 from linenloop.errors import NotFoundError, ValidationError
@@ -143,9 +143,7 @@ def test_resilience_checks_shape(db: Database) -> None:
 
 
 def test_health_resilience_adapter(db: Database) -> None:
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = resilience_health_checks(db, tables)
     names = [entry["name"] for entry in checks]
     assert "backup_records_failed" in names

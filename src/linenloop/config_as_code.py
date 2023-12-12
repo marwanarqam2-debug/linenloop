@@ -22,7 +22,6 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from linenloop import validation as v
 from linenloop.config_diff import diff_config
 from linenloop.config_document import (
     CONFIG_FORMAT,
@@ -37,7 +36,7 @@ from linenloop.platform_common import (
     read_bounded_text,
 )
 from linenloop.rate_cards import list_card_lines, list_cards
-from linenloop.records import fetch_by_code, list_coded
+from linenloop.records import fetch_by_code, list_coded_by_status
 from linenloop.tenancy import get_tenant
 from linenloop.tenancy_flags import list_flags
 
@@ -236,5 +235,6 @@ def get_change_set(db: Database, code: str) -> dict[str, Any]:
 
 
 def list_change_sets(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, ("planned", "applied", "conflicted", "rejected"))
-    return list_coded(db, "config_change_sets", limit, ("status", status))
+    return list_coded_by_status(
+        db, "config_change_sets", ("planned", "applied", "conflicted", "rejected"), status, limit
+    )

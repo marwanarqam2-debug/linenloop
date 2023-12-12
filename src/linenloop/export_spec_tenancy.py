@@ -12,6 +12,7 @@ who changed a tenant's configuration, or when.
 
 from __future__ import annotations
 
+from linenloop.records import column_tuple
 from linenloop.tenancy_locales import LOCALE_FIELDS
 from linenloop.tenancy_themes import THEME_FIELDS
 
@@ -27,55 +28,19 @@ _HISTORY_TAIL = (
 TABLES: dict[str, tuple[str, ...]] = {
     "document_themes": ("id", "code", *THEME_FIELDS, "status", "created_at", "updated_at"),
     "locale_profiles": ("id", "code", *LOCALE_FIELDS, "status", "created_at", "updated_at"),
-    "tenants": (
-        "id",
-        "code",
-        "name",
-        "kind",
-        "contact_email",
-        "notes",
-        "theme_code",
-        "locale_code",
-        "status",
-        "created_at",
-        "updated_at",
+    "tenants": column_tuple(
+        "id code name kind contact_email notes theme_code locale_code status created_at updated_at "
     ),
-    "tenant_members": (
-        "id",
-        "tenant_id",
-        "entity_kind",
-        "entity_ref",
-        "note",
-        "assigned_by",
-        "assigned_at",
+    "tenant_members": column_tuple(
+        "id tenant_id entity_kind entity_ref note assigned_by assigned_at"
     ),
-    "tenant_config_values": (
-        "id",
-        "tenant_id",
-        "config_key",
-        "value_text",
-        "updated_by",
-        "updated_at",
+    "tenant_config_values": column_tuple(
+        "id tenant_id config_key value_text updated_by updated_at"
     ),
     "tenant_config_history": ("id", "tenant_id", "config_key", *_HISTORY_TAIL),
-    "feature_flags": (
-        "id",
-        "code",
-        "name",
-        "description",
-        "base_enabled",
-        "rollout_percent",
-        "status",
-        "created_at",
-        "updated_at",
+    "feature_flags": column_tuple(
+        "id code name description base_enabled rollout_percent status created_at updated_at "
     ),
-    "tenant_flag_overrides": (
-        "id",
-        "flag_id",
-        "tenant_id",
-        "state",
-        "updated_by",
-        "updated_at",
-    ),
+    "tenant_flag_overrides": column_tuple("id flag_id tenant_id state updated_by updated_at"),
     "tenant_flag_history": ("id", "flag_id", "tenant_id", *_HISTORY_TAIL),
 }

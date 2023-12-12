@@ -42,10 +42,6 @@ def _bcp_list(db: Database, a: Args) -> Result:
     return bcp_plans.list_plans(db, a.status, a.plant, a.process, a.limit), 0
 
 
-def _bcp_status(db: Database, a: Args) -> Result:
-    return bcp_plans.set_plan_status(db, c.actor_from(a), a.code, a.status), 0
-
-
 def _bcp_review(db: Database, a: Args) -> Result:
     return bcp_plans.review_plan(
         db, c.actor_from(a), a.code, a.reviewed_on, a.next_review_on, a.version_label
@@ -117,10 +113,6 @@ def _bcp_findings(db: Database, a: Args) -> Result:
     return bcp_exercises.list_findings(db, a.status, a.plan, a.limit), 0
 
 
-def _bcp_finding_status(db: Database, a: Args) -> Result:
-    return bcp_exercises.set_finding_status(db, c.actor_from(a), a.code, a.status, a.on), 0
-
-
 def _bcp_currency(db: Database, a: Args) -> Result:
     rows = bcp_exercises.plan_currency(db, a.as_of, a.exercise_max_age_days)
     return rows, 1 if any(not row["current"] for row in rows) else 0
@@ -151,7 +143,7 @@ def register(groups: SubParsers) -> None:
             ),
             "status": (
                 "move a plan to a status (draft/active/retired)",
-                _bcp_status,
+                c.arg_status_handler(bcp_plans.set_plan_status),
                 ("code", req("--status")),
             ),
             "review": (
@@ -222,7 +214,7 @@ def register(groups: SubParsers) -> None:
             "findings": ("list exercise findings", _bcp_findings, ("--status", "--plan", LIMIT)),
             "finding-status": (
                 "move an exercise finding (open/in_progress/resolved/verified/cancelled)",
-                _bcp_finding_status,
+                c.arg_status_extra_handler(bcp_exercises.set_finding_status, "on"),
                 ("code", req("--status"), "--on"),
             ),
             "currency": (

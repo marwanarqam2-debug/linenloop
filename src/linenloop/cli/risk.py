@@ -58,10 +58,6 @@ def _risk_rescore(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _risk_status(db: Database, a: Args) -> Result:
-    return risk_register.set_risk_status(db, c.actor_from(a), a.code, a.status, a.on), 0
-
-
 def _risk_appetite(db: Database, a: Args) -> Result:
     if a.category and a.max_residual_score is not None:
         return risk_register.set_appetite(db, c.actor_from(a), a.category, a.max_residual_score), 0
@@ -179,7 +175,7 @@ def register(groups: SubParsers) -> None:
             ),
             "status": (
                 "move a risk to a status (open/monitoring/accepted/closed)",
-                _risk_status,
+                c.arg_status_extra_handler(risk_register.set_risk_status, "on"),
                 ("code", req("--status"), "--on"),
             ),
             "appetite": (

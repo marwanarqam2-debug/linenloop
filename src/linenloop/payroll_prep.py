@@ -13,9 +13,6 @@ SHA-256 is stored, so a re-export can be proved identical.
 
 from __future__ import annotations
 
-import csv
-import hashlib
-import io
 from datetime import datetime
 
 from linenloop import validation as v
@@ -25,17 +22,17 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
-    list_coded,
+    list_coded_by_status,
 )
 from linenloop.rostering import ShiftInterval, overtime_minutes
 from linenloop.workforce_common import (
     contract_minutes,
     cover_cost_cents,
+    payroll_line_totals,
     require_premium_bps,
 )
 
 RUN_STATUSES = ("draft", "finalised", "exported", "cancelled")
-EXPORT_FORMATS = ("csv", "text")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("finalised", "cancelled"),
     "finalised": ("exported", "cancelled"),
@@ -43,22 +40,6 @@ _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 _SELECT = "SELECT * FROM payroll_runs WHERE code = ?"
-_COLUMNS = (
-    "staff_code",
-    "name",
-    "role",
-    "shifts",
-    "paid_minutes",
-    "contract_minutes",
-    "overtime_minutes",
-    "hourly_rate_cents",
-    "night_shifts",
-    "weekend_shifts",
-    "base_cents",
-    "premium_cents",
-    "allowance_cents",
-    "gross_cents",
-)
 
 
 def _compute_lines(
@@ -151,19 +132,7 @@ def preview_payroll(
         "period_end": period_end,
         "premium_bps": premium_bps,
         "lines": lines,
-        **_totals(lines),
-    }
-
-
-def _totals(lines: list[Row]) -> Row:
-    return {
-        "staff_count": len(lines),
-        "paid_minutes": sum(int(line["paid_minutes"]) for line in lines),
-        "overtime_minutes": sum(int(line["overtime_minutes"]) for line in lines),
-        "base_cents": sum(int(line["base_cents"]) for line in lines),
-        "premium_cents": sum(int(line["premium_cents"]) for line in lines),
-        "allowance_cents": sum(int(line["allowance_cents"]) for line in lines),
-        "gross_cents": sum(int(line["gross_cents"]) for line in lines),
+        **payroll_line_totals(lines),
     }
 
 
@@ -256,8 +225,7 @@ def get_run(db: Database, code: str) -> Row:
 
 
 def list_runs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    status = v.check_listing(limit, status, RUN_STATUSES)
-    return list_coded(db, "payroll_runs", limit, ("status", status))
+    return list_coded_by_status(db, "payroll_runs", RUN_STATUSES, status, limit)
 
 
 def list_lines(db: Database, code: str) -> list[Row]:
@@ -297,103 +265,6 @@ def set_run_status(db: Database, actor: str, code: str, status: str) -> Row:
         {"code": code, "to": status},
     )
     return get_run(db, code)
-
-
-def render_export(run: Row, lines: list[Row], export_format: str) -> str:
-    """Deterministic export body: sorted lines, totals, no timestamps.
-
-    Timestamps would make every re-export differ and the stored hash
-    useless as proof two files are the same payment instruction.
-    """
-    v.require_choice(export_format, EXPORT_FORMATS, "export format")
-    totals = _totals(lines)
-    if export_format == "csv":
-        buffer = io.StringIO()
-        writer = csv.writer(buffer, lineterminator="\n")
-        writer.writerow(["linenloop-payroll", run["code"], run["period_start"], run["period_end"]])
-        writer.writerow(_COLUMNS)
-        for line in lines:
-            writer.writerow([line[column] for column in _COLUMNS])
-        writer.writerow(
-            [
-                "TOTAL",
-                "",
-                "",
-                sum(int(line["shifts"]) for line in lines),
-                totals["paid_minutes"],
-                "",
-                totals["overtime_minutes"],
-                "",
-                "",
-                "",
-                totals["base_cents"],
-                totals["premium_cents"],
-                totals["allowance_cents"],
-                totals["gross_cents"],
-            ]
-        )
-        return buffer.getvalue()
-    rows = [
-        f"linenloop payroll {run['code']} {run['period_start']} to {run['period_end']}",
-        " ".join(_COLUMNS),
-    ]
-    rows.extend(" ".join(str(line[column]) for column in _COLUMNS) for line in lines)
-    rows.append(
-        f"TOTAL staff={totals['staff_count']} paid_minutes={totals['paid_minutes']}"
-        f" overtime_minutes={totals['overtime_minutes']}"
-        f" gross_cents={totals['gross_cents']}"
-    )
-    return "\n".join(rows) + "\n"
-
-
-def export_hash(body: str) -> str:
-    return hashlib.sha256(body.encode("utf-8")).hexdigest()
-
-
-@mutation
-def export_run(db: Database, actor: str, code: str, export_format: str = "csv") -> Row:
-    """Generate the export file body and record its hash.
-
-    Only a finalised run exports; re-exporting an exported run in the
-    same format returns the identical body and hash, while a
-    different format re-renders and updates the recorded hash.
-    """
-    export_format = v.require_choice(export_format, EXPORT_FORMATS, "export format")
-    run = get_run(db, code)
-    if run["status"] not in ("finalised", "exported"):
-        raise StateError(f"payroll run {code} is {run['status']}; finalise it before export")
-    body = render_export(run, list_lines(db, code), export_format)
-    digest = export_hash(body)
-    db.execute(
-        "UPDATE payroll_runs SET status = 'exported', export_format = ?,"
-        " export_hash = ?, exported_at = ? WHERE id = ?",
-        (export_format, digest, utc_now(), run["id"]),
-    )
-    db.audit(
-        actor,
-        "workforce.payroll_export",
-        "payroll_run",
-        int(run["id"]),
-        {"code": code, "format": export_format, "hash": digest},
-    )
-    return {**get_run(db, code), "export_body": body}
-
-
-def verify_export(db: Database, code: str) -> Row:
-    """Re-render the recorded format and compare against the hash."""
-    run = get_run(db, code)
-    if not run["export_hash"]:
-        raise StateError(f"payroll run {code} has not been exported")
-    body = render_export(run, list_lines(db, code), str(run["export_format"]))
-    digest = export_hash(body)
-    return {
-        "run_code": code,
-        "format": run["export_format"],
-        "stored_hash": run["export_hash"],
-        "computed_hash": digest,
-        "matches": 1 if digest == run["export_hash"] else 0,
-        "gross_cents": int(run["gross_cents"]),
-    }
 
 
 def payroll_summary(db: Database, period_start: str, period_end: str) -> Row:

@@ -46,10 +46,6 @@ def _policy_list(db: Database, a: Args) -> Result:
     return insurance_policies.list_policies(db, a.status, a.kind, a.plant, a.limit), 0
 
 
-def _policy_status(db: Database, a: Args) -> Result:
-    return insurance_policies.set_policy_status(db, c.actor_from(a), a.code, a.status), 0
-
-
 def _policy_renew(db: Database, a: Args) -> Result:
     return insurance_policies.renew_policy(
         db,
@@ -185,7 +181,7 @@ def register(groups: SubParsers) -> None:
             "policies": ("list policies", _policy_list, ("--status", "--kind", "--plant", LIMIT)),
             "policy-status": (
                 "move a policy to a status (draft/active/expired/cancelled)",
-                _policy_status,
+                c.arg_status_handler(insurance_policies.set_policy_status),
                 ("code", req("--status")),
             ),
             "policy-renew": (

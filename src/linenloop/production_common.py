@@ -11,8 +11,9 @@ rounding rule (half up) instead of float drift.
 
 from __future__ import annotations
 
+from linenloop import arithmetic
 from linenloop.errors import ValidationError
-from linenloop.validation import require_code, require_int
+from linenloop.validation import require_code
 
 SOIL_CLASSES = ("light", "medium", "heavy", "infectious")
 SOIL_RANK = {name: rank for rank, name in enumerate(SOIL_CLASSES)}
@@ -20,28 +21,13 @@ SOIL_RANK = {name: rank for rank, name in enumerate(SOIL_CLASSES)}
 
 def div_round(numerator: int, denominator: int) -> int:
     """Integer division rounding half up (inputs are non-negative)."""
-    if denominator <= 0:
-        raise ValidationError("division by a non-positive denominator")
-    if numerator < 0:
-        raise ValidationError("production arithmetic is non-negative")
-    return (2 * numerator + denominator) // (2 * denominator)
+    return arithmetic.div_round(numerator, denominator, "production")
 
 
-def ceil_div(numerator: int, denominator: int) -> int:
-    if denominator <= 0:
-        raise ValidationError("division by a non-positive denominator")
-    return -(-numerator // denominator)
-
-
-def bps_of(part: int, whole: int) -> int:
-    """``part / whole`` in basis points; an empty whole reads as zero."""
-    if whole <= 0:
-        return 0
-    return div_round(part * 10000, whole)
-
-
-def require_bps(value: int, field: str, maximum: int = 10000) -> int:
-    return require_int(value, field, 0, maximum)
+# Basis-point ratios and validation delegate to linenloop.arithmetic.
+bps_of = arithmetic.ratio_bps
+ceil_div = arithmetic.ceil_div
+require_bps = arithmetic.require_bps
 
 
 def parse_int_list(text: str, field: str) -> tuple[int, ...]:

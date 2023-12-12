@@ -11,6 +11,7 @@ from linenloop import textile_economics as econ
 from linenloop import textile_lab as lab
 from linenloop import textile_programmes as prog
 from linenloop import textile_reports as reports
+from linenloop import textile_spec_reports as spec_reports
 from linenloop import textile_specs as specs
 from linenloop import textile_wear as wear
 from linenloop.db import Database
@@ -135,7 +136,7 @@ def test_spec_timeline(db: Database) -> None:
     seed_cloth(db)
     seed_spec(db, code="SPEC-2", approve=False, effective_from="2027-06-01")
     specs.approve_spec(db, ACTOR, "SPEC-2", on="2027-05-20")
-    timeline = specs.spec_timeline(db, "SHT-Q", "2027-06-30")
+    timeline = spec_reports.spec_timeline(db, "SHT-Q", "2027-06-30")
     assert timeline["versions"] == 2
     assert timeline["covered_days"] == 181
     assert timeline["gaps"] == []
@@ -322,11 +323,11 @@ def test_items_by_fibre_and_blend_exposure(db: Database) -> None:
     from linenloop.inventory import receive_stock
 
     receive_stock(db, ACTOR, "SHT-Q", 100)
-    rows = specs.items_by_fibre(db, "cotton", 5000)
+    rows = spec_reports.items_by_fibre(db, "cotton", 5000)
     assert rows[0]["spec_code"] == "SPEC-1"
     assert rows[0]["percent_bps"] == 6000
-    assert specs.items_by_fibre(db, "wool") == []
-    exposure = specs.blend_exposure(db, "2027-02-01")
+    assert spec_reports.items_by_fibre(db, "wool") == []
+    exposure = spec_reports.blend_exposure(db, "2027-02-01")
     assert exposure[0] == {"fibre": "cotton", "stock_pieces": 100, "exposure_bps": 6000}
     assert exposure[1]["exposure_bps"] == 4000
 

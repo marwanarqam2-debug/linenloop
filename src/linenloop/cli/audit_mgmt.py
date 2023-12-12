@@ -43,10 +43,6 @@ def _audit_start(db: Database, a: Args) -> Result:
     return audit_mgmt.start_audit(db, c.actor_from(a), a.code, a.actual_start_on), 0
 
 
-def _audit_status(db: Database, a: Args) -> Result:
-    return audit_mgmt.set_audit_status(db, c.actor_from(a), a.code, a.status), 0
-
-
 def _audit_complete(db: Database, a: Args) -> Result:
     return audit_mgmt.complete_audit(
         db, c.actor_from(a), a.code, a.actual_end_on, a.report_reference, a.opinion
@@ -83,10 +79,6 @@ def _finding_respond(db: Database, a: Args) -> Result:
     return audit_findings.respond_to_finding(
         db, c.actor_from(a), a.code, a.response, a.response_on, a.due_on
     ), 0
-
-
-def _finding_status(db: Database, a: Args) -> Result:
-    return audit_findings.set_finding_status(db, c.actor_from(a), a.code, a.status), 0
 
 
 def _finding_verify(db: Database, a: Args) -> Result:
@@ -143,7 +135,7 @@ def register(groups: SubParsers) -> None:
             "start": ("start fieldwork", _audit_start, ("code", req("--actual-start-on"))),
             "status": (
                 "move an audit to reporting/cancelled",
-                _audit_status,
+                c.arg_status_handler(audit_mgmt.set_audit_status),
                 ("code", req("--status")),
             ),
             "complete": (
@@ -190,7 +182,7 @@ def register(groups: SubParsers) -> None:
             ),
             "finding-status": (
                 "move a finding (in_progress/ready_for_verification/accepted_risk)",
-                _finding_status,
+                c.arg_status_handler(audit_findings.set_finding_status),
                 ("code", req("--status")),
             ),
             "finding-verify": (

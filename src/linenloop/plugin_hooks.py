@@ -19,6 +19,7 @@ from linenloop.errors import StateError, ValidationError
 from linenloop.platform_common import canonical_json, sha256_text
 from linenloop.plugin_transforms import apply_transform, validate_record
 from linenloop.plugins import CAPABILITY_PERMISSIONS, get_plugin
+from linenloop.records import list_child_rows
 
 
 def plugin_can(db: Database, code: str, capability: str) -> bool:
@@ -31,12 +32,8 @@ def plugin_can(db: Database, code: str, capability: str) -> bool:
 
 
 def list_plugin_events(db: Database, code: str, limit: int = 500) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
     plugin = get_plugin(db, code)
-    return db.query(
-        "SELECT * FROM plugin_lifecycle_events WHERE plugin_id = ? ORDER BY id LIMIT ?",
-        (plugin["id"], limit),
-    )
+    return list_child_rows(db, "plugin_lifecycle_events", "plugin_id", int(plugin["id"]), limit)
 
 
 def _record_run(
@@ -119,9 +116,7 @@ def apply_plugin_hook(
 
 
 def list_hook_runs(db: Database, code: str, limit: int = 500) -> list[Row]:
-    v.require_int(limit, "limit", 1, 10000)
     plugin = get_plugin(db, code)
-    return db.query(
-        "SELECT * FROM plugin_hook_runs WHERE plugin_id = ? ORDER BY id DESC LIMIT ?",
-        (plugin["id"], limit),
+    return list_child_rows(
+        db, "plugin_hook_runs", "plugin_id", int(plugin["id"]), limit, newest_first=True
     )

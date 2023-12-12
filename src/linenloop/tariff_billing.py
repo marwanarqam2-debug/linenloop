@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
@@ -54,7 +55,7 @@ def bill_intervals(
         v.require_int(minutes, "interval minutes", 1, 60 * 24 * 366)
         v.require_int(milli_kwh, "interval milli-kWh", 0, 10**15)
         total_milli += milli_kwh
-        peak_milli_kw = max(peak_milli_kw, ec.ceil_div(milli_kwh * 60, minutes))
+        peak_milli_kw = max(peak_milli_kw, arithmetic.ceil_div(milli_kwh * 60, minutes))
         pieces = _split_interval(start, minutes, bands)
         shares = ec.largest_remainder(milli_kwh, [span for _, span in pieces])
         for (band, _), share in zip(pieces, shares, strict=True):
@@ -226,8 +227,8 @@ def cheapest_window(
         "start_minute": best_start,
         "duration_minutes": duration_minutes,
         "energy_milli_kwh": ec.power_energy_milli_kwh(power_milli_kw, duration_minutes),
-        "cost_cents": ec.round_div(numerator, 60_000_000),
-        "average_millicents_per_kwh": ec.round_div(best_sum, duration_minutes),
+        "cost_cents": arithmetic.round_div(numerator, 60_000_000),
+        "average_millicents_per_kwh": arithmetic.round_div(best_sum, duration_minutes),
     }
 
 
@@ -242,7 +243,7 @@ def bill_with_ratchet(
     """Bill plus a demand ratchet: billed demand floors at a fraction
     of the highest peak in the lookback window (a common contract
     clause that makes one bad quarter expensive for a year)."""
-    ec.require_bps(ratchet_bps, "ratchet (bps)")
+    arithmetic.require_bps(ratchet_bps, "ratchet (bps)")
     v.require_int(prior_peak_milli_kw, "prior peak (milli-kW)", 0, 10**9)
     bill = bill_intervals(tariff, bands, intervals, days)
     floor_peak = ec.bps_of(prior_peak_milli_kw, ratchet_bps)
@@ -298,19 +299,21 @@ def escalated_bill(
     basis points, rounded per component, so a renewal quote can be
     compared against today's tariff on identical consumption.
     """
-    ec.require_bps(escalation_bps, "escalation (bps)", 100000)
+    arithmetic.require_bps(escalation_bps, "escalation (bps)", 100000)
     factor = 10000 + escalation_bps
     scaled_tariff = dict(tariff)
-    scaled_tariff["demand_millicents_per_kw"] = ec.round_div(
+    scaled_tariff["demand_millicents_per_kw"] = arithmetic.round_div(
         int(tariff["demand_millicents_per_kw"]) * factor, 10000
     )
-    scaled_tariff["standing_cents_per_day"] = ec.round_div(
+    scaled_tariff["standing_cents_per_day"] = arithmetic.round_div(
         int(tariff["standing_cents_per_day"]) * factor, 10000
     )
     scaled_bands = []
     for band in bands:
         copy = dict(band)
-        copy["millicents_per_kwh"] = ec.round_div(int(band["millicents_per_kwh"]) * factor, 10000)
+        copy["millicents_per_kwh"] = arithmetic.round_div(
+            int(band["millicents_per_kwh"]) * factor, 10000
+        )
         scaled_bands.append(copy)
     bill = bill_intervals(scaled_tariff, scaled_bands, intervals, days)
     bill["escalation_bps"] = escalation_bps
@@ -322,4 +325,4 @@ def average_price_millicents(bill: dict[str, Any]) -> int:
     consumption = int(bill["consumption_milli_kwh"])
     if consumption <= 0:
         raise ValidationError("average price needs positive consumption")
-    return ec.round_div(int(bill["total_cents"]) * 1_000_000, consumption)
+    return arithmetic.round_div(int(bill["total_cents"]) * 1_000_000, consumption)

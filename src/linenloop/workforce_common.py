@@ -14,7 +14,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
+from linenloop import arithmetic
 from linenloop import validation as v
+from linenloop.db import Row
 from linenloop.errors import ValidationError
 
 # Skill levels are a five-point assessed scale, not a percentage:
@@ -32,16 +34,12 @@ BRADFORD_BANDS = ((400, "very_high"), (125, "high"), (50, "medium"), (0, "low"))
 
 def div_round(numerator: int, denominator: int) -> int:
     """Integer division rounding half up; inputs are non-negative."""
-    if denominator <= 0:
-        raise ValidationError("division by a non-positive denominator")
-    if numerator < 0:
-        raise ValidationError("workforce arithmetic is non-negative")
-    return (2 * numerator + denominator) // (2 * denominator)
+    return arithmetic.div_round(numerator, denominator, "workforce")
 
 
-def bps_of(part: int, whole: int) -> int:
-    """``part / whole`` in basis points; an empty whole reads as zero."""
-    return div_round(part * 10000, whole) if whole > 0 else 0
+# Basis-point ratios delegate to linenloop.arithmetic (one rounding rule).
+bps_of = arithmetic.ratio_bps
+share_bps = arithmetic.ratio_bps
 
 
 def require_level(value: int, field: str = "skill level") -> int:
@@ -279,6 +277,14 @@ def gini_bps(values: list[int]) -> int:
     return max(0, div_round(numerator, count * total)) if numerator > 0 else 0
 
 
-def share_bps(part: int, whole: int) -> int:
-    """Alias kept speakable at fairness call sites."""
-    return bps_of(part, whole)
+def payroll_line_totals(lines: list[Row]) -> Row:
+    """Column totals over payroll lines; one home for prep and export."""
+    return {
+        "staff_count": len(lines),
+        "paid_minutes": sum(int(line["paid_minutes"]) for line in lines),
+        "overtime_minutes": sum(int(line["overtime_minutes"]) for line in lines),
+        "base_cents": sum(int(line["base_cents"]) for line in lines),
+        "premium_cents": sum(int(line["premium_cents"]) for line in lines),
+        "allowance_cents": sum(int(line["allowance_cents"]) for line in lines),
+        "gross_cents": sum(int(line["gross_cents"]) for line in lines),
+    }

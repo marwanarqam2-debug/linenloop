@@ -19,6 +19,7 @@ from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, NotFoundError, ValidationError
+from linenloop.records import list_by_status
 
 KINDS = ("energy", "gas")
 STATUSES = ("draft", "active", "retired")
@@ -75,9 +76,7 @@ def get_tariff(db: Database, code: str) -> Row:
 
 
 def list_tariffs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    cleaned = v.check_listing(limit, status, STATUSES)
-    where, params = (" WHERE t.status = ?", (cleaned,)) if cleaned else ("", ())
-    return db.query(f"{_SELECT}{where} ORDER BY t.code LIMIT ?", (*params, limit))
+    return list_by_status(db, _SELECT, "t", STATUSES, status, limit)
 
 
 def tariff_bands(db: Database, tariff_id: int) -> list[Row]:

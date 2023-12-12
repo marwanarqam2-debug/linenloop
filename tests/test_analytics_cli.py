@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import Cli
+from conftest import Cli, table_names
 from linenloop.db import Database
 from linenloop.export_spec_analytics import TABLES as ANALYTICS_TABLES
 from linenloop.health_analytics import analytics_health_checks
@@ -13,9 +13,7 @@ from linenloop.migrations_analytics import ANALYTICS_MIGRATIONS
 
 def test_migration_and_export_spec_shape(db: Database) -> None:
     assert [version for version, _ in ANALYTICS_MIGRATIONS] == [34]
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     assert set(ANALYTICS_TABLES) <= tables
     for table, columns in ANALYTICS_TABLES.items():
         actual = tuple(str(row["name"]) for row in db.query(f"PRAGMA table_info({table})"))

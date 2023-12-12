@@ -16,10 +16,12 @@ from __future__ import annotations
 from fractions import Fraction
 from typing import Any
 
+from linenloop import arithmetic
 from linenloop import energy_common as ec
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
+from linenloop.records import list_by_status
 
 CATEGORIES = (
     "heat_recovery",
@@ -48,13 +50,13 @@ _SELECT = (
 def capital_recovery_cents(capex_cents: int, lifetime_years: int, discount_bps: int) -> int:
     """Annualised capex via CRF = r(1+r)^n / ((1+r)^n - 1), exact."""
     v.require_int(lifetime_years, "lifetime years", 1, 100)
-    ec.require_bps(discount_bps, "discount rate (bps)", 50000)
+    arithmetic.require_bps(discount_bps, "discount rate (bps)", 50000)
     if discount_bps == 0:
-        return ec.round_div(capex_cents, lifetime_years)
+        return arithmetic.round_div(capex_cents, lifetime_years)
     rate = Fraction(discount_bps, 10000)
     growth = (1 + rate) ** lifetime_years
     annual = Fraction(capex_cents) * rate * growth / (growth - 1)
-    return ec.round_div(annual.numerator, annual.denominator)
+    return arithmetic.round_div(annual.numerator, annual.denominator)
 
 
 def annual_cost_cents(measure: Row, discount_bps: int, energy_millicents_per_kwh: int) -> int:
@@ -74,7 +76,7 @@ def annual_cost_cents(measure: Row, discount_bps: int, energy_millicents_per_kwh
 def cents_per_tonne(annual_cost: int, abatement_kg: int) -> int:
     """Signed MAC: cents per tonne CO2e (kg are milli-tonnes)."""
     v.require_int(abatement_kg, "abatement (kg/year)", 1, 10**12)
-    return ec.round_div(annual_cost * 1000, abatement_kg)
+    return arithmetic.round_div(annual_cost * 1000, abatement_kg)
 
 
 def build_curve(
@@ -176,9 +178,7 @@ def get_measure(db: Database, code: str) -> Row:
 
 
 def list_measures(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
-    cleaned = v.check_listing(limit, status, STATUSES)
-    where, params = (" WHERE m.status = ?", (cleaned,)) if cleaned else ("", ())
-    return db.query(f"{_SELECT}{where} ORDER BY m.code LIMIT ?", (*params, limit))
+    return list_by_status(db, _SELECT, "m", STATUSES, status, limit)
 
 
 @mutation
@@ -300,7 +300,7 @@ def budget_portfolio(
     capacity = budget_cents // scale
     if capacity > 200_000:
         raise ValidationError("budget too large for exact portfolio DP; split by plant")
-    costs = [max(0, ec.ceil_div(int(m["capex_cents"]), scale)) for m in measures]
+    costs = [max(0, arithmetic.ceil_div(int(m["capex_cents"]), scale)) for m in measures]
     values = [int(m["abatement_kg_per_year"]) for m in measures]
     # dp[c] = (kg, chosen indices) best within c scaled dollars.
     dp: list[tuple[int, tuple[int, ...]]] = [(0, ())] * (capacity + 1)
@@ -361,7 +361,7 @@ def interaction_adjusted(measures: list[Row], overlap_bps: int) -> list[Row]:
     a category, each subsequent measure (by code) keeps only
     ``1 - overlap`` of its claimed abatement; first claims stand.
     """
-    ec.require_bps(overlap_bps, "overlap (bps)")
+    arithmetic.require_bps(overlap_bps, "overlap (bps)")
     seen: set[str] = set()
     adjusted: list[Row] = []
     for measure in sorted(measures, key=lambda row: str(row["code"])):

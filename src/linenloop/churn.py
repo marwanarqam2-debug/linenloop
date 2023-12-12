@@ -26,7 +26,7 @@ from linenloop.credit import behaviour, latest_assessment
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.health_history import latest_snapshot
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_customer_assessment
 from linenloop.service_levels import measure_otif
 from linenloop.success_common import churn_band
 
@@ -289,16 +289,7 @@ def assess_churn(
 
 
 def get_assessment(db: Database, code: str) -> Row:
-    row = fetch_by_code(
-        db,
-        "SELECT a.*, cu.code AS customer_code FROM churn_assessments a"
-        " JOIN customers cu ON cu.id = a.customer_id WHERE a.code = ?",
-        code,
-        "churn assessment",
-        "assessment code",
-    )
-    row["factors"] = json.loads(str(row["factors"]))
-    return row
+    return fetch_customer_assessment(db, "churn_assessments", "churn assessment", code)
 
 
 def list_assessments(

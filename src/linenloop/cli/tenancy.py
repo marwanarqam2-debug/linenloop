@@ -50,13 +50,6 @@ def _tenant_update(db: Database, a: Args) -> Result:
     )
 
 
-def _tenant_status(status: str) -> c.Handler:
-    def handle(db: Database, a: Args) -> Result:
-        return tenancy.set_tenant_status(db, c.actor_from(a), a.code, status), 0
-
-    return handle
-
-
 def _tenant_assign(db: Database, a: Args) -> Result:
     result = tenancy_members.assign_entity(
         db, c.actor_from(a), a.tenant, a.kind, a.ref, a.note or "", strict=a.strict
@@ -132,9 +125,21 @@ def _register_tenant(groups: SubParsers) -> None:
                 _tenant_update,
                 ("code", "--name", "--contact-email", "--notes"),
             ),
-            "activate": ("activate a tenant", _tenant_status("active"), ("code",)),
-            "suspend": ("suspend a tenant", _tenant_status("suspended"), ("code",)),
-            "close": ("close an empty tenant", _tenant_status("closed"), ("code",)),
+            "activate": (
+                "activate a tenant",
+                c.status_handler(tenancy.set_tenant_status, "active"),
+                ("code",),
+            ),
+            "suspend": (
+                "suspend a tenant",
+                c.status_handler(tenancy.set_tenant_status, "suspended"),
+                ("code",),
+            ),
+            "close": (
+                "close an empty tenant",
+                c.status_handler(tenancy.set_tenant_status, "closed"),
+                ("code",),
+            ),
             "assign": (
                 "assign an entity to a tenant (exit 1 on related crossings)",
                 _tenant_assign,

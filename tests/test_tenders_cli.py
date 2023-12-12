@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from conftest import ACTOR, Cli
+from conftest import ACTOR, Cli, table_names
 from linenloop.db import Database
 from linenloop.export_spec_tenders import TABLES
 from linenloop.health_tenders import tenders_health_checks
@@ -312,9 +312,7 @@ def test_cli_errors_exit_two_with_codes(cli: Cli, capsys: pytest.CaptureFixture[
 
 
 def test_health_clean_then_dirty(db: Database) -> None:
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = tenders_health_checks(db, tables)
     assert checks and all(check["status"] == "ok" for check in checks)
     # Dirty state the domain refuses to create, seeded raw on purpose:

@@ -17,6 +17,7 @@ round adds the new coded tables to that module's allowlist.
 
 from __future__ import annotations
 
+from linenloop import arithmetic
 from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
@@ -36,12 +37,8 @@ def role_at_least(role: str, minimum: str) -> bool:
     return ROLE_RANK[require_role(role)] >= ROLE_RANK[require_role(minimum, "minimum role")]
 
 
-def bps_of(amount_cents: int, bps: int) -> int:
-    """``bps`` basis points of an amount, half-up away from zero."""
-    numerator = amount_cents * bps
-    if numerator >= 0:
-        return (numerator + 5000) // 10000
-    return -((-numerator + 5000) // 10000)
+# Basis-point amounts delegate to linenloop.arithmetic.
+bps_of = arithmetic.bps_amount
 
 
 def margin_bps(revenue_cents: int, cost_cents: int) -> int:

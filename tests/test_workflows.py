@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from conftest import ACTOR
+from conftest import ACTOR, table_names
 from linenloop import workflows
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
@@ -220,9 +220,7 @@ def test_health_checks_pass_on_seeded_database(db: Database) -> None:
     from linenloop import health_workflow, workflow_seed
 
     workflow_seed.seed_workflows(db, ACTOR)
-    tables = {
-        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = table_names(db)
     checks = health_workflow.workflow_checks(db, tables)
     assert len(checks) == 11
     assert all(check["status"] == "ok" for check in checks)
