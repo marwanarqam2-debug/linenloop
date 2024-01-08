@@ -208,6 +208,17 @@ _CODED_TABLES = frozenset(
         "theatre_cases",
         "outbreaks",
         "stock_quarantines",
+        "occupancy_forecasts",
+        "occupancy_demand_runs",
+        "event_packages",
+        "event_orders",
+        "event_bills",
+        "towel_programmes",
+        "towel_exchange_points",
+        "towel_exchanges",
+        "towel_counts",
+        "season_profiles",
+        "staffing_plans",
     }
 )
 
