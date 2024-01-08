@@ -198,6 +198,16 @@ _CODED_TABLES = frozenset(
         "config_exports",
         "config_change_sets",
         "diagnostics_bundles",
+        "ward_protocols",
+        "compliance_checks",
+        "sterile_pack_types",
+        "sterile_packs",
+        "sterilisation_cycles",
+        "pack_recalls",
+        "procedure_types",
+        "theatre_cases",
+        "outbreaks",
+        "stock_quarantines",
     }
 )
 
