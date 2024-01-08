@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0]
+
+### Added
+
+- Hospital ward linen protocols and compliance checks, sterile pack types/packs/cycles/recalls, theatre procedures and cases with pack allocation, infection outbreaks with stock quarantine and clearance; 50 CLI leaves under `healthcare`, schema v40, export v37.
+
 ## [Unreleased]
 
 ## [0.35.0] - 2023-12-25
