@@ -36,6 +36,7 @@ from linenloop.cli import (
     finance,
     fleet,
     healthcare,
+    hospitality,
     insurance,
     interchange,
     logistics,
@@ -155,6 +156,7 @@ def build_parser() -> argparse.ArgumentParser:
     tenders.register(groups)
     platform.register(groups)
     healthcare.register(groups)
+    hospitality.register(groups)
     system.register_reports(groups)
     return parser
 
