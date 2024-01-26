@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.37.0]
+
+### Added
+
+- Occupancy forecasts and demand runs from room types, banqueting event packages/orders/bills/tasks, spa and pool towel programmes with exchange points and counts, seasonal staffing profiles and derived plans; 50 CLI leaves under `hospitality`, schema v41, export v38.
+
 ## [0.36.0]
 
 ### Added
