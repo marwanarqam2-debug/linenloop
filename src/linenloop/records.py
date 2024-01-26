@@ -219,6 +219,21 @@ _CODED_TABLES = frozenset(
         "towel_counts",
         "season_profiles",
         "staffing_plans",
+        "ppe_categories",
+        "ppe_requirements",
+        "ppe_assets",
+        "ppe_issues",
+        "ppe_inspections",
+        "ppe_fit_tests",
+        "ppe_escalations",
+        "personalisation_specs",
+        "personalisation_orders",
+        "locker_banks",
+        "lockers",
+        "locker_assignments",
+        "collection_rounds",
+        "cost_models",
+        "cost_scenarios",
     }
 )
 
