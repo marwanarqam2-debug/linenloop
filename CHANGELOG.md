@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.38.0]
+
+### Added
+
+- PPE categories, requirements, assets, issues, inspections, fit tests and escalations; garment personalisation specs and orders; locker banks, assignments and collection rounds; home-laundry versus rental cost models and scenarios; 48 CLI leaves under `workwear`, schema v42, export v39.
+
 ## [0.37.0]
 
 ### Added
