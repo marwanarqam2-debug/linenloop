@@ -65,6 +65,7 @@ from linenloop.cli import (
     workflow,
     workforce,
     workshop,
+    workwear,
 )
 from linenloop.cli.common import Handler, actor_from, render
 from linenloop.db import Database
@@ -157,6 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
     platform.register(groups)
     healthcare.register(groups)
     hospitality.register(groups)
+    workwear.register(groups)
     system.register_reports(groups)
     return parser
 

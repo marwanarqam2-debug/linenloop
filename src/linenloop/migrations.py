@@ -38,6 +38,7 @@ from linenloop.migrations_tenders import TENDERS_MIGRATIONS
 from linenloop.migrations_textile import TEXTILE_MIGRATIONS
 from linenloop.migrations_workflow import WORKFLOW_MIGRATIONS
 from linenloop.migrations_workforce import WORKFORCE_MIGRATIONS
+from linenloop.migrations_workwear import WORKWEAR_MIGRATIONS
 
 _EARLY: tuple[tuple[int, str], ...] = (
     (
@@ -358,4 +359,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + PLATFORM_MIGRATIONS
     + HEALTHCARE_MIGRATIONS
     + HOSPITALITY_MIGRATIONS
+    + WORKWEAR_MIGRATIONS
 )

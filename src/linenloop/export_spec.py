@@ -36,6 +36,7 @@ from linenloop import (
     export_spec_textile,
     export_spec_workflow,
     export_spec_workforce,
+    export_spec_workwear,
 )
 
 TABLES: dict[str, tuple[str, ...]] = {
@@ -206,10 +207,11 @@ TABLES.update(export_spec_tenders.TABLES)
 TABLES.update(export_spec_platform.TABLES)
 TABLES.update(export_spec_healthcare.TABLES)
 TABLES.update(export_spec_hospitality.TABLES)
+TABLES.update(export_spec_workwear.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 38
+EXPORT_VERSION = 39
