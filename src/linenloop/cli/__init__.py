@@ -57,6 +57,7 @@ from linenloop.cli import (
     stores,
     subcontract,
     success,
+    supply_chain,
     sustainability,
     system,
     telemetry,
@@ -159,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     healthcare.register(groups)
     hospitality.register(groups)
     workwear.register(groups)
+    supply_chain.register(groups)
     system.register_reports(groups)
     return parser
 
