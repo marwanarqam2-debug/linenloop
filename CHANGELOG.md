@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.0]
+
+### Added
+
+- Dock doors, supplier delivery windows and appointments; cross-dock lanes, shipments, sortation and flow; returns centres with intakes, grading and dispositions; trolley fleet and maintenance; 50 CLI leaves under `supply-chain`, schema v43, export v40.
+
 ## [0.38.0]
 
 ### Added
