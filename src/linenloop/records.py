@@ -234,6 +234,16 @@ _CODED_TABLES = frozenset(
         "collection_rounds",
         "cost_models",
         "cost_scenarios",
+        "dock_doors",
+        "supplier_delivery_windows",
+        "dock_appointments",
+        "crossdock_lanes",
+        "crossdock_shipments",
+        "returns_centres",
+        "returns_intakes",
+        "returns_dispositions",
+        "trolleys",
+        "trolley_maintenance",
     }
 )
 
