@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.40.0]
+
+### Added
+
+- Bank accounts, movements, transfers and liquidity; currencies, FX rates and invoice FX preparation on the USD ledger; payment gateways and settlement reconciliation; dunning policies, runs and payment promises; revenue recognition schedules; 50 CLI leaves under `treasury`, schema v44, export v41.
+
 ## [0.39.0]
 
 ### Added
