@@ -63,6 +63,7 @@ from linenloop.cli import (
     telemetry,
     tenancy,
     tenders,
+    treasury,
     workflow,
     workforce,
     workshop,
@@ -161,6 +162,7 @@ def build_parser() -> argparse.ArgumentParser:
     hospitality.register(groups)
     workwear.register(groups)
     supply_chain.register(groups)
+    treasury.register(groups)
     system.register_reports(groups)
     return parser
 

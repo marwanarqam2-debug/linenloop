@@ -244,6 +244,16 @@ _CODED_TABLES = frozenset(
         "returns_dispositions",
         "trolleys",
         "trolley_maintenance",
+        "bank_accounts",
+        "bank_transfers",
+        "currencies",
+        "payment_gateways",
+        "settlement_batches",
+        "dunning_policies",
+        "dunning_runs",
+        "payment_promises",
+        "revenue_schedules",
+        "revenue_recognition_entries",
     }
 )
 
