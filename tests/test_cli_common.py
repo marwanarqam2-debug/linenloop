@@ -1,0 +1,47 @@
+"""CLI leaf factories: call_handler argument forwarding and exit codes."""
+
+from __future__ import annotations
+
+import argparse
+
+import pytest
+
+from linenloop.cli import common as c
+from linenloop.db import Database
+from linenloop.errors import ValidationError
+
+
+def _args(**kwargs: object) -> argparse.Namespace:
+    return argparse.Namespace(actor="ops", **kwargs)
+
+
+def test_call_handler_forwards_actor_and_money(db: Database) -> None:
+    seen: list[object] = []
+
+    def fn(db_: Database, actor: str, code: str, amount_cents: int) -> dict[str, object]:
+        seen.extend([db_ is db, actor, code, amount_cents])
+        return {"code": code}
+
+    handler = c.call_handler(fn, "code", "amount", actor=True, money=("amount",))
+    result, status = handler(db, _args(code="HTL-01", amount="12.34"))
+    assert (result, status) == ({"code": "HTL-01"}, 0)
+    assert seen == [True, "ops", "HTL-01", 1234]
+
+
+def test_call_handler_without_actor_and_bad_money(db: Database) -> None:
+    handler = c.call_handler(lambda db_, limit: [limit], "limit")
+    assert handler(db, _args(limit=5)) == ([5], 0)
+    money = c.call_handler(lambda db_, amount: amount, "amount", money=("amount",))
+    with pytest.raises(ValidationError):
+        money(db, _args(amount="1.234"))
+
+
+def test_call_handler_negative_conventions(db: Database) -> None:
+    flagged = c.call_handler(lambda db_: {"below": True}, negative_key="below")
+    assert flagged(db, _args())[1] == 1
+    clear = c.call_handler(lambda db_: {"below": False}, negative_key="below")
+    assert clear(db, _args())[1] == 0
+    rows = c.call_handler(lambda db_: [{"code": "X"}], negative_rows=True)
+    assert rows(db, _args())[1] == 1
+    empty = c.call_handler(lambda db_: [], negative_rows=True)
+    assert empty(db, _args())[1] == 0
