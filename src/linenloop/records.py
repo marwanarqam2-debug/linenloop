@@ -477,6 +477,65 @@ def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -
     return row
 
 
+def insert_coded(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    values: dict[str, object],
+    detail: dict[str, object] | None = None,
+) -> int:
+    """Insert one coded row and audit its creation; return the row id.
+
+    Every entity creator repeats the same tail -- build an INSERT from
+    a column list, bind the values, audit ``<entity>.create`` -- so it
+    lives here once. Column names are validated plain identifiers
+    because they cannot be bound parameters; values always are. The
+    audit detail defaults to the row's code when it carries one.
+    Entity-specific validation runs before this call, in the owning
+    module, exactly as with :func:`record_status_change`.
+    """
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    columns = tuple(values)
+    if not columns or not all(name.isidentifier() for name in columns):
+        raise StateError(f"insert columns {columns!r} are not plain identifiers")
+    marks = ", ".join("?" for _ in columns)
+    cursor = db.execute(
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
+        tuple(values[name] for name in columns),
+    )
+    row_id = int(cursor.lastrowid or 0)
+    if detail is None:
+        code = values.get("code")
+        detail = {"code": code} if isinstance(code, str) else {}
+    db.audit(actor, f"{entity}.create", entity, row_id, detail)
+    return row_id
+
+
+def create_coded(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    label: str,
+    values: dict[str, object],
+    detail: dict[str, object] | None = None,
+) -> int:
+    """Refuse a duplicate code, then insert and audit the new row.
+
+    The full creator tail for coded entities: uniqueness check against
+    ``values["code"]``, insert, ``<entity>.create`` audit. Returns the
+    new row id; the caller re-fetches through its own getter so joined
+    or derived fields are shaped in exactly one place.
+    """
+    code = values.get("code")
+    if not isinstance(code, str) or not code:
+        raise StateError(f"create_coded for {table} needs a non-blank code value")
+    ensure_new_code(db, table, code, label)
+    return insert_coded(db, actor, table, entity, values, detail)
+
+
 def column_tuple(names: str) -> tuple[str, ...]:
     """Column names from a space-separated declaration.
 

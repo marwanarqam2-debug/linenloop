@@ -6,8 +6,8 @@ import pytest
 from tests.conftest import make_customer
 
 from linenloop import records
-from linenloop.db import Database
-from linenloop.errors import StateError, ValidationError
+from linenloop.db import Database, utc_now
+from linenloop.errors import ConflictError, StateError, ValidationError
 
 _SELECT = "SELECT c.code, c.status FROM customers c"
 
@@ -62,3 +62,52 @@ def test_list_coded_still_lists_by_code(db: Database) -> None:
     assert [row["code"] for row in rows] == ["HTL-01", "HTL-02", "HTL-03"]
     with pytest.raises(StateError):
         records.list_coded(db, "audit_log", 500)
+
+
+def _customer_values(code: str) -> dict[str, object]:
+    return {"code": code, "name": "Delta", "kind": "hotel", "created_at": utc_now()}
+
+
+def test_create_coded_inserts_and_audits(db: Database) -> None:
+    row_id = records.create_coded(
+        db, "ops", "customers", "customer", "customer", _customer_values("HTL-09")
+    )
+    row = db.query_one("SELECT code, status FROM customers WHERE id = ?", (row_id,))
+    assert row == {"code": "HTL-09", "status": "active"}
+    audit = db.query_one(
+        "SELECT actor, action, entity, entity_id, detail FROM audit_log ORDER BY id DESC"
+    )
+    assert audit is not None
+    assert audit["actor"] == "ops"
+    assert audit["action"] == "customer.create"
+    assert audit["entity_id"] == row_id
+    assert '"HTL-09"' in str(audit["detail"])
+
+
+def test_create_coded_refuses_duplicate_and_bad_shapes(db: Database) -> None:
+    _seed(db)
+    with pytest.raises(ConflictError):
+        records.create_coded(
+            db, "ops", "customers", "customer", "customer", _customer_values("HTL-01")
+        )
+    with pytest.raises(StateError):
+        records.create_coded(db, "ops", "customers", "customer", "customer", {"name": "x"})
+    with pytest.raises(StateError):
+        records.insert_coded(db, "ops", "audit_log", "audit", {"code": "X-1"})
+    with pytest.raises(StateError):
+        records.insert_coded(db, "ops", "customers", "customer", {"code; DROP": "X-1"})
+    with pytest.raises(StateError):
+        records.insert_coded(db, "ops", "customers", "customer", {})
+
+
+def test_insert_coded_explicit_detail_wins(db: Database) -> None:
+    records.insert_coded(
+        db,
+        "ops",
+        "customers",
+        "customer",
+        _customer_values("HTL-10"),
+        {"code": "HTL-10", "source": "import"},
+    )
+    audit = db.query_one("SELECT detail FROM audit_log ORDER BY id DESC")
+    assert audit is not None and '"import"' in str(audit["detail"])
