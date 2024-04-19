@@ -213,7 +213,7 @@ def call_handler(
     fn: Callable[..., Any],
     *attrs: str,
     actor: bool = False,
-    money: tuple[str, ...] = (),
+    money: tuple[str | tuple[str, str], ...] = (),
     negative_key: str | None = None,
     negative_rows: bool = False,
 ) -> Handler:
@@ -230,10 +230,17 @@ def call_handler(
     the same for a non-empty result list.
     """
 
+    labels = {
+        item[0] if isinstance(item, tuple) else item: item[1]
+        if isinstance(item, tuple)
+        else item.replace("_", " ")
+        for item in money
+    }
+
     def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
         values = [
-            parse_cents(getattr(args, attr), attr.replace("_", " "))
-            if attr in money
+            parse_cents(getattr(args, attr), labels[attr])
+            if attr in labels
             else getattr(args, attr)
             for attr in attrs
         ]

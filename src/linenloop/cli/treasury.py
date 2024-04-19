@@ -24,7 +24,6 @@ from linenloop.cli import common as c
 from linenloop.cli import treasury_ops
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -33,94 +32,90 @@ req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT = c.LIMIT_ARG
 
 
-def _bank_add(db: Database, a: Args) -> Result:
-    return treasury.add_bank_account(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        a.bank,
-        a.tail,
-        a.kind,
-        a.currency,
-        parse_cents(a.opening, "opening balance"),
-        parse_cents(a.overdraft, "overdraft limit"),
-        parse_cents(a.minimum, "minimum balance"),
-        a.opened_on,
-    ), 0
+_bank_add = c.call_handler(
+    treasury.add_bank_account,
+    "code",
+    "name",
+    "bank",
+    "tail",
+    "kind",
+    "currency",
+    "opening",
+    "overdraft",
+    "minimum",
+    "opened_on",
+    actor=True,
+    money=(
+        ("opening", "opening balance"),
+        ("overdraft", "overdraft limit"),
+        ("minimum", "minimum balance"),
+    ),
+)
 
 
-def _bank_list(db: Database, a: Args) -> Result:
-    return treasury.list_bank_accounts(db, a.as_of, a.status, a.currency, a.limit), 0
+_bank_list = c.call_handler(treasury.list_bank_accounts, "as_of", "status", "currency", "limit")
 
 
-def _bank_show(db: Database, a: Args) -> Result:
-    return treasury.get_bank_account(db, a.code, a.as_of), 0
+_bank_show = c.call_handler(treasury.get_bank_account, "code", "as_of")
 
 
-def _bank_status(db: Database, a: Args) -> Result:
-    return treasury.set_bank_account_status(db, c.actor_from(a), a.code, a.status, a.on), 0
+_bank_status = c.call_handler(treasury.set_bank_account_status, "code", "status", "on", actor=True)
 
 
-def _movement(db: Database, a: Args) -> Result:
-    return treasury.record_movement(
-        db,
-        c.actor_from(a),
-        a.account,
-        a.kind,
-        parse_cents(a.amount, "movement amount"),
-        a.value_on,
-        a.reference,
-    ), 0
+_movement = c.call_handler(
+    treasury.record_movement,
+    "account",
+    "kind",
+    "amount",
+    "value_on",
+    "reference",
+    actor=True,
+    money=(("amount", "movement amount"),),
+)
 
 
-def _movements(db: Database, a: Args) -> Result:
-    return treasury.list_movements(db, a.account, a.limit, a.kind), 0
+_movements = c.call_handler(treasury.list_movements, "account", "limit", "kind")
 
 
-def _position(db: Database, a: Args) -> Result:
-    result = treasury.cash_position(db, a.as_of)
-    return result, 1 if result["below_minimum"] else 0
+_position = c.call_handler(treasury.cash_position, "as_of", negative_key="below_minimum")
 
 
-def _liquidity(db: Database, a: Args) -> Result:
-    result = treasury_liquidity.liquidity_forecast(
-        db,
-        a.as_of,
-        a.weeks,
-        parse_cents(a.reserve, "reserve"),
-        a.include_deposits,
-    )
-    return result, 1 if result["weeks_below_reserve"] else 0
+_liquidity = c.call_handler(
+    treasury_liquidity.liquidity_forecast,
+    "as_of",
+    "weeks",
+    "reserve",
+    "include_deposits",
+    money=(("reserve", "reserve"),),
+    negative_key="weeks_below_reserve",
+)
 
 
-def _transfer_create(db: Database, a: Args) -> Result:
-    return treasury_transfers.create_transfer(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.from_account,
-        a.to_account,
-        parse_cents(a.amount, "transfer amount"),
-        a.value_on,
-        a.reference,
-    ), 0
+_transfer_create = c.call_handler(
+    treasury_transfers.create_transfer,
+    "code",
+    "from_account",
+    "to_account",
+    "amount",
+    "value_on",
+    "reference",
+    actor=True,
+    money=(("amount", "transfer amount"),),
+)
 
 
-def _transfer_show(db: Database, a: Args) -> Result:
-    return treasury_transfers.get_transfer(db, a.code), 0
+_transfer_show = c.call_handler(treasury_transfers.get_transfer, "code")
 
 
-def _transfer_execute(db: Database, a: Args) -> Result:
-    return treasury_transfers.execute_transfer(db, c.actor_from(a), a.code, a.on), 0
+_transfer_execute = c.call_handler(treasury_transfers.execute_transfer, "code", "on", actor=True)
 
 
-def _transfer_cancel(db: Database, a: Args) -> Result:
-    return treasury_transfers.cancel_transfer(db, c.actor_from(a), a.code, a.reason), 0
+_transfer_cancel = c.call_handler(treasury_transfers.cancel_transfer, "code", "reason", actor=True)
 
 
-def _transfer_reverse(db: Database, a: Args) -> Result:
-    return treasury_transfers.reverse_transfer(db, c.actor_from(a), a.code, a.on, a.reason), 0
+_transfer_reverse = c.call_handler(
+    treasury_transfers.reverse_transfer, "code", "on", "reason", actor=True
+)
 
 
 def _currency_add(db: Database, a: Args) -> Result:
@@ -129,39 +124,33 @@ def _currency_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _fx_rate_add(db: Database, a: Args) -> Result:
-    return currencies.add_fx_rate(
-        db, c.actor_from(a), a.currency, a.effective_on, a.rate, a.source
-    ), 0
+_fx_rate_add = c.call_handler(
+    currencies.add_fx_rate, "currency", "effective_on", "rate", "source", actor=True
+)
 
 
-def _fx_rate_on(db: Database, a: Args) -> Result:
-    return currencies.rate_on(db, a.currency, a.on), 0
+_fx_rate_on = c.call_handler(currencies.rate_on, "currency", "on")
 
 
-def _fx_convert(db: Database, a: Args) -> Result:
-    return currencies.convert(db, a.currency, parse_cents(a.amount, "usd amount"), a.on), 0
+_fx_convert = c.call_handler(
+    currencies.convert, "currency", "amount", "on", money=(("amount", "usd amount"),)
+)
 
 
-def _invoice_fx_assign(db: Database, a: Args) -> Result:
-    return invoice_fx.assign_invoice_currency(
-        db, c.actor_from(a), a.invoice, a.currency, a.as_of
-    ), 0
+_invoice_fx_assign = c.call_handler(
+    invoice_fx.assign_invoice_currency, "invoice", "currency", "as_of", actor=True
+)
 
 
-def _invoice_fx_show(db: Database, a: Args) -> Result:
-    result = invoice_fx.get_invoice_fx(db, a.invoice)
-    return result, 1 if result["stale"] else 0
+_invoice_fx_show = c.call_handler(invoice_fx.get_invoice_fx, "invoice", negative_key="stale")
 
 
-def _fx_revalue(db: Database, a: Args) -> Result:
-    result = invoice_fx.revaluation_report(db, a.as_of)
-    return result, 1 if result["stale_invoices"] else 0
+_fx_revalue = c.call_handler(invoice_fx.revaluation_report, "as_of", negative_key="stale_invoices")
 
 
-def _fx_stale(db: Database, a: Args) -> Result:
-    result = finance2_reports.stale_fx_rates(db, a.as_of, a.max_age_days)
-    return result, 1 if result["stale_currencies"] else 0
+_fx_stale = c.call_handler(
+    finance2_reports.stale_fx_rates, "as_of", "max_age_days", negative_key="stale_currencies"
+)
 
 
 def _register_bank(group: SubParsers) -> None:
