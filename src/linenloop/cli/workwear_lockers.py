@@ -30,18 +30,17 @@ def _bank_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _locker_generate(db: Database, a: Args) -> Result:
-    return locker_banks.generate_lockers(
-        db,
-        c.actor_from(a),
-        a.bank,
-        a.prefix,
-        a.first_number,
-        a.count,
-        a.compartment_kind,
-        a.capacity_pieces,
-        width=a.width,
-    ), 0
+_locker_generate = c.call_handler(
+    locker_banks.generate_lockers,
+    "bank",
+    "prefix",
+    "first_number",
+    "count",
+    "compartment_kind",
+    "capacity_pieces",
+    actor=True,
+    kw={"width": "width"},
+)
 
 
 def _assign(db: Database, a: Args) -> Result:
@@ -56,22 +55,20 @@ def _assign(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _round_create(db: Database, a: Args) -> Result:
-    return locker_rounds.create_round(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.scheduled_on,
-        collector_code=a.collector,
-    ), 0
+_round_create = c.call_handler(
+    locker_rounds.create_round,
+    "code",
+    "customer",
+    "site",
+    "scheduled_on",
+    actor=True,
+    kw={"collector_code": "collector"},
+)
 
 
-def _round_line(db: Database, a: Args) -> Result:
-    return locker_rounds.add_round_line(
-        db, c.actor_from(a), a.code, a.locker, a.kind, a.planned_pieces
-    ), 0
+_round_line = c.call_handler(
+    locker_rounds.add_round_line, "code", "locker", "kind", "planned_pieces", actor=True
+)
 
 
 def _round_line_complete(db: Database, a: Args) -> Result:

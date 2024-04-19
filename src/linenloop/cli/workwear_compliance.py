@@ -20,9 +20,9 @@ req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
 
 
-def _compliance(db: Database, a: Args) -> Result:
-    row = ppe_compliance.wearer_compliance(db, a.wearer, a.as_of)
-    return row, 0 if row["compliant"] else 1
+_compliance = c.call_handler(
+    ppe_compliance.wearer_compliance, "wearer", "as_of", negative_key="compliant"
+)
 
 
 def _site_compliance(db: Database, a: Args) -> Result:
