@@ -45,3 +45,20 @@ def test_call_handler_negative_conventions(db: Database) -> None:
     assert rows(db, _args())[1] == 1
     empty = c.call_handler(lambda db_: [], negative_rows=True)
     assert empty(db, _args())[1] == 0
+
+
+def test_call_handler_keyword_forwards(db: Database) -> None:
+    def fn(db_: Database, actor: str, code: str, *, site_code: str, fee_cents: int) -> tuple:
+        return actor, code, site_code, fee_cents
+
+    handler = c.call_handler(
+        fn,
+        "code",
+        actor=True,
+        kw={"site_code": "site"},
+        money_kw={"fee_cents": ("fee", "fee")},
+    )
+    assert handler(db, _args(code="P-1", site="S-1", fee="2.50")) == (
+        ("ops", "P-1", "S-1", 250),
+        0,
+    )

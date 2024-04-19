@@ -34,20 +34,18 @@ def _codes(text: str | None) -> list[str]:
     return codes
 
 
-def _case_schedule(db: Database, a: Args) -> Result:
-    return theatre_scheduling.schedule_case(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.procedure,
-        a.scheduled_at,
-        a.theatre,
-        a.case_ref,
-        urgency=a.urgency,
-        estimated_minutes=a.estimated_minutes,
-    ), 0
+_case_schedule = c.call_handler(
+    theatre_scheduling.schedule_case,
+    "code",
+    "customer",
+    "site",
+    "procedure",
+    "scheduled_at",
+    "theatre",
+    "case_ref",
+    actor=True,
+    kw={"urgency": "urgency", "estimated_minutes": "estimated_minutes"},
+)
 
 
 def _case_complete(db: Database, a: Args) -> Result:

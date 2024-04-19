@@ -40,26 +40,27 @@ def _status_leaf(
     return handle
 
 
-def _protocol_create(db: Database, a: Args) -> Result:
-    return ward_protocols.create_protocol(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.ward_type,
-        a.name,
-        a.program,
-        a.beds,
-        a.change_hours,
-        a.turnaround_hours,
-        a.effective_from,
-        site_code=a.site,
-        barrier_required=a.barrier,
-        sterile_required=a.sterile,
-        enhanced=a.enhanced,
-        surcharge_cents_per_kg=parse_cents(a.surcharge, "surcharge"),
-        audit_interval_days=a.audit_days,
-    ), 0
+_protocol_create = c.call_handler(
+    ward_protocols.create_protocol,
+    "code",
+    "customer",
+    "ward_type",
+    "name",
+    "program",
+    "beds",
+    "change_hours",
+    "turnaround_hours",
+    "effective_from",
+    actor=True,
+    kw={
+        "site_code": "site",
+        "barrier_required": "barrier",
+        "sterile_required": "sterile",
+        "enhanced": "enhanced",
+        "audit_interval_days": "audit_days",
+    },
+    money_kw={"surcharge_cents_per_kg": ("surcharge", "surcharge")},
+)
 
 
 def _compliance_run(db: Database, a: Args) -> Result:

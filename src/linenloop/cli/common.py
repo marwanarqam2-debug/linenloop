@@ -214,6 +214,8 @@ def call_handler(
     *attrs: str,
     actor: bool = False,
     money: tuple[str | tuple[str, str], ...] = (),
+    kw: dict[str, str] | None = None,
+    money_kw: dict[str, tuple[str, str]] | None = None,
     negative_key: str | None = None,
     negative_rows: bool = False,
 ) -> Handler:
@@ -244,7 +246,10 @@ def call_handler(
             else getattr(args, attr)
             for attr in attrs
         ]
-        result = fn(db, actor_from(args), *values) if actor else fn(db, *values)
+        kwargs: dict[str, Any] = {param: getattr(args, attr) for param, attr in (kw or {}).items()}
+        for param, (attr, label) in (money_kw or {}).items():
+            kwargs[param] = parse_cents(getattr(args, attr), label)
+        result = fn(db, actor_from(args), *values, **kwargs) if actor else fn(db, *values, **kwargs)
         if negative_key is not None and isinstance(result, dict) and result.get(negative_key):
             return result, 1
         if negative_rows and isinstance(result, list) and result:
