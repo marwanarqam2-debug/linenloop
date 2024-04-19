@@ -29,8 +29,6 @@ from linenloop.cli import (
     hospitality_seasons,
     hospitality_towels,
 )
-from linenloop.cli.common import Args, Result
-from linenloop.db import Database
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -40,68 +38,68 @@ LIMIT = c.LIMIT_ARG
 PERIOD = c.PERIOD_ARGS
 
 
-def _forecast_create(db: Database, a: Args) -> Result:
-    return occupancy.create_forecast(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.plant,
-        a.name,
-        a.period_start,
-        a.period_end,
-        a.source,
-        a.confidence_bps,
-    ), 0
+_forecast_create = c.call_handler(
+    occupancy.create_forecast,
+    "code",
+    "customer",
+    "site",
+    "plant",
+    "name",
+    "period_start",
+    "period_end",
+    "source",
+    "confidence_bps",
+    actor=True,
+)
 
 
-def _forecast_line(db: Database, a: Args) -> Result:
-    return occupancy.set_forecast_line(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.room_type,
-        a.stay_date,
-        a.occupied_rooms,
-        a.arrivals,
-        a.departures,
-        a.guests,
-        a.changeover_bps,
-    ), 0
+_forecast_line = c.call_handler(
+    occupancy.set_forecast_line,
+    "code",
+    "room_type",
+    "stay_date",
+    "occupied_rooms",
+    "arrivals",
+    "departures",
+    "guests",
+    "changeover_bps",
+    actor=True,
+)
 
 
-def _actual_record(db: Database, a: Args) -> Result:
-    return occupancy_actuals.record_actual(
-        db,
-        c.actor_from(a),
-        a.customer,
-        a.site,
-        a.room_type,
-        a.stay_date,
-        a.occupied_rooms,
-        a.arrivals,
-        a.departures,
-        a.guests,
-        a.source,
-    ), 0
+_actual_record = c.call_handler(
+    occupancy_actuals.record_actual,
+    "customer",
+    "site",
+    "room_type",
+    "stay_date",
+    "occupied_rooms",
+    "arrivals",
+    "departures",
+    "guests",
+    "source",
+    actor=True,
+)
 
 
-def _variance(db: Database, a: Args) -> Result:
-    result = occupancy_variance.forecast_variance(db, a.code)
-    return result, 1 if result["missing_actuals"] else 0
+_variance = c.call_handler(
+    occupancy_variance.forecast_variance, "code", negative_key="missing_actuals"
+)
 
 
-def _accuracy(db: Database, a: Args) -> Result:
-    result = occupancy_variance.forecast_accuracy(
-        db, a.customer, a.site, a.period_start, a.period_end
-    )
-    return result, 1 if result["missing_actuals"] else 0
+_accuracy = c.call_handler(
+    occupancy_variance.forecast_accuracy,
+    "customer",
+    "site",
+    "period_start",
+    "period_end",
+    negative_key="missing_actuals",
+)
 
 
-def _shortages(db: Database, a: Args) -> Result:
-    result = occupancy_demand.demand_shortages(db, a.code)
-    return result, 1 if result["shortage_items"] else 0
+_shortages = c.call_handler(
+    occupancy_demand.demand_shortages, "code", negative_key="shortage_items"
+)
 
 
 def _register_occupancy(group: SubParsers) -> None:

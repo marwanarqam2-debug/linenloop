@@ -21,29 +21,29 @@ req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT = c.LIMIT_ARG
 
 
-def _event_create(db: Database, a: Args) -> Result:
-    return event_orders.create_event(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.plant,
-        a.name,
-        a.kind,
-        a.venue,
-        a.starts_at,
-        a.ends_at,
-        a.setup_at,
-        a.teardown_at,
-        a.guests,
-        package_code=a.package,
-        contract_code=a.contract,
-        setup_fee_cents=parse_cents(a.setup_fee, "setup fee"),
-        teardown_fee_cents=parse_cents(a.teardown_fee, "teardown fee"),
-        damage_fee_cents=parse_cents(a.damage_fee, "damage fee per piece"),
-        base_price_cents=parse_cents(a.base_price, "base price per guest"),
-    ), 0
+_event_create = c.call_handler(
+    event_orders.create_event,
+    "code",
+    "customer",
+    "site",
+    "plant",
+    "name",
+    "kind",
+    "venue",
+    "starts_at",
+    "ends_at",
+    "setup_at",
+    "teardown_at",
+    "guests",
+    actor=True,
+    kw={"package_code": "package", "contract_code": "contract"},
+    money_kw={
+        "setup_fee_cents": ("setup_fee", "setup fee"),
+        "teardown_fee_cents": ("teardown_fee", "teardown fee"),
+        "damage_fee_cents": ("damage_fee", "damage fee per piece"),
+        "base_price_cents": ("base_price", "base price per guest"),
+    },
+)
 
 
 def _outstanding(db: Database, a: Args) -> Result:

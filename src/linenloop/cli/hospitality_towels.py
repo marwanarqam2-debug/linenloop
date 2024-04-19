@@ -22,47 +22,43 @@ req, int_arg = c.required, c.integer
 PERIOD = c.PERIOD_ARGS
 
 
-def _programme_create(db: Database, a: Args) -> Result:
-    return towel_programmes.create_programme(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.plant,
-        a.name,
-        a.kind,
-        a.max_loss_bps,
-        a.expected_daily_issues,
-        a.exchange_cadence_days,
-        a.starts_on,
-        ends_on=a.ends_on,
-    ), 0
+_programme_create = c.call_handler(
+    towel_programmes.create_programme,
+    "code",
+    "customer",
+    "site",
+    "plant",
+    "name",
+    "kind",
+    "max_loss_bps",
+    "expected_daily_issues",
+    "exchange_cadence_days",
+    "starts_on",
+    actor=True,
+    kw={"ends_on": "ends_on"},
+)
 
 
-def _exchange(db: Database, a: Args) -> Result:
-    return towel_exchanges.record_exchange(
-        db,
-        c.actor_from(a),
-        a.point,
-        a.item,
-        a.on,
-        a.clean_issued,
-        a.soiled_returned,
-        a.damaged_returned,
-        a.lost_reported,
-        a.guests_served,
-    ), 0
+_exchange = c.call_handler(
+    towel_exchanges.record_exchange,
+    "point",
+    "item",
+    "on",
+    "clean_issued",
+    "soiled_returned",
+    "damaged_returned",
+    "lost_reported",
+    "guests_served",
+    actor=True,
+)
 
 
-def _balances(db: Database, a: Args) -> Result:
-    result = towel_reports.pool_balances(db, a.code)
-    return result, 1 if result["below_min_items"] else 0
+_balances = c.call_handler(towel_reports.pool_balances, "code", negative_key="below_min_items")
 
 
-def _loss(db: Database, a: Args) -> Result:
-    result = towel_reports.loss_report(db, a.period_start, a.period_end, a.programme)
-    return result, 1 if result["breaches"] else 0
+_loss = c.call_handler(
+    towel_reports.loss_report, "period_start", "period_end", "programme", negative_key="breaches"
+)
 
 
 def _count_decide(db: Database, a: Args) -> Result:
