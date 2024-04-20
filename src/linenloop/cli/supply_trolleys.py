@@ -20,21 +20,21 @@ req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
 
 
-def _trolley_add(db: Database, a: Args) -> Result:
-    return trolleys.add_trolley(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.kind,
-        a.home_plant,
-        a.name,
-        a.capacity_pieces,
-        a.capacity_grams,
-        parse_cents(a.purchase_cost, "purchase cost"),
-        a.acquired_on,
-        a.useful_life_months,
-        a.service_interval_days,
-    ), 0
+_trolley_add = c.call_handler(
+    trolleys.add_trolley,
+    "code",
+    "kind",
+    "home_plant",
+    "name",
+    "capacity_pieces",
+    "capacity_grams",
+    "purchase_cost",
+    "acquired_on",
+    "useful_life_months",
+    "service_interval_days",
+    actor=True,
+    money=(("purchase_cost", "purchase cost"),),
+)
 
 
 def _trolley_move(db: Database, a: Args) -> Result:
