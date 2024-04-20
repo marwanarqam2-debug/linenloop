@@ -21,7 +21,7 @@ LIMIT = c.LIMIT_ARG
 
 
 _compliance = c.call_handler(
-    ppe_compliance.wearer_compliance, "wearer", "as_of", negative_key="compliant"
+    ppe_compliance.wearer_compliance, "wearer", "as_of", negative_unless_key="compliant"
 )
 
 

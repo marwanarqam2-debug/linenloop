@@ -62,3 +62,10 @@ def test_call_handler_keyword_forwards(db: Database) -> None:
         ("ops", "P-1", "S-1", 250),
         0,
     )
+
+
+def test_call_handler_negative_unless_key(db: Database) -> None:
+    ok = c.call_handler(lambda db_: {"compliant": True}, negative_unless_key="compliant")
+    assert ok(db, _args())[1] == 0
+    bad = c.call_handler(lambda db_: {"compliant": False}, negative_unless_key="compliant")
+    assert bad(db, _args())[1] == 1

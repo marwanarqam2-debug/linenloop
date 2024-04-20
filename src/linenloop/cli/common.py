@@ -217,6 +217,7 @@ def call_handler(
     kw: dict[str, str] | None = None,
     money_kw: dict[str, tuple[str, str]] | None = None,
     negative_key: str | None = None,
+    negative_unless_key: str | None = None,
     negative_rows: bool = False,
 ) -> Handler:
     """Adapt a domain call to a leaf by naming the arguments it takes.
@@ -251,6 +252,12 @@ def call_handler(
             kwargs[param] = parse_cents(getattr(args, attr), label)
         result = fn(db, actor_from(args), *values, **kwargs) if actor else fn(db, *values, **kwargs)
         if negative_key is not None and isinstance(result, dict) and result.get(negative_key):
+            return result, 1
+        if (
+            negative_unless_key is not None
+            and isinstance(result, dict)
+            and not result.get(negative_unless_key)
+        ):
             return result, 1
         if negative_rows and isinstance(result, list) and result:
             return result, 1
