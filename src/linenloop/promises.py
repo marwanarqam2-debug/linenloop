@@ -21,7 +21,7 @@ from linenloop.billing import get_invoice
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.finance2_common import require_cents
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import create_coded, fetch_by_code, list_select
 
 PROMISE_STATUSES = ("active", "kept", "broken", "cancelled")
 PROMISE_CHANNELS = ("phone", "email", "letter", "portal", "in_person", "other")
@@ -84,31 +84,27 @@ def record_promise(
             f"invoice {invoice_code} has {broken['n']} broken promise(s);"
             " a new promise needs an override reason"
         )
-    ensure_new_code(db, "payment_promises", code, "payment promise")
-    cursor = db.execute(
-        "INSERT INTO payment_promises (code, invoice_id, amount_cents,"
-        " balance_at_promise_cents, promised_on, grace_days, channel, contact,"
-        " override_reason, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            invoice["id"],
-            amount,
-            int(invoice["balance_cents"]),
-            promised.isoformat(),
-            grace_days,
-            channel,
-            v.optional_text(contact, "contact", 100),
-            v.optional_text(override_reason, "override reason"),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "promise.record",
+        "payment_promises",
         "payment_promise",
-        int(cursor.lastrowid or 0),
+        "payment promise",
+        {
+            "code": code,
+            "invoice_id": invoice["id"],
+            "amount_cents": amount,
+            "balance_at_promise_cents": int(invoice["balance_cents"]),
+            "promised_on": promised.isoformat(),
+            "grace_days": grace_days,
+            "channel": channel,
+            "contact": v.optional_text(contact, "contact", 100),
+            "override_reason": v.optional_text(override_reason, "override reason"),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "invoice": invoice_code, "amount_cents": amount},
+        action="promise.record",
     )
     return get_promise(db, code)
 

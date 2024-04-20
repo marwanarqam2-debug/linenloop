@@ -484,6 +484,7 @@ def insert_coded(
     entity: str,
     values: dict[str, object],
     detail: dict[str, object] | None = None,
+    action: str | None = None,
 ) -> int:
     """Insert one coded row and audit its creation; return the row id.
 
@@ -509,7 +510,7 @@ def insert_coded(
     if detail is None:
         code = values.get("code")
         detail = {"code": code} if isinstance(code, str) else {}
-    db.audit(actor, f"{entity}.create", entity, row_id, detail)
+    db.audit(actor, action or f"{entity}.create", entity, row_id, detail)
     return row_id
 
 
@@ -521,6 +522,7 @@ def create_coded(
     label: str,
     values: dict[str, object],
     detail: dict[str, object] | None = None,
+    action: str | None = None,
 ) -> int:
     """Refuse a duplicate code, then insert and audit the new row.
 
@@ -533,7 +535,7 @@ def create_coded(
     if not isinstance(code, str) or not code:
         raise StateError(f"create_coded for {table} needs a non-blank code value")
     ensure_new_code(db, table, code, label)
-    return insert_coded(db, actor, table, entity, values, detail)
+    return insert_coded(db, actor, table, entity, values, detail, action)
 
 
 def column_tuple(names: str) -> tuple[str, ...]:

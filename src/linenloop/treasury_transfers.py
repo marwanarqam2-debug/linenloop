@@ -18,7 +18,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.finance2_common import require_cents
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import create_coded, fetch_by_code, list_select
 from linenloop.treasury import balance_cents
 
 TRANSFER_STATUSES = ("pending", "executed", "cancelled", "reversed")
@@ -78,27 +78,22 @@ def create_transfer(
             raise StateError(f"bank account {account['code']} is closed")
         if day < v.parse_date(str(account["opened_on"]), "opened date"):
             raise ValidationError(f"value date {day} is before {account['code']} opened")
-    ensure_new_code(db, "bank_transfers", code, "bank transfer")
-    cursor = db.execute(
-        "INSERT INTO bank_transfers (code, from_account_id, to_account_id,"
-        " amount_cents, value_on, reference, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            source["id"],
-            target["id"],
-            amount,
-            day.isoformat(),
-            v.require_text(reference, "reference", 100),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "bank_transfer.create",
+        "bank_transfers",
         "bank_transfer",
-        int(cursor.lastrowid or 0),
+        "bank transfer",
+        {
+            "code": code,
+            "from_account_id": source["id"],
+            "to_account_id": target["id"],
+            "amount_cents": amount,
+            "value_on": day.isoformat(),
+            "reference": v.require_text(reference, "reference", 100),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "amount_cents": amount},
     )
     return get_transfer(db, code)

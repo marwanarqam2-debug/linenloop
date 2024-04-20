@@ -30,7 +30,7 @@ from linenloop.platform_common import (
     read_bounded_text,
     sha256_text,
 )
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import create_coded, ensure_new_code, fetch_by_code, list_select
 
 GATEWAY_STATUSES = ("active", "retired")
 SETTLEMENT_FORMATS = ("csv", "json")
@@ -70,25 +70,22 @@ def add_gateway(
     code = v.require_code(code)
     v.require_int(fee_bps, "fee basis points", 0, 10000)
     require_cents(fee_tolerance_cents, "fee tolerance", minimum=0)
-    ensure_new_code(db, "payment_gateways", code, "payment gateway")
-    cursor = db.execute(
-        "INSERT INTO payment_gateways (code, name, fee_bps, fee_tolerance_cents,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            fee_bps,
-            fee_tolerance_cents,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "gateway.add",
+        "payment_gateways",
         "payment_gateway",
-        int(cursor.lastrowid or 0),
-        {"code": code},
+        "payment gateway",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "fee_bps": fee_bps,
+            "fee_tolerance_cents": fee_tolerance_cents,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="gateway.add",
     )
     return get_gateway(db, code)
 

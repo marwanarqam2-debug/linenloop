@@ -28,7 +28,7 @@ from linenloop.finance2_common import (
     require_currency_code,
     usd_cents_to_minor,
 )
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import create_coded, fetch_by_code, list_select
 
 CURRENCY_STATUSES = ("active", "retired")
 _SELECT = "SELECT * FROM currencies"
@@ -51,20 +51,23 @@ def add_currency(
     v.require_int(minor_exponent, "minor exponent", 0, 3)
     if code == "USD" and minor_exponent != 2:
         raise ValidationError("USD minor exponent is 2 (cents); the ledger base is fixed")
-    ensure_new_code(db, "currencies", code, "currency")
-    cursor = db.execute(
-        "INSERT INTO currencies (code, name, minor_exponent, symbol, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            minor_exponent,
-            v.optional_text(symbol, "symbol", 8),
-            actor,
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "currencies",
+        "currency",
+        "currency",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "minor_exponent": minor_exponent,
+            "symbol": v.optional_text(symbol, "symbol", 8),
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="currency.add",
     )
-    db.audit(actor, "currency.add", "currency", int(cursor.lastrowid or 0), {"code": code})
     return get_currency(db, code)
 
 
