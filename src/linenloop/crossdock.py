@@ -15,7 +15,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_select,
     record_status_change,
@@ -96,28 +96,26 @@ def add_lane(
     for door in (inbound, outbound):
         if int(door["plant_id"]) != int(plant["id"]):
             raise ConflictError(f"dock door {door['code']} is not at plant {plant_code}")
-    ensure_new_code(db, "crossdock_lanes", code, "cross-dock lane")
-    cursor = db.execute(
-        "INSERT INTO crossdock_lanes (code, plant_id, name, inbound_door_id,"
-        " outbound_door_id, max_pallets, target_dwell_minutes, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            plant["id"],
-            v.require_text(name, "name"),
-            inbound["id"],
-            outbound["id"],
-            sc.require_quantity(max_pallets, "max pallets", 1, 10000),
-            sc.require_quantity(target_dwell_minutes, "target dwell minutes", 5, 10080),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "crossdock_lane.add",
+        "crossdock_lanes",
         "crossdock_lane",
-        int(cursor.lastrowid or 0),
-        {"code": code},
+        "cross-dock lane",
+        {
+            "code": code,
+            "plant_id": plant["id"],
+            "name": v.require_text(name, "name"),
+            "inbound_door_id": inbound["id"],
+            "outbound_door_id": outbound["id"],
+            "max_pallets": sc.require_quantity(max_pallets, "max pallets", 1, 10000),
+            "target_dwell_minutes": sc.require_quantity(
+                target_dwell_minutes, "target dwell minutes", 5, 10080
+            ),
+            "created_at": utc_now(),
+        },
+        None,
+        action="crossdock_lane.add",
     )
     return get_lane(db, code)
 
@@ -261,37 +259,30 @@ def create_shipment(
     route = sc.route_ref(db, route_code) if route_code else None
     if route is not None and route["status"] not in ("planned", "dispatched"):
         raise ConflictError(f"route {route_code} is {route['status']}")
-    ensure_new_code(db, "crossdock_shipments", code, "cross-dock shipment")
-    cursor = db.execute(
-        "INSERT INTO crossdock_shipments (code, lane_id, source_kind, supplier_id,"
-        " customer_id, transfer_id, appointment_id, destination_kind,"
-        " destination_customer_id, destination_plant_id, route_id, expected_at,"
-        " pallets, weight_grams, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            lane["id"],
-            source_kind,
-            sc.optional_ref_id(supplier),
-            sc.optional_ref_id(customer),
-            sc.optional_ref_id(transfer),
-            sc.optional_ref_id(appointment),
-            destination_kind,
-            sc.optional_ref_id(dest_customer),
-            sc.optional_ref_id(dest_plant),
-            sc.optional_ref_id(route),
-            sc.format_moment(expected),
-            pallets,
-            sc.require_quantity(weight_grams, "weight grams", 0, 100_000_000),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "crossdock_shipment.create",
+        "crossdock_shipments",
         "crossdock_shipment",
-        int(cursor.lastrowid or 0),
+        "cross-dock shipment",
+        {
+            "code": code,
+            "lane_id": lane["id"],
+            "source_kind": source_kind,
+            "supplier_id": sc.optional_ref_id(supplier),
+            "customer_id": sc.optional_ref_id(customer),
+            "transfer_id": sc.optional_ref_id(transfer),
+            "appointment_id": sc.optional_ref_id(appointment),
+            "destination_kind": destination_kind,
+            "destination_customer_id": sc.optional_ref_id(dest_customer),
+            "destination_plant_id": sc.optional_ref_id(dest_plant),
+            "route_id": sc.optional_ref_id(route),
+            "expected_at": sc.format_moment(expected),
+            "pallets": pallets,
+            "weight_grams": sc.require_quantity(weight_grams, "weight grams", 0, 100000000),
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "lane": lane_code},
     )
     return get_shipment(db, code)

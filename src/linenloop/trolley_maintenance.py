@@ -16,7 +16,7 @@ from linenloop import trolleys
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.records import check_transition, ensure_new_code, list_select
+from linenloop.records import check_transition, create_coded, list_select
 
 ACTIONS = ("lost", "found", "write_off", "retire")
 MAINTENANCE_KINDS = ("service", "repair", "inspection")
@@ -134,25 +134,22 @@ def schedule_maintenance(
         raise ConflictError(
             f"trolley {trolley_code} already has open maintenance {open_rows['code']}"
         )
-    ensure_new_code(db, "trolley_maintenance", code, "trolley maintenance")
-    cursor = db.execute(
-        "INSERT INTO trolley_maintenance (code, trolley_id, kind, scheduled_on,"
-        " notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            trolley["id"],
-            kind,
-            scheduled.isoformat(),
-            v.optional_text(notes, "notes"),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "trolley_maintenance.schedule",
         "trolley_maintenance",
-        int(cursor.lastrowid or 0),
+        "trolley_maintenance",
+        "trolley maintenance",
+        {
+            "code": code,
+            "trolley_id": trolley["id"],
+            "kind": kind,
+            "scheduled_on": scheduled.isoformat(),
+            "notes": v.optional_text(notes, "notes"),
+            "created_at": utc_now(),
+        },
         {"code": code, "trolley": trolley_code},
+        action="trolley_maintenance.schedule",
     )
     return get_maintenance(db, code)
 

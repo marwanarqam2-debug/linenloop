@@ -16,7 +16,7 @@ from linenloop import supply_common as sc
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import create_coded, fetch_by_code
 
 DIRECTIONS = ("inbound", "outbound")
 SOURCE_KINDS = (
@@ -296,40 +296,36 @@ def book_appointment(
         sc.optional_ref_id(supplier),
         None,
     )
-    ensure_new_code(db, "dock_appointments", code, "dock appointment")
-    cursor = db.execute(
-        "INSERT INTO dock_appointments (code, door_id, direction, source_kind,"
-        " supplier_id, customer_id, carrier_id, vehicle_id, purchase_order_id,"
-        " transfer_id, route_id, vehicle_registration, scheduled_start,"
-        " scheduled_end, pallets, pieces, weight_grams, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            door["id"],
-            direction,
-            source_kind,
-            sc.optional_ref_id(supplier),
-            sc.optional_ref_id(customer),
-            sc.optional_ref_id(carrier),
-            sc.optional_ref_id(vehicle),
-            sc.optional_ref_id(order),
-            sc.optional_ref_id(transfer),
-            sc.optional_ref_id(route),
-            v.optional_text(vehicle_registration, "vehicle registration", 50),
-            sc.format_moment(start),
-            sc.format_moment(end),
-            pallets,
-            pieces,
-            weight_grams,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "dock_appointment.book",
+        "dock_appointments",
         "dock_appointment",
-        int(cursor.lastrowid or 0),
+        "dock appointment",
+        {
+            "code": code,
+            "door_id": door["id"],
+            "direction": direction,
+            "source_kind": source_kind,
+            "supplier_id": sc.optional_ref_id(supplier),
+            "customer_id": sc.optional_ref_id(customer),
+            "carrier_id": sc.optional_ref_id(carrier),
+            "vehicle_id": sc.optional_ref_id(vehicle),
+            "purchase_order_id": sc.optional_ref_id(order),
+            "transfer_id": sc.optional_ref_id(transfer),
+            "route_id": sc.optional_ref_id(route),
+            "vehicle_registration": v.optional_text(
+                vehicle_registration, "vehicle registration", 50
+            ),
+            "scheduled_start": sc.format_moment(start),
+            "scheduled_end": sc.format_moment(end),
+            "pallets": pallets,
+            "pieces": pieces,
+            "weight_grams": weight_grams,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "door": door_code},
+        action="dock_appointment.book",
     )
     return get_appointment(db, code)

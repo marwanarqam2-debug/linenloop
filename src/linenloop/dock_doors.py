@@ -18,7 +18,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_select,
     record_status_change,
@@ -59,25 +59,31 @@ def add_door(
             f"dock door {code} closes at {close_time} before it opens at {open_time};"
             " overnight doors are not supported"
         )
-    ensure_new_code(db, "dock_doors", code, "dock door")
-    cursor = db.execute(
-        "INSERT INTO dock_doors (code, plant_id, name, kind, open_time, close_time,"
-        " max_pallets, max_weight_grams, detention_cents_per_quarter, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            plant["id"],
-            v.require_text(name, "name"),
-            kind,
-            v.require_time(open_time, "open time"),
-            v.require_time(close_time, "close time"),
-            sc.require_quantity(max_pallets, "max pallets", 1, 1000),
-            sc.require_quantity(max_weight_grams, "max weight grams", 1, 100_000_000),
-            sc.require_cents(detention_cents_per_quarter, "detention cents per quarter"),
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "dock_doors",
+        "dock_door",
+        "dock door",
+        {
+            "code": code,
+            "plant_id": plant["id"],
+            "name": v.require_text(name, "name"),
+            "kind": kind,
+            "open_time": v.require_time(open_time, "open time"),
+            "close_time": v.require_time(close_time, "close time"),
+            "max_pallets": sc.require_quantity(max_pallets, "max pallets", 1, 1000),
+            "max_weight_grams": sc.require_quantity(
+                max_weight_grams, "max weight grams", 1, 100000000
+            ),
+            "detention_cents_per_quarter": sc.require_cents(
+                detention_cents_per_quarter, "detention cents per quarter"
+            ),
+            "created_at": utc_now(),
+        },
+        None,
+        action="dock_door.add",
     )
-    db.audit(actor, "dock_door.add", "dock_door", int(cursor.lastrowid or 0), {"code": code})
     return get_door(db, code)
 
 
