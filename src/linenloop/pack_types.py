@@ -13,14 +13,13 @@ from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.healthcare_common import (
     STERILISATION_METHODS,
     count_rows,
-    insert_row,
     move_status,
     require_cents,
     require_count,
     upsert_line,
 )
 from linenloop.items import get_item
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 
 PACK_TYPE_STATUSES = ("draft", "active", "retired")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -62,9 +61,11 @@ def create_pack_type(
     if high <= low:
         raise ValidationError("storage maximum must exceed storage minimum")
     ensure_new_code(db, "sterile_pack_types", code, "sterile pack type")
-    type_id = insert_row(
+    insert_coded(
         db,
+        actor,
         "sterile_pack_types",
+        "sterile_pack_type",
         {
             "code": code,
             "name": v.require_text(name, "name"),
@@ -77,8 +78,9 @@ def create_pack_type(
             "created_by": actor,
             "created_at": utc_now(),
         },
+        None,
+        action="pack_type.create",
     )
-    db.audit(actor, "pack_type.create", "sterile_pack_type", type_id, {"code": code})
     return get_pack_type(db, code)
 
 

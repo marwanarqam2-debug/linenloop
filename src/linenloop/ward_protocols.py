@@ -14,7 +14,6 @@ from linenloop.healthcare_common import (
     STERILE_WARDS,
     WARD_TYPES,
     count_rows,
-    insert_row,
     move_status,
     require_cents,
     require_count,
@@ -24,7 +23,7 @@ from linenloop.healthcare_common import (
     upsert_line,
 )
 from linenloop.items import WASH_PROGRAMS, get_item
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 
 PROTOCOL_STATUSES = ("draft", "active", "suspended", "retired")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -84,9 +83,11 @@ def create_protocol(
         raise ValidationError("only an enhanced protocol carries a surcharge")
     customer, site = resolve_hospital(db, customer_code, site_code)
     ensure_new_code(db, "ward_protocols", code, "ward protocol")
-    protocol_id = insert_row(
+    insert_coded(
         db,
+        actor,
         "ward_protocols",
+        "ward_protocol",
         {
             "code": code,
             "customer_id": int(customer["id"]),
@@ -112,8 +113,9 @@ def create_protocol(
             "created_by": actor,
             "created_at": utc_now(),
         },
+        None,
+        action="protocol.create",
     )
-    db.audit(actor, "protocol.create", "ward_protocol", protocol_id, {"code": code})
     return get_protocol(db, code)
 
 

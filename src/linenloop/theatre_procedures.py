@@ -11,14 +11,13 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.healthcare_common import (
     count_rows,
-    insert_row,
     move_status,
     require_count,
     require_flag,
     upsert_line,
 )
 from linenloop.pack_types import get_pack_type
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 
 SPECIALTIES = (
     "general_surgery",
@@ -71,9 +70,11 @@ def create_procedure(
 ) -> Row:
     code = v.require_code(code, "procedure code")
     ensure_new_code(db, "procedure_types", code, "procedure type")
-    procedure_id = insert_row(
+    insert_coded(
         db,
+        actor,
         "procedure_types",
+        "procedure_type",
         {
             "code": code,
             "name": v.require_text(name, "name"),
@@ -83,8 +84,9 @@ def create_procedure(
             "created_by": actor,
             "created_at": utc_now(),
         },
+        None,
+        action="procedure.create",
     )
-    db.audit(actor, "procedure.create", "procedure_type", procedure_id, {"code": code})
     return get_procedure(db, code)
 
 
