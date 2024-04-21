@@ -17,7 +17,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError, ValidationError
 from linenloop.event_orders import get_event
 from linenloop.hospitality_common import derived_code, require_count, require_moment
-from linenloop.records import fetch_by_code, list_select
+from linenloop.records import fetch_by_code, insert_coded, list_select
 
 TASK_KINDS = ("delivery", "setup", "teardown", "collection", "other")
 TASK_STATUSES = ("pending", "done", "cancelled")
@@ -69,16 +69,20 @@ def add_task(
     scheduled = require_moment(scheduled_at, "scheduled at")
     require_count(crew_size, "crew size", 1, 100)
     code = derived_code(db, "event_tasks", "TSK")
-    cursor = db.execute(
-        "INSERT INTO event_tasks (code, order_id, kind, scheduled_at, crew_size,"
-        " notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (code, order["id"], kind, scheduled, crew_size, v.optional_text(notes, "notes"), utc_now()),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "event_task.create",
+        "event_tasks",
         "event_task",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "order_id": order["id"],
+            "kind": kind,
+            "scheduled_at": scheduled,
+            "crew_size": crew_size,
+            "notes": v.optional_text(notes, "notes"),
+            "created_at": utc_now(),
+        },
         {"code": code, "event": event_code, "kind": kind},
     )
     return get_task(db, code)

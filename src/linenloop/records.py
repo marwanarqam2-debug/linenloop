@@ -217,6 +217,7 @@ _CODED_TABLES = frozenset(
         "towel_exchange_points",
         "towel_exchanges",
         "towel_counts",
+        "event_tasks",
         "season_profiles",
         "staffing_plans",
         "ppe_categories",
