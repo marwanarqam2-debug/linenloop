@@ -22,6 +22,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
 )
 
@@ -110,27 +111,22 @@ def create_order(
     if int(spec["max_chars"]) == 0 and not logo_ref:
         raise ValidationError(f"spec {spec_code} carries no text; a logo reference is required")
     due = w.parse_day(due_on, "due date")
-    cursor = db.execute(
-        "INSERT INTO personalisation_orders (code, spec_id, customer_id,"
-        " item_id, contract_id, logo_ref, due_on, requested_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            spec["id"],
-            spec["customer_id"],
-            item["id"],
-            contract["id"] if contract else None,
-            logo_ref,
-            due.isoformat(),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "personalisation_order.create",
+        "personalisation_orders",
         "personalisation_order",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "spec_id": spec["id"],
+            "customer_id": spec["customer_id"],
+            "item_id": item["id"],
+            "contract_id": contract["id"] if contract else None,
+            "logo_ref": logo_ref,
+            "due_on": due.isoformat(),
+            "requested_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "spec": spec_code, "item": item_code},
     )
     return get_order(db, code)

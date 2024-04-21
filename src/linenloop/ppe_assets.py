@@ -24,6 +24,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
 )
 
@@ -124,30 +125,26 @@ def add_asset(
         if clash is not None:
             raise ConflictError(f"serial {serial} already registered as asset {clash['code']}")
     next_inspection = w.day_plus(made, int(category["inspection_interval_days"]))
-    cursor = db.execute(
-        "INSERT INTO ppe_assets (code, category_id, item_id, piece_id, serial,"
-        " size_label, manufactured_on, expires_on, next_inspection_on,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            category["id"],
-            item_id,
-            piece_id,
-            serial,
-            v.optional_text(size_label, "size label", 20),
-            made.isoformat(),
-            expires.isoformat(),
-            next_inspection,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "ppe_asset.add",
+        "ppe_assets",
         "ppe_asset",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "category_id": category["id"],
+            "item_id": item_id,
+            "piece_id": piece_id,
+            "serial": serial,
+            "size_label": v.optional_text(size_label, "size label", 20),
+            "manufactured_on": made.isoformat(),
+            "expires_on": expires.isoformat(),
+            "next_inspection_on": next_inspection,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "category": category_code, "expires_on": expires.isoformat()},
+        action="ppe_asset.add",
     )
     return get_asset(db, code)
 

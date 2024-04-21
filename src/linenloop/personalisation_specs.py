@@ -21,6 +21,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
 )
 
@@ -99,33 +100,28 @@ def add_spec(
     chars = w.require_count(max_chars, "max chars", 0, 200)
     if method == "embroidery" and chars > width // 4:
         raise ValidationError(f"embroidery at {width}mm wide holds at most {width // 4} characters")
-    cursor = db.execute(
-        "INSERT INTO personalisation_specs (code, customer_id, name, method,"
-        " placement, width_mm, height_mm, colours, max_chars, setup_cents,"
-        " unit_cents, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            v.require_text(name, "name"),
-            method,
-            v.require_choice(placement, PLACEMENTS, "placement"),
-            width,
-            height,
-            require_colours(colours),
-            chars,
-            w.require_cents(setup_cents, "setup price"),
-            w.require_cents(unit_cents, "unit price"),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "personalisation_spec.add",
+        "personalisation_specs",
         "personalisation_spec",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "name": v.require_text(name, "name"),
+            "method": method,
+            "placement": v.require_choice(placement, PLACEMENTS, "placement"),
+            "width_mm": width,
+            "height_mm": height,
+            "colours": require_colours(colours),
+            "max_chars": chars,
+            "setup_cents": w.require_cents(setup_cents, "setup price"),
+            "unit_cents": w.require_cents(unit_cents, "unit price"),
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "method": method},
+        action="personalisation_spec.add",
     )
     return get_spec(db, code)
 

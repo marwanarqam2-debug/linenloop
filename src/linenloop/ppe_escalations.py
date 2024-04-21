@@ -22,6 +22,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
 )
 from linenloop.uniforms import get_wearer
@@ -106,29 +107,25 @@ def open_escalation(
         raise StateError(
             f"escalation {clash['code']} is already open for this wearer, category and reason"
         )
-    cursor = db.execute(
-        "INSERT INTO ppe_escalations (code, wearer_id, category_id,"
-        " reason_kind, severity, opened_on, due_on, assigned_staff_id,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            wearer["id"],
-            category["id"],
-            reason_kind,
-            chosen,
-            opened.isoformat(),
-            due.isoformat(),
-            assigned["id"] if assigned else None,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "ppe_escalation.open",
+        "ppe_escalations",
         "ppe_escalation",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "wearer_id": wearer["id"],
+            "category_id": category["id"],
+            "reason_kind": reason_kind,
+            "severity": chosen,
+            "opened_on": opened.isoformat(),
+            "due_on": due.isoformat(),
+            "assigned_staff_id": assigned["id"] if assigned else None,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "wearer": wearer_code, "reason": reason_kind},
+        action="ppe_escalation.open",
     )
     return get_escalation(db, code)
 

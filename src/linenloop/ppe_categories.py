@@ -20,6 +20,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
     record_status_change,
 )
@@ -79,28 +80,24 @@ def add_category(
     )
     if service is not None and service < interval:
         raise StateError("max service days must cover at least one inspection interval")
-    cursor = db.execute(
-        "INSERT INTO ppe_categories (code, name, body_area, standard_ref,"
-        " inspection_interval_days, max_service_days, requires_fit_test,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            v.require_choice(body_area, BODY_AREAS, "body area"),
-            v.optional_text(standard_ref, "standard reference", 100),
-            interval,
-            service,
-            1 if requires_fit_test else 0,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "ppe_category.add",
+        "ppe_categories",
         "ppe_category",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "body_area": v.require_choice(body_area, BODY_AREAS, "body area"),
+            "standard_ref": v.optional_text(standard_ref, "standard reference", 100),
+            "inspection_interval_days": interval,
+            "max_service_days": service,
+            "requires_fit_test": 1 if requires_fit_test else 0,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "body_area": body_area},
+        action="ppe_category.add",
     )
     return get_category(db, code)
 
@@ -222,30 +219,26 @@ def add_requirement(
             f"requirement {clash['code']} already covers this scope"
             f" for category {category_code} in that period"
         )
-    cursor = db.execute(
-        "INSERT INTO ppe_requirements (code, customer_id, site_id, contract_id,"
-        " category_id, department, min_quantity, effective_from, effective_to,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            site["id"] if site else None,
-            contract["id"] if contract else None,
-            category["id"],
-            department,
-            quantity,
-            starts.isoformat(),
-            ends.isoformat() if ends else None,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "ppe_requirement.add",
+        "ppe_requirements",
         "ppe_requirement",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "site_id": site["id"] if site else None,
+            "contract_id": contract["id"] if contract else None,
+            "category_id": category["id"],
+            "department": department,
+            "min_quantity": quantity,
+            "effective_from": starts.isoformat(),
+            "effective_to": ends.isoformat() if ends else None,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "category": category_code},
+        action="ppe_requirement.add",
     )
     return get_requirement(db, code)
 
