@@ -111,3 +111,17 @@ def test_insert_coded_explicit_detail_wins(db: Database) -> None:
     )
     audit = db.query_one("SELECT detail FROM audit_log ORDER BY id DESC")
     assert audit is not None and '"import"' in str(audit["detail"])
+
+
+def test_child_row_helpers_allowlist(db: Database) -> None:
+    allowed = frozenset({"customers"})
+    row_id = records.insert_child(db, "customers", _customer_values("HTL-11"), allowed)
+    records.update_child(db, "customers", row_id, {"name": "Renamed"}, allowed)
+    row = db.query_one("SELECT name FROM customers WHERE id = ?", (row_id,))
+    assert row == {"name": "Renamed"}
+    with pytest.raises(StateError):
+        records.insert_child(db, "audit_log", {"code": "X"}, allowed)
+    with pytest.raises(StateError):
+        records.update_child(db, "customers", row_id, {"name; DROP": "x"}, allowed)
+    with pytest.raises(StateError):
+        records.upsert_child(db, "audit_log", {"id": 1}, {"code": "X"}, allowed)

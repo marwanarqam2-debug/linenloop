@@ -549,3 +549,60 @@ def column_tuple(names: str) -> tuple[str, ...]:
     if not columns or not all(name.isidentifier() for name in columns):
         raise StateError(f"column list {names!r} is not plain identifiers")
     return columns
+
+
+def _checked_child(table: str, values: dict[str, object], allowed: frozenset[str]) -> list[str]:
+    if table not in allowed:
+        raise StateError(f"table {table} is not an allowed child table")
+    columns = list(values)
+    if not columns or not all(column.isidentifier() for column in columns):
+        raise StateError(f"column list {columns!r} is not plain identifiers")
+    return columns
+
+
+def insert_child(
+    db: Database, table: str, values: dict[str, object], allowed: frozenset[str]
+) -> int:
+    """Insert one child/line row from a column mapping; return its id.
+
+    Child rows carry no code and no audit entry of their own -- the
+    parent mutation is audited -- but the insert shape repeats in
+    every vertical. The caller passes its closed table allowlist
+    because identifiers cannot be bound parameters; values always are.
+    """
+    columns = _checked_child(table, values, allowed)
+    marks = ", ".join("?" for _ in columns)
+    cursor = db.execute(
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
+        tuple(values[column] for column in columns),
+    )
+    return int(cursor.lastrowid or 0)
+
+
+def update_child(
+    db: Database, table: str, row_id: int, values: dict[str, object], allowed: frozenset[str]
+) -> None:
+    """Update named columns of one child row by id (allowlisted table)."""
+    columns = _checked_child(table, values, allowed)
+    sets = ", ".join(f"{column} = ?" for column in columns)
+    db.execute(
+        f"UPDATE {table} SET {sets} WHERE id = ?",  # noqa: S608
+        (*[values[column] for column in columns], row_id),
+    )
+
+
+def upsert_child(
+    db: Database,
+    table: str,
+    keys: dict[str, object],
+    values: dict[str, object],
+    allowed: frozenset[str],
+) -> None:
+    """Insert or replace a line row keyed by its natural key columns."""
+    merged = {**keys, **values}
+    columns = _checked_child(table, merged, allowed)
+    marks = ", ".join("?" for _ in columns)
+    db.execute(
+        f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
+        tuple(merged[column] for column in columns),
+    )

@@ -15,7 +15,7 @@ from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, utc_now
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import check_transition
+from linenloop.records import check_transition, insert_child, update_child, upsert_child
 from linenloop.sites import get_site
 
 WARD_TYPES = (
@@ -123,44 +123,19 @@ def date_of(moment: str, field: str) -> date:
     return parse_moment_text(moment, field).date()
 
 
-def _checked_table(table: str) -> str:
-    if table not in _TABLES:
-        raise StateError(f"table {table} is not a healthcare table")
-    return table
-
-
-def _checked_columns(values: dict[str, Any]) -> list[str]:
-    columns = list(values)
-    if not columns or not all(column.isidentifier() for column in columns):
-        raise StateError(f"column list {columns!r} is not plain identifiers")
-    return columns
-
-
 def insert_row(db: Database, table: str, values: dict[str, Any]) -> int:
-    """Insert one healthcare row from a column mapping; return its id."""
-    columns = _checked_columns(values)
-    marks = ", ".join("?" for _ in columns)
-    sql = f"INSERT INTO {_checked_table(table)} ({', '.join(columns)}) VALUES ({marks})"  # noqa: S608
-    cursor = db.execute(sql, tuple(values[column] for column in columns))
-    return int(cursor.lastrowid or 0)
+    """Insert one healthcare row; table checked against the allowlist."""
+    return insert_child(db, table, values, _TABLES)
 
 
 def update_row(db: Database, table: str, row_id: int, values: dict[str, Any]) -> None:
     """Update named columns of one healthcare row by id."""
-    columns = _checked_columns(values)
-    sets = ", ".join(f"{column} = ?" for column in columns)
-    sql = f"UPDATE {_checked_table(table)} SET {sets} WHERE id = ?"  # noqa: S608
-    db.execute(sql, (*[values[column] for column in columns], row_id))
+    update_child(db, table, row_id, values, _TABLES)
 
 
 def upsert_line(db: Database, table: str, keys: dict[str, Any], values: dict[str, Any]) -> None:
     """Insert or replace a line row keyed by its natural key columns."""
-    columns = _checked_columns({**keys, **values})
-    marks = ", ".join("?" for _ in columns)
-    merged = {**keys, **values}
-    sql = f"INSERT OR REPLACE INTO {_checked_table(table)}"
-    sql += f" ({', '.join(columns)}) VALUES ({marks})"
-    db.execute(sql, tuple(merged[column] for column in columns))
+    upsert_child(db, table, keys, values, _TABLES)
 
 
 def move_status(
