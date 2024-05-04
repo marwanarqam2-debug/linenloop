@@ -8,7 +8,7 @@ that hotel through domain functions, never raw inserts.
 
 from __future__ import annotations
 
-from conftest import ACTOR, Cli, make_customer, make_item, make_plant
+from conftest import ACTOR, Cli, make_customer_site, make_item, make_plant
 from linenloop import (
     event_lifecycle,
     event_orders,
@@ -22,14 +22,12 @@ from linenloop import (
     towel_programmes,
 )
 from linenloop.db import Database
-from linenloop.sites import add_site
 
 OTHER = "pat"
 
 
 def seed_hotel(db: Database) -> None:
-    make_customer(db)
-    add_site(db, ACTOR, "HTL-01", "north", "North Wing")
+    make_customer_site(db)
     make_plant(db, daily_capacity_grams=500000)
     make_item(db, weight_grams=650)
     make_item(db, "TWL-B", "Bath towel", 90, 1200, category="towel", weight_grams=300)

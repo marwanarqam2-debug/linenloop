@@ -8,10 +8,9 @@ a signature change touches this file, not every test module.
 
 from __future__ import annotations
 
-from conftest import ACTOR, make_customer, make_item
+from conftest import ACTOR, make_customer_site, make_item
 from linenloop import locker_banks, personalisation_specs, ppe_assets, ppe_categories
 from linenloop.db import Database, Row
-from linenloop.sites import add_site
 from linenloop.staff import add_staff
 from linenloop.uniforms import add_wearer, set_fitting
 
@@ -41,8 +40,9 @@ MODEL_PARAMS: dict[str, object] = {
 
 def seed_workwear(db: Database) -> None:
     """Customer, site, two wearers with fittings, item, inspector."""
-    make_customer(db, code=CUSTOMER, name="Forge Works", kind="other")
-    add_site(db, ACTOR, CUSTOMER, SITE, "Plant A")
+    make_customer_site(
+        db, code=CUSTOMER, name="Forge Works", kind="other", site=SITE, site_name="Plant A"
+    )
     make_item(
         db,
         code="JKT-01",
