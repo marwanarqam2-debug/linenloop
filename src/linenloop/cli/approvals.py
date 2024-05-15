@@ -34,51 +34,43 @@ def _ap_request(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _ap_decide(db: Database, a: Args) -> Result:
-    return approvals.decide(
-        db, c.actor_from(a), a.code, a.decision, note=a.note, on_behalf_of=a.on_behalf_of
-    ), 0
+_ap_decide = c.call_handler(
+    approvals.decide,
+    "code",
+    "decision",
+    actor=True,
+    kw={"note": "note", "on_behalf_of": "on_behalf_of"},
+)
 
 
-def _ap_withdraw(db: Database, a: Args) -> Result:
-    return approvals.withdraw(db, c.actor_from(a), a.code, a.reason), 0
+_ap_withdraw = c.call_handler(approvals.withdraw, "code", "reason", actor=True)
 
 
-def _ap_show(db: Database, a: Args) -> Result:
-    return approvals.get_request(db, a.code), 0
+_ap_show = c.call_handler(approvals.get_request, "code")
 
 
-def _ap_list(db: Database, a: Args) -> Result:
-    return approvals.list_requests(db, a.status, a.kind, a.requested_by, a.limit), 0
+_ap_list = c.call_handler(approvals.list_requests, "status", "kind", "requested_by", "limit")
 
 
-def _ap_inbox(db: Database, a: Args) -> Result:
-    return inbox.inbox_for(db, a.person, a.as_of), 0
+_ap_inbox = c.call_handler(inbox.inbox_for, "person", "as_of")
 
 
-def _ap_expire(db: Database, a: Args) -> Result:
-    result = approvals.expire_overdue(db, c.actor_from(a), a.as_of)
-    return result, 1 if result["expired"] else 0
+_ap_expire = c.call_handler(approvals.expire_overdue, "as_of", actor=True, negative_key="expired")
 
 
-def _ap_ageing(db: Database, a: Args) -> Result:
-    return inbox.ageing_report(db, a.as_of), 0
+_ap_ageing = c.call_handler(inbox.ageing_report, "as_of")
 
 
-def _ap_workload(db: Database, a: Args) -> Result:
-    return inbox.workload_by_approver(db), 0
+_ap_workload = c.call_handler(inbox.workload_by_approver)
 
 
-def _ap_latency(db: Database, a: Args) -> Result:
-    return inbox.decision_latency(db, a.kind), 0
+_ap_latency = c.call_handler(inbox.decision_latency, "kind")
 
 
-def _ap_rates(db: Database, a: Args) -> Result:
-    return inbox.approval_rates(db), 0
+_ap_rates = c.call_handler(inbox.approval_rates)
 
 
-def _ap_bottlenecks(db: Database, a: Args) -> Result:
-    return inbox.bottleneck_states(db, a.as_of), 0
+_ap_bottlenecks = c.call_handler(inbox.bottleneck_states, "as_of")
 
 
 def _register_approval(groups: SubParsers) -> None:
@@ -134,18 +126,15 @@ def _register_approval(groups: SubParsers) -> None:
 # -- sod ------------------------------------------------------------------
 
 
-def _sod_add(db: Database, a: Args) -> Result:
-    return sod.add_sod_rule(
-        db, c.actor_from(a), a.code, a.kind, a.action_a, a.action_b, a.severity
-    ), 0
+_sod_add = c.call_handler(
+    sod.add_sod_rule, "code", "kind", "action_a", "action_b", "severity", actor=True
+)
 
 
-def _sod_rules(db: Database, a: Args) -> Result:
-    return sod.list_sod_rules(db, a.kind, a.status, a.limit), 0
+_sod_rules = c.call_handler(sod.list_sod_rules, "kind", "status", "limit")
 
 
-def _sod_retire(db: Database, a: Args) -> Result:
-    return sod.retire_sod_rule(db, c.actor_from(a), a.code), 0
+_sod_retire = c.call_handler(sod.retire_sod_rule, "code", actor=True)
 
 
 def _sod_check(db: Database, a: Args) -> Result:
@@ -205,21 +194,16 @@ def _sla_breaches(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _sla_clocks(db: Database, a: Args) -> Result:
-    return sla.sla_clocks(db, a.as_of), 0
+_sla_clocks = c.call_handler(sla.sla_clocks, "as_of")
 
 
-def _sla_escalate(db: Database, a: Args) -> Result:
-    result = sla.run_escalations(db, c.actor_from(a), a.as_of)
-    return result, 1 if result["created"] else 0
+_sla_escalate = c.call_handler(sla.run_escalations, "as_of", actor=True, negative_key="created")
 
 
-def _sla_events(db: Database, a: Args) -> Result:
-    return sla.list_escalations(db, a.ref_kind, a.unacknowledged, a.limit), 0
+_sla_events = c.call_handler(sla.list_escalations, "ref_kind", "unacknowledged", "limit")
 
 
-def _sla_ack(db: Database, a: Args) -> Result:
-    return sla.acknowledge_escalation(db, c.actor_from(a), a.event_id, a.at), 0
+_sla_ack = c.call_handler(sla.acknowledge_escalation, "event_id", "at", actor=True)
 
 
 def _register_sla(groups: SubParsers) -> None:
