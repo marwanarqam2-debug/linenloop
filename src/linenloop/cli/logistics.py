@@ -26,24 +26,21 @@ LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 AS_OF = req("--as-of")
 
 
-def _territory_add(db: Database, a: Args) -> Result:
-    return territories.add_territory(db, c.actor_from(a), a.code, a.name, a.plant), 0
+_territory_add = c.call_handler(territories.add_territory, "code", "name", "plant", actor=True)
 
 
-def _territory_list(db: Database, a: Args) -> Result:
-    return territories.list_territories(db, a.status, a.plant, a.limit), 0
+_territory_list = c.call_handler(territories.list_territories, "status", "plant", "limit")
 
 
-def _territory_assign(db: Database, a: Args) -> Result:
-    return (territories.assign_site(db, c.actor_from(a), a.code, a.customer, a.site), 0)
+_territory_assign = c.call_handler(territories.assign_site, "code", "customer", "site", actor=True)
 
 
-def _territory_unassign(db: Database, a: Args) -> Result:
-    return (territories.unassign_site(db, c.actor_from(a), a.code, a.customer, a.site), 0)
+_territory_unassign = c.call_handler(
+    territories.unassign_site, "code", "customer", "site", actor=True
+)
 
 
-def _territory_sites(db: Database, a: Args) -> Result:
-    return territories.list_territory_sites(db, a.code), 0
+_territory_sites = c.call_handler(territories.list_territory_sites, "code")
 
 
 def _territory_unassigned(db: Database, a: Args) -> Result:
@@ -51,9 +48,9 @@ def _territory_unassigned(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _territory_coverage(db: Database, a: Args) -> Result:
-    result = territories.coverage_report(db, a.as_of)
-    return result, 1 if result["unassigned_site_count"] else 0
+_territory_coverage = c.call_handler(
+    territories.coverage_report, "as_of", negative_key="unassigned_site_count"
+)
 
 
 def _territory_balance(db: Database, a: Args) -> Result:
@@ -61,9 +58,9 @@ def _territory_balance(db: Database, a: Args) -> Result:
     return result, 1 if result["imbalance_bps"] > 2000 else 0
 
 
-def _territory_rebalance(db: Database, a: Args) -> Result:
-    result = territory_rebalance.suggest_rebalance(db, a.as_of, a.max_moves)
-    return result, 1 if result["moves"] else 0
+_territory_rebalance = c.call_handler(
+    territory_rebalance.suggest_rebalance, "as_of", "max_moves", negative_key="moves"
+)
 
 
 def _territory_rebalance_apply(db: Database, a: Args) -> Result:
@@ -125,40 +122,37 @@ def _register_territory(groups: SubParsers) -> None:
     )
 
 
-def _zone_add(db: Database, a: Args) -> Result:
-    return (
-        zones.add_zone(
-            db,
-            c.actor_from(a),
-            a.code,
-            a.name,
-            a.plant,
-            a.min_km_milli,
-            a.max_km_milli,
-            a.fee_cents,
-            a.min_order_cents,
-        ),
-        0,
-    )
+_zone_add = c.call_handler(
+    zones.add_zone,
+    "code",
+    "name",
+    "plant",
+    "min_km_milli",
+    "max_km_milli",
+    "fee_cents",
+    "min_order_cents",
+    actor=True,
+)
 
 
-def _zone_list(db: Database, a: Args) -> Result:
-    return zones.list_zones(db, a.plant, a.status, a.limit), 0
+_zone_list = c.call_handler(zones.list_zones, "plant", "status", "limit")
 
 
-def _zone_classify(db: Database, a: Args) -> Result:
-    result = zones.classify_site(db, a.customer, a.site, a.plant)
-    return result, 0 if result["classified"] else 1
+_zone_classify = c.call_handler(
+    zones.classify_site, "customer", "site", "plant", negative_unless_key="classified"
+)
 
 
-def _zone_classify_all(db: Database, a: Args) -> Result:
-    result = zones.classify_all_sites(db, a.plant)
-    return result, 1 if result["unclassified"] else 0
+_zone_classify_all = c.call_handler(zones.classify_all_sites, "plant", negative_key="unclassified")
 
 
-def _zone_quote(db: Database, a: Args) -> Result:
-    result = zones.quote_delivery(db, a.plant, a.distance_km_milli, a.order_cents)
-    return result, 0 if result["zone_code"] else 1
+_zone_quote = c.call_handler(
+    zones.quote_delivery,
+    "plant",
+    "distance_km_milli",
+    "order_cents",
+    negative_unless_key="zone_code",
+)
 
 
 def _zone_no_coordinates(db: Database, a: Args) -> Result:
@@ -166,9 +160,9 @@ def _zone_no_coordinates(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _zone_revenue(db: Database, a: Args) -> Result:
-    result = zones.zone_revenue_report(db, a.period_start, a.period_end)
-    return result, 1 if result["unclassified_deliveries"] else 0
+_zone_revenue = c.call_handler(
+    zones.zone_revenue_report, "period_start", "period_end", negative_key="unclassified_deliveries"
+)
 
 
 def _register_zone(groups: SubParsers) -> None:
@@ -242,31 +236,25 @@ def _service_schedule(db: Database, a: Args) -> Result:
     )
 
 
-def _service_schedules(db: Database, a: Args) -> Result:
-    return vehicle_maintenance.list_schedules(db, a.vehicle), 0
+_service_schedules = c.call_handler(vehicle_maintenance.list_schedules, "vehicle")
 
 
-def _service_record(db: Database, a: Args) -> Result:
-    return (
-        vehicle_maintenance.record_event(
-            db,
-            c.actor_from(a),
-            a.code,
-            a.vehicle,
-            a.kind,
-            a.performed_on,
-            a.odometer_km,
-            a.cost_cents,
-            a.downtime_hours,
-            a.provider,
-            a.notes,
-        ),
-        0,
-    )
+_service_record = c.call_handler(
+    vehicle_maintenance.record_event,
+    "code",
+    "vehicle",
+    "kind",
+    "performed_on",
+    "odometer_km",
+    "cost_cents",
+    "downtime_hours",
+    "provider",
+    "notes",
+    actor=True,
+)
 
 
-def _service_events(db: Database, a: Args) -> Result:
-    return vehicle_maintenance.list_events(db, a.vehicle, a.kind, a.limit), 0
+_service_events = c.call_handler(vehicle_maintenance.list_events, "vehicle", "kind", "limit")
 
 
 def _service_due(db: Database, a: Args) -> Result:
@@ -324,34 +312,27 @@ def _register_vehicle_service(groups: SubParsers) -> None:
     )
 
 
-def _fuel_record(db: Database, a: Args) -> Result:
-    return (
-        fuel.record_purchase(
-            db,
-            c.actor_from(a),
-            a.code,
-            a.vehicle,
-            a.purchased_on,
-            a.litres_milli,
-            a.cost_cents,
-            a.odometer_km,
-            a.station,
-            a.full_tank,
-        ),
-        0,
-    )
+_fuel_record = c.call_handler(
+    fuel.record_purchase,
+    "code",
+    "vehicle",
+    "purchased_on",
+    "litres_milli",
+    "cost_cents",
+    "odometer_km",
+    "station",
+    "full_tank",
+    actor=True,
+)
 
 
-def _fuel_list(db: Database, a: Args) -> Result:
-    return fuel.list_purchases(db, a.vehicle, a.limit), 0
+_fuel_list = c.call_handler(fuel.list_purchases, "vehicle", "limit")
 
 
-def _fuel_segments(db: Database, a: Args) -> Result:
-    return fuel.consumption_segments(db, a.vehicle), 0
+_fuel_segments = c.call_handler(fuel.consumption_segments, "vehicle")
 
 
-def _fuel_summary(db: Database, a: Args) -> Result:
-    return fuel.consumption_summary(db, a.vehicle), 0
+_fuel_summary = c.call_handler(fuel.consumption_summary, "vehicle")
 
 
 def _fuel_anomalies(db: Database, a: Args) -> Result:
@@ -359,8 +340,7 @@ def _fuel_anomalies(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _fuel_monthly(db: Database, a: Args) -> Result:
-    return fuel.monthly_summary(db, a.period_start, a.period_end, a.vehicle), 0
+_fuel_monthly = c.call_handler(fuel.monthly_summary, "period_start", "period_end", "vehicle")
 
 
 def _register_fuel(groups: SubParsers) -> None:
