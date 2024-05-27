@@ -24,56 +24,52 @@ LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 # --- notify handlers --------------------------------------------------------
 
 
-def _template_add(db: Database, a: Args) -> Result:
-    return notifications.add_template(
-        db, c.actor_from(a), a.code, a.event, a.subject, a.body, a.channel
-    ), 0
+_template_add = c.call_handler(
+    notifications.add_template, "code", "event", "subject", "body", "channel", actor=True
+)
 
 
-def _templates(db: Database, a: Args) -> Result:
-    return notifications.list_templates(db, a.event, a.status, a.limit), 0
+_templates = c.call_handler(notifications.list_templates, "event", "status", "limit")
 
 
-def _rule_add(db: Database, a: Args) -> Result:
-    return notifications.add_rule(
-        db, c.actor_from(a), a.code, a.event, a.template, a.role, a.channel, a.customer, a.lead_days
-    ), 0
+_rule_add = c.call_handler(
+    notifications.add_rule,
+    "code",
+    "event",
+    "template",
+    "role",
+    "channel",
+    "customer",
+    "lead_days",
+    actor=True,
+)
 
 
-def _rules(db: Database, a: Args) -> Result:
-    return notifications.list_rules(db, a.event, a.status, a.limit), 0
+_rules = c.call_handler(notifications.list_rules, "event", "status", "limit")
 
 
-def _overdue(db: Database, a: Args) -> Result:
-    return outbox.notify_overdue(db, c.actor_from(a), a.as_of), 0
+_overdue = c.call_handler(outbox.notify_overdue, "as_of", actor=True)
 
 
-def _outbox_list(db: Database, a: Args) -> Result:
-    return outbox.list_messages(db, a.status, a.customer, a.event, a.limit), 0
+_outbox_list = c.call_handler(outbox.list_messages, "status", "customer", "event", "limit")
 
 
-def _message_show(db: Database, a: Args) -> Result:
-    return outbox.get_message(db, a.code), 0
+_message_show = c.call_handler(outbox.get_message, "code")
 
 
-def _message_sent(db: Database, a: Args) -> Result:
-    return outbox.mark_sent(db, c.actor_from(a), a.code, a.at), 0
+_message_sent = c.call_handler(outbox.mark_sent, "code", "at", actor=True)
 
 
-def _message_failed(db: Database, a: Args) -> Result:
-    return outbox.mark_failed(db, c.actor_from(a), a.code, a.reason), 0
+_message_failed = c.call_handler(outbox.mark_failed, "code", "reason", actor=True)
 
 
-def _notify_delivery(db: Database, a: Args) -> Result:
-    return outbox.notify_delivery(db, c.actor_from(a), a.code), 0
+_notify_delivery = c.call_handler(outbox.notify_delivery, "code", actor=True)
 
 
-def _notify_invoice(db: Database, a: Args) -> Result:
-    return outbox.notify_invoice(db, c.actor_from(a), a.code), 0
+_notify_invoice = c.call_handler(outbox.notify_invoice, "code", actor=True)
 
 
-def _outbox_summary(db: Database, a: Args) -> Result:
-    return outbox.outbox_summary(db), 0
+_outbox_summary = c.call_handler(outbox.outbox_summary)
 
 
 def _register_notify(groups: SubParsers) -> None:
@@ -135,14 +131,12 @@ def _register_notify(groups: SubParsers) -> None:
 # --- document handlers ------------------------------------------------------
 
 
-def _document_generate(db: Database, a: Args) -> Result:
-    return documents.generate_document(
-        db, c.actor_from(a), a.code, a.kind, a.entity, a.format, a.customer
-    ), 0
+_document_generate = c.call_handler(
+    documents.generate_document, "code", "kind", "entity", "format", "customer", actor=True
+)
 
 
-def _document_show(db: Database, a: Args) -> Result:
-    return documents.get_document(db, a.code), 0
+_document_show = c.call_handler(documents.get_document, "code")
 
 
 def _document_preview(db: Database, a: Args) -> Result:
@@ -151,8 +145,7 @@ def _document_preview(db: Database, a: Args) -> Result:
     return {"content": renderers[a.format](document)}, 0
 
 
-def _documents_list(db: Database, a: Args) -> Result:
-    return documents.list_documents(db, a.customer, a.kind, a.limit), 0
+_documents_list = c.call_handler(documents.list_documents, "customer", "kind", "limit")
 
 
 def _register_documents(groups: SubParsers) -> None:
@@ -185,45 +178,45 @@ def _register_documents(groups: SubParsers) -> None:
 # --- service handlers -------------------------------------------------------
 
 
-def _service_add(db: Database, a: Args) -> Result:
-    return service_levels.add_service_level(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.contract,
-        a.otif_target_bps,
-        a.credit_bps_per_point,
-        a.credit_cap_bps,
-    ), 0
+_service_add = c.call_handler(
+    service_levels.add_service_level,
+    "code",
+    "customer",
+    "contract",
+    "otif_target_bps",
+    "credit_bps_per_point",
+    "credit_cap_bps",
+    actor=True,
+)
 
 
-def _service_list(db: Database, a: Args) -> Result:
-    return service_levels.list_service_levels(db, a.limit), 0
+_service_list = c.call_handler(service_levels.list_service_levels, "limit")
 
 
-def _otif(db: Database, a: Args) -> Result:
-    return service_levels.measure_otif(db, a.period_start, a.period_end, a.customer, a.contract), 0
+_otif = c.call_handler(
+    service_levels.measure_otif, "period_start", "period_end", "customer", "contract"
+)
 
 
-def _otif_by_customer(db: Database, a: Args) -> Result:
-    return service_levels.otif_by_customer(db, a.period_start, a.period_end), 0
+_otif_by_customer = c.call_handler(service_levels.otif_by_customer, "period_start", "period_end")
 
 
-def _service_assess(db: Database, a: Args) -> Result:
-    return service_levels.assess_service_credit(
-        db, c.actor_from(a), a.code, a.service_level, a.period_start, a.period_end
-    ), 0
+_service_assess = c.call_handler(
+    service_levels.assess_service_credit,
+    "code",
+    "service_level",
+    "period_start",
+    "period_end",
+    actor=True,
+)
 
 
-def _service_credits(db: Database, a: Args) -> Result:
-    return service_levels.list_service_credits(db, a.status, a.limit), 0
+_service_credits = c.call_handler(service_levels.list_service_credits, "status", "limit")
 
 
-def _service_apply(db: Database, a: Args) -> Result:
-    return service_levels.apply_service_credit(
-        db, c.actor_from(a), a.code, a.invoice, a.credit_note
-    ), 0
+_service_apply = c.call_handler(
+    service_levels.apply_service_credit, "code", "invoice", "credit_note", actor=True
+)
 
 
 def _register_service(groups: SubParsers) -> None:
@@ -270,58 +263,53 @@ def _register_service(groups: SubParsers) -> None:
 # --- case handlers ----------------------------------------------------------
 
 
-def _case_open(db: Database, a: Args) -> Result:
-    return cases.open_case(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.kind,
-        a.subject,
-        a.severity,
-        a.description,
-        a.site,
-        a.delivery,
-        a.invoice,
-        a.assignee,
-        a.opened_at,
-    ), 0
+_case_open = c.call_handler(
+    cases.open_case,
+    "code",
+    "customer",
+    "kind",
+    "subject",
+    "severity",
+    "description",
+    "site",
+    "delivery",
+    "invoice",
+    "assignee",
+    "opened_at",
+    actor=True,
+)
 
 
-def _case_assign(db: Database, a: Args) -> Result:
-    return cases.assign_case(db, c.actor_from(a), a.code, a.assignee), 0
+_case_assign = c.call_handler(cases.assign_case, "code", "assignee", actor=True)
 
 
-def _case_respond(db: Database, a: Args) -> Result:
-    return cases.respond_case(db, c.actor_from(a), a.code, a.note, a.at), 0
+_case_respond = c.call_handler(cases.respond_case, "code", "note", "at", actor=True)
 
 
-def _case_resolve(db: Database, a: Args) -> Result:
-    return cases.resolve_case(db, c.actor_from(a), a.code, a.resolution, a.root_cause, a.at), 0
+_case_resolve = c.call_handler(
+    cases.resolve_case, "code", "resolution", "root_cause", "at", actor=True
+)
 
 
-def _case_reopen(db: Database, a: Args) -> Result:
-    return cases.reopen_case(db, c.actor_from(a), a.code, a.reason), 0
+_case_reopen = c.call_handler(cases.reopen_case, "code", "reason", actor=True)
 
 
-def _case_events(db: Database, a: Args) -> Result:
-    return cases.case_events(db, a.code), 0
+_case_events = c.call_handler(cases.case_events, "code")
 
 
 def _case_breaches(db: Database, a: Args) -> Result:
     return c.negative(cases.sla_breaches(db, a.as_of))
 
 
-def _case_ageing(db: Database, a: Args) -> Result:
-    return cases.case_ageing(db, a.as_of), 0
+_case_ageing = c.call_handler(cases.case_ageing, "as_of")
 
 
-def _case_summary(db: Database, a: Args) -> Result:
-    return cases.case_summary(db, a.period_start, a.period_end), 0
+_case_summary = c.call_handler(cases.case_summary, "period_start", "period_end")
 
 
-def _cases_list(db: Database, a: Args) -> Result:
-    return cases.list_cases(db, a.customer, a.status, a.severity, a.assignee, a.limit), 0
+_cases_list = c.call_handler(
+    cases.list_cases, "customer", "status", "severity", "assignee", "limit"
+)
 
 
 def _register_cases(groups: SubParsers) -> None:
