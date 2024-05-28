@@ -17,18 +17,19 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 
-def _plant_add(db: Database, a: argparse.Namespace) -> tuple[Any, int]:
-    return plants.add_plant(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        address=a.address,
-        latitude=a.latitude,
-        longitude=a.longitude,
-        daily_capacity_grams=a.daily_capacity_grams,
-        make_default=a.default,
-    ), 0
+_plant_add = c.call_handler(
+    plants.add_plant,
+    "code",
+    "name",
+    actor=True,
+    kw={
+        "address": "address",
+        "latitude": "latitude",
+        "longitude": "longitude",
+        "daily_capacity_grams": "daily_capacity_grams",
+        "make_default": "default",
+    },
+)
 
 
 def _register_plants(groups: SubParsers) -> None:

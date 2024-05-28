@@ -17,7 +17,6 @@ from linenloop.cli import common as c
 from linenloop.cli import purchasing_invoices
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -29,46 +28,46 @@ LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 # --- supplier handlers ------------------------------------------------------
 
 
-def _supplier_add(db: Database, a: Args) -> Result:
-    return suppliers.add_supplier(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        email=a.email,
-        phone=a.phone,
-        address=a.address,
-        payment_terms_days=a.payment_terms,
-        lead_time_days=a.lead_time,
-    ), 0
+_supplier_add = c.call_handler(
+    suppliers.add_supplier,
+    "code",
+    "name",
+    actor=True,
+    kw={
+        "email": "email",
+        "phone": "phone",
+        "address": "address",
+        "payment_terms_days": "payment_terms",
+        "lead_time_days": "lead_time",
+    },
+)
 
 
-def _suppliers_list(db: Database, a: Args) -> Result:
-    return suppliers.list_suppliers(db, a.status, a.limit), 0
+_suppliers_list = c.call_handler(suppliers.list_suppliers, "status", "limit")
 
 
-def _product_add(db: Database, a: Args) -> Result:
-    return suppliers.add_supplier_product(
-        db,
-        c.actor_from(a),
-        a.supplier,
-        a.sku,
-        a.name,
-        parse_cents(a.price, "unit price"),
-        unit=a.unit,
-        consumable_code=a.consumable,
-        item_code=a.item,
-        pack_quantity=a.pack_quantity,
-        min_order_quantity=a.min_order,
-    ), 0
+_product_add = c.call_handler(
+    suppliers.add_supplier_product,
+    "supplier",
+    "sku",
+    "name",
+    "price",
+    actor=True,
+    money=(("price", "unit price"),),
+    kw={
+        "unit": "unit",
+        "consumable_code": "consumable",
+        "item_code": "item",
+        "pack_quantity": "pack_quantity",
+        "min_order_quantity": "min_order",
+    },
+)
 
 
-def _products(db: Database, a: Args) -> Result:
-    return suppliers.list_supplier_products(db, a.supplier), 0
+_products = c.call_handler(suppliers.list_supplier_products, "supplier")
 
 
-def _cheapest(db: Database, a: Args) -> Result:
-    return suppliers.cheapest_source(db, a.consumable), 0
+_cheapest = c.call_handler(suppliers.cheapest_source, "consumable")
 
 
 def _register_suppliers(groups: SubParsers) -> None:
@@ -121,37 +120,33 @@ def _register_suppliers(groups: SubParsers) -> None:
 # --- purchase order handlers ------------------------------------------------
 
 
-def _order_create(db: Database, a: Args) -> Result:
-    return purchase_orders.create_purchase_order(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.supplier,
-        plant_code=a.plant,
-        ordered_on=a.ordered,
-        expected_on=a.expected,
-        notes=a.notes,
-    ), 0
+_order_create = c.call_handler(
+    purchase_orders.create_purchase_order,
+    "code",
+    "supplier",
+    actor=True,
+    kw={
+        "plant_code": "plant",
+        "ordered_on": "ordered",
+        "expected_on": "expected",
+        "notes": "notes",
+    },
+)
 
 
-def _order_line(db: Database, a: Args) -> Result:
-    return purchase_orders.add_po_line(db, c.actor_from(a), a.code, a.sku, a.quantity), 0
+_order_line = c.call_handler(purchase_orders.add_po_line, "code", "sku", "quantity", actor=True)
 
 
-def _orders_list(db: Database, a: Args) -> Result:
-    return purchase_orders.list_purchase_orders(db, a.status, a.supplier, a.limit), 0
+_orders_list = c.call_handler(purchase_orders.list_purchase_orders, "status", "supplier", "limit")
 
 
-def _order_lines(db: Database, a: Args) -> Result:
-    return purchase_orders.list_po_lines(db, a.code), 0
+_order_lines = c.call_handler(purchase_orders.list_po_lines, "code")
 
 
-def _order_send(db: Database, a: Args) -> Result:
-    return purchase_orders.send_purchase_order(db, c.actor_from(a), a.code, a.ordered), 0
+_order_send = c.call_handler(purchase_orders.send_purchase_order, "code", "ordered", actor=True)
 
 
-def _order_cancel(db: Database, a: Args) -> Result:
-    return purchase_orders.cancel_purchase_order(db, c.actor_from(a), a.code, a.reason), 0
+_order_cancel = c.call_handler(purchase_orders.cancel_purchase_order, "code", "reason", actor=True)
 
 
 def _orders_overdue(db: Database, a: Args) -> Result:
@@ -218,12 +213,10 @@ def _receipt_record(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _receipts_list(db: Database, a: Args) -> Result:
-    return receipts.list_receipts(db, a.purchase_order), 0
+_receipts_list = c.call_handler(receipts.list_receipts, "purchase_order")
 
 
-def _receipt_lines(db: Database, a: Args) -> Result:
-    return receipts.list_receipt_lines(db, a.code), 0
+_receipt_lines = c.call_handler(receipts.list_receipt_lines, "code")
 
 
 def _register_receipts(groups: SubParsers) -> None:
