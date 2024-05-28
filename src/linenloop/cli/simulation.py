@@ -65,12 +65,10 @@ def _scenario_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _scenario_list(db: Database, a: Args) -> Result:
-    return sim_scenarios.list_scenarios(db, a.kind, a.status, a.limit), 0
+_scenario_list = c.call_handler(sim_scenarios.list_scenarios, "kind", "status", "limit")
 
 
-def _scenario_show(db: Database, a: Args) -> Result:
-    return sim_scenarios.get_scenario(db, a.code), 0
+_scenario_show = c.call_handler(sim_scenarios.get_scenario, "code")
 
 
 def _scenario_clone(db: Database, a: Args) -> Result:
@@ -94,12 +92,10 @@ def _scenario_run(db: Database, a: Args) -> Result:
     return result, 0 if result["status"] == "done" else 1
 
 
-def _run_list(db: Database, a: Args) -> Result:
-    return sim_runs.list_runs(db, a.scenario, a.status, a.limit), 0
+_run_list = c.call_handler(sim_runs.list_runs, "scenario", "status", "limit")
 
 
-def _run_compare(db: Database, a: Args) -> Result:
-    return sim_runs.compare_runs(db, a.run_a, a.run_b), 0
+_run_compare = c.call_handler(sim_runs.compare_runs, "run_a", "run_b")
 
 
 def _plant_run(db: Database, a: Args) -> Result:
@@ -185,10 +181,13 @@ def _backtest(db: Database, a: Args) -> Result:
     return result, 1 if mape is not None and mape > 2000 else 0
 
 
-def _demand_paths(db: Database, a: Args) -> Result:
-    return demand_scenarios.demand_paths_db(
-        db, a.contract, a.item, a.horizon_weeks, paths=a.paths, seed=a.seed
-    ), 0
+_demand_paths = c.call_handler(
+    demand_scenarios.demand_paths_db,
+    "contract",
+    "item",
+    "horizon_weeks",
+    kw={"paths": "paths", "seed": "seed"},
+)
 
 
 def _headroom(db: Database, a: Args) -> Result:
@@ -196,13 +195,15 @@ def _headroom(db: Database, a: Args) -> Result:
     return rows, 1 if any(row["headroom_status"] == "over" for row in rows) else 0
 
 
-def _bottlenecks(db: Database, a: Args) -> Result:
-    return planning_reports.bottleneck_ranking(db, a.limit), 0
+_bottlenecks = c.call_handler(planning_reports.bottleneck_ranking, "limit")
 
 
-def _overview(db: Database, a: Args) -> Result:
-    result = planning_reports.planning_overview(db, a.period_start, a.period_end)
-    return result, 1 if result["plants_over_capacity"] else 0
+_overview = c.call_handler(
+    planning_reports.planning_overview,
+    "period_start",
+    "period_end",
+    negative_key="plants_over_capacity",
+)
 
 
 def register(groups: SubParsers) -> None:

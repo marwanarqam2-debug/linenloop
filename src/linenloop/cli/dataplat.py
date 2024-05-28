@@ -49,12 +49,12 @@ def _definition_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _definition_show(db: Database, a: Args) -> Result:
-    return report_builder.get_report_definition(db, a.code), 0
+_definition_show = c.call_handler(report_builder.get_report_definition, "code")
 
 
-def _definitions_list(db: Database, a: Args) -> Result:
-    return report_builder.list_report_definitions(db, a.dataset, a.status, a.owner, a.limit), 0
+_definitions_list = c.call_handler(
+    report_builder.list_report_definitions, "dataset", "status", "owner", "limit"
+)
 
 
 def _definition_update(db: Database, a: Args) -> Result:
@@ -79,10 +79,9 @@ def _definition_adhoc(db: Database, a: Args) -> Result:
     return result, 1 if result["truncated"] else 0
 
 
-def _definition_clone(db: Database, a: Args) -> Result:
-    return report_builder.clone_report_definition(
-        db, c.actor_from(a), a.code, a.new_code, name=a.name
-    ), 0
+_definition_clone = c.call_handler(
+    report_builder.clone_report_definition, "code", "new_code", actor=True, kw={"name": "name"}
+)
 
 
 def _register_reportdef(groups: SubParsers) -> None:
@@ -135,24 +134,24 @@ def _register_reportdef(groups: SubParsers) -> None:
 # --- reportsched ---------------------------------------------------------
 
 
-def _schedule_add(db: Database, a: Args) -> Result:
-    return report_schedule.create_schedule(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.definition,
-        a.cadence,
-        hour=a.hour,
-        weekday=a.weekday,
-        day_of_month=a.day_of_month,
-        format=a.format,
-        recipients=a.recipients,
-        now=a.now,
-    ), 0
+_schedule_add = c.call_handler(
+    report_schedule.create_schedule,
+    "code",
+    "definition",
+    "cadence",
+    actor=True,
+    kw={
+        "hour": "hour",
+        "weekday": "weekday",
+        "day_of_month": "day_of_month",
+        "format": "format",
+        "recipients": "recipients",
+        "now": "now",
+    },
+)
 
 
-def _schedules_list(db: Database, a: Args) -> Result:
-    return report_schedule.list_schedules(db, a.status, a.limit), 0
+_schedules_list = c.call_handler(report_schedule.list_schedules, "status", "limit")
 
 
 def _schedules_due(db: Database, a: Args) -> Result:
@@ -165,8 +164,9 @@ def _schedules_run_due(db: Database, a: Args) -> Result:
     return rows, 1 if any(row["status"] == "failed" for row in rows) else 0
 
 
-def _schedule_history(db: Database, a: Args) -> Result:
-    return report_schedule.list_runs(db, a.definition, a.schedule, a.status, a.limit), 0
+_schedule_history = c.call_handler(
+    report_schedule.list_runs, "definition", "schedule", "status", "limit"
+)
 
 
 def _schedule_pause(db: Database, a: Args) -> Result:

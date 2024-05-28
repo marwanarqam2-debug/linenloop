@@ -28,19 +28,17 @@ LIMIT = c.LIMIT_ARG
 # --- backup ---------------------------------------------------------------
 
 
-def _backup_register(db: Database, a: Args) -> Result:
-    return backup_drills.register_backup(
-        db, c.actor_from(a), a.code, a.kind, a.path, a.created_at
-    ), 0
+_backup_register = c.call_handler(
+    backup_drills.register_backup, "code", "kind", "path", "created_at", actor=True
+)
 
 
-def _backup_list(db: Database, a: Args) -> Result:
-    return backup_drills.list_backups(db, a.kind, a.status, a.limit), 0
+_backup_list = c.call_handler(backup_drills.list_backups, "kind", "status", "limit")
 
 
-def _backup_verify(db: Database, a: Args) -> Result:
-    result = backup_drills.verify_backup(db, c.actor_from(a), a.code)
-    return result, 0 if result["ok"] else 1
+_backup_verify = c.call_handler(
+    backup_drills.verify_backup, "code", actor=True, negative_unless_key="ok"
+)
 
 
 def _backup_drill(db: Database, a: Args) -> Result:
@@ -64,9 +62,9 @@ def _backup_retention(db: Database, a: Args) -> Result:
     return backup_retention.apply_retention(db, c.actor_from(a), codes, confirm=True), 0
 
 
-def _backup_verify_all(db: Database, a: Args) -> Result:
-    result = backup_retention.verify_all(db, c.actor_from(a), a.kind)
-    return result, 0 if result["ok"] else 1
+_backup_verify_all = c.call_handler(
+    backup_retention.verify_all, "kind", actor=True, negative_unless_key="ok"
+)
 
 
 def _register_backup(groups: SubParsers) -> None:
@@ -174,8 +172,7 @@ def _register_pitr(groups: SubParsers) -> None:
 # --- dbmaint --------------------------------------------------------------
 
 
-def _maint_analyse(db: Database, a: Args) -> Result:
-    return db_maintenance.analyse(db, c.actor_from(a), a.code), 0
+_maint_analyse = c.call_handler(db_maintenance.analyse, "code", actor=True)
 
 
 def _maint_vacuum(db: Database, a: Args) -> Result:
@@ -211,8 +208,7 @@ def _maint_recommend(db: Database, a: Args) -> Result:
     return advice, 1 if any(entry["severity"] == "warn" for entry in advice) else 0
 
 
-def _maint_history(db: Database, a: Args) -> Result:
-    return db_maintenance.list_runs(db, a.op, a.limit), 0
+_maint_history = c.call_handler(db_maintenance.list_runs, "op", "limit")
 
 
 def _register_dbmaint(groups: SubParsers) -> None:
