@@ -25,9 +25,9 @@ LIMIT = c.LIMIT_ARG
 # --- whitespace ------------------------------------------------------------
 
 
-def _gaps(db: Database, a: Args) -> Result:
-    result = whitespace.customer_gaps(db, a.customer, a.min_adoption_bps)
-    return result, 1 if result["gaps"] else 0
+_gaps = c.call_handler(
+    whitespace.customer_gaps, "customer", "min_adoption_bps", negative_key="gaps"
+)
 
 
 def _register_whitespace(groups: SubParsers) -> None:
@@ -127,9 +127,7 @@ def _reference_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _eligibility(db: Database, a: Args) -> Result:
-    result = references.eligibility(db, a.code, a.on)
-    return result, 0 if result["eligible"] else 1
+_eligibility = c.call_handler(references.eligibility, "code", "on", negative_unless_key="eligible")
 
 
 def _visit_request(db: Database, a: Args) -> Result:

@@ -17,10 +17,17 @@ LIMIT = c.LIMIT_ARG
 PERIOD = c.PERIOD_ARGS
 
 
-def _config_add(db: Database, a: Args) -> Result:
-    return health_scores.add_config(
-        db, c.actor_from(a), a.code, a.name, a.otif, a.complaints, a.payment, a.usage, a.engagement
-    ), 0
+_config_add = c.call_handler(
+    health_scores.add_config,
+    "code",
+    "name",
+    "otif",
+    "complaints",
+    "payment",
+    "usage",
+    "engagement",
+    actor=True,
+)
 
 
 def _explain(db: Database, a: Args) -> Result:
@@ -130,9 +137,9 @@ def _fleet(db: Database, a: Args) -> Result:
     return rows, 0
 
 
-def _assess_all(db: Database, a: Args) -> Result:
-    result = churn_reports.assess_all(db, c.actor_from(a), a.code_prefix, a.as_of)
-    return result, 1 if result["high_or_critical"] else 0
+_assess_all = c.call_handler(
+    churn_reports.assess_all, "code_prefix", "as_of", actor=True, negative_key="high_or_critical"
+)
 
 
 def _register_churn(groups: SubParsers) -> None:

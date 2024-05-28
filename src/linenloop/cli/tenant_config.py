@@ -22,16 +22,13 @@ def _keys(db: Database, a: Args) -> Result:
     return tenancy_config.list_config_keys(a.scope), 0
 
 
-def _list(db: Database, a: Args) -> Result:
-    return tenancy_config_reports.list_config_values(db, a.tenant, a.limit), 0
+_list = c.call_handler(tenancy_config_reports.list_config_values, "tenant", "limit")
 
 
-def _show(db: Database, a: Args) -> Result:
-    return tenancy_config.effective_config(db, a.key, a.tenant), 0
+_show = c.call_handler(tenancy_config.effective_config, "key", "tenant")
 
 
-def _effective(db: Database, a: Args) -> Result:
-    return tenancy_config.effective_config_all(db, a.tenant), 0
+_effective = c.call_handler(tenancy_config.effective_config_all, "tenant")
 
 
 def _set(db: Database, a: Args) -> Result:
@@ -55,8 +52,7 @@ def _diff(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _history(db: Database, a: Args) -> Result:
-    return tenancy_config_reports.config_history(db, a.key, a.tenant, a.limit), 0
+_history = c.call_handler(tenancy_config_reports.config_history, "key", "tenant", "limit")
 
 
 def _snapshot(db: Database, a: Args) -> Result:
@@ -84,12 +80,10 @@ def _flag_add(db: Database, a: Args) -> Result:
     )
 
 
-def _flags(db: Database, a: Args) -> Result:
-    return tenancy_flags.list_flags(db, a.status, a.limit), 0
+_flags = c.call_handler(tenancy_flags.list_flags, "status", "limit")
 
 
-def _flag_show(db: Database, a: Args) -> Result:
-    return tenancy_flags.get_flag(db, a.code), 0
+_flag_show = c.call_handler(tenancy_flags.get_flag, "code")
 
 
 def _flag_update(db: Database, a: Args) -> Result:
@@ -129,12 +123,12 @@ def _flag_matrix(db: Database, a: Args) -> Result:
     return rows, 0 if all(row["enabled"] for row in rows) else 1
 
 
-def _flag_overrides(db: Database, a: Args) -> Result:
-    return tenancy_flag_reports.list_flag_overrides(db, a.code, a.tenant, a.limit), 0
+_flag_overrides = c.call_handler(
+    tenancy_flag_reports.list_flag_overrides, "code", "tenant", "limit"
+)
 
 
-def _flag_history(db: Database, a: Args) -> Result:
-    return tenancy_flag_reports.flag_history(db, a.code, a.tenant, a.limit), 0
+_flag_history = c.call_handler(tenancy_flag_reports.flag_history, "code", "tenant", "limit")
 
 
 def register(groups: SubParsers) -> None:
