@@ -35,22 +35,18 @@ def _audit_plan(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _audit_list(db: Database, a: Args) -> Result:
-    return audit_mgmt.list_audits(db, a.status, a.kind, a.plant, a.limit), 0
+_audit_list = c.call_handler(audit_mgmt.list_audits, "status", "kind", "plant", "limit")
 
 
-def _audit_start(db: Database, a: Args) -> Result:
-    return audit_mgmt.start_audit(db, c.actor_from(a), a.code, a.actual_start_on), 0
+_audit_start = c.call_handler(audit_mgmt.start_audit, "code", "actual_start_on", actor=True)
 
 
-def _audit_complete(db: Database, a: Args) -> Result:
-    return audit_mgmt.complete_audit(
-        db, c.actor_from(a), a.code, a.actual_end_on, a.report_reference, a.opinion
-    ), 0
+_audit_complete = c.call_handler(
+    audit_mgmt.complete_audit, "code", "actual_end_on", "report_reference", "opinion", actor=True
+)
 
 
-def _audit_programme(db: Database, a: Args) -> Result:
-    return audit_mgmt.audit_programme(db, a.period_start, a.period_end), 0
+_audit_programme = c.call_handler(audit_mgmt.audit_programme, "period_start", "period_end")
 
 
 def _finding_add(db: Database, a: Args) -> Result:
@@ -71,14 +67,14 @@ def _finding_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _finding_list(db: Database, a: Args) -> Result:
-    return audit_findings.list_findings(db, a.status, a.severity, a.audit, a.owner, a.limit), 0
+_finding_list = c.call_handler(
+    audit_findings.list_findings, "status", "severity", "audit", "owner", "limit"
+)
 
 
-def _finding_respond(db: Database, a: Args) -> Result:
-    return audit_findings.respond_to_finding(
-        db, c.actor_from(a), a.code, a.response, a.response_on, a.due_on
-    ), 0
+_finding_respond = c.call_handler(
+    audit_findings.respond_to_finding, "code", "response", "response_on", "due_on", actor=True
+)
 
 
 def _finding_verify(db: Database, a: Args) -> Result:
@@ -98,8 +94,7 @@ def _findings_ageing(db: Database, a: Args) -> Result:
     return rows, 1 if overdue else 0
 
 
-def _findings_summary(db: Database, a: Args) -> Result:
-    return audit_findings.findings_summary(db), 0
+_findings_summary = c.call_handler(audit_findings.findings_summary)
 
 
 def register(groups: SubParsers) -> None:

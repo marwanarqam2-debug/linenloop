@@ -42,20 +42,20 @@ def _risk_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _risk_list(db: Database, a: Args) -> Result:
-    return risk_register.list_risks(db, a.status, a.category, a.owner, a.plant, a.limit), 0
+_risk_list = c.call_handler(
+    risk_register.list_risks, "status", "category", "owner", "plant", "limit"
+)
 
 
-def _risk_rescore(db: Database, a: Args) -> Result:
-    return risk_register.rescore_risk(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.inherent_likelihood,
-        a.inherent_impact,
-        a.residual_likelihood,
-        a.residual_impact,
-    ), 0
+_risk_rescore = c.call_handler(
+    risk_register.rescore_risk,
+    "code",
+    "inherent_likelihood",
+    "inherent_impact",
+    "residual_likelihood",
+    "residual_impact",
+    actor=True,
+)
 
 
 def _risk_appetite(db: Database, a: Args) -> Result:
@@ -64,24 +64,24 @@ def _risk_appetite(db: Database, a: Args) -> Result:
     return risk_register.list_appetite(db), 0
 
 
-def _risk_control_add(db: Database, a: Args) -> Result:
-    return risk_controls.add_control(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.risk,
-        a.kind,
-        a.description,
-        owner_code=a.owner,
-        corrective_action_code=a.action,
-        effectiveness=a.effectiveness,
-        status=a.status,
-        test_due_on=a.test_due_on,
-    ), 0
+_risk_control_add = c.call_handler(
+    risk_controls.add_control,
+    "code",
+    "risk",
+    "kind",
+    "description",
+    actor=True,
+    kw={
+        "owner_code": "owner",
+        "corrective_action_code": "action",
+        "effectiveness": "effectiveness",
+        "status": "status",
+        "test_due_on": "test_due_on",
+    },
+)
 
 
-def _risk_controls(db: Database, a: Args) -> Result:
-    return risk_controls.list_controls(db, a.risk, a.status, a.limit), 0
+_risk_controls = c.call_handler(risk_controls.list_controls, "risk", "status", "limit")
 
 
 def _risk_control_test(db: Database, a: Args) -> Result:
@@ -104,8 +104,7 @@ def _risk_review(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _risk_reviews(db: Database, a: Args) -> Result:
-    return risk_controls.list_reviews(db, a.risk, a.limit), 0
+_risk_reviews = c.call_handler(risk_controls.list_reviews, "risk", "limit")
 
 
 def _risk_heatmap(db: Database, a: Args) -> Result:

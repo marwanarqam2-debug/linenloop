@@ -42,8 +42,7 @@ def _policy_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _policy_list(db: Database, a: Args) -> Result:
-    return insurance_policies.list_policies(db, a.status, a.kind, a.plant, a.limit), 0
+_policy_list = c.call_handler(insurance_policies.list_policies, "status", "kind", "plant", "limit")
 
 
 def _policy_renew(db: Database, a: Args) -> Result:
@@ -88,20 +87,17 @@ def _claim_open(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _claim_list(db: Database, a: Args) -> Result:
-    return insurance_claims.list_corp_claims(db, a.status, a.policy, a.kind, a.limit), 0
+_claim_list = c.call_handler(insurance_claims.list_corp_claims, "status", "policy", "kind", "limit")
 
 
-def _claim_notify(db: Database, a: Args) -> Result:
-    return insurance_claims.notify_corp_claim(
-        db, c.actor_from(a), a.code, a.reported_on, a.insurer_reference
-    ), 0
+_claim_notify = c.call_handler(
+    insurance_claims.notify_corp_claim, "code", "reported_on", "insurer_reference", actor=True
+)
 
 
-def _claim_reserve(db: Database, a: Args) -> Result:
-    return insurance_claims.set_reserve(
-        db, c.actor_from(a), a.code, parse_cents(a.reserve, "reserve")
-    ), 0
+_claim_reserve = c.call_handler(
+    insurance_claims.set_reserve, "code", "reserve", actor=True, money=(("reserve", "reserve"),)
+)
 
 
 def _claim_payment(db: Database, a: Args) -> Result:
@@ -125,8 +121,9 @@ def _claim_settle(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _claim_close(db: Database, a: Args) -> Result:
-    return insurance_claims.close_corp_claim(db, c.actor_from(a), a.code, a.status, a.closed_on), 0
+_claim_close = c.call_handler(
+    insurance_claims.close_corp_claim, "code", "status", "closed_on", actor=True
+)
 
 
 def _loss_ratio(db: Database, a: Args) -> Result:
@@ -135,8 +132,9 @@ def _loss_ratio(db: Database, a: Args) -> Result:
     return result, 1 if isinstance(ratio, float) and ratio > 100 else 0
 
 
-def _frequency_severity(db: Database, a: Args) -> Result:
-    return insurance_analytics.frequency_severity(db, a.period_start, a.period_end, a.by), 0
+_frequency_severity = c.call_handler(
+    insurance_analytics.frequency_severity, "period_start", "period_end", "by"
+)
 
 
 def _claim_ageing(db: Database, a: Args) -> Result:
@@ -145,8 +143,7 @@ def _claim_ageing(db: Database, a: Args) -> Result:
     return rows, 1 if stale else 0
 
 
-def _exposure(db: Database, a: Args) -> Result:
-    return insurance_analytics.open_claim_exposure(db), 0
+_exposure = c.call_handler(insurance_analytics.open_claim_exposure)
 
 
 def register(groups: SubParsers) -> None:

@@ -38,22 +38,25 @@ def _plan_generate(db: Database, a: Args) -> Result:
     return plan, 1 if int(plan["lines"]) == 0 else 0
 
 
-def _plan_list(db: Database, a: Args) -> Result:
-    return purchase_plans.list_plans(db, a.status, a.limit), 0
+_plan_list = c.call_handler(purchase_plans.list_plans, "status", "limit")
 
 
-def _plan_lines(db: Database, a: Args) -> Result:
-    return purchase_plans.plan_lines(db, a.code, a.status), 0
+_plan_lines = c.call_handler(purchase_plans.plan_lines, "code", "status")
 
 
-def _plan_adjust(db: Database, a: Args) -> Result:
-    return purchase_plans.adjust_plan_line(db, c.actor_from(a), a.code, a.consumable, a.packs), 0
+_plan_adjust = c.call_handler(
+    purchase_plans.adjust_plan_line, "code", "consumable", "packs", actor=True
+)
 
 
-def _plan_add_line(db: Database, a: Args) -> Result:
-    return purchase_plans.add_plan_line(
-        db, c.actor_from(a), a.code, a.consumable, a.packs, need_by_on=a.need_by
-    ), 0
+_plan_add_line = c.call_handler(
+    purchase_plans.add_plan_line,
+    "code",
+    "consumable",
+    "packs",
+    actor=True,
+    kw={"need_by_on": "need_by"},
+)
 
 
 def _plan_convert(db: Database, a: Args) -> Result:
@@ -143,20 +146,20 @@ def _contract_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _contract_list(db: Database, a: Args) -> Result:
-    return supplier_rebates.list_contracts(db, a.status, a.supplier, a.limit), 0
+_contract_list = c.call_handler(supplier_rebates.list_contracts, "status", "supplier", "limit")
 
 
-def _contract_tier(db: Database, a: Args) -> Result:
-    return supplier_rebates.add_tier(db, c.actor_from(a), a.code, a.threshold_cents, a.rate_bps), 0
+_contract_tier = c.call_handler(
+    supplier_rebates.add_tier, "code", "threshold_cents", "rate_bps", actor=True
+)
 
 
-def _contract_tiers(db: Database, a: Args) -> Result:
-    return supplier_rebates.contract_tiers(db, a.code), 0
+_contract_tiers = c.call_handler(supplier_rebates.contract_tiers, "code")
 
 
-def _rebate_spend(db: Database, a: Args) -> Result:
-    return supplier_rebates.contract_spend(db, a.code, a.period_start, a.period_end), 0
+_rebate_spend = c.call_handler(
+    supplier_rebates.contract_spend, "code", "period_start", "period_end"
+)
 
 
 def _rebate_accrue(db: Database, a: Args) -> Result:
@@ -167,8 +170,7 @@ def _rebate_accrue(db: Database, a: Args) -> Result:
     return result, 1 if int(result["accrued_cents"]) == 0 else 0
 
 
-def _rebate_accruals(db: Database, a: Args) -> Result:
-    return supplier_rebates.list_accruals(db, a.code), 0
+_rebate_accruals = c.call_handler(supplier_rebates.list_accruals, "code")
 
 
 def _claim_add(db: Database, a: Args) -> Result:
@@ -184,8 +186,7 @@ def _claim_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _claim_list(db: Database, a: Args) -> Result:
-    return rebate_claims.list_claims(db, a.status, a.contract, a.limit), 0
+_claim_list = c.call_handler(rebate_claims.list_claims, "status", "contract", "limit")
 
 
 def _rebate_summary(db: Database, a: Args) -> Result:
@@ -308,9 +309,9 @@ def _digest(db: Database, a: Args) -> Result:
     return digest, 1 if actionable else 0
 
 
-def _concentration(db: Database, a: Args) -> Result:
-    report = sourcing_reports.spend_concentration(db, a.period_start, a.period_end)
-    return report, 1 if report["concentrated"] else 0
+_concentration = c.call_handler(
+    sourcing_reports.spend_concentration, "period_start", "period_end", negative_key="concentrated"
+)
 
 
 def _register_sourcing(groups: SubParsers) -> None:

@@ -38,8 +38,9 @@ def _obligation_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _obligation_list(db: Database, a: Args) -> Result:
-    return compliance_calendar.list_obligations(db, a.status, a.category, a.owner, a.limit), 0
+_obligation_list = c.call_handler(
+    compliance_calendar.list_obligations, "status", "category", "owner", "limit"
+)
 
 
 def _generate(db: Database, a: Args) -> Result:
@@ -77,8 +78,7 @@ def _evidence_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _evidence_list(db: Database, a: Args) -> Result:
-    return compliance_evidence.list_evidence(db, a.occurrence, a.limit), 0
+_evidence_list = c.call_handler(compliance_evidence.list_evidence, "occurrence", "limit")
 
 
 def _complete(db: Database, a: Args) -> Result:
@@ -87,8 +87,7 @@ def _complete(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _waive(db: Database, a: Args) -> Result:
-    return compliance_evidence.waive_occurrence(db, c.actor_from(a), a.code, a.reason), 0
+_waive = c.call_handler(compliance_evidence.waive_occurrence, "code", "reason", actor=True)
 
 
 def _overdue(db: Database, a: Args) -> Result:
