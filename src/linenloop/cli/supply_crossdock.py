@@ -9,8 +9,6 @@ from typing import TYPE_CHECKING
 
 from linenloop import crossdock, crossdock_flow, crossdock_reports, crossdock_sortation
 from linenloop.cli import common as c
-from linenloop.cli.common import Args, Result
-from linenloop.db import Database
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -19,44 +17,44 @@ req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
 
 
-def _lane_add(db: Database, a: Args) -> Result:
-    return crossdock.add_lane(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.plant,
-        a.name,
-        a.inbound_door,
-        a.outbound_door,
-        a.max_pallets,
-        a.target_dwell_minutes,
-    ), 0
+_lane_add = c.call_handler(
+    crossdock.add_lane,
+    "code",
+    "plant",
+    "name",
+    "inbound_door",
+    "outbound_door",
+    "max_pallets",
+    "target_dwell_minutes",
+    actor=True,
+)
 
 
-def _shipment_create(db: Database, a: Args) -> Result:
-    return crossdock.create_shipment(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.lane,
-        a.source_kind,
-        a.destination_kind,
-        a.expected_at,
-        a.pallets,
-        a.weight_grams,
-        supplier_code=a.supplier,
-        customer_code=a.customer,
-        transfer_code=a.transfer,
-        appointment_code=a.appointment,
-        destination_customer_code=a.destination_customer,
-        destination_plant_code=a.destination_plant,
-        route_code=a.route,
-    ), 0
+_shipment_create = c.call_handler(
+    crossdock.create_shipment,
+    "code",
+    "lane",
+    "source_kind",
+    "destination_kind",
+    "expected_at",
+    "pallets",
+    "weight_grams",
+    actor=True,
+    kw={
+        "supplier_code": "supplier",
+        "customer_code": "customer",
+        "transfer_code": "transfer",
+        "appointment_code": "appointment",
+        "destination_customer_code": "destination_customer",
+        "destination_plant_code": "destination_plant",
+        "route_code": "route",
+    },
+)
 
 
-def _dwell(db: Database, a: Args) -> Result:
-    report = crossdock_reports.dwell_report(db, a.as_of, a.lane)
-    return report, 1 if report["open_breaches"] else 0
+_dwell = c.call_handler(
+    crossdock_reports.dwell_report, "as_of", "lane", negative_key="open_breaches"
+)
 
 
 def register_crossdock(group: SubParsers) -> None:

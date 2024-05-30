@@ -38,14 +38,12 @@ def _bcp_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _bcp_list(db: Database, a: Args) -> Result:
-    return bcp_plans.list_plans(db, a.status, a.plant, a.process, a.limit), 0
+_bcp_list = c.call_handler(bcp_plans.list_plans, "status", "plant", "process", "limit")
 
 
-def _bcp_review(db: Database, a: Args) -> Result:
-    return bcp_plans.review_plan(
-        db, c.actor_from(a), a.code, a.reviewed_on, a.next_review_on, a.version_label
-    ), 0
+_bcp_review = c.call_handler(
+    bcp_plans.review_plan, "code", "reviewed_on", "next_review_on", "version_label", actor=True
+)
 
 
 def _bcp_dependency_add(db: Database, a: Args) -> Result:
@@ -63,18 +61,16 @@ def _bcp_dependency_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _bcp_dependencies(db: Database, a: Args) -> Result:
-    return bcp_plans.list_dependencies(db, a.plan, a.criticality, a.limit), 0
+_bcp_dependencies = c.call_handler(bcp_plans.list_dependencies, "plan", "criticality", "limit")
 
 
 def _bcp_dependency_risks(db: Database, a: Args) -> Result:
     return c.negative(bcp_plans.dependency_risks(db))
 
 
-def _bcp_exercise_schedule(db: Database, a: Args) -> Result:
-    return bcp_exercises.schedule_exercise(
-        db, c.actor_from(a), a.code, a.plan, a.kind, a.scheduled_on
-    ), 0
+_bcp_exercise_schedule = c.call_handler(
+    bcp_exercises.schedule_exercise, "code", "plan", "kind", "scheduled_on", actor=True
+)
 
 
 def _bcp_exercise_conduct(db: Database, a: Args) -> Result:
@@ -91,26 +87,22 @@ def _bcp_exercise_conduct(db: Database, a: Args) -> Result:
     return result, 0 if a.result == "pass" else 1
 
 
-def _bcp_exercises(db: Database, a: Args) -> Result:
-    return bcp_exercises.list_exercises(db, a.plan, a.status, a.limit), 0
+_bcp_exercises = c.call_handler(bcp_exercises.list_exercises, "plan", "status", "limit")
 
 
-def _bcp_finding_add(db: Database, a: Args) -> Result:
-    return bcp_exercises.add_finding(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.exercise,
-        a.severity,
-        a.description,
-        a.due_on,
-        owner_code=a.owner,
-        corrective_action_code=a.action,
-    ), 0
+_bcp_finding_add = c.call_handler(
+    bcp_exercises.add_finding,
+    "code",
+    "exercise",
+    "severity",
+    "description",
+    "due_on",
+    actor=True,
+    kw={"owner_code": "owner", "corrective_action_code": "action"},
+)
 
 
-def _bcp_findings(db: Database, a: Args) -> Result:
-    return bcp_exercises.list_findings(db, a.status, a.plan, a.limit), 0
+_bcp_findings = c.call_handler(bcp_exercises.list_findings, "status", "plan", "limit")
 
 
 def _bcp_currency(db: Database, a: Args) -> Result:

@@ -32,25 +32,27 @@ def _spare_profile(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _spare_list(db: Database, a: Args) -> Result:
-    return spares.list_profiles(db, a.criticality), 0
+_spare_list = c.call_handler(spares.list_profiles, "criticality")
 
 
-def _spare_show(db: Database, a: Args) -> Result:
-    return spares.get_profile(db, a.consumable), 0
+_spare_show = c.call_handler(spares.get_profile, "consumable")
 
 
-def _spare_matrix(db: Database, a: Args) -> Result:
-    return spares.criticality_matrix(db, a.as_of), 0
+_spare_matrix = c.call_handler(spares.criticality_matrix, "as_of")
 
 
-def _spare_recommend(db: Database, a: Args) -> Result:
-    result = spares.recommend_min_max(db, a.consumable, a.as_of, a.window_days)
-    return result, 1 if result["below_recommended_min"] else 0
+_spare_recommend = c.call_handler(
+    spares.recommend_min_max,
+    "consumable",
+    "as_of",
+    "window_days",
+    negative_key="below_recommended_min",
+)
 
 
-def _spare_apply(db: Database, a: Args) -> Result:
-    return spares.apply_min_max(db, c.actor_from(a), a.consumable, a.as_of, a.window_days), 0
+_spare_apply = c.call_handler(
+    spares.apply_min_max, "consumable", "as_of", "window_days", actor=True
+)
 
 
 def _spare_optimise(db: Database, a: Args) -> Result:
@@ -62,8 +64,7 @@ def _spare_unprofiled(db: Database, a: Args) -> Result:
     return c.negative(spares.unprofiled_spares(db))
 
 
-def _spare_suggest_cost(db: Database, a: Args) -> Result:
-    return spares.suggest_profile_cost(db, a.consumable), 0
+_spare_suggest_cost = c.call_handler(spares.suggest_profile_cost, "consumable")
 
 
 def _register_spares(groups: SubParsers) -> None:

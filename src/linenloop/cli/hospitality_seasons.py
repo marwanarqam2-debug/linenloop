@@ -40,14 +40,12 @@ def _plan_advance(db: Database, a: Args) -> Result:
     raise ValidationError(f"plan advance target must be approved/published/cancelled: {a.to!r}")
 
 
-def _gaps(db: Database, a: Args) -> Result:
-    result = staffing_reports.staffing_gaps(db, a.code)
-    return result, 1 if result["has_gaps"] else 0
+_gaps = c.call_handler(staffing_reports.staffing_gaps, "code", negative_key="has_gaps")
 
 
-def _digest(db: Database, a: Args) -> Result:
-    result = hospitality_reports.hospitality_digest(db, a.as_of, a.horizon_days, a.plant)
-    return result, 1 if result["alerts"] else 0
+_digest = c.call_handler(
+    hospitality_reports.hospitality_digest, "as_of", "horizon_days", "plant", negative_key="alerts"
+)
 
 
 def register_into(group: SubParsers) -> None:

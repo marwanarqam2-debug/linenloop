@@ -10,8 +10,6 @@ from typing import TYPE_CHECKING
 
 from linenloop import carrier_assignments, carriers
 from linenloop.cli import common as c
-from linenloop.cli.common import Args, Result
-from linenloop.db import Database
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -20,84 +18,72 @@ req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
-def _carrier_add(db: Database, a: Args) -> Result:
-    return (
-        carriers.add_carrier(
-            db, c.actor_from(a), a.code, a.name, a.email, a.phone, a.payment_terms_days
-        ),
-        0,
-    )
+_carrier_add = c.call_handler(
+    carriers.add_carrier, "code", "name", "email", "phone", "payment_terms_days", actor=True
+)
 
 
-def _carrier_list(db: Database, a: Args) -> Result:
-    return carriers.list_carriers(db, a.status, a.limit), 0
+_carrier_list = c.call_handler(carriers.list_carriers, "status", "limit")
 
 
-def _carrier_rate(db: Database, a: Args) -> Result:
-    return (
-        carriers.add_rate(
-            db,
-            c.actor_from(a),
-            a.carrier,
-            a.scope_kind,
-            a.scope,
-            a.kind,
-            a.rate_cents,
-            a.effective_from,
-            a.effective_to,
-        ),
-        0,
-    )
+_carrier_rate = c.call_handler(
+    carriers.add_rate,
+    "carrier",
+    "scope_kind",
+    "scope",
+    "kind",
+    "rate_cents",
+    "effective_from",
+    "effective_to",
+    actor=True,
+)
 
 
-def _carrier_rates(db: Database, a: Args) -> Result:
-    return carriers.list_rates(db, a.carrier), 0
+_carrier_rates = c.call_handler(carriers.list_rates, "carrier")
 
 
-def _carrier_quote(db: Database, a: Args) -> Result:
-    return carriers.quote(db, a.carrier, a.scope_kind, a.scope, a.kind, a.quantity, a.on), 0
+_carrier_quote = c.call_handler(
+    carriers.quote, "carrier", "scope_kind", "scope", "kind", "quantity", "on"
+)
 
 
-def _carrier_assign(db: Database, a: Args) -> Result:
-    return (
-        carrier_assignments.assign_carrier(
-            db,
-            c.actor_from(a),
-            a.code,
-            a.carrier,
-            a.assigned_on,
-            a.quoted_cents,
-            a.route,
-            a.delivery,
-        ),
-        0,
-    )
+_carrier_assign = c.call_handler(
+    carrier_assignments.assign_carrier,
+    "code",
+    "carrier",
+    "assigned_on",
+    "quoted_cents",
+    "route",
+    "delivery",
+    actor=True,
+)
 
 
-def _carrier_assignments(db: Database, a: Args) -> Result:
-    return carrier_assignments.list_assignments(db, a.carrier, a.status, a.limit), 0
+_carrier_assignments = c.call_handler(
+    carrier_assignments.list_assignments, "carrier", "status", "limit"
+)
 
 
-def _carrier_complete(db: Database, a: Args) -> Result:
-    return (
-        carrier_assignments.complete_assignment(
-            db, c.actor_from(a), a.code, a.actual_cents, a.completed_on
-        ),
-        0,
-    )
+_carrier_complete = c.call_handler(
+    carrier_assignments.complete_assignment, "code", "actual_cents", "completed_on", actor=True
+)
 
 
-def _carrier_invoice(db: Database, a: Args) -> Result:
-    return carrier_assignments.invoice_assignment(db, c.actor_from(a), a.code, a.reference), 0
+_carrier_invoice = c.call_handler(
+    carrier_assignments.invoice_assignment, "code", "reference", actor=True
+)
 
 
-def _carrier_pay(db: Database, a: Args) -> Result:
-    return carrier_assignments.pay_assignment(db, c.actor_from(a), a.code, a.paid_on), 0
+_carrier_pay = c.call_handler(carrier_assignments.pay_assignment, "code", "paid_on", actor=True)
 
 
-def _carrier_settlement(db: Database, a: Args) -> Result:
-    result = carrier_assignments.settlement_report(db, a.period_start, a.period_end, a.carrier)
-    return result, 1 if result["unpaid_cents"] else 0
+_carrier_settlement = c.call_handler(
+    carrier_assignments.settlement_report,
+    "period_start",
+    "period_end",
+    "carrier",
+    negative_key="unpaid_cents",
+)
 
 
 def register(groups: SubParsers) -> None:

@@ -22,9 +22,7 @@ if TYPE_CHECKING:
 req, num = c.required, c.integer
 
 
-def _coverage(db: Database, a: Namespace) -> tuple[Any, int]:
-    result = tariffs.tariff_coverage(db, a.code)
-    return result, 0 if result["complete"] else 1
+_coverage = c.call_handler(tariffs.tariff_coverage, "code", negative_unless_key="complete")
 
 
 def _assess(db: Database, a: Namespace) -> tuple[Any, int]:

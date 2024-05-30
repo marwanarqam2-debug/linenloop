@@ -40,114 +40,115 @@ def _tags(text: str | None) -> list[str]:
 # --- piece handlers ---------------------------------------------------------
 
 
-def _register_piece(db: Database, a: Args) -> Result:
-    return pieces.register_piece(
-        db, c.actor_from(a), a.tag, a.item, a.tag_kind, a.plant, a.commissioned_on, a.wash_count
-    ), 0
+_register_piece = c.call_handler(
+    pieces.register_piece,
+    "tag",
+    "item",
+    "tag_kind",
+    "plant",
+    "commissioned_on",
+    "wash_count",
+    actor=True,
+)
 
 
-def _register_range(db: Database, a: Args) -> Result:
-    return pieces.register_piece_range(
-        db, c.actor_from(a), a.item, a.prefix, a.first_serial, a.count, a.plant, a.commissioned_on
-    ), 0
+_register_range = c.call_handler(
+    pieces.register_piece_range,
+    "item",
+    "prefix",
+    "first_serial",
+    "count",
+    "plant",
+    "commissioned_on",
+    actor=True,
+)
 
 
-def _move_piece(db: Database, a: Args) -> Result:
-    return piece_lifecycle.move_piece(
-        db,
-        c.actor_from(a),
-        a.tag,
-        a.event,
-        a.plant,
-        a.customer,
-        a.site,
-        a.batch,
-        a.delivery,
-        a.at,
-        a.note,
-    ), 0
+_move_piece = c.call_handler(
+    piece_lifecycle.move_piece,
+    "tag",
+    "event",
+    "plant",
+    "customer",
+    "site",
+    "batch",
+    "delivery",
+    "at",
+    "note",
+    actor=True,
+)
 
 
-def _piece_history(db: Database, a: Args) -> Result:
-    return piece_lifecycle.piece_history(db, a.tag, a.limit), 0
+_piece_history = c.call_handler(piece_lifecycle.piece_history, "tag", "limit")
 
 
-def _piece_counts(db: Database, a: Args) -> Result:
-    return pieces.piece_counts(db), 0
+_piece_counts = c.call_handler(pieces.piece_counts)
 
 
-def _piece_coverage(db: Database, a: Args) -> Result:
-    return pieces.tagged_coverage(db), 0
+_piece_coverage = c.call_handler(pieces.tagged_coverage)
 
 
-def _life_rule(db: Database, a: Args) -> Result:
-    return piece_life.set_life_rule(
-        db, c.actor_from(a), a.item, a.max_washes, a.max_age_days, a.warn_washes, a.warn_age_days
-    ), 0
+_life_rule = c.call_handler(
+    piece_life.set_life_rule,
+    "item",
+    "max_washes",
+    "max_age_days",
+    "warn_washes",
+    "warn_age_days",
+    actor=True,
+)
 
 
-def _life_rules(db: Database, a: Args) -> Result:
-    return piece_life.list_life_rules(db), 0
+_life_rules = c.call_handler(piece_life.list_life_rules)
 
 
 def _piece_due(db: Database, a: Args) -> Result:
     return c.negative(piece_life.due_for_retirement(db, a.as_of))
 
 
-def _piece_approaching(db: Database, a: Args) -> Result:
-    return piece_life.approaching_limit(db, a.as_of), 0
+_piece_approaching = c.call_handler(piece_life.approaching_limit, "as_of")
 
 
-def _piece_sweep(db: Database, a: Args) -> Result:
-    return piece_life.retirement_sweep(db, c.actor_from(a), a.as_of), 0
+_piece_sweep = c.call_handler(piece_life.retirement_sweep, "as_of", actor=True)
 
 
-def _age_profile(db: Database, a: Args) -> Result:
-    return piece_life.age_profile(db, a.as_of), 0
+_age_profile = c.call_handler(piece_life.age_profile, "as_of")
 
 
-def _wash_distribution(db: Database, a: Args) -> Result:
-    return piece_life.wash_distribution(db, a.bucket), 0
+_wash_distribution = c.call_handler(piece_life.wash_distribution, "bucket")
 
 
-def _replacement_forecast(db: Database, a: Args) -> Result:
-    return piece_life.replacement_forecast(db, a.as_of, a.horizon_days), 0
+_replacement_forecast = c.call_handler(piece_life.replacement_forecast, "as_of", "horizon_days")
 
 
 def _loss_candidates(db: Database, a: Args) -> Result:
     return c.negative(piece_loss.loss_candidates(db, a.as_of, a.days))
 
 
-def _declare_losses(db: Database, a: Args) -> Result:
-    return piece_loss.declare_losses(db, c.actor_from(a), a.as_of, a.days, a.customer), 0
+_declare_losses = c.call_handler(piece_loss.declare_losses, "as_of", "days", "customer", actor=True)
 
 
-def _losses(db: Database, a: Args) -> Result:
-    return piece_loss.list_losses(db, a.customer, a.status, a.limit), 0
+_losses = c.call_handler(piece_loss.list_losses, "customer", "status", "limit")
 
 
-def _write_off(db: Database, a: Args) -> Result:
-    return piece_loss.write_off_loss(db, c.actor_from(a), a.tag, a.on), 0
+_write_off = c.call_handler(piece_loss.write_off_loss, "tag", "on", actor=True)
 
 
-def _recovery(db: Database, a: Args) -> Result:
-    return piece_loss.recovery_report(db), 0
+_recovery = c.call_handler(piece_loss.recovery_report)
 
 
-def _position(db: Database, a: Args) -> Result:
-    return piece_loss.customer_piece_position(db, a.customer), 0
+_position = c.call_handler(piece_loss.customer_piece_position, "customer")
 
 
-def _attribution(db: Database, a: Args) -> Result:
-    return piece_loss.loss_attribution(db, a.period_start, a.period_end), 0
+_attribution = c.call_handler(piece_loss.loss_attribution, "period_start", "period_end")
 
 
-def _pieces_list(db: Database, a: Args) -> Result:
-    return pieces.list_pieces(db, a.item, a.status, a.customer, a.plant, a.tag_kind, a.limit), 0
+_pieces_list = c.call_handler(
+    pieces.list_pieces, "item", "status", "customer", "plant", "tag_kind", "limit"
+)
 
 
-def _piece_show(db: Database, a: Args) -> Result:
-    return pieces.get_piece(db, a.tag), 0
+_piece_show = c.call_handler(pieces.get_piece, "tag")
 
 
 def _register_pieces(groups: SubParsers) -> None:
@@ -259,12 +260,10 @@ def _import_handler(db: Database, a: Args) -> Result:
     return result, 1 if result["anomalies"] else 0
 
 
-def _scan_lines(db: Database, a: Args) -> Result:
-    return scans.scan_lines(db, a.code, a.outcome), 0
+_scan_lines = c.call_handler(scans.scan_lines, "code", "outcome")
 
 
-def _anomalies(db: Database, a: Args) -> Result:
-    return scans.anomaly_summary(db, a.period_start, a.period_end), 0
+_anomalies = c.call_handler(scans.anomaly_summary, "period_start", "period_end")
 
 
 def _reconcile(db: Database, a: Args) -> Result:
@@ -272,8 +271,7 @@ def _reconcile(db: Database, a: Args) -> Result:
     return result, 1 if result["missing"] or result["extra"] else 0
 
 
-def _scans_list(db: Database, a: Args) -> Result:
-    return scans.list_scan_imports(db, a.status, a.limit), 0
+_scans_list = c.call_handler(scans.list_scan_imports, "status", "limit")
 
 
 def _register_scans(groups: SubParsers) -> None:
@@ -302,32 +300,27 @@ def _register_scans(groups: SubParsers) -> None:
 # --- trace handlers ---------------------------------------------------------
 
 
-def _trace_batch(db: Database, a: Args) -> Result:
-    return traceability.batch_pieces(db, a.batch), 0
+_trace_batch = c.call_handler(traceability.batch_pieces, "batch")
 
 
-def _trace_forward(db: Database, a: Args) -> Result:
-    return traceability.batch_forward_trace(db, a.batch), 0
+_trace_forward = c.call_handler(traceability.batch_forward_trace, "batch")
 
 
-def _trace_co_washed(db: Database, a: Args) -> Result:
-    return traceability.co_washed_pieces(db, a.tag), 0
+_trace_co_washed = c.call_handler(traceability.co_washed_pieces, "tag")
 
 
-def _trace_site(db: Database, a: Args) -> Result:
-    return traceability.site_pieces_on(db, a.customer, a.site, a.on), 0
+_trace_site = c.call_handler(traceability.site_pieces_on, "customer", "site", "on")
 
 
-def _trace_exposure(db: Database, a: Args) -> Result:
-    return traceability.customer_exposure(db, a.customer, a.period_start, a.period_end), 0
+_trace_exposure = c.call_handler(
+    traceability.customer_exposure, "customer", "period_start", "period_end"
+)
 
 
-def _trace_dwell(db: Database, a: Args) -> Result:
-    return traceability.dwell_report(db, a.period_start, a.period_end), 0
+_trace_dwell = c.call_handler(traceability.dwell_report, "period_start", "period_end")
 
 
-def _trace_turnaround(db: Database, a: Args) -> Result:
-    return traceability.turnaround_report(db, a.period_start, a.period_end), 0
+_trace_turnaround = c.call_handler(traceability.turnaround_report, "period_start", "period_end")
 
 
 def _trace_stale(db: Database, a: Args) -> Result:

@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.0]
+
+### Changed
+
+- Consolidation: shared coded-entity create/insert and child-row scaffolding in `records`, a `call_handler` CLI leaf factory applied across treasury, healthcare, hospitality, workwear, supply-chain and the older CLI groups, and a shared customer-site seed factory for vertical tests. No schema or export change; behaviour, audit actions and exit codes preserved.
+
 ## [0.40.0]
 
 ### Added

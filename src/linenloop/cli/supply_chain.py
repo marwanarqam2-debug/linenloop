@@ -23,7 +23,6 @@ from linenloop.cli import common as c
 from linenloop.cli import supply_crossdock, supply_returns, supply_trolleys
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -32,37 +31,36 @@ req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
 
 
-def _door_add(db: Database, a: Args) -> Result:
-    return dock_doors.add_door(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.plant,
-        a.name,
-        a.kind,
-        a.open_time,
-        a.close_time,
-        a.max_pallets,
-        a.max_weight_grams,
-        parse_cents(a.detention, "detention per quarter"),
-    ), 0
+_door_add = c.call_handler(
+    dock_doors.add_door,
+    "code",
+    "plant",
+    "name",
+    "kind",
+    "open_time",
+    "close_time",
+    "max_pallets",
+    "max_weight_grams",
+    "detention",
+    actor=True,
+    money=(("detention", "detention per quarter"),),
+)
 
 
-def _window_add(db: Database, a: Args) -> Result:
-    return delivery_windows.add_window(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.supplier,
-        a.plant,
-        a.weekdays,
-        a.starts_on,
-        a.ends_on,
-        a.window_start,
-        a.window_end,
-        a.slot_minutes,
-        a.max_pallets,
-    ), 0
+_window_add = c.call_handler(
+    delivery_windows.add_window,
+    "code",
+    "supplier",
+    "plant",
+    "weekdays",
+    "starts_on",
+    "ends_on",
+    "window_start",
+    "window_end",
+    "slot_minutes",
+    "max_pallets",
+    actor=True,
+)
 
 
 def _appointment_book(db: Database, a: Args) -> Result:
@@ -89,9 +87,7 @@ def _appointment_book(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _dock_report(db: Database, a: Args) -> Result:
-    report = dock_reports.dock_report(db, a.plant, a.date)
-    return report, 1 if report["conflicts"] else 0
+_dock_report = c.call_handler(dock_reports.dock_report, "plant", "date", negative_key="conflicts")
 
 
 def _register_dock(group: SubParsers) -> None:

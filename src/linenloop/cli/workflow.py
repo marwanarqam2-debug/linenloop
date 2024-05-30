@@ -33,8 +33,7 @@ def _context_arg(text: str | None) -> dict[str, Any]:
 # -- workflow -------------------------------------------------------------
 
 
-def _wf_seed(db: Database, a: Args) -> Result:
-    return workflow_seed.seed_workflows(db, c.actor_from(a)), 0
+_wf_seed = c.call_handler(workflow_seed.seed_workflows, actor=True)
 
 
 def _wf_define(db: Database, a: Args) -> Result:
@@ -47,8 +46,7 @@ def _wf_define(db: Database, a: Args) -> Result:
     return workflows.define_workflow(db, c.actor_from(a), spec), 0
 
 
-def _wf_list(db: Database, a: Args) -> Result:
-    return workflows.list_definitions(db, a.entity_kind, a.status, a.limit), 0
+_wf_list = c.call_handler(workflows.list_definitions, "entity_kind", "status", "limit")
 
 
 def _wf_show(db: Database, a: Args) -> Result:
@@ -94,16 +92,13 @@ def _wf_transition(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _wf_cancel(db: Database, a: Args) -> Result:
-    return workflow_instances.cancel_instance(db, c.actor_from(a), a.code, a.reason), 0
+_wf_cancel = c.call_handler(workflow_instances.cancel_instance, "code", "reason", actor=True)
 
 
-def _wf_history(db: Database, a: Args) -> Result:
-    return workflow_instances.instance_history(db, a.code), 0
+_wf_history = c.call_handler(workflow_instances.instance_history, "code")
 
 
-def _wf_actions(db: Database, a: Args) -> Result:
-    return workflow_instances.available_actions(db, a.code), 0
+_wf_actions = c.call_handler(workflow_instances.available_actions, "code")
 
 
 def _wf_instances(db: Database, a: Args) -> Result:
@@ -175,40 +170,39 @@ def _register_workflow(groups: SubParsers) -> None:
 # -- delegation -----------------------------------------------------------
 
 
-def _del_create(db: Database, a: Args) -> Result:
-    return delegation.create_delegation(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.delegator,
-        a.delegate,
-        a.starts_on,
-        a.ends_on,
-        scope=a.scope,
-        max_amount_cents=a.max_amount_cents,
-        reason=a.reason,
-    ), 0
+_del_create = c.call_handler(
+    delegation.create_delegation,
+    "code",
+    "delegator",
+    "delegate",
+    "starts_on",
+    "ends_on",
+    actor=True,
+    kw={"scope": "scope", "max_amount_cents": "max_amount_cents", "reason": "reason"},
+)
 
 
-def _del_list(db: Database, a: Args) -> Result:
-    return delegation.list_delegations(db, a.person, a.status, a.limit), 0
+_del_list = c.call_handler(delegation.list_delegations, "person", "status", "limit")
 
 
-def _del_revoke(db: Database, a: Args) -> Result:
-    return delegation.revoke_delegation(db, c.actor_from(a), a.code, a.reason), 0
+_del_revoke = c.call_handler(delegation.revoke_delegation, "code", "reason", actor=True)
 
 
-def _del_active(db: Database, a: Args) -> Result:
-    return delegation.active_delegates(db, a.person, a.on), 0
+_del_active = c.call_handler(delegation.active_delegates, "person", "on")
 
 
-def _del_held(db: Database, a: Args) -> Result:
-    return delegation.delegations_held(db, a.person, a.on), 0
+_del_held = c.call_handler(delegation.delegations_held, "person", "on")
 
 
-def _del_can_act(db: Database, a: Args) -> Result:
-    result = delegation.can_act_for(db, a.actor_person, a.for_person, a.kind, a.amount_cents, a.on)
-    return result, 0 if result["allowed"] else 1
+_del_can_act = c.call_handler(
+    delegation.can_act_for,
+    "actor_person",
+    "for_person",
+    "kind",
+    "amount_cents",
+    "on",
+    negative_unless_key="allowed",
+)
 
 
 def _del_expiring(db: Database, a: Args) -> Result:
@@ -284,21 +278,18 @@ def _pol_create(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _pol_list(db: Database, a: Args) -> Result:
-    return approval_policy.list_policies(db, a.kind, a.status, a.limit), 0
+_pol_list = c.call_handler(approval_policy.list_policies, "kind", "status", "limit")
 
 
-def _pol_retire(db: Database, a: Args) -> Result:
-    return approval_policy.retire_policy(db, c.actor_from(a), a.code), 0
+_pol_retire = c.call_handler(approval_policy.retire_policy, "code", actor=True)
 
 
-def _pol_explain(db: Database, a: Args) -> Result:
-    result = approval_policy.explain_policy(db, a.kind, a.amount_cents)
-    return result, 0 if result["matched"] else 1
+_pol_explain = c.call_handler(
+    approval_policy.explain_policy, "kind", "amount_cents", negative_unless_key="matched"
+)
 
 
-def _pol_seed(db: Database, a: Args) -> Result:
-    return approval_policy.seed_default_policies(db, c.actor_from(a)), 0
+_pol_seed = c.call_handler(approval_policy.seed_default_policies, actor=True)
 
 
 def _register_policy(groups: SubParsers) -> None:

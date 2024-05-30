@@ -43,12 +43,10 @@ def _theme_add(db: Database, a: Args) -> Result:
     )
 
 
-def _theme_list(db: Database, a: Args) -> Result:
-    return tenancy_themes.list_themes(db, a.status, a.limit), 0
+_theme_list = c.call_handler(tenancy_themes.list_themes, "status", "limit")
 
 
-def _theme_show(db: Database, a: Args) -> Result:
-    return tenancy_themes.get_theme(db, a.code), 0
+_theme_show = c.call_handler(tenancy_themes.get_theme, "code")
 
 
 def _theme_update(db: Database, a: Args) -> Result:
@@ -56,12 +54,10 @@ def _theme_update(db: Database, a: Args) -> Result:
     return tenancy_themes.update_theme(db, c.actor_from(a), a.code, **changes), 0
 
 
-def _theme_assign(db: Database, a: Args) -> Result:
-    return tenancy_themes.assign_theme(db, c.actor_from(a), a.tenant, a.code), 0
+_theme_assign = c.call_handler(tenancy_themes.assign_theme, "tenant", "code", actor=True)
 
 
-def _theme_unassign(db: Database, a: Args) -> Result:
-    return tenancy_themes.unassign_theme(db, c.actor_from(a), a.tenant), 0
+_theme_unassign = c.call_handler(tenancy_themes.unassign_theme, "tenant", actor=True)
 
 
 def _theme_usage(db: Database, a: Args) -> Result:
@@ -155,30 +151,24 @@ def _register_theme(groups: SubParsers) -> None:
 # --- locale ---------------------------------------------------------------
 
 
-def _locale_add(db: Database, a: Args) -> Result:
-    return (
-        tenancy_locales.add_locale(
-            db,
-            c.actor_from(a),
-            a.code,
-            a.name,
-            a.date_pattern,
-            a.grouping_separator,
-            a.decimal_separator,
-            a.week_start,
-            a.timezone_name,
-            a.time_format,
-        ),
-        0,
-    )
+_locale_add = c.call_handler(
+    tenancy_locales.add_locale,
+    "code",
+    "name",
+    "date_pattern",
+    "grouping_separator",
+    "decimal_separator",
+    "week_start",
+    "timezone_name",
+    "time_format",
+    actor=True,
+)
 
 
-def _locale_list(db: Database, a: Args) -> Result:
-    return tenancy_locales.list_locales(db, a.status, a.limit), 0
+_locale_list = c.call_handler(tenancy_locales.list_locales, "status", "limit")
 
 
-def _locale_show(db: Database, a: Args) -> Result:
-    return tenancy_locales.get_locale(db, a.code), 0
+_locale_show = c.call_handler(tenancy_locales.get_locale, "code")
 
 
 def _locale_update(db: Database, a: Args) -> Result:
@@ -186,12 +176,10 @@ def _locale_update(db: Database, a: Args) -> Result:
     return tenancy_locales.update_locale(db, c.actor_from(a), a.code, **changes), 0
 
 
-def _locale_assign(db: Database, a: Args) -> Result:
-    return tenancy_locales.assign_locale(db, c.actor_from(a), a.tenant, a.code), 0
+_locale_assign = c.call_handler(tenancy_locales.assign_locale, "tenant", "code", actor=True)
 
 
-def _locale_unassign(db: Database, a: Args) -> Result:
-    return tenancy_locales.unassign_locale(db, c.actor_from(a), a.tenant), 0
+_locale_unassign = c.call_handler(tenancy_locales.unassign_locale, "tenant", actor=True)
 
 
 def _locale_usage(db: Database, a: Args) -> Result:

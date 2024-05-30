@@ -21,6 +21,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
 )
 
@@ -81,25 +82,20 @@ def create_round(
     site = w.active_site(db, customer_code, site_code)
     collector = w.optional_staff(db, collector_code, "collector")
     scheduled = w.parse_day(scheduled_on, "scheduled date")
-    cursor = db.execute(
-        "INSERT INTO collection_rounds (code, customer_id, site_id,"
-        " collector_staff_id, scheduled_on, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            site["id"],
-            collector["id"] if collector else None,
-            scheduled.isoformat(),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "collection_round.create",
+        "collection_rounds",
         "collection_round",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "site_id": site["id"],
+            "collector_staff_id": collector["id"] if collector else None,
+            "scheduled_on": scheduled.isoformat(),
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "site": site_code},
     )
     return get_round(db, code)

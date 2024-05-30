@@ -32,10 +32,9 @@ def _float_arg(name: str, default: float) -> c.ArgSpec:
 # --- cohort ---------------------------------------------------------------
 
 
-def _cohort_run(db: Database, a: Args) -> Result:
-    return cohorts.run_cohort(
-        db, c.actor_from(a), a.code, a.granularity, a.basis, a.as_of, a.max_age
-    ), 0
+_cohort_run = c.call_handler(
+    cohorts.run_cohort, "code", "granularity", "basis", "as_of", "max_age", actor=True
+)
 
 
 def _cohort_retention(db: Database, a: Args) -> Result:

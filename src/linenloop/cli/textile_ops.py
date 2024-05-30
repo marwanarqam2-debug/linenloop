@@ -106,16 +106,14 @@ def _proposal_status(status: str) -> c.Handler:
     return handle
 
 
-def _evidence(db: Database, a: Args) -> Result:
-    return design.add_evidence(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.source_kind,
-        a.source_code,
-        quantity=a.quantity,
-        observed_on=a.on,
-    ), 0
+_evidence = c.call_handler(
+    design.add_evidence,
+    "code",
+    "source_kind",
+    "source_code",
+    actor=True,
+    kw={"quantity": "quantity", "observed_on": "on"},
+)
 
 
 _LAB_ARGS = (

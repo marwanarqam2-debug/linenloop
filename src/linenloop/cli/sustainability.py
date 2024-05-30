@@ -17,33 +17,33 @@ req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
-def _factor_set(db: Database, a: Args) -> Result:
-    return sustainability.set_emission_factor(
-        db, c.actor_from(a), a.kind, a.grams, a.effective_from, a.source
-    ), 0
+_factor_set = c.call_handler(
+    sustainability.set_emission_factor, "kind", "grams", "effective_from", "source", actor=True
+)
 
 
-def _factors(db: Database, a: Args) -> Result:
-    return sustainability.list_emission_factors(db), 0
+_factors = c.call_handler(sustainability.list_emission_factors)
 
 
-def _intensity(db: Database, a: Args) -> Result:
-    return sustainability.intensity(db, a.period_start, a.period_end, a.plant), 0
+_intensity = c.call_handler(sustainability.intensity, "period_start", "period_end", "plant")
 
 
-def _target_set(db: Database, a: Args) -> Result:
-    return sustainability.set_target(
-        db, c.actor_from(a), a.code, a.metric, a.target_milli, a.period_start, a.period_end, a.plant
-    ), 0
+_target_set = c.call_handler(
+    sustainability.set_target,
+    "code",
+    "metric",
+    "target_milli",
+    "period_start",
+    "period_end",
+    "plant",
+    actor=True,
+)
 
 
-def _targets(db: Database, a: Args) -> Result:
-    return sustainability.list_targets(db), 0
+_targets = c.call_handler(sustainability.list_targets)
 
 
-def _target_progress(db: Database, a: Args) -> Result:
-    result = sustainability.target_progress(db, a.code)
-    return result, 0 if result["met"] else 1
+_target_progress = c.call_handler(sustainability.target_progress, "code", negative_unless_key="met")
 
 
 def _register_sustain(groups: SubParsers) -> None:
@@ -92,12 +92,10 @@ def _dispose(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _disposals(db: Database, a: Args) -> Result:
-    return end_of_life.list_disposals(db, a.route, a.item, a.limit), 0
+_disposals = c.call_handler(end_of_life.list_disposals, "route", "item", "limit")
 
 
-def _disposal_summary(db: Database, a: Args) -> Result:
-    return end_of_life.disposal_summary(db, a.period_start, a.period_end), 0
+_disposal_summary = c.call_handler(end_of_life.disposal_summary, "period_start", "period_end")
 
 
 def _mass_balance(db: Database, a: Args) -> Result:
@@ -136,50 +134,43 @@ def _register_textile(groups: SubParsers) -> None:
     textile_cli.register_leaves(g)
 
 
-def _wearer_add(db: Database, a: Args) -> Result:
-    return uniforms.add_wearer(
-        db, c.actor_from(a), a.code, a.customer, a.name, a.site, a.department
-    ), 0
+_wearer_add = c.call_handler(
+    uniforms.add_wearer, "code", "customer", "name", "site", "department", actor=True
+)
 
 
-def _wearer_show(db: Database, a: Args) -> Result:
-    return uniforms.get_wearer(db, a.code), 0
+_wearer_show = c.call_handler(uniforms.get_wearer, "code")
 
 
-def _wearers_list(db: Database, a: Args) -> Result:
-    return uniforms.list_wearers(db, a.customer, a.status, a.limit), 0
+_wearers_list = c.call_handler(uniforms.list_wearers, "customer", "status", "limit")
 
 
 def _wearer_left(db: Database, a: Args) -> Result:
     return uniforms.set_wearer_status(db, c.actor_from(a), a.code, "left"), 0
 
 
-def _fitting_set(db: Database, a: Args) -> Result:
-    return uniforms.set_fitting(
-        db, c.actor_from(a), a.code, a.item, a.size, a.sets, a.measured_on, a.notes
-    ), 0
+_fitting_set = c.call_handler(
+    uniforms.set_fitting, "code", "item", "size", "sets", "measured_on", "notes", actor=True
+)
 
 
-def _exchange(db: Database, a: Args) -> Result:
-    return uniforms.exchange_size(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.wearer,
-        a.item,
-        a.to_size,
-        a.exchanged_on,
-        a.quantity,
-        a.reason,
-    ), 0
+_exchange = c.call_handler(
+    uniforms.exchange_size,
+    "code",
+    "wearer",
+    "item",
+    "to_size",
+    "exchanged_on",
+    "quantity",
+    "reason",
+    actor=True,
+)
 
 
-def _exchange_history(db: Database, a: Args) -> Result:
-    return uniforms.exchange_history(db, a.code), 0
+_exchange_history = c.call_handler(uniforms.exchange_history, "code")
 
 
-def _size_demand(db: Database, a: Args) -> Result:
-    return uniforms.size_demand(db, a.customer), 0
+_size_demand = c.call_handler(uniforms.size_demand, "customer")
 
 
 def _register_wearers(groups: SubParsers) -> None:
@@ -232,39 +223,34 @@ def _register_wearers(groups: SubParsers) -> None:
     c.list_leaf(g, "list wearers", _wearers_list, "--customer", "--status")
 
 
-def _room_add(db: Database, a: Args) -> Result:
-    return room_par.add_room_type(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.name,
-        a.rooms,
-        a.site,
-        a.occupancy_bps,
-        a.par_sets_milli,
-    ), 0
+_room_add = c.call_handler(
+    room_par.add_room_type,
+    "code",
+    "customer",
+    "name",
+    "rooms",
+    "site",
+    "occupancy_bps",
+    "par_sets_milli",
+    actor=True,
+)
 
 
-def _room_show(db: Database, a: Args) -> Result:
-    return room_par.get_room_type(db, a.code), 0
+_room_show = c.call_handler(room_par.get_room_type, "code")
 
 
-def _rooms_list(db: Database, a: Args) -> Result:
-    return room_par.list_room_types(db, a.customer), 0
+_rooms_list = c.call_handler(room_par.list_room_types, "customer")
 
 
-def _room_line(db: Database, a: Args) -> Result:
-    return room_par.set_room_line(db, c.actor_from(a), a.code, a.item, a.pieces_per_room_milli), 0
+_room_line = c.call_handler(
+    room_par.set_room_line, "code", "item", "pieces_per_room_milli", actor=True
+)
 
 
-def _par_model(db: Database, a: Args) -> Result:
-    result = room_par.par_model(db, a.customer)
-    return result, 1 if result["under_par_items"] else 0
+_par_model = c.call_handler(room_par.par_model, "customer", negative_key="under_par_items")
 
 
-def _par_scenario(db: Database, a: Args) -> Result:
-    return room_par.occupancy_scenario(db, a.customer, a.occupancy_bps), 0
+_par_scenario = c.call_handler(room_par.occupancy_scenario, "customer", "occupancy_bps")
 
 
 def _register_rooms(groups: SubParsers) -> None:

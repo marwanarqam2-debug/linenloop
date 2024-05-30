@@ -45,61 +45,53 @@ def _parse_lines(text: str) -> list[gl.Line]:
 # --- gl handlers ------------------------------------------------------------
 
 
-def _account_add(db: Database, a: Args) -> Result:
-    return gl.add_account(db, c.actor_from(a), a.code, a.name, a.kind, a.normal_balance), 0
+_account_add = c.call_handler(gl.add_account, "code", "name", "kind", "normal_balance", actor=True)
 
 
-def _accounts(db: Database, a: Args) -> Result:
-    return gl.list_accounts(db, a.kind, a.status, a.limit), 0
+_accounts = c.call_handler(gl.list_accounts, "kind", "status", "limit")
 
 
-def _mapping_set(db: Database, a: Args) -> Result:
-    return gl.set_mapping(db, c.actor_from(a), a.role, a.account), 0
+_mapping_set = c.call_handler(gl.set_mapping, "role", "account", actor=True)
 
 
-def _mappings(db: Database, a: Args) -> Result:
-    return gl.list_mappings(db), 0
+_mappings = c.call_handler(gl.list_mappings)
 
 
-def _centre_add(db: Database, a: Args) -> Result:
-    return gl.add_cost_centre(db, c.actor_from(a), a.code, a.name, a.plant), 0
+_centre_add = c.call_handler(gl.add_cost_centre, "code", "name", "plant", actor=True)
 
 
-def _centres(db: Database, a: Args) -> Result:
-    return gl.list_cost_centres(db, a.plant), 0
+_centres = c.call_handler(gl.list_cost_centres, "plant")
 
 
 def _entry_add(db: Database, a: Args) -> Result:
     return gl.create_entry(db, c.actor_from(a), a.code, a.date, _parse_lines(a.lines), a.memo), 0
 
 
-def _entry_show(db: Database, a: Args) -> Result:
-    return gl.get_entry(db, a.code), 0
+_entry_show = c.call_handler(gl.get_entry, "code")
 
 
-def _entries(db: Database, a: Args) -> Result:
-    return gl.list_entries(db, a.status, a.source_kind, a.limit), 0
+_entries = c.call_handler(gl.list_entries, "status", "source_kind", "limit")
 
 
-def _entry_reverse(db: Database, a: Args) -> Result:
-    return gl.reverse_entry(db, c.actor_from(a), a.code, a.reversal_code, a.date, a.reason), 0
+_entry_reverse = c.call_handler(
+    gl.reverse_entry, "code", "reversal_code", "date", "reason", actor=True
+)
 
 
-def _generate(db: Database, a: Args) -> Result:
-    return journal_sources.generate_journals(db, c.actor_from(a), a.period_start, a.period_end), 0
+_generate = c.call_handler(
+    journal_sources.generate_journals, "period_start", "period_end", actor=True
+)
 
 
-def _post_drafts(db: Database, a: Args) -> Result:
-    result = journal_sources.post_drafts(db, c.actor_from(a), a.period_start, a.period_end)
-    return result, 1 if result["refused"] else 0
+_post_drafts = c.call_handler(
+    journal_sources.post_drafts, "period_start", "period_end", actor=True, negative_key="refused"
+)
 
 
-def _trial_balance(db: Database, a: Args) -> Result:
-    return gl.trial_balance(db, a.as_of), 0
+_trial_balance = c.call_handler(gl.trial_balance, "as_of")
 
 
-def _ledger(db: Database, a: Args) -> Result:
-    return gl.account_ledger(db, a.account, a.period_start, a.period_end), 0
+_ledger = c.call_handler(gl.account_ledger, "account", "period_start", "period_end")
 
 
 def _export(db: Database, a: Args) -> Result:
@@ -162,38 +154,37 @@ def _register_gl(groups: SubParsers) -> None:
 # --- budget handlers --------------------------------------------------------
 
 
-def _budget_add(db: Database, a: Args) -> Result:
-    return budgets.create_budget(
-        db, c.actor_from(a), a.code, a.name, a.period_start, a.period_end
-    ), 0
+_budget_add = c.call_handler(
+    budgets.create_budget, "code", "name", "period_start", "period_end", actor=True
+)
 
 
-def _budget_line(db: Database, a: Args) -> Result:
-    return budgets.set_budget_line(
-        db, c.actor_from(a), a.code, a.centre, a.category, parse_cents(a.amount, "budget amount")
-    ), 0
+_budget_line = c.call_handler(
+    budgets.set_budget_line,
+    "code",
+    "centre",
+    "category",
+    "amount",
+    actor=True,
+    money=(("amount", "budget amount"),),
+)
 
 
-def _budget_show(db: Database, a: Args) -> Result:
-    return budgets.get_budget(db, a.code), 0
+_budget_show = c.call_handler(budgets.get_budget, "code")
 
 
-def _budgets_list(db: Database, a: Args) -> Result:
-    return budgets.list_budgets(db, a.status, a.limit), 0
+_budgets_list = c.call_handler(budgets.list_budgets, "status", "limit")
 
 
-def _budget_vs_actual(db: Database, a: Args) -> Result:
-    return budgets.budget_vs_actual(db, a.code), 0
+_budget_vs_actual = c.call_handler(budgets.budget_vs_actual, "code")
 
 
-def _budget_by_plant(db: Database, a: Args) -> Result:
-    return budgets.budget_by_plant(db, a.code), 0
+_budget_by_plant = c.call_handler(budgets.budget_by_plant, "code")
 
 
-def _budget_copy(db: Database, a: Args) -> Result:
-    return budgets.copy_budget(
-        db, c.actor_from(a), a.code, a.new_code, a.period_start, a.period_end
-    ), 0
+_budget_copy = c.call_handler(
+    budgets.copy_budget, "code", "new_code", "period_start", "period_end", actor=True
+)
 
 
 def _register_budgets(groups: SubParsers) -> None:

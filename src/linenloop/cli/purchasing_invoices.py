@@ -55,8 +55,7 @@ def _invoice_record(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _invoices_list(db: Database, a: Args) -> Result:
-    return supplier_invoices.list_supplier_invoices(db, a.status, a.supplier), 0
+_invoices_list = c.call_handler(supplier_invoices.list_supplier_invoices, "status", "supplier")
 
 
 def _invoice_match(db: Database, a: Args) -> Result:
@@ -66,21 +65,19 @@ def _invoice_match(db: Database, a: Args) -> Result:
     return row, 1 if row["status"] == "disputed" else 0
 
 
-def _invoice_pay(db: Database, a: Args) -> Result:
-    return supplier_invoices.pay_supplier_invoice(
-        db,
-        c.actor_from(a),
-        a.payment_code,
-        a.code,
-        parse_cents(a.amount, "payment amount"),
-        a.on,
-        method=a.method,
-        reference=a.reference,
-    ), 0
+_invoice_pay = c.call_handler(
+    supplier_invoices.pay_supplier_invoice,
+    "payment_code",
+    "code",
+    "amount",
+    "on",
+    actor=True,
+    money=(("amount", "payment amount"),),
+    kw={"method": "method", "reference": "reference"},
+)
 
 
-def _payables_ageing(db: Database, a: Args) -> Result:
-    return supplier_invoices.payables_ageing(db, a.as_of), 0
+_payables_ageing = c.call_handler(supplier_invoices.payables_ageing, "as_of")
 
 
 def _register_invoices(groups: SubParsers) -> None:
@@ -128,24 +125,20 @@ def _register_invoices(groups: SubParsers) -> None:
     )
 
 
-def _price_variance(db: Database, a: Args) -> Result:
-    return purchasing_reports.price_variance(db), 0
+_price_variance = c.call_handler(purchasing_reports.price_variance)
 
 
-def _lead_time(db: Database, a: Args) -> Result:
-    return purchasing_reports.lead_time_performance(db), 0
+_lead_time = c.call_handler(purchasing_reports.lead_time_performance)
 
 
-def _commitments(db: Database, a: Args) -> Result:
-    return purchasing_reports.open_commitments(db), 0
+_commitments = c.call_handler(purchasing_reports.open_commitments)
 
 
 def _storage_audit(db: Database, a: Args) -> Result:
     return c.negative(chemical_safety.storage_audit(db, a.plant))
 
 
-def _hazard_summary(db: Database, a: Args) -> Result:
-    return chemical_safety.hazard_summary(db), 0
+_hazard_summary = c.call_handler(chemical_safety.hazard_summary)
 
 
 def _register_reports(groups: SubParsers) -> None:

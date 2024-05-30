@@ -14,7 +14,6 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.healthcare_common import (
     checked_moment,
-    insert_row,
     open_outbreak_for,
     parse_moment_text,
     require_count,
@@ -22,7 +21,7 @@ from linenloop.healthcare_common import (
     set_pack_status,
     update_row,
 )
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 from linenloop.theatre_procedures import get_procedure
 
 CASE_STATUSES = (
@@ -166,9 +165,11 @@ def schedule_case(
             f"theatre {theatre} is booked by case {conflict['code']} at {conflict['scheduled_at']}"
         )
     ensure_new_code(db, "theatre_cases", code, "theatre case")
-    case_id = insert_row(
+    insert_coded(
         db,
+        actor,
         "theatre_cases",
+        "theatre_case",
         {
             "code": code,
             "customer_id": int(customer["id"]),
@@ -182,9 +183,8 @@ def schedule_case(
             "created_by": actor,
             "created_at": utc_now(),
         },
-    )
-    db.audit(
-        actor, "case.schedule", "theatre_case", case_id, {"code": code, "procedure": procedure_code}
+        {"code": code, "procedure": procedure_code},
+        action="case.schedule",
     )
     return get_case(db, code)
 

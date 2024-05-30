@@ -217,6 +217,7 @@ _CODED_TABLES = frozenset(
         "towel_exchange_points",
         "towel_exchanges",
         "towel_counts",
+        "event_tasks",
         "season_profiles",
         "staffing_plans",
         "ppe_categories",
@@ -477,6 +478,67 @@ def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -
     return row
 
 
+def insert_coded(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    values: dict[str, object],
+    detail: dict[str, object] | None = None,
+    action: str | None = None,
+) -> int:
+    """Insert one coded row and audit its creation; return the row id.
+
+    Every entity creator repeats the same tail -- build an INSERT from
+    a column list, bind the values, audit ``<entity>.create`` -- so it
+    lives here once. Column names are validated plain identifiers
+    because they cannot be bound parameters; values always are. The
+    audit detail defaults to the row's code when it carries one.
+    Entity-specific validation runs before this call, in the owning
+    module, exactly as with :func:`record_status_change`.
+    """
+    if table not in _CODED_TABLES:
+        raise StateError(f"table {table} is not a coded entity table")
+    columns = tuple(values)
+    if not columns or not all(name.isidentifier() for name in columns):
+        raise StateError(f"insert columns {columns!r} are not plain identifiers")
+    marks = ", ".join("?" for _ in columns)
+    cursor = db.execute(
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
+        tuple(values[name] for name in columns),
+    )
+    row_id = int(cursor.lastrowid or 0)
+    if detail is None:
+        code = values.get("code")
+        detail = {"code": code} if isinstance(code, str) else {}
+    db.audit(actor, action or f"{entity}.create", entity, row_id, detail)
+    return row_id
+
+
+def create_coded(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    label: str,
+    values: dict[str, object],
+    detail: dict[str, object] | None = None,
+    action: str | None = None,
+) -> int:
+    """Refuse a duplicate code, then insert and audit the new row.
+
+    The full creator tail for coded entities: uniqueness check against
+    ``values["code"]``, insert, ``<entity>.create`` audit. Returns the
+    new row id; the caller re-fetches through its own getter so joined
+    or derived fields are shaped in exactly one place.
+    """
+    code = values.get("code")
+    if not isinstance(code, str) or not code:
+        raise StateError(f"create_coded for {table} needs a non-blank code value")
+    ensure_new_code(db, table, code, label)
+    return insert_coded(db, actor, table, entity, values, detail, action)
+
+
 def column_tuple(names: str) -> tuple[str, ...]:
     """Column names from a space-separated declaration.
 
@@ -487,3 +549,60 @@ def column_tuple(names: str) -> tuple[str, ...]:
     if not columns or not all(name.isidentifier() for name in columns):
         raise StateError(f"column list {names!r} is not plain identifiers")
     return columns
+
+
+def _checked_child(table: str, values: dict[str, object], allowed: frozenset[str]) -> list[str]:
+    if table not in allowed:
+        raise StateError(f"table {table} is not an allowed child table")
+    columns = list(values)
+    if not columns or not all(column.isidentifier() for column in columns):
+        raise StateError(f"column list {columns!r} is not plain identifiers")
+    return columns
+
+
+def insert_child(
+    db: Database, table: str, values: dict[str, object], allowed: frozenset[str]
+) -> int:
+    """Insert one child/line row from a column mapping; return its id.
+
+    Child rows carry no code and no audit entry of their own -- the
+    parent mutation is audited -- but the insert shape repeats in
+    every vertical. The caller passes its closed table allowlist
+    because identifiers cannot be bound parameters; values always are.
+    """
+    columns = _checked_child(table, values, allowed)
+    marks = ", ".join("?" for _ in columns)
+    cursor = db.execute(
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
+        tuple(values[column] for column in columns),
+    )
+    return int(cursor.lastrowid or 0)
+
+
+def update_child(
+    db: Database, table: str, row_id: int, values: dict[str, object], allowed: frozenset[str]
+) -> None:
+    """Update named columns of one child row by id (allowlisted table)."""
+    columns = _checked_child(table, values, allowed)
+    sets = ", ".join(f"{column} = ?" for column in columns)
+    db.execute(
+        f"UPDATE {table} SET {sets} WHERE id = ?",  # noqa: S608
+        (*[values[column] for column in columns], row_id),
+    )
+
+
+def upsert_child(
+    db: Database,
+    table: str,
+    keys: dict[str, object],
+    values: dict[str, object],
+    allowed: frozenset[str],
+) -> None:
+    """Insert or replace a line row keyed by its natural key columns."""
+    merged = {**keys, **values}
+    columns = _checked_child(table, merged, allowed)
+    marks = ", ".join("?" for _ in columns)
+    db.execute(
+        f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
+        tuple(merged[column] for column in columns),
+    )

@@ -86,14 +86,14 @@ def _task_status(status: str) -> c.Handler:
     return handle
 
 
-def _readiness(db: Database, a: Args) -> Result:
-    result = onboarding_plans.readiness(db, a.plan, a.as_of)
-    return result, 0 if result["ready"] else 1
+_readiness = c.call_handler(
+    onboarding_plans.readiness, "plan", "as_of", negative_unless_key="ready"
+)
 
 
-def _plan_summary(db: Database, a: Args) -> Result:
-    result = onboarding_plans.plan_summary(db, a.as_of)
-    return result, 1 if result["overdue_gate_tasks"] else 0
+_plan_summary = c.call_handler(
+    onboarding_plans.plan_summary, "as_of", negative_key="overdue_gate_tasks"
+)
 
 
 def _register_onboard(groups: SubParsers) -> None:

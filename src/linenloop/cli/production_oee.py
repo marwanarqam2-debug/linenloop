@@ -17,20 +17,17 @@ LIMIT = c.LIMIT_ARG
 PERIOD = c.PERIOD_ARGS
 
 
-def _oee_category_add(db: Database, a: Args) -> Result:
-    return oee_losses.add_loss_category(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        a.kind,
-        parent_code=a.parent,
-        is_planned=a.planned,
-    ), 0
+_oee_category_add = c.call_handler(
+    oee_losses.add_loss_category,
+    "code",
+    "name",
+    "kind",
+    actor=True,
+    kw={"parent_code": "parent", "is_planned": "planned"},
+)
 
 
-def _oee_categories(db: Database, a: Args) -> Result:
-    return oee_losses.list_loss_categories(db, a.kind, a.status, a.limit), 0
+_oee_categories = c.call_handler(oee_losses.list_loss_categories, "kind", "status", "limit")
 
 
 def _oee_event_record(db: Database, a: Args) -> Result:
@@ -99,19 +96,19 @@ def _oee_pareto(db: Database, a: Args) -> Result:
     return rows, 1 if a.max_top_share_bps and top_share > a.max_top_share_bps else 0
 
 
-def _oee_loss_tree(db: Database, a: Args) -> Result:
-    return oee_loss_reports.loss_tree_report(
-        db,
-        a.period_start,
-        a.period_end,
-        machine_code=a.machine,
-        plant_code=a.plant,
-        include_maintenance=a.include_maintenance,
-    ), 0
+_oee_loss_tree = c.call_handler(
+    oee_loss_reports.loss_tree_report,
+    "period_start",
+    "period_end",
+    kw={
+        "machine_code": "machine",
+        "plant_code": "plant",
+        "include_maintenance": "include_maintenance",
+    },
+)
 
 
-def _oee_runs(db: Database, a: Args) -> Result:
-    return oee_reports.list_runs(db, a.machine, a.status, a.limit), 0
+_oee_runs = c.call_handler(oee_reports.list_runs, "machine", "status", "limit")
 
 
 def _register_oee(groups: SubParsers) -> None:

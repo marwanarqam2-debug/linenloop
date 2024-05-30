@@ -81,16 +81,15 @@ def _asset_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _issue(db: Database, a: Args) -> Result:
-    return ppe_issues.issue_asset(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.asset,
-        a.wearer,
-        a.issued_on,
-        due_back_on=a.due_back_on,
-    ), 0
+_issue = c.call_handler(
+    ppe_issues.issue_asset,
+    "code",
+    "asset",
+    "wearer",
+    "issued_on",
+    actor=True,
+    kw={"due_back_on": "due_back_on"},
+)
 
 
 def _return(db: Database, a: Args) -> Result:

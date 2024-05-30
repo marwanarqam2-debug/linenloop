@@ -19,6 +19,7 @@ from linenloop.records import (
     check_transition,
     ensure_new_code,
     fetch_by_code,
+    insert_coded,
     list_select,
 )
 
@@ -70,25 +71,22 @@ def add_bank(
     ensure_new_code(db, "locker_banks", code, "locker bank")
     customer = w.active_customer(db, customer_code)
     site = w.active_site(db, customer_code, site_code)
-    cursor = db.execute(
-        "INSERT INTO locker_banks (code, customer_id, site_id, name, location,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            site["id"],
-            v.require_text(name, "name"),
-            v.optional_text(location, "location"),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "locker_bank.add",
+        "locker_banks",
         "locker_bank",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "site_id": site["id"],
+            "name": v.require_text(name, "name"),
+            "location": v.optional_text(location, "location"),
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "site": site_code},
+        action="locker_bank.add",
     )
     return get_bank(db, code)
 

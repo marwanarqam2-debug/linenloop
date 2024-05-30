@@ -19,6 +19,7 @@ from linenloop.contracts import add_contract, set_contract_line, set_contract_st
 from linenloop.customers import add_customer
 from linenloop.db import Database, Row
 from linenloop.items import add_item
+from linenloop.sites import add_site
 
 ACTOR = "sam"
 
@@ -250,6 +251,19 @@ def make_customer(
     db: Database, code: str = "HTL-01", name: str = "Harbour Hotel", **kwargs: Any
 ) -> Row:
     return add_customer(db, ACTOR, code, name, kwargs.pop("kind", "hotel"), **kwargs)
+
+
+def make_customer_site(
+    db: Database,
+    code: str = "HTL-01",
+    name: str = "Harbour Hotel",
+    kind: str = "hotel",
+    site: str = "north",
+    site_name: str = "North Wing",
+) -> None:
+    """A customer with one site: the seed shape every vertical starts from."""
+    make_customer(db, code=code, name=name, kind=kind)
+    add_site(db, ACTOR, code, site, site_name)
 
 
 def make_item(

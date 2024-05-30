@@ -23,16 +23,15 @@ LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 # --- webhook ------------------------------------------------------------
 
 
-def _webhook_add(db: Database, a: Args) -> Result:
-    return webhooks.create_subscription(db, c.actor_from(a), a.code, a.url, a.events, a.secret), 0
+_webhook_add = c.call_handler(
+    webhooks.create_subscription, "code", "url", "events", "secret", actor=True
+)
 
 
-def _webhook_show(db: Database, a: Args) -> Result:
-    return webhooks.get_subscription(db, a.code), 0
+_webhook_show = c.call_handler(webhooks.get_subscription, "code")
 
 
-def _webhook_list(db: Database, a: Args) -> Result:
-    return webhooks.list_subscriptions(db, a.status, a.limit), 0
+_webhook_list = c.call_handler(webhooks.list_subscriptions, "status", "limit")
 
 
 def _webhook_enqueue(db: Database, a: Args) -> Result:
@@ -45,8 +44,7 @@ def _webhook_enqueue(db: Database, a: Args) -> Result:
     return webhooks.enqueue(db, c.actor_from(a), a.event, a.entity, payload, a.at), 0
 
 
-def _webhook_deliveries(db: Database, a: Args) -> Result:
-    return webhooks.list_deliveries(db, a.subscription, a.status, a.limit), 0
+_webhook_deliveries = c.call_handler(webhooks.list_deliveries, "subscription", "status", "limit")
 
 
 def _webhook_due(db: Database, a: Args) -> Result:
@@ -144,16 +142,13 @@ def _api_drift(db: Database, a: Args) -> Result:
     return [{"problem": problem} for problem in problems], 1 if problems else 0
 
 
-def _api_usage(db: Database, a: Args) -> Result:
-    return rate_limit.usage_report(db, a.period_start, a.period_end), 0
+_api_usage = c.call_handler(rate_limit.usage_report, "period_start", "period_end")
 
 
-def _api_prune(db: Database, a: Args) -> Result:
-    return rate_limit.prune_usage(db, c.actor_from(a), a.before), 0
+_api_prune = c.call_handler(rate_limit.prune_usage, "before", actor=True)
 
 
-def _api_summary(db: Database, a: Args) -> Result:
-    return access_reports.access_summary(db, a.as_of), 0
+_api_summary = c.call_handler(access_reports.access_summary, "as_of")
 
 
 def _api_dormant(db: Database, a: Args) -> Result:

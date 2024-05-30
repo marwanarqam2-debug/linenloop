@@ -35,19 +35,15 @@ def _tenant_add(db: Database, a: Args) -> Result:
     )
 
 
-def _tenant_list(db: Database, a: Args) -> Result:
-    return tenancy.list_tenants(db, a.status, a.kind, a.limit), 0
+_tenant_list = c.call_handler(tenancy.list_tenants, "status", "kind", "limit")
 
 
-def _tenant_show(db: Database, a: Args) -> Result:
-    return tenancy.get_tenant(db, a.code), 0
+_tenant_show = c.call_handler(tenancy.get_tenant, "code")
 
 
-def _tenant_update(db: Database, a: Args) -> Result:
-    return (
-        tenancy.update_tenant(db, c.actor_from(a), a.code, a.name, a.contact_email, a.notes),
-        0,
-    )
+_tenant_update = c.call_handler(
+    tenancy.update_tenant, "code", "name", "contact_email", "notes", actor=True
+)
 
 
 def _tenant_assign(db: Database, a: Args) -> Result:
@@ -57,19 +53,21 @@ def _tenant_assign(db: Database, a: Args) -> Result:
     return result, 1 if result["related_violations"] else 0
 
 
-def _tenant_reassign(db: Database, a: Args) -> Result:
-    result = tenancy_members.reassign_entity(
-        db, c.actor_from(a), a.tenant, a.kind, a.ref, strict=a.strict
-    )
-    return result, 1 if result["related_violations"] else 0
+_tenant_reassign = c.call_handler(
+    tenancy_members.reassign_entity,
+    "tenant",
+    "kind",
+    "ref",
+    actor=True,
+    kw={"strict": "strict"},
+    negative_key="related_violations",
+)
 
 
-def _tenant_unassign(db: Database, a: Args) -> Result:
-    return tenancy_members.unassign_entity(db, c.actor_from(a), a.kind, a.ref), 0
+_tenant_unassign = c.call_handler(tenancy_members.unassign_entity, "kind", "ref", actor=True)
 
 
-def _tenant_members(db: Database, a: Args) -> Result:
-    return tenancy_members.list_members(db, a.tenant, a.kind, a.limit), 0
+_tenant_members = c.call_handler(tenancy_members.list_members, "tenant", "kind", "limit")
 
 
 def _tenant_owner(db: Database, a: Args) -> Result:
@@ -79,14 +77,14 @@ def _tenant_owner(db: Database, a: Args) -> Result:
     )
 
 
-def _tenant_check_pair(db: Database, a: Args) -> Result:
-    result = tenancy_isolation.check_pair(db, a.kind_a, a.ref_a, a.kind_b, a.ref_b)
-    return result, 0 if result["ok"] else 1
+_tenant_check_pair = c.call_handler(
+    tenancy_isolation.check_pair, "kind_a", "ref_a", "kind_b", "ref_b", negative_unless_key="ok"
+)
 
 
-def _tenant_isolation(db: Database, a: Args) -> Result:
-    report = tenancy_isolation.isolation_report(db, a.tenant)
-    return report, 0 if report["ok"] else 1
+_tenant_isolation = c.call_handler(
+    tenancy_isolation.isolation_report, "tenant", negative_unless_key="ok"
+)
 
 
 def _tenant_unassigned(db: Database, a: Args) -> Result:
@@ -94,12 +92,10 @@ def _tenant_unassigned(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _tenant_summary(db: Database, a: Args) -> Result:
-    return tenancy.tenant_summary(db, a.code), 0
+_tenant_summary = c.call_handler(tenancy.tenant_summary, "code")
 
 
-def _tenant_overview(db: Database, a: Args) -> Result:
-    return tenancy.tenancy_overview(db), 0
+_tenant_overview = c.call_handler(tenancy.tenancy_overview)
 
 
 def _register_tenant(groups: SubParsers) -> None:

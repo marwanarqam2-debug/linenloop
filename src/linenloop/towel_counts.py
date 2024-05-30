@@ -14,7 +14,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError, ValidationError
 from linenloop.hospitality_common import derived_code, move_status, require_count
-from linenloop.records import fetch_by_code, list_select
+from linenloop.records import fetch_by_code, insert_coded, list_select
 from linenloop.towel_programmes import get_programme, pool_row
 
 COUNT_STATUSES = ("recorded", "approved", "rejected")
@@ -67,34 +67,29 @@ def record_count(
     if open_count:
         raise StateError(f"count {open_count['code']} is still undecided for {item_code}")
     code = derived_code(db, "towel_counts", "CNT")
-    cursor = db.execute(
-        "INSERT INTO towel_counts (code, programme_id, item_id, counted_on,"
-        " counted_clean, counted_in_use, counted_soiled, book_clean, book_in_use,"
-        " book_soiled, variance_pieces, recorded_by, reason, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            programme["id"],
-            pool["item_id"],
-            on.isoformat(),
-            counted_clean,
-            counted_in_use,
-            counted_soiled,
-            pool["clean_on_hand"],
-            pool["in_use"],
-            pool["soiled_awaiting"],
-            variance,
-            actor,
-            v.optional_text(reason, "reason"),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "towel_count.record",
+        "towel_counts",
         "towel_count",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "programme_id": programme["id"],
+            "item_id": pool["item_id"],
+            "counted_on": on.isoformat(),
+            "counted_clean": counted_clean,
+            "counted_in_use": counted_in_use,
+            "counted_soiled": counted_soiled,
+            "book_clean": pool["clean_on_hand"],
+            "book_in_use": pool["in_use"],
+            "book_soiled": pool["soiled_awaiting"],
+            "variance_pieces": variance,
+            "recorded_by": actor,
+            "reason": v.optional_text(reason, "reason"),
+            "created_at": utc_now(),
+        },
         {"code": code, "programme": programme_code, "item": item_code, "variance_pieces": variance},
+        action="towel_count.record",
     )
     return get_count(db, code)
 

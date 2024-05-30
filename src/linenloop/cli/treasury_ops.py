@@ -32,15 +32,15 @@ LIMIT = c.LIMIT_ARG
 BASE = dft("--base", ".")
 
 
-def _gateway_add(db: Database, a: Args) -> Result:
-    return gateways.add_gateway(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        a.fee_bps,
-        parse_cents(a.fee_tolerance, "fee tolerance"),
-    ), 0
+_gateway_add = c.call_handler(
+    gateways.add_gateway,
+    "code",
+    "name",
+    "fee_bps",
+    "fee_tolerance",
+    actor=True,
+    money=(("fee_tolerance", "fee tolerance"),),
+)
 
 
 def _settlement_import(db: Database, a: Args) -> Result:
@@ -50,14 +50,14 @@ def _settlement_import(db: Database, a: Args) -> Result:
     return result, 1 if result["status"] == "partial" else 0
 
 
-def _settlement_show(db: Database, a: Args) -> Result:
-    result = gateways.get_settlement_batch(db, a.code)
-    return result, 1 if result["open_exceptions"] else 0
+_settlement_show = c.call_handler(
+    gateways.get_settlement_batch, "code", negative_key="open_exceptions"
+)
 
 
-def _settlement_match(db: Database, a: Args) -> Result:
-    result = settlement_match.match_settlement_batch(db, c.actor_from(a), a.code)
-    return result, 1 if result["open_exceptions"] else 0
+_settlement_match = c.call_handler(
+    settlement_match.match_settlement_batch, "code", actor=True, negative_key="open_exceptions"
+)
 
 
 def _settlement_exceptions(db: Database, a: Args) -> Result:
@@ -65,19 +65,22 @@ def _settlement_exceptions(db: Database, a: Args) -> Result:
     return rows, 1 if rows and (a.status or "open") == "open" else 0
 
 
-def _settlement_resolve(db: Database, a: Args) -> Result:
-    return settlement_match.resolve_exception(db, c.actor_from(a), a.id, a.outcome, a.resolution), 0
+_settlement_resolve = c.call_handler(
+    settlement_match.resolve_exception, "id", "outcome", "resolution", actor=True
+)
 
 
-def _settlement_manual(db: Database, a: Args) -> Result:
-    return settlement_match.manual_match(
-        db, c.actor_from(a), a.code, a.settlement_ref, a.payment, a.reason
-    ), 0
+_settlement_manual = c.call_handler(
+    settlement_match.manual_match, "code", "settlement_ref", "payment", "reason", actor=True
+)
 
 
-def _settlement_summary(db: Database, a: Args) -> Result:
-    result = finance2_reports.settlement_summary(db, a.period_start, a.period_end)
-    return result, 1 if result["open_exceptions"] else 0
+_settlement_summary = c.call_handler(
+    finance2_reports.settlement_summary,
+    "period_start",
+    "period_end",
+    negative_key="open_exceptions",
+)
 
 
 def _policy_add(db: Database, a: Args) -> Result:
@@ -86,21 +89,20 @@ def _policy_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _policy_list(db: Database, a: Args) -> Result:
-    return dunning_policies.list_policies(db, a.status, a.limit), 0
+_policy_list = c.call_handler(dunning_policies.list_policies, "status", "limit")
 
 
-def _dunning_run(db: Database, a: Args) -> Result:
-    result = dunning_runs.run_policy(db, c.actor_from(a), a.code, a.policy, a.as_of)
-    return result, 1 if result["created"] else 0
+_dunning_run = c.call_handler(
+    dunning_runs.run_policy, "code", "policy", "as_of", actor=True, negative_key="created"
+)
 
 
-def _dunning_items(db: Database, a: Args) -> Result:
-    return dunning_runs.list_items(db, a.run, a.invoice, a.status, a.limit), 0
+_dunning_items = c.call_handler(dunning_runs.list_items, "run", "invoice", "status", "limit")
 
 
-def _dunning_item_status(db: Database, a: Args) -> Result:
-    return dunning_runs.set_item_status(db, c.actor_from(a), a.id, a.status, a.on), 0
+_dunning_item_status = c.call_handler(
+    dunning_runs.set_item_status, "id", "status", "on", actor=True
+)
 
 
 def _promise_add(db: Database, a: Args) -> Result:
@@ -118,59 +120,54 @@ def _promise_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _promise_list(db: Database, a: Args) -> Result:
-    return promises.list_promises(db, a.status, a.invoice, a.limit), 0
+_promise_list = c.call_handler(promises.list_promises, "status", "invoice", "limit")
 
 
-def _promise_evaluate(db: Database, a: Args) -> Result:
-    result = promises.evaluate_promises(db, c.actor_from(a), a.as_of)
-    return result, 1 if result["broken"] else 0
+_promise_evaluate = c.call_handler(
+    promises.evaluate_promises, "as_of", actor=True, negative_key="broken"
+)
 
 
-def _promise_cancel(db: Database, a: Args) -> Result:
-    return promises.cancel_promise(db, c.actor_from(a), a.code, a.reason), 0
+_promise_cancel = c.call_handler(promises.cancel_promise, "code", "reason", actor=True)
 
 
-def _revenue_add(db: Database, a: Args) -> Result:
-    return revenue.create_schedule(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.description,
-        parse_cents(a.total, "schedule total"),
-        a.starts_on,
-        a.ends_on,
-        a.method,
-        a.customer,
-        a.invoice,
-    ), 0
+_revenue_add = c.call_handler(
+    revenue.create_schedule,
+    "code",
+    "description",
+    "total",
+    "starts_on",
+    "ends_on",
+    "method",
+    "customer",
+    "invoice",
+    actor=True,
+    money=(("total", "schedule total"),),
+)
 
 
-def _revenue_show(db: Database, a: Args) -> Result:
-    return revenue.get_schedule(db, a.code), 0
+_revenue_show = c.call_handler(revenue.get_schedule, "code")
 
 
-def _revenue_recognize(db: Database, a: Args) -> Result:
-    return revenue_recognition.recognize_due(db, c.actor_from(a), a.code, a.as_of), 0
+_revenue_recognize = c.call_handler(revenue_recognition.recognize_due, "code", "as_of", actor=True)
 
 
-def _revenue_reverse(db: Database, a: Args) -> Result:
-    return revenue_recognition.reverse_entry(db, c.actor_from(a), a.code, a.reason), 0
+_revenue_reverse = c.call_handler(revenue_recognition.reverse_entry, "code", "reason", actor=True)
 
 
-def _revenue_deferred(db: Database, a: Args) -> Result:
-    result = revenue_recognition.deferred_report(db, a.as_of)
-    return result, 1 if result["unreconciled"] else 0
+_revenue_deferred = c.call_handler(
+    revenue_recognition.deferred_report, "as_of", negative_key="unreconciled"
+)
 
 
-def _revenue_waterfall(db: Database, a: Args) -> Result:
-    result = finance2_reports.revenue_waterfall(db, a.as_of, a.months)
-    return result, 1 if result["overdue_pending_cents"] else 0
+_revenue_waterfall = c.call_handler(
+    finance2_reports.revenue_waterfall, "as_of", "months", negative_key="overdue_pending_cents"
+)
 
 
-def _dunning_preview(db: Database, a: Args) -> Result:
-    result = dunning_runs.preview_policy(db, a.policy, a.as_of)
-    return result, 1 if result["would_create"] else 0
+_dunning_preview = c.call_handler(
+    dunning_runs.preview_policy, "policy", "as_of", negative_key="would_create"
+)
 
 
 def register_ops(group: SubParsers) -> None:

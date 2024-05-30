@@ -24,7 +24,7 @@ from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.finance2_common import require_cents, require_currency_code
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_select,
     record_status_change,
@@ -105,33 +105,28 @@ def add_bank_account(
     if opening < -overdraft:
         raise ConflictError(f"opening balance {opening} is below the overdraft floor {-overdraft}")
     opened = v.parse_date(opened_on, "opened date")
-    ensure_new_code(db, "bank_accounts", code, "bank account")
-    cursor = db.execute(
-        "INSERT INTO bank_accounts (code, name, bank_name, account_tail, kind,"
-        " currency_code, opening_cents, overdraft_limit_cents,"
-        " minimum_balance_cents, opened_on, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            v.require_text(bank_name, "bank name"),
-            tail,
-            v.require_choice(kind, ACCOUNT_KINDS, "account kind"),
-            require_currency_code(currency_code),
-            opening,
-            overdraft,
-            minimum,
-            opened.isoformat(),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "bank_account.add",
+        "bank_accounts",
         "bank_account",
-        int(cursor.lastrowid or 0),
-        {"code": code},
+        "bank account",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "bank_name": v.require_text(bank_name, "bank name"),
+            "account_tail": tail,
+            "kind": v.require_choice(kind, ACCOUNT_KINDS, "account kind"),
+            "currency_code": require_currency_code(currency_code),
+            "opening_cents": opening,
+            "overdraft_limit_cents": overdraft,
+            "minimum_balance_cents": minimum,
+            "opened_on": opened.isoformat(),
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="bank_account.add",
     )
     return get_bank_account(db, code, opened.isoformat())
 

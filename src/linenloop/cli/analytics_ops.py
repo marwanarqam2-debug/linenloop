@@ -28,19 +28,18 @@ def _float_arg(name: str, default: float) -> c.ArgSpec:
 # --- predict --------------------------------------------------------------
 
 
-def _predict_train(db: Database, a: Args) -> Result:
-    return churn.train_model(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.target,
-        a.as_of,
-        a.seed,
-        a.test_fraction,
-        a.l2,
-        a.learning_rate,
-        a.iterations,
-    ), 0
+_predict_train = c.call_handler(
+    churn.train_model,
+    "code",
+    "target",
+    "as_of",
+    "seed",
+    "test_fraction",
+    "l2",
+    "learning_rate",
+    "iterations",
+    actor=True,
+)
 
 
 def _predict_score(db: Database, a: Args) -> Result:
@@ -135,9 +134,9 @@ def _experiment_assign(db: Database, a: Args) -> Result:
     return experiments.assign_subjects(db, c.actor_from(a), a.code, subjects), 0
 
 
-def _experiment_analyse(db: Database, a: Args) -> Result:
-    report = experiment_reports.analyse_experiment(db, a.code, a.alpha)
-    return report, 0 if report["significant"] else 1
+_experiment_analyse = c.call_handler(
+    experiment_reports.analyse_experiment, "code", "alpha", negative_unless_key="significant"
+)
 
 
 def _experiment_plan(db: Database, a: Args) -> Result:

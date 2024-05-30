@@ -21,7 +21,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_select,
     record_status_change,
@@ -95,31 +95,27 @@ def add_window(
                 f"delivery window {overlap['code']} already covers supplier"
                 f" {supplier_code} at {plant_code} then"
             )
-    ensure_new_code(db, "supplier_delivery_windows", code, "delivery window")
-    cursor = db.execute(
-        "INSERT INTO supplier_delivery_windows (code, supplier_id, plant_id, weekdays,"
-        " starts_on, ends_on, window_start, window_end, slot_minutes, max_pallets,"
-        " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            supplier["id"],
-            plant["id"],
-            v.format_weekdays(days),
-            start_date.isoformat(),
-            end_date.isoformat(),
-            v.require_time(window_start, "window start"),
-            v.require_time(window_end, "window end"),
-            slot,
-            sc.require_quantity(max_pallets, "max pallets", 1, 10000),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "delivery_window.add",
+        "supplier_delivery_windows",
         "delivery_window",
-        int(cursor.lastrowid or 0),
-        {"code": code},
+        "delivery window",
+        {
+            "code": code,
+            "supplier_id": supplier["id"],
+            "plant_id": plant["id"],
+            "weekdays": v.format_weekdays(days),
+            "starts_on": start_date.isoformat(),
+            "ends_on": end_date.isoformat(),
+            "window_start": v.require_time(window_start, "window start"),
+            "window_end": v.require_time(window_end, "window end"),
+            "slot_minutes": slot,
+            "max_pallets": sc.require_quantity(max_pallets, "max pallets", 1, 10000),
+            "created_at": utc_now(),
+        },
+        None,
+        action="delivery_window.add",
     )
     return get_window(db, code)
 

@@ -18,7 +18,7 @@ from linenloop import supply_common as sc
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import create_coded, fetch_by_code, list_select
 
 SOURCE_KINDS = (
     "customer_return",
@@ -144,32 +144,27 @@ def open_intake(
             f"returns centre {centre_code} grades {centre['daily_capacity_pieces']}"
             f" pieces a day; {already} are declared on {day} and this adds {declared}"
         )
-    ensure_new_code(db, "returns_intakes", code, "returns intake")
-    cursor = db.execute(
-        "INSERT INTO returns_intakes (code, centre_id, source_kind, customer_id,"
-        " supplier_id, delivery_id, crossdock_shipment_id, received_at,"
-        " declared_pieces, created_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            centre["id"],
-            source_kind,
-            sc.optional_ref_id(customer),
-            sc.optional_ref_id(supplier),
-            sc.optional_ref_id(delivery),
-            sc.optional_ref_id(shipment),
-            sc.format_moment(received),
-            declared,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "returns_intake.open",
+        "returns_intakes",
         "returns_intake",
-        int(cursor.lastrowid or 0),
+        "returns intake",
+        {
+            "code": code,
+            "centre_id": centre["id"],
+            "source_kind": source_kind,
+            "customer_id": sc.optional_ref_id(customer),
+            "supplier_id": sc.optional_ref_id(supplier),
+            "delivery_id": sc.optional_ref_id(delivery),
+            "crossdock_shipment_id": sc.optional_ref_id(shipment),
+            "received_at": sc.format_moment(received),
+            "declared_pieces": declared,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "centre": centre_code},
+        action="returns_intake.open",
     )
     return get_intake(db, code)
 

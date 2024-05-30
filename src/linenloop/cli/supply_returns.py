@@ -13,7 +13,6 @@ from linenloop import returns_centres, returns_grading, returns_intakes, returns
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -22,35 +21,41 @@ req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
 
 
-def _centre_add(db: Database, a: Args) -> Result:
-    return returns_centres.add_centre(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.plant,
-        a.name,
-        a.daily_capacity_pieces,
-        parse_cents(a.wash_rate, "wash rate"),
-        parse_cents(a.repair_rate, "repair rate"),
-        parse_cents(a.downgrade_rate, "downgrade rate"),
-        parse_cents(a.disposal_rate, "disposal rate"),
-    ), 0
+_centre_add = c.call_handler(
+    returns_centres.add_centre,
+    "code",
+    "plant",
+    "name",
+    "daily_capacity_pieces",
+    "wash_rate",
+    "repair_rate",
+    "downgrade_rate",
+    "disposal_rate",
+    actor=True,
+    money=(
+        ("wash_rate", "wash rate"),
+        ("repair_rate", "repair rate"),
+        ("downgrade_rate", "downgrade rate"),
+        ("disposal_rate", "disposal rate"),
+    ),
+)
 
 
-def _intake_open(db: Database, a: Args) -> Result:
-    return returns_intakes.open_intake(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.centre,
-        a.source_kind,
-        a.received_at,
-        a.declared_pieces,
-        customer_code=a.customer,
-        supplier_code=a.supplier,
-        delivery_code=a.delivery,
-        crossdock_shipment_code=a.crossdock_shipment,
-    ), 0
+_intake_open = c.call_handler(
+    returns_intakes.open_intake,
+    "code",
+    "centre",
+    "source_kind",
+    "received_at",
+    "declared_pieces",
+    actor=True,
+    kw={
+        "customer_code": "customer",
+        "supplier_code": "supplier",
+        "delivery_code": "delivery",
+        "crossdock_shipment_code": "crossdock_shipment",
+    },
+)
 
 
 def _intake_grade(db: Database, a: Args) -> Result:
@@ -66,11 +71,15 @@ def _intake_grade(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _returns_report(db: Database, a: Args) -> Result:
-    report = returns_reports.yield_report(
-        db, a.period_start, a.period_end, a.as_of, a.max_age_days, a.centre
-    )
-    return report, 1 if report["backlog"] else 0
+_returns_report = c.call_handler(
+    returns_reports.yield_report,
+    "period_start",
+    "period_end",
+    "as_of",
+    "max_age_days",
+    "centre",
+    negative_key="backlog",
+)
 
 
 def register_returns(group: SubParsers) -> None:

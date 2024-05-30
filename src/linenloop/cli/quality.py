@@ -30,8 +30,7 @@ def _rule_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _rules_list(db: Database, a: Args) -> Result:
-    return data_quality.list_rules(db, a.table, a.status, a.limit), 0
+_rules_list = c.call_handler(data_quality.list_rules, "table", "status", "limit")
 
 
 def _rule_run(db: Database, a: Args) -> Result:
@@ -49,8 +48,9 @@ def _quarantine(db: Database, a: Args) -> Result:
     return rows, 1 if a.status == "open" and rows else 0
 
 
-def _quarantine_decide(db: Database, a: Args) -> Result:
-    return dq_reports.decide_quarantine(db, c.actor_from(a), a.quarantine_id, a.status), 0
+_quarantine_decide = c.call_handler(
+    dq_reports.decide_quarantine, "quarantine_id", "status", actor=True
+)
 
 
 def _score(db: Database, a: Args) -> Result:
@@ -58,8 +58,7 @@ def _score(db: Database, a: Args) -> Result:
     return rows, 1 if any(int(row["violations"]) for row in rows) else 0
 
 
-def _seed(db: Database, a: Args) -> Result:
-    return dq_reports.seed_builtin_rules(db, c.actor_from(a)), 0
+_seed = c.call_handler(dq_reports.seed_builtin_rules, actor=True)
 
 
 def _register_dq(groups: SubParsers) -> None:
@@ -110,28 +109,26 @@ def _register_dq(groups: SubParsers) -> None:
 # --- scd -----------------------------------------------------------------
 
 
-def _capture(db: Database, a: Args) -> Result:
-    return scd.capture_snapshot(
-        db, c.actor_from(a), a.kind, effective_on=a.effective_on, source=a.source
-    ), 0
+_capture = c.call_handler(
+    scd.capture_snapshot,
+    "kind",
+    actor=True,
+    kw={"effective_on": "effective_on", "source": "source"},
+)
 
 
-def _as_of(db: Database, a: Args) -> Result:
-    result = scd.value_as_of(db, a.kind, a.code, a.attribute, a.on)
-    return result, 0 if result["found"] else 1
+_as_of = c.call_handler(
+    scd.value_as_of, "kind", "code", "attribute", "on", negative_unless_key="found"
+)
 
 
-def _history(db: Database, a: Args) -> Result:
-    return scd.history_for(db, a.kind, a.code, a.attribute, a.limit), 0
+_history = c.call_handler(scd.history_for, "kind", "code", "attribute", "limit")
 
 
-def _changes(db: Database, a: Args) -> Result:
-    return scd.changes(db, a.period_start, a.period_end, a.kind), 0
+_changes = c.call_handler(scd.changes, "period_start", "period_end", "kind")
 
 
-def _reconstruct(db: Database, a: Args) -> Result:
-    result = scd.reconstruct(db, a.kind, a.code, a.on)
-    return result, 0 if result["complete"] else 1
+_reconstruct = c.call_handler(scd.reconstruct, "kind", "code", "on", negative_unless_key="complete")
 
 
 def _register_scd(groups: SubParsers) -> None:
@@ -167,12 +164,10 @@ def _register_scd(groups: SubParsers) -> None:
 # --- auditx --------------------------------------------------------------
 
 
-def _activity(db: Database, a: Args) -> Result:
-    return audit_analytics.activity(db, a.period_start, a.period_end, a.group_by), 0
+_activity = c.call_handler(audit_analytics.activity, "period_start", "period_end", "group_by")
 
 
-def _volume(db: Database, a: Args) -> Result:
-    return audit_analytics.volume(db, a.period_start, a.period_end, a.granularity), 0
+_volume = c.call_handler(audit_analytics.volume, "period_start", "period_end", "granularity")
 
 
 def _actors(db: Database, a: Args) -> Result:
@@ -180,13 +175,16 @@ def _actors(db: Database, a: Args) -> Result:
     return rows, 1 if any(row["dormant"] for row in rows) else 0
 
 
-def _unusual(db: Database, a: Args) -> Result:
-    result = audit_analytics.unusual(db, a.period_start, a.period_end, a.burst_threshold)
-    return result, 1 if result["findings"] else 0
+_unusual = c.call_handler(
+    audit_analytics.unusual,
+    "period_start",
+    "period_end",
+    "burst_threshold",
+    negative_key="findings",
+)
 
 
-def _timeline(db: Database, a: Args) -> Result:
-    return audit_analytics.entity_timeline(db, a.entity, a.entity_id, a.limit), 0
+_timeline = c.call_handler(audit_analytics.entity_timeline, "entity", "entity_id", "limit")
 
 
 def _register_auditx(groups: SubParsers) -> None:

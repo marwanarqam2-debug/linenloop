@@ -25,34 +25,31 @@ PERIOD = c.PERIOD_ARGS
 # --- timestudy ------------------------------------------------------------
 
 
-def _operation_add(db: Database, a: Args) -> Result:
-    return labour_operations.add_operation(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        plant_code=a.plant,
-        unit=a.unit,
-        standard_milli_minutes=a.standard_milli_minutes,
-    ), 0
+_operation_add = c.call_handler(
+    labour_operations.add_operation,
+    "code",
+    "name",
+    actor=True,
+    kw={"plant_code": "plant", "unit": "unit", "standard_milli_minutes": "standard_milli_minutes"},
+)
 
 
-def _operation_list(db: Database, a: Args) -> Result:
-    return labour_operations.list_operations(db, a.plant, a.status, a.limit), 0
+_operation_list = c.call_handler(labour_operations.list_operations, "plant", "status", "limit")
 
 
-def _study_create(db: Database, a: Args) -> Result:
-    return time_studies.create_study(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.operation,
-        staff_code=a.staff,
-        studied_on=a.studied_on,
-        rating_bps=a.rating_bps,
-        allowance_bps=a.allowance_bps,
-        outlier_method=a.outlier_method,
-    ), 0
+_study_create = c.call_handler(
+    time_studies.create_study,
+    "code",
+    "operation",
+    actor=True,
+    kw={
+        "staff_code": "staff",
+        "studied_on": "studied_on",
+        "rating_bps": "rating_bps",
+        "allowance_bps": "allowance_bps",
+        "outlier_method": "outlier_method",
+    },
+)
 
 
 def _study_observe(db: Database, a: Args) -> Result:
@@ -92,14 +89,16 @@ def _study_analyse(db: Database, a: Args) -> Result:
     return summary, 1 if negative else 0
 
 
-def _study_finalise(db: Database, a: Args) -> Result:
-    return time_study_analysis.finalise_study(
-        db, c.actor_from(a), a.code, a.min_observations, force=a.force
-    ), 0
+_study_finalise = c.call_handler(
+    time_study_analysis.finalise_study,
+    "code",
+    "min_observations",
+    actor=True,
+    kw={"force": "force"},
+)
 
 
-def _study_list(db: Database, a: Args) -> Result:
-    return time_studies.list_studies(db, a.operation, a.status, a.limit), 0
+_study_list = c.call_handler(time_studies.list_studies, "operation", "status", "limit")
 
 
 def _efficiency(db: Database, a: Args) -> Result:
@@ -212,16 +211,15 @@ def _register_timestudy(groups: SubParsers) -> None:
 # --- linebalance ----------------------------------------------------------
 
 
-def _line_create(db: Database, a: Args) -> Result:
-    return line_balance_studies.create_study(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        a.available_minutes,
-        a.demand_units,
-        plant_code=a.plant,
-    ), 0
+_line_create = c.call_handler(
+    line_balance_studies.create_study,
+    "code",
+    "name",
+    "available_minutes",
+    "demand_units",
+    actor=True,
+    kw={"plant_code": "plant"},
+)
 
 
 def _line_task_add(db: Database, a: Args) -> Result:
@@ -251,8 +249,7 @@ def _line_what_if(db: Database, a: Args) -> Result:
     return rows, 1 if any(not row["feasible"] for row in rows) else 0
 
 
-def _line_list(db: Database, a: Args) -> Result:
-    return line_balance_studies.list_studies(db, a.plant, a.status, a.limit), 0
+_line_list = c.call_handler(line_balance_studies.list_studies, "plant", "status", "limit")
 
 
 def _register_linebalance(groups: SubParsers) -> None:

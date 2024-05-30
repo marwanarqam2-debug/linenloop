@@ -66,8 +66,9 @@ def _hours_route_shift(db: Database, a: Args) -> Result:
     )
 
 
-def _hours_list(db: Database, a: Args) -> Result:
-    return (driver_hours.list_shifts(db, a.driver, a.period_start, a.period_end, a.limit), 0)
+_hours_list = c.call_handler(
+    driver_hours.list_shifts, "driver", "period_start", "period_end", "limit"
+)
 
 
 def _hours_violations(db: Database, a: Args) -> Result:
@@ -75,13 +76,14 @@ def _hours_violations(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _hours_summary(db: Database, a: Args) -> Result:
-    return driver_hours_reports.hours_summary(db, a.period_start, a.period_end, a.driver), 0
+_hours_summary = c.call_handler(
+    driver_hours_reports.hours_summary, "period_start", "period_end", "driver"
+)
 
 
-def _hours_rest(db: Database, a: Args) -> Result:
-    result = driver_hours_reports.rest_requirement(db, a.driver, a.as_of)
-    return result, 0 if result["may_start"] else 1
+_hours_rest = c.call_handler(
+    driver_hours_reports.rest_requirement, "driver", "as_of", negative_unless_key="may_start"
+)
 
 
 def _register_driver_hours(groups: SubParsers) -> None:
@@ -139,46 +141,47 @@ def _register_driver_hours(groups: SubParsers) -> None:
     c.show_leaf(g, "driver shift", driver_hours.get_shift)
 
 
-def _pod_record(db: Database, a: Args) -> Result:
-    return (
-        proof_of_delivery.record_pod(
-            db,
-            c.actor_from(a),
-            a.code,
-            a.delivery,
-            a.received_by,
-            a.received_at,
-            a.signature,
-            a.method,
-            a.photo_ref,
-            a.photo_hash,
-            a.photo_taken_at,
-            a.latitude,
-            a.longitude,
-            a.notes,
-            a.exception,
-        ),
-        0,
-    )
+_pod_record = c.call_handler(
+    proof_of_delivery.record_pod,
+    "code",
+    "delivery",
+    "received_by",
+    "received_at",
+    "signature",
+    "method",
+    "photo_ref",
+    "photo_hash",
+    "photo_taken_at",
+    "latitude",
+    "longitude",
+    "notes",
+    "exception",
+    actor=True,
+)
 
 
-def _pod_list(db: Database, a: Args) -> Result:
-    return proof_of_delivery.list_pods(db, a.delivery, a.exception, a.limit), 0
+_pod_list = c.call_handler(proof_of_delivery.list_pods, "delivery", "exception", "limit")
 
 
-def _pod_verify(db: Database, a: Args) -> Result:
-    result = proof_of_delivery.verify_signature(db, a.code, a.signature)
-    return result, 0 if result["verified"] else 1
+_pod_verify = c.call_handler(
+    proof_of_delivery.verify_signature, "code", "signature", negative_unless_key="verified"
+)
 
 
-def _pod_coverage(db: Database, a: Args) -> Result:
-    result = proof_of_delivery.coverage_report(db, a.period_start, a.period_end)
-    return result, 1 if result["without_clean_pod"] else 0
+_pod_coverage = c.call_handler(
+    proof_of_delivery.coverage_report,
+    "period_start",
+    "period_end",
+    negative_key="without_clean_pod",
+)
 
 
-def _pod_exceptions(db: Database, a: Args) -> Result:
-    result = proof_of_delivery.exception_summary(db, a.period_start, a.period_end)
-    return result, 1 if result["exception_records"] else 0
+_pod_exceptions = c.call_handler(
+    proof_of_delivery.exception_summary,
+    "period_start",
+    "period_end",
+    negative_key="exception_records",
+)
 
 
 def _register_pod(groups: SubParsers) -> None:
@@ -222,13 +225,9 @@ def _register_pod(groups: SubParsers) -> None:
     c.show_leaf(g, "proof record", proof_of_delivery.get_pod)
 
 
-def _reroute_report(db: Database, a: Args) -> Result:
-    return (
-        rerouting.report_exception(
-            db, c.actor_from(a), a.code, a.route, a.kind, a.reported_at, a.detail
-        ),
-        0,
-    )
+_reroute_report = c.call_handler(
+    rerouting.report_exception, "code", "route", "kind", "reported_at", "detail", actor=True
+)
 
 
 def _reroute_exceptions(db: Database, a: Args) -> Result:
@@ -236,11 +235,9 @@ def _reroute_exceptions(db: Database, a: Args) -> Result:
     return rows, 1 if any(row["status"] == "open" for row in rows) else 0
 
 
-def _reroute_resolve(db: Database, a: Args) -> Result:
-    return (
-        rerouting.resolve_exception(db, c.actor_from(a), a.code, a.resolution, a.resolved_at),
-        0,
-    )
+_reroute_resolve = c.call_handler(
+    rerouting.resolve_exception, "code", "resolution", "resolved_at", actor=True
+)
 
 
 def _reroute_plan(db: Database, a: Args) -> Result:
@@ -262,8 +259,9 @@ def _reroute_apply(db: Database, a: Args) -> Result:
     return reroute_planning.apply_reroute(db, c.actor_from(a), a.route, codes, a.reason), 0
 
 
-def _reroute_move(db: Database, a: Args) -> Result:
-    return reroute_planning.move_stop(db, c.actor_from(a), a.delivery, a.from_route, a.to_route), 0
+_reroute_move = c.call_handler(
+    reroute_planning.move_stop, "delivery", "from_route", "to_route", actor=True
+)
 
 
 def _register_reroute(groups: SubParsers) -> None:
@@ -320,9 +318,9 @@ def _register_reroute(groups: SubParsers) -> None:
     c.show_leaf(g, "route exception", rerouting.get_exception)
 
 
-def _digest(db: Database, a: Args) -> Result:
-    result = logistics_digest.digest(db, a.as_of, a.period_start, a.period_end)
-    return result, 1 if result["critical_findings"] else 0
+_digest = c.call_handler(
+    logistics_digest.digest, "as_of", "period_start", "period_end", negative_key="critical_findings"
+)
 
 
 def _register_digest(groups: SubParsers) -> None:

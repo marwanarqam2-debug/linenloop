@@ -65,20 +65,18 @@ def _outbreak_list(db: Database, a: Args) -> Result:
     return rows, 1 if open_rows else 0
 
 
-def _quarantine_create(db: Database, a: Args) -> Result:
-    return outbreak_stock.quarantine_stock(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.item,
-        a.customer,
-        a.quantity,
-        a.source,
-        a.reason,
-        a.at,
-        site_code=a.site,
-        outbreak_code=a.outbreak,
-    ), 0
+_quarantine_create = c.call_handler(
+    outbreak_stock.quarantine_stock,
+    "code",
+    "item",
+    "customer",
+    "quantity",
+    "source",
+    "reason",
+    "at",
+    actor=True,
+    kw={"site_code": "site", "outbreak_code": "outbreak"},
+)
 
 
 def _quarantine_list(db: Database, a: Args) -> Result:

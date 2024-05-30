@@ -37,8 +37,7 @@ def _cons_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _cons_list(db: Database, a: Args) -> Result:
-    return consignment.list_agreements(db, a.status, a.supplier, a.limit), 0
+_cons_list = c.call_handler(consignment.list_agreements, "status", "supplier", "limit")
 
 
 def _cons_receive(db: Database, a: Args) -> Result:
@@ -78,26 +77,22 @@ def _cons_reconcile(db: Database, a: Args) -> Result:
     return result, 1 if int(result["variance"]) != 0 else 0
 
 
-def _cons_movements(db: Database, a: Args) -> Result:
-    return consignment_payables.list_movements(db, a.code, a.limit), 0
+_cons_movements = c.call_handler(consignment_payables.list_movements, "code", "limit")
 
 
-def _cons_payables(db: Database, a: Args) -> Result:
-    return consignment_payables.list_payables(db, a.status, a.supplier, a.limit), 0
+_cons_payables = c.call_handler(consignment_payables.list_payables, "status", "supplier", "limit")
 
 
-def _cons_settle(db: Database, a: Args) -> Result:
-    return consignment_payables.settle_payable(
-        db, c.actor_from(a), a.code, a.on, a.settlement_ref
-    ), 0
+_cons_settle = c.call_handler(
+    consignment_payables.settle_payable, "code", "on", "settlement_ref", actor=True
+)
 
 
 def _cons_overdue(db: Database, a: Args) -> Result:
     return c.negative(consignment_payables.overdue_payables(db, a.as_of))
 
 
-def _cons_position(db: Database, a: Args) -> Result:
-    return consignment_payables.consignment_position(db), 0
+_cons_position = c.call_handler(consignment_payables.consignment_position)
 
 
 def _register_consignment(groups: SubParsers) -> None:
@@ -213,8 +208,7 @@ def _vmi_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _vmi_list(db: Database, a: Args) -> Result:
-    return vmi.list_agreements(db, a.status, a.supplier, a.limit), 0
+_vmi_list = c.call_handler(vmi.list_agreements, "status", "supplier", "limit")
 
 
 def _vmi_record(db: Database, a: Args) -> Result:
@@ -230,8 +224,7 @@ def _vmi_generate(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _vmi_proposals(db: Database, a: Args) -> Result:
-    return vmi_proposals.list_proposals(db, a.status, a.agreement, a.limit), 0
+_vmi_proposals = c.call_handler(vmi_proposals.list_proposals, "status", "agreement", "limit")
 
 
 def _vmi_decide(accept: bool) -> c.Handler:
@@ -241,10 +234,13 @@ def _vmi_decide(accept: bool) -> c.Handler:
     return handle
 
 
-def _vmi_convert(db: Database, a: Args) -> Result:
-    return vmi_proposals.convert_proposal(
-        db, c.actor_from(a), a.code, a.order_code, ordered_on=a.ordered_on
-    ), 0
+_vmi_convert = c.call_handler(
+    vmi_proposals.convert_proposal,
+    "code",
+    "order_code",
+    actor=True,
+    kw={"ordered_on": "ordered_on"},
+)
 
 
 def _vmi_compliance(db: Database, a: Args) -> Result:

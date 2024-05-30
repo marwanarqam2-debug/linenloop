@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
-from linenloop.money import format_cents
+from linenloop.money import format_cents, parse_cents
 
 Handler = Callable[[Database, argparse.Namespace], tuple[Any, int]]
 Args = argparse.Namespace
@@ -207,6 +207,63 @@ def scoped_status_handler(
 
 def code_handler(fn: Callable[[Database, str, str], Row]) -> Handler:
     return _code_adapter(fn)
+
+
+def call_handler(
+    fn: Callable[..., Any],
+    *attrs: str,
+    actor: bool = False,
+    money: tuple[str | tuple[str, str], ...] = (),
+    kw: dict[str, str] | None = None,
+    money_kw: dict[str, tuple[str, str]] | None = None,
+    negative_key: str | None = None,
+    negative_unless_key: str | None = None,
+    negative_rows: bool = False,
+) -> Handler:
+    """Adapt a domain call to a leaf by naming the arguments it takes.
+
+    Most leaves are a positional forward: ``db``, the audit actor for
+    mutations, then one parsed argument per domain parameter, with
+    money strings parsed exactly to cents on the way. Naming the
+    attributes as data replaces a hand-written forwarder per leaf;
+    leaves with real logic (branching, reshaping) stay hand-written.
+
+    ``negative_key`` names a result-dict flag that makes the answer
+    exit 1 (the negative-answer convention); ``negative_rows`` does
+    the same for a non-empty result list.
+    """
+
+    labels = {
+        item[0] if isinstance(item, tuple) else item: item[1]
+        if isinstance(item, tuple)
+        else item.replace("_", " ")
+        for item in money
+    }
+
+    def handle(db: Database, args: argparse.Namespace) -> tuple[Any, int]:
+        values = [
+            parse_cents(getattr(args, attr), labels[attr])
+            if attr in labels
+            else getattr(args, attr)
+            for attr in attrs
+        ]
+        kwargs: dict[str, Any] = {param: getattr(args, attr) for param, attr in (kw or {}).items()}
+        for param, (attr, label) in (money_kw or {}).items():
+            kwargs[param] = parse_cents(getattr(args, attr), label)
+        result = fn(db, actor_from(args), *values, **kwargs) if actor else fn(db, *values, **kwargs)
+        if negative_key is not None and isinstance(result, dict) and result.get(negative_key):
+            return result, 1
+        if (
+            negative_unless_key is not None
+            and isinstance(result, dict)
+            and not result.get(negative_unless_key)
+        ):
+            return result, 1
+        if negative_rows and isinstance(result, list) and result:
+            return result, 1
+        return result, 0
+
+    return handle
 
 
 def add_group(groups: SubParsers, name: str, help_text: str) -> SubParsers:

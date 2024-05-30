@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING
 
 from linenloop import event_packages
 from linenloop.cli import common as c
-from linenloop.cli.common import Args, Result
-from linenloop.db import Database
 from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
@@ -20,23 +18,26 @@ def _opt_int(name: str) -> c.ArgSpec:
     return (name, {"type": int})
 
 
-def _package_create(db: Database, a: Args) -> Result:
-    return event_packages.create_package(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        a.kind,
-        parse_cents(a.base_price, "base price per guest"),
-        a.min_guests,
-        a.max_guests,
-        parse_cents(a.setup_fee, "setup fee"),
-        parse_cents(a.teardown_fee, "teardown fee"),
-        parse_cents(a.damage_fee, "damage fee per piece"),
-        customer_code=a.customer,
-        valid_from=a.valid_from,
-        valid_to=a.valid_to,
-    ), 0
+_package_create = c.call_handler(
+    event_packages.create_package,
+    "code",
+    "name",
+    "kind",
+    "base_price",
+    "min_guests",
+    "max_guests",
+    "setup_fee",
+    "teardown_fee",
+    "damage_fee",
+    actor=True,
+    money=(
+        ("base_price", "base price per guest"),
+        ("setup_fee", "setup fee"),
+        ("teardown_fee", "teardown fee"),
+        ("damage_fee", "damage fee per piece"),
+    ),
+    kw={"customer_code": "customer", "valid_from": "valid_from", "valid_to": "valid_to"},
+)
 
 
 def register_into(group: SubParsers) -> None:

@@ -25,25 +25,21 @@ def _user_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _user_show(db: Database, a: Args) -> Result:
-    return users.get_user(db, a.code), 0
+_user_show = c.call_handler(users.get_user, "code")
 
 
-def _user_list(db: Database, a: Args) -> Result:
-    return users.list_users(db, a.status, a.limit), 0
+_user_list = c.call_handler(users.list_users, "status", "limit")
 
 
-def _user_password(db: Database, a: Args) -> Result:
-    return users.set_password(db, c.actor_from(a), a.code, a.password), 0
+_user_password = c.call_handler(users.set_password, "code", "password", actor=True)
 
 
-def _user_authenticate(db: Database, a: Args) -> Result:
-    result = users.authenticate(db, a.code, a.password, a.at)
-    return result, 0 if result["ok"] else 1
+_user_authenticate = c.call_handler(
+    users.authenticate, "code", "password", "at", negative_unless_key="ok"
+)
 
 
-def _user_update(db: Database, a: Args) -> Result:
-    return users.update_user(db, c.actor_from(a), a.code, a.name, a.email, a.staff), 0
+_user_update = c.call_handler(users.update_user, "code", "name", "email", "staff", actor=True)
 
 
 def _register_user(groups: SubParsers) -> None:
@@ -89,32 +85,25 @@ def _register_user(groups: SubParsers) -> None:
 # --- role ---------------------------------------------------------------
 
 
-def _role_add(db: Database, a: Args) -> Result:
-    return roles.create_role(db, c.actor_from(a), a.code, a.name, a.description), 0
+_role_add = c.call_handler(roles.create_role, "code", "name", "description", actor=True)
 
 
-def _role_show(db: Database, a: Args) -> Result:
-    return roles.get_role(db, a.code), 0
+_role_show = c.call_handler(roles.get_role, "code")
 
 
-def _role_list(db: Database, a: Args) -> Result:
-    return roles.list_roles(db, a.status, a.limit), 0
+_role_list = c.call_handler(roles.list_roles, "status", "limit")
 
 
-def _role_grant(db: Database, a: Args) -> Result:
-    return roles.grant_permission(db, c.actor_from(a), a.code, a.permission), 0
+_role_grant = c.call_handler(roles.grant_permission, "code", "permission", actor=True)
 
 
-def _role_revoke(db: Database, a: Args) -> Result:
-    return roles.revoke_permission(db, c.actor_from(a), a.code, a.permission), 0
+_role_revoke = c.call_handler(roles.revoke_permission, "code", "permission", actor=True)
 
 
-def _role_assign(db: Database, a: Args) -> Result:
-    return roles.assign_role(db, c.actor_from(a), a.user, a.code), 0
+_role_assign = c.call_handler(roles.assign_role, "user", "code", actor=True)
 
 
-def _role_unassign(db: Database, a: Args) -> Result:
-    return roles.unassign_role(db, c.actor_from(a), a.user, a.code), 0
+_role_unassign = c.call_handler(roles.unassign_role, "user", "code", actor=True)
 
 
 def _role_permissions(db: Database, a: Args) -> Result:
@@ -131,12 +120,10 @@ def _role_effective(db: Database, a: Args) -> Result:
     }, 0
 
 
-def _role_seed(db: Database, a: Args) -> Result:
-    return roles.seed_default_roles(db, c.actor_from(a)), 0
+_role_seed = c.call_handler(roles.seed_default_roles, actor=True)
 
 
-def _role_matrix(db: Database, a: Args) -> Result:
-    return access_reports.permission_matrix(db), 0
+_role_matrix = c.call_handler(access_reports.permission_matrix)
 
 
 def _register_role(groups: SubParsers) -> None:
@@ -191,22 +178,18 @@ def _register_role(groups: SubParsers) -> None:
 # --- apikey -------------------------------------------------------------
 
 
-def _key_issue(db: Database, a: Args) -> Result:
-    return api_keys.issue_api_key(
-        db, c.actor_from(a), a.code, a.user, a.name, a.scopes, a.expires_on
-    ), 0
+_key_issue = c.call_handler(
+    api_keys.issue_api_key, "code", "user", "name", "scopes", "expires_on", actor=True
+)
 
 
-def _key_show(db: Database, a: Args) -> Result:
-    return api_keys.get_api_key(db, a.code), 0
+_key_show = c.call_handler(api_keys.get_api_key, "code")
 
 
-def _key_list(db: Database, a: Args) -> Result:
-    return api_keys.list_api_keys(db, a.user, a.status, a.limit), 0
+_key_list = c.call_handler(api_keys.list_api_keys, "user", "status", "limit")
 
 
-def _key_rotate(db: Database, a: Args) -> Result:
-    return api_keys.rotate_api_key(db, c.actor_from(a), a.code, a.new_code, a.expires_on), 0
+_key_rotate = c.call_handler(api_keys.rotate_api_key, "code", "new_code", "expires_on", actor=True)
 
 
 def _key_expiring(db: Database, a: Args) -> Result:
@@ -214,9 +197,9 @@ def _key_expiring(db: Database, a: Args) -> Result:
     return rows, 1 if rows else 0
 
 
-def _key_authenticate(db: Database, a: Args) -> Result:
-    result = api_keys.authenticate_key(db, a.plaintext, a.scope, a.on_date)
-    return result, 0 if result["ok"] else 1
+_key_authenticate = c.call_handler(
+    api_keys.authenticate_key, "plaintext", "scope", "on_date", negative_unless_key="ok"
+)
 
 
 def _register_apikey(groups: SubParsers) -> None:

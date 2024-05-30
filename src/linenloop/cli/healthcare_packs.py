@@ -60,20 +60,21 @@ def _cycle_complete(db: Database, a: Args) -> Result:
     return row, 1 if row["status"] == "failed" else 0
 
 
-def _recall_create(db: Database, a: Args) -> Result:
-    return pack_recalls.initiate_recall(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.reason,
-        a.severity,
-        a.initiated_at,
-        cycle_code=a.cycle,
-        pack_type_code=a.pack_type,
-        customer_code=a.customer,
-        sterilised_from=a.sterilised_from,
-        sterilised_to=a.sterilised_to,
-    ), 0
+_recall_create = c.call_handler(
+    pack_recalls.initiate_recall,
+    "code",
+    "reason",
+    "severity",
+    "initiated_at",
+    actor=True,
+    kw={
+        "cycle_code": "cycle",
+        "pack_type_code": "pack_type",
+        "customer_code": "customer",
+        "sterilised_from": "sterilised_from",
+        "sterilised_to": "sterilised_to",
+    },
+)
 
 
 def _recall_show(db: Database, a: Args) -> Result:

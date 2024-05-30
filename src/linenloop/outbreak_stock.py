@@ -11,7 +11,6 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.healthcare_common import (
     checked_moment,
-    insert_row,
     require_count,
     resolve_hospital,
     set_pack_status,
@@ -20,7 +19,7 @@ from linenloop.healthcare_common import (
 from linenloop.inventory import apply_pool_delta, record_movement
 from linenloop.items import get_item
 from linenloop.outbreaks import get_outbreak
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 
 QUARANTINE_STATUSES = ("quarantined", "released", "destroyed", "reprocessed")
 SOURCE_LOCATIONS = ("customer", "plant")
@@ -86,9 +85,11 @@ def quarantine_stock(
         customer_id=int(customer["id"]) if source == "customer" else None,
     )
     unit_value = int(item["replacement_cents"])
-    quarantine_id = insert_row(
+    insert_coded(
         db,
+        actor,
         "stock_quarantines",
+        "stock_quarantine",
         {
             "code": code,
             "item_id": int(item["id"]),
@@ -104,13 +105,8 @@ def quarantine_stock(
             "quarantined_at": checked_moment(at, "at"),
             "created_at": utc_now(),
         },
-    )
-    db.audit(
-        actor,
-        "quarantine.create",
-        "stock_quarantine",
-        quarantine_id,
         {"code": code, "item": item_code, "quantity": quantity},
+        action="quarantine.create",
     )
     return get_quarantine(db, code)
 

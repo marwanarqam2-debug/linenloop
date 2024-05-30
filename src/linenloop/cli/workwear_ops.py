@@ -13,7 +13,6 @@ from linenloop import personalisation_orders, personalisation_specs
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -23,22 +22,22 @@ LIMIT = c.LIMIT_ARG
 OPT_INT = {"type": int}
 
 
-def _spec_add(db: Database, a: Args) -> Result:
-    return personalisation_specs.add_spec(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.name,
-        a.method,
-        a.placement,
-        a.width_mm,
-        a.height_mm,
-        a.colours,
-        a.max_chars,
-        parse_cents(a.setup, "setup price"),
-        parse_cents(a.unit, "unit price"),
-    ), 0
+_spec_add = c.call_handler(
+    personalisation_specs.add_spec,
+    "code",
+    "customer",
+    "name",
+    "method",
+    "placement",
+    "width_mm",
+    "height_mm",
+    "colours",
+    "max_chars",
+    "setup",
+    "unit",
+    actor=True,
+    money=(("setup", "setup price"), ("unit", "unit price")),
+)
 
 
 def _order_create(db: Database, a: Args) -> Result:

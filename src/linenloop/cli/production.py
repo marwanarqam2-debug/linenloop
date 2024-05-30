@@ -22,20 +22,18 @@ LIMIT = c.LIMIT_ARG
 # --- tunnel ---------------------------------------------------------------
 
 
-def _tunnel_add(db: Database, a: Args) -> Result:
-    return tunnel_washers.add_tunnel(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.machine,
-        a.name,
-        a.transfer_seconds,
-        a.batch_capacity_grams,
-    ), 0
+_tunnel_add = c.call_handler(
+    tunnel_washers.add_tunnel,
+    "code",
+    "machine",
+    "name",
+    "transfer_seconds",
+    "batch_capacity_grams",
+    actor=True,
+)
 
 
-def _tunnel_list(db: Database, a: Args) -> Result:
-    return tunnel_washers.list_tunnels(db, a.plant, a.status, a.limit), 0
+_tunnel_list = c.call_handler(tunnel_washers.list_tunnels, "plant", "status", "limit")
 
 
 def _tunnel_capacity(db: Database, a: Args) -> Result:
@@ -47,8 +45,7 @@ def _tunnel_progression(db: Database, a: Args) -> Result:
     return tunnel_washers.progression_report(db, a.code, a.batches, a.batch_grams or None), 0
 
 
-def _tunnel_occupancy(db: Database, a: Args) -> Result:
-    return tunnel_washers.occupancy_report(db, a.code, a.ticks), 0
+_tunnel_occupancy = c.call_handler(tunnel_washers.occupancy_report, "code", "ticks")
 
 
 def _tunnel_what_if(db: Database, a: Args) -> Result:
@@ -69,17 +66,16 @@ def _tunnel_required(db: Database, a: Args) -> Result:
     return report, 0 if report["feasible"] else 1
 
 
-def _tunnel_compartment_add(db: Database, a: Args) -> Result:
-    return tunnel_washers.add_compartment(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.position,
-        a.name,
-        a.kind,
-        a.min_dwell_seconds,
-        a.capacity_grams,
-    ), 0
+_tunnel_compartment_add = c.call_handler(
+    tunnel_washers.add_compartment,
+    "code",
+    "position",
+    "name",
+    "kind",
+    "min_dwell_seconds",
+    "capacity_grams",
+    actor=True,
+)
 
 
 def _tunnel_compartments(db: Database, a: Args) -> Result:
@@ -87,10 +83,9 @@ def _tunnel_compartments(db: Database, a: Args) -> Result:
     return rows, 1 if any(row["status"] == "blocked" for row in rows) else 0
 
 
-def _tunnel_compartment_status(db: Database, a: Args) -> Result:
-    return tunnel_washers.set_compartment_status(
-        db, c.actor_from(a), a.code, a.position, a.status
-    ), 0
+_tunnel_compartment_status = c.call_handler(
+    tunnel_washers.set_compartment_status, "code", "position", "status", actor=True
+)
 
 
 def _tunnel_run_create(db: Database, a: Args) -> Result:
@@ -107,12 +102,10 @@ def _tunnel_run_create(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _tunnel_run_advance(db: Database, a: Args) -> Result:
-    return tunnel_runs.advance_run(db, c.actor_from(a), a.code, a.steps, a.at), 0
+_tunnel_run_advance = c.call_handler(tunnel_runs.advance_run, "code", "steps", "at", actor=True)
 
 
-def _tunnel_runs(db: Database, a: Args) -> Result:
-    return tunnel_runs.list_runs(db, a.tunnel, a.status, a.limit), 0
+_tunnel_runs = c.call_handler(tunnel_runs.list_runs, "tunnel", "status", "limit")
 
 
 def _register_tunnel(groups: SubParsers) -> None:
@@ -248,26 +241,22 @@ def _parse_jobs(text: str) -> tuple[SeqJob, ...]:
     return tuple(jobs)
 
 
-def _sequence_rule_set(db: Database, a: Args) -> Result:
-    return changeover_rules.set_changeover_rule(
-        db,
-        c.actor_from(a),
-        a.from_program,
-        a.to_program,
-        a.from_soil,
-        a.to_soil,
-        a.setup_minutes,
-        plant_code=a.plant,
-        rinse_required=a.rinse_required,
-    ), 0
+_sequence_rule_set = c.call_handler(
+    changeover_rules.set_changeover_rule,
+    "from_program",
+    "to_program",
+    "from_soil",
+    "to_soil",
+    "setup_minutes",
+    actor=True,
+    kw={"plant_code": "plant", "rinse_required": "rinse_required"},
+)
 
 
-def _sequence_rules(db: Database, a: Args) -> Result:
-    return changeover_rules.list_changeover_rules(db, a.plant, a.limit), 0
+_sequence_rules = c.call_handler(changeover_rules.list_changeover_rules, "plant", "limit")
 
 
-def _sequence_matrix(db: Database, a: Args) -> Result:
-    return changeover_rules.matrix_report(db, a.plant, a.from_program), 0
+_sequence_matrix = c.call_handler(changeover_rules.matrix_report, "plant", "from_program")
 
 
 def _sequence_plan(db: Database, a: Args) -> Result:
@@ -303,8 +292,7 @@ def _sequence_compare(db: Database, a: Args) -> Result:
     return report, 1 if int(report["late_jobs"]) > 0 else 0
 
 
-def _sequence_list(db: Database, a: Args) -> Result:
-    return sequence_plans.list_plans(db, a.plant, a.status, a.limit), 0
+_sequence_list = c.call_handler(sequence_plans.list_plans, "plant", "status", "limit")
 
 
 def _register_sequence(groups: SubParsers) -> None:

@@ -36,30 +36,29 @@ def _asset_add(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _asset_show(db: Database, a: Args) -> Result:
-    return assets.get_asset(db, a.code), 0
+_asset_show = c.call_handler(assets.get_asset, "code")
 
 
-def _assets_list(db: Database, a: Args) -> Result:
-    return assets.list_assets(db, a.kind, a.status, a.plant, a.limit), 0
+_assets_list = c.call_handler(assets.list_assets, "kind", "status", "plant", "limit")
 
 
-def _asset_schedule(db: Database, a: Args) -> Result:
-    return assets.depreciation_schedule(db, a.code), 0
+_asset_schedule = c.call_handler(assets.depreciation_schedule, "code")
 
 
-def _depreciate(db: Database, a: Args) -> Result:
-    return assets.run_depreciation(db, c.actor_from(a), a.period), 0
+_depreciate = c.call_handler(assets.run_depreciation, "period", actor=True)
 
 
-def _asset_dispose(db: Database, a: Args) -> Result:
-    return assets.dispose_asset(
-        db, c.actor_from(a), a.code, a.disposed_on, parse_cents(a.proceeds, "proceeds")
-    ), 0
+_asset_dispose = c.call_handler(
+    assets.dispose_asset,
+    "code",
+    "disposed_on",
+    "proceeds",
+    actor=True,
+    money=(("proceeds", "proceeds"),),
+)
 
 
-def _asset_summary(db: Database, a: Args) -> Result:
-    return assets.asset_register_summary(db, a.as_of), 0
+_asset_summary = c.call_handler(assets.asset_register_summary, "as_of")
 
 
 def _register_assets(groups: SubParsers) -> None:
@@ -99,29 +98,26 @@ def _register_assets(groups: SubParsers) -> None:
     c.list_leaf(g, "list fixed assets", _assets_list, "--kind", "--status", "--plant")
 
 
-def _cashflow_run(db: Database, a: Args) -> Result:
-    result = cashflow.run_forecast(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.as_of,
-        a.weeks,
-        parse_cents(a.opening, "opening balance"),
-        a.include_deposits,
-    )
-    return result, 1 if result["negative_weeks"] else 0
+_cashflow_run = c.call_handler(
+    cashflow.run_forecast,
+    "code",
+    "as_of",
+    "weeks",
+    "opening",
+    "include_deposits",
+    actor=True,
+    money=(("opening", "opening balance"),),
+    negative_key="negative_weeks",
+)
 
 
-def _cashflow_show(db: Database, a: Args) -> Result:
-    return cashflow.get_forecast(db, a.code), 0
+_cashflow_show = c.call_handler(cashflow.get_forecast, "code")
 
 
-def _cashflow_list(db: Database, a: Args) -> Result:
-    return cashflow.list_forecasts(db, a.limit), 0
+_cashflow_list = c.call_handler(cashflow.list_forecasts, "limit")
 
 
-def _cashflow_compare(db: Database, a: Args) -> Result:
-    return cashflow.forecast_vs_actual(db, a.code, a.as_of), 0
+_cashflow_compare = c.call_handler(cashflow.forecast_vs_actual, "code", "as_of")
 
 
 def _register_cashflow(groups: SubParsers) -> None:
@@ -151,12 +147,10 @@ def _register_cashflow(groups: SubParsers) -> None:
     c.list_leaf(g, "list forecasts", _cashflow_list)
 
 
-def _period_add(db: Database, a: Args) -> Result:
-    return periods.create_period(db, c.actor_from(a), a.code), 0
+_period_add = c.call_handler(periods.create_period, "code", actor=True)
 
 
-def _periods_list(db: Database, a: Args) -> Result:
-    return periods.list_periods(db, a.status), 0
+_periods_list = c.call_handler(periods.list_periods, "status")
 
 
 def _period_checklist(db: Database, a: Args) -> Result:
@@ -165,16 +159,17 @@ def _period_checklist(db: Database, a: Args) -> Result:
     return rows, 1 if outstanding else 0
 
 
-def _period_item_add(db: Database, a: Args) -> Result:
-    return periods.add_checklist_item(db, c.actor_from(a), a.code, a.item, a.label, a.required), 0
+_period_item_add = c.call_handler(
+    periods.add_checklist_item, "code", "item", "label", "required", actor=True
+)
 
 
-def _period_item_done(db: Database, a: Args) -> Result:
-    return periods.complete_checklist_item(db, c.actor_from(a), a.code, a.item, a.note), 0
+_period_item_done = c.call_handler(
+    periods.complete_checklist_item, "code", "item", "note", actor=True
+)
 
 
-def _period_reopen(db: Database, a: Args) -> Result:
-    return periods.reopen_period(db, c.actor_from(a), a.code, a.reason), 0
+_period_reopen = c.call_handler(periods.reopen_period, "code", "reason", actor=True)
 
 
 def _register_periods(groups: SubParsers) -> None:

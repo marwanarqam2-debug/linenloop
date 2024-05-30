@@ -8,7 +8,7 @@ driven through their own state machines.
 
 from __future__ import annotations
 
-from conftest import ACTOR, make_customer, make_item
+from conftest import ACTOR, make_customer_site, make_item
 from linenloop import pack_types, sterile_packs, sterilisation, ward_protocols
 from linenloop.contracts import add_contract, set_contract_line, set_contract_status
 from linenloop.db import Database, Row
@@ -21,7 +21,6 @@ from linenloop.deliveries import (
 )
 from linenloop.inventory import move_stock, receive_stock
 from linenloop.laundry import add_batch_line, advance_batch, create_batch, fail_batch
-from linenloop.sites import add_site
 from linenloop.theatre_procedures import (
     create_procedure,
     set_procedure_pack_line,
@@ -33,8 +32,9 @@ SITE = "main"
 
 
 def make_hospital(db: Database, code: str = HOSPITAL, site: str = SITE) -> None:
-    make_customer(db, code=code, name="General Hospital", kind="hospital")
-    add_site(db, ACTOR, code, site, "Main site")
+    make_customer_site(
+        db, code=code, name="General Hospital", kind="hospital", site=site, site_name="Main site"
+    )
 
 
 def make_items(db: Database) -> None:

@@ -23,8 +23,7 @@ req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
 LIMIT = c.LIMIT_ARG
 
 
-def _bench_list(db: Database, a: Args) -> Result:
-    return benchmarks.list_benchmarks(db), 0
+_bench_list = c.call_handler(benchmarks.list_benchmarks)
 
 
 def _bench_run(db: Database, a: Args) -> Result:
@@ -46,17 +45,15 @@ def _bench_compare(db: Database, a: Args) -> Result:
     return rows, 1 if any(row["regression"] for row in rows) else 0
 
 
-def _bench_history(db: Database, a: Args) -> Result:
-    return benchmarks.history(db, a.name, a.limit), 0
+_bench_history = c.call_handler(benchmarks.history, "name", "limit")
 
 
-def _bench_budget(db: Database, a: Args) -> Result:
-    return benchmarks.set_budget(db, c.actor_from(a), a.name, a.budget_ms_milli), 0
+_bench_budget = c.call_handler(benchmarks.set_budget, "name", "budget_ms_milli", actor=True)
 
 
-def _bench_run_all(db: Database, a: Args) -> Result:
-    result = benchmarks.run_all(db, c.actor_from(a), a.code_prefix, a.iterations)
-    return result, 0 if result["ok"] else 1
+_bench_run_all = c.call_handler(
+    benchmarks.run_all, "code_prefix", "iterations", actor=True, negative_unless_key="ok"
+)
 
 
 def _register_bench(groups: SubParsers) -> None:
@@ -97,21 +94,19 @@ def _register_bench(groups: SubParsers) -> None:
     )
 
 
-def _loadfix_generate(db: Database, a: Args) -> Result:
-    return load_fixtures.generate(db, c.actor_from(a), a.code, a.scale, a.seed, force=a.force), 0
+_loadfix_generate = c.call_handler(
+    load_fixtures.generate, "code", "scale", "seed", actor=True, kw={"force": "force"}
+)
 
 
 def _loadfix_presets(db: Database, a: Args) -> Result:
     return load_fixtures.presets(), 0
 
 
-def _loadfix_runs(db: Database, a: Args) -> Result:
-    return load_fixtures.list_runs(db, a.limit), 0
+_loadfix_runs = c.call_handler(load_fixtures.list_runs, "limit")
 
 
-def _loadfix_verify(db: Database, a: Args) -> Result:
-    result = load_fixtures.verify_fixtures(db, a.seed)
-    return result, 0 if result["ok"] else 1
+_loadfix_verify = c.call_handler(load_fixtures.verify_fixtures, "seed", negative_unless_key="ok")
 
 
 def _register_loadfix(groups: SubParsers) -> None:
@@ -140,12 +135,10 @@ def _register_loadfix(groups: SubParsers) -> None:
     )
 
 
-def _scale_snapshot(db: Database, a: Args) -> Result:
-    return scale_reports.take_snapshot(db, c.actor_from(a), a.code), 0
+_scale_snapshot = c.call_handler(scale_reports.take_snapshot, "code", actor=True)
 
 
-def _scale_growth(db: Database, a: Args) -> Result:
-    return scale_reports.growth(db, a.code), 0
+_scale_growth = c.call_handler(scale_reports.growth, "code")
 
 
 def _scale_explain(db: Database, a: Args) -> Result:
@@ -169,17 +162,13 @@ def _scale_checks(db: Database, a: Args) -> Result:
     return summary, 1 if summary["status"] == "fail" else 0
 
 
-def _scale_summary(db: Database, a: Args) -> Result:
-    return scale_reports.scale_summary(db), 0
+_scale_summary = c.call_handler(scale_reports.scale_summary)
 
 
-def _scale_largest(db: Database, a: Args) -> Result:
-    return scale_reports.largest_tables(db, a.limit), 0
+_scale_largest = c.call_handler(scale_reports.largest_tables, "limit")
 
 
-def _scale_coverage(db: Database, a: Args) -> Result:
-    result = scale_reports.index_coverage(db)
-    return result, 1 if result["gap_count"] else 0
+_scale_coverage = c.call_handler(scale_reports.index_coverage, negative_key="gap_count")
 
 
 def _register_scale(groups: SubParsers) -> None:

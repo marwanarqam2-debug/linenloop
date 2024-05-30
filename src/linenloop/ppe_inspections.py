@@ -18,7 +18,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError
 from linenloop.ppe_assets import get_asset
 from linenloop.ppe_categories import active_category, get_category
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 from linenloop.uniforms import get_wearer
 
 INSPECTION_RESULTS = ("pass", "fail", "repair")
@@ -191,30 +191,26 @@ def record_fit_test(
     if expires == tested:
         raise StateError("fit test expiry must be after the test date")
     tester = w.optional_staff(db, tester_code, "tester")
-    cursor = db.execute(
-        "INSERT INTO ppe_fit_tests (code, wearer_id, category_id,"
-        " tester_staff_id, tested_on, expires_on, result, method, notes,"
-        " actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            wearer["id"],
-            category["id"],
-            tester["id"] if tester else None,
-            tested.isoformat(),
-            expires.isoformat(),
-            v.require_choice(result, FIT_RESULTS, "fit test result"),
-            v.require_choice(method, FIT_METHODS, "fit test method"),
-            v.optional_text(notes, "notes"),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "ppe_fit_test.record",
+        "ppe_fit_tests",
         "ppe_fit_test",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "wearer_id": wearer["id"],
+            "category_id": category["id"],
+            "tester_staff_id": tester["id"] if tester else None,
+            "tested_on": tested.isoformat(),
+            "expires_on": expires.isoformat(),
+            "result": v.require_choice(result, FIT_RESULTS, "fit test result"),
+            "method": v.require_choice(method, FIT_METHODS, "fit test method"),
+            "notes": v.optional_text(notes, "notes"),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "wearer": wearer_code, "category": category_code},
+        action="ppe_fit_test.record",
     )
     return fetch_by_code(db, _FIT_SELECT + " WHERE f.code = ?", code, "fit test")
 

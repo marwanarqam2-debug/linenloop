@@ -21,7 +21,7 @@ from linenloop.cost_economics import SENSITIVITY_FIELDS, evaluate_params
 from linenloop.cost_models import get_model, model_params, validate_params
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 
 _SELECT = (
     "SELECT s.*, m.code AS model_code FROM cost_scenarios s JOIN cost_models m ON m.id = s.model_id"
@@ -102,28 +102,23 @@ def create_scenario(
     params = model_params(model)
     params.update(cleaned)
     result = evaluate_params(params)
-    cursor = db.execute(
-        "INSERT INTO cost_scenarios (code, model_id, label, overrides,"
-        " home_total_cents, rental_total_cents, winner, saving_cents,"
-        " actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            model["id"],
-            v.require_text(label, "label"),
-            json.dumps(cleaned, sort_keys=True),
-            result["home_total_cents"],
-            result["rental_total_cents"],
-            result["winner"],
-            result["saving_cents"],
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "cost_scenario.create",
+        "cost_scenarios",
         "cost_scenario",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "model_id": model["id"],
+            "label": v.require_text(label, "label"),
+            "overrides": json.dumps(cleaned, sort_keys=True),
+            "home_total_cents": result["home_total_cents"],
+            "rental_total_cents": result["rental_total_cents"],
+            "winner": result["winner"],
+            "saving_cents": result["saving_cents"],
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "model": model_code, "winner": result["winner"]},
     )
     return get_scenario(db, code)

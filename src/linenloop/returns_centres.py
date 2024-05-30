@@ -18,7 +18,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_select,
     record_status_change,
@@ -58,29 +58,33 @@ def add_centre(
 ) -> Row:
     code = v.require_code(code, "returns centre code")
     plant = sc.plant_ref(db, plant_code)
-    ensure_new_code(db, "returns_centres", code, "returns centre")
-    cursor = db.execute(
-        "INSERT INTO returns_centres (code, plant_id, name, daily_capacity_pieces,"
-        " wash_cents_per_piece, repair_cents_per_piece, downgrade_cents_per_piece,"
-        " disposal_cents_per_piece, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            plant["id"],
-            v.require_text(name, "name"),
-            sc.require_quantity(daily_capacity_pieces, "daily capacity pieces", 1, 1_000_000),
-            sc.require_cents(wash_cents_per_piece, "wash cents per piece"),
-            sc.require_cents(repair_cents_per_piece, "repair cents per piece"),
-            sc.require_cents(downgrade_cents_per_piece, "downgrade cents per piece"),
-            sc.require_cents(disposal_cents_per_piece, "disposal cents per piece"),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "returns_centre.add",
+        "returns_centres",
         "returns_centre",
-        int(cursor.lastrowid or 0),
-        {"code": code},
+        "returns centre",
+        {
+            "code": code,
+            "plant_id": plant["id"],
+            "name": v.require_text(name, "name"),
+            "daily_capacity_pieces": sc.require_quantity(
+                daily_capacity_pieces, "daily capacity pieces", 1, 1000000
+            ),
+            "wash_cents_per_piece": sc.require_cents(wash_cents_per_piece, "wash cents per piece"),
+            "repair_cents_per_piece": sc.require_cents(
+                repair_cents_per_piece, "repair cents per piece"
+            ),
+            "downgrade_cents_per_piece": sc.require_cents(
+                downgrade_cents_per_piece, "downgrade cents per piece"
+            ),
+            "disposal_cents_per_piece": sc.require_cents(
+                disposal_cents_per_piece, "disposal cents per piece"
+            ),
+            "created_at": utc_now(),
+        },
+        None,
+        action="returns_centre.add",
     )
     return get_centre(db, code)
 
