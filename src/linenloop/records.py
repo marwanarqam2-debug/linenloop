@@ -255,6 +255,15 @@ _CODED_TABLES = frozenset(
         "payment_promises",
         "revenue_schedules",
         "revenue_recognition_entries",
+        "restaurant_groups",
+        "fb_programmes",
+        "fb_service_days",
+        "chef_assignments",
+        "hygiene_audits",
+        "soil_assessments",
+        "fb_loss_events",
+        "fb_menu_seasons",
+        "fb_billing_runs",
     }
 )
 
