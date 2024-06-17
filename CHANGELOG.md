@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.42.0]
+
+### Added
+
+- Restaurant groups and central billing splits, per-site table-linen programmes with derived par, daily service days, chef-wear assignments and soil exchanges, hygiene checklist audits with corrective actions, soil grading, loss/breakage liability and menu seasons; 50 CLI leaves under `catering`, schema v45, export v42.
+
 ## [0.41.0]
 
 ### Changed
