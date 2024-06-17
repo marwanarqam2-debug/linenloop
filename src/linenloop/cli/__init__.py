@@ -84,7 +84,32 @@ from linenloop.observability import (
 # --- handlers ---------------------------------------------------------------
 
 
+_PARSER_CACHE: dict[tuple[str, str, str], argparse.ArgumentParser] = {}
+
+
 def build_parser() -> argparse.ArgumentParser:
+    """Build (or reuse) the full command parser.
+
+    Registering ~800 leaves costs a few hundred milliseconds, which
+    dominates repeated in-process invocations (tests, embedding).
+    The parser is cached per environment-derived defaults; argparse
+    parsing does not mutate the parser, so reuse is safe. Callers
+    must not mutate the returned parser.
+    """
+    key = (
+        os.environ.get("LINENLOOP_DB", "linenloop.db"),
+        os.environ.get("LINENLOOP_LOG_LEVEL", "WARNING"),
+        os.environ.get("LINENLOOP_LOG_FORMAT", "text"),
+    )
+    cached = _PARSER_CACHE.get(key)
+    if cached is not None:
+        return cached
+    parser = _build_parser(key)
+    _PARSER_CACHE[key] = parser
+    return parser
+
+
+def _build_parser(defaults: tuple[str, str, str]) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="linenloop",
         description="Operations CLI for industrial linen rental and commercial laundry",
@@ -92,7 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"linenloop {__version__}")
     parser.add_argument(
         "--db",
-        default=os.environ.get("LINENLOOP_DB", "linenloop.db"),
+        default=defaults[0],
         help="SQLite database path (default: %(default)s)",
     )
     parser.add_argument(
@@ -101,13 +126,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument(
         "--log-level",
-        default=os.environ.get("LINENLOOP_LOG_LEVEL", "WARNING"),
+        default=defaults[1],
         choices=LOG_LEVELS,
         help="diagnostic log level on stderr (default: %(default)s)",
     )
     parser.add_argument(
         "--log-format",
-        default=os.environ.get("LINENLOOP_LOG_FORMAT", "text"),
+        default=defaults[2],
         choices=LOG_FORMATS,
         help="diagnostic log format: text or json (default: %(default)s)",
     )

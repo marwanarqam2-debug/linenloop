@@ -69,3 +69,17 @@ def test_call_handler_negative_unless_key(db: Database) -> None:
     assert ok(db, _args())[1] == 0
     bad = c.call_handler(lambda db_: {"compliant": False}, negative_unless_key="compliant")
     assert bad(db, _args())[1] == 1
+
+
+def test_parser_is_cached_per_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    from linenloop.cli import build_parser
+
+    first = build_parser()
+    assert build_parser() is first
+    monkeypatch.setenv("LINENLOOP_DB", "other.db")
+    other = build_parser()
+    assert other is not first
+    args = other.parse_args(["doctor"])
+    assert args.db == "other.db"
+    monkeypatch.delenv("LINENLOOP_DB")
+    assert build_parser() is first
