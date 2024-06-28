@@ -264,6 +264,23 @@ _CODED_TABLES = frozenset(
         "fb_loss_events",
         "fb_menu_seasons",
         "fb_billing_runs",
+        "careedu_institutions",
+        "careedu_houses",
+        "careedu_people",
+        "careedu_bags",
+        "careedu_garments",
+        "careedu_segregation_rules",
+        "careedu_collections",
+        "careedu_collectors",
+        "careedu_handovers",
+        "careedu_terms",
+        "careedu_demand_profiles",
+        "careedu_plans",
+        "careedu_subscriptions",
+        "careedu_lockers",
+        "careedu_drops",
+        "careedu_lost_property",
+        "careedu_charges",
     }
 )
 

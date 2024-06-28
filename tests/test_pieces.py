@@ -120,7 +120,7 @@ def test_export_round_trip_and_doctor(db: Database) -> None:
     seed_customer_item(db)
     pieces.register_piece_range(db, ACTOR, "SHT-Q", "SHT", 1, 3)
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == 42
+    assert snapshot["version"] == 43
     assert len(snapshot["pieces"]) == 3
     fresh = Database(":memory:")
     fresh.migrate()
