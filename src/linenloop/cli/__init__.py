@@ -25,6 +25,7 @@ from linenloop.cli import (
     approvals,
     audit_mgmt,
     bcp,
+    care_education,
     catalogue,
     catering,
     commercial,
@@ -190,6 +191,7 @@ def _build_parser(defaults: tuple[str, str, str]) -> argparse.ArgumentParser:
     supply_chain.register(groups)
     treasury.register(groups)
     catering.register(groups)
+    care_education.register(groups)
     system.register_reports(groups)
     return parser
 
