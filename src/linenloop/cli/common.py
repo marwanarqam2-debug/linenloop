@@ -216,8 +216,8 @@ def call_handler(
     money: tuple[str | tuple[str, str], ...] = (),
     kw: dict[str, str] | None = None,
     money_kw: dict[str, tuple[str, str]] | None = None,
-    negative_key: str | None = None,
-    negative_unless_key: str | None = None,
+    negative_key: str | tuple[str, ...] | None = None,
+    negative_unless_key: str | tuple[str, ...] | None = None,
     negative_rows: bool = False,
 ) -> Handler:
     """Adapt a domain call to a leaf by naming the arguments it takes.
@@ -229,8 +229,9 @@ def call_handler(
     leaves with real logic (branching, reshaping) stay hand-written.
 
     ``negative_key`` names a result-dict flag that makes the answer
-    exit 1 (the negative-answer convention); ``negative_rows`` does
-    the same for a non-empty result list.
+    exit 1 (the negative-answer convention), or a tuple path into
+    nested result dicts; ``negative_rows`` does the same for a
+    non-empty result list.
     """
 
     labels = {
@@ -251,13 +252,18 @@ def call_handler(
         for param, (attr, label) in (money_kw or {}).items():
             kwargs[param] = parse_cents(getattr(args, attr), label)
         result = fn(db, actor_from(args), *values, **kwargs) if actor else fn(db, *values, **kwargs)
-        if negative_key is not None and isinstance(result, dict) and result.get(negative_key):
+
+        def flag(key: str | tuple[str, ...] | None) -> object:
+            node: object = result
+            for part in (key,) if isinstance(key, str) else key or ():
+                if not isinstance(node, dict):
+                    return None
+                node = node.get(part)
+            return node
+
+        if negative_key is not None and flag(negative_key):
             return result, 1
-        if (
-            negative_unless_key is not None
-            and isinstance(result, dict)
-            and not result.get(negative_unless_key)
-        ):
+        if negative_unless_key is not None and not flag(negative_unless_key):
             return result, 1
         if negative_rows and isinstance(result, list) and result:
             return result, 1

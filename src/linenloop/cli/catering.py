@@ -17,7 +17,6 @@ from linenloop.cli import catering_ops
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
@@ -26,19 +25,18 @@ req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
 
 
-def _group_add(db: Database, a: Args) -> Result:
-    return fb_groups.add_group(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.name,
-        a.billing_customer,
-        parse_cents(a.fixed_fee, "fixed fee"),
-    ), 0
+_group_add = c.call_handler(
+    fb_groups.add_group,
+    "code",
+    "name",
+    "billing_customer",
+    "fixed_fee",
+    actor=True,
+    money=(("fixed_fee", "fixed fee"),),
+)
 
 
-def _group_list(db: Database, a: Args) -> Result:
-    return fb_groups.list_groups(db, a.status, a.limit), 0
+_group_list = c.call_handler(fb_groups.list_groups, "status", "limit")
 
 
 def _group_show(db: Database, a: Args) -> Result:
@@ -46,73 +44,71 @@ def _group_show(db: Database, a: Args) -> Result:
     return group, 0 if group["shares_complete"] or not group["active_members"] else 1
 
 
-def _group_status(db: Database, a: Args) -> Result:
-    return fb_groups.set_group_status(db, c.actor_from(a), a.code, a.status), 0
+_group_status = c.call_handler(fb_groups.set_group_status, "code", "status", actor=True)
 
 
-def _member_add(db: Database, a: Args) -> Result:
-    return fb_groups.add_group_member(
-        db, c.actor_from(a), a.code, a.customer, a.site, a.share_bps, a.joined_on
-    ), 0
+_member_add = c.call_handler(
+    fb_groups.add_group_member, "code", "customer", "site", "share_bps", "joined_on", actor=True
+)
 
 
-def _member_leave(db: Database, a: Args) -> Result:
-    return fb_groups.remove_group_member(
-        db, c.actor_from(a), a.code, a.customer, a.site, a.left_on
-    ), 0
+_member_leave = c.call_handler(
+    fb_groups.remove_group_member, "code", "customer", "site", "left_on", actor=True
+)
 
 
-def _split_preview(db: Database, a: Args) -> Result:
-    return fb_groups.split_preview(db, a.code, parse_cents(a.amount, "amount")), 0
+_split_preview = c.call_handler(
+    fb_groups.split_preview, "code", "amount", money=(("amount", "amount"),)
+)
 
 
-def _programme_add(db: Database, a: Args) -> Result:
-    return fb_programmes.add_programme(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.name,
-        a.style,
-        a.covers,
-        a.par_days,
-        a.weekdays,
-        a.starts_on,
-        contract_code=a.contract,
-        ends_on=a.ends_on,
-    ), 0
+_programme_add = c.call_handler(
+    fb_programmes.add_programme,
+    "code",
+    "customer",
+    "site",
+    "name",
+    "style",
+    "covers",
+    "par_days",
+    "weekdays",
+    "starts_on",
+    actor=True,
+    kw={"contract_code": "contract", "ends_on": "ends_on"},
+)
 
 
-def _programme_list(db: Database, a: Args) -> Result:
-    return fb_programmes.list_programmes(db, a.status, a.customer, a.limit), 0
+_programme_list = c.call_handler(fb_programmes.list_programmes, "status", "customer", "limit")
 
 
-def _programme_show(db: Database, a: Args) -> Result:
-    return fb_programmes.get_programme(db, a.code), 0
+_programme_show = c.call_handler(fb_programmes.get_programme, "code")
 
 
-def _programme_status(db: Database, a: Args) -> Result:
-    return fb_programmes.set_programme_status(db, c.actor_from(a), a.code, a.status), 0
+_programme_status = c.call_handler(fb_programmes.set_programme_status, "code", "status", actor=True)
 
 
-def _programme_line(db: Database, a: Args) -> Result:
-    return fb_programmes.set_programme_line(
-        db, c.actor_from(a), a.code, a.item, a.role, a.milli_per_cover, a.buffer_bps
-    ), 0
+_programme_line = c.call_handler(
+    fb_programmes.set_programme_line,
+    "code",
+    "item",
+    "role",
+    "milli_per_cover",
+    "buffer_bps",
+    actor=True,
+)
 
 
-def _programme_line_remove(db: Database, a: Args) -> Result:
-    return fb_programmes.remove_programme_line(db, c.actor_from(a), a.code, a.item, a.role), 0
+_programme_line_remove = c.call_handler(
+    fb_programmes.remove_programme_line, "code", "item", "role", actor=True
+)
 
 
-def _programme_covers(db: Database, a: Args) -> Result:
-    return fb_programmes.set_covers(db, c.actor_from(a), a.code, a.covers, a.reason), 0
+_programme_covers = c.call_handler(fb_programmes.set_covers, "code", "covers", "reason", actor=True)
 
 
-def _programme_par(db: Database, a: Args) -> Result:
-    report = fb_programmes.par_report(db, a.code)
-    return report, 0 if report["par_total_pieces"] else 1
+_programme_par = c.call_handler(
+    fb_programmes.par_report, "code", negative_unless_key="par_total_pieces"
+)
 
 
 def _service_record(db: Database, a: Args) -> Result:
@@ -122,9 +118,15 @@ def _service_record(db: Database, a: Args) -> Result:
     return day, 1 if day["issue_variance_pieces"] < 0 else 0
 
 
-def _service_close(db: Database, a: Args) -> Result:
-    day = fb_service.close_service_day(db, c.actor_from(a), a.code, a.soiled, a.clean, a.missing)
-    return day, 1 if day["missing_pieces"] else 0
+_service_close = c.call_handler(
+    fb_service.close_service_day,
+    "code",
+    "soiled",
+    "clean",
+    "missing",
+    actor=True,
+    negative_key="missing_pieces",
+)
 
 
 def _service_days(db: Database, a: Args) -> Result:
@@ -151,8 +153,7 @@ def _chef_assign(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _chef_list(db: Database, a: Args) -> Result:
-    return fb_chef.list_assignments(db, a.status, a.site, a.limit), 0
+_chef_list = c.call_handler(fb_chef.list_assignments, "status", "site", "limit")
 
 
 def _chef_show(db: Database, a: Args) -> Result:
@@ -160,17 +161,21 @@ def _chef_show(db: Database, a: Args) -> Result:
     return row, 1 if row.get("exchange_overdue") else 0
 
 
-def _chef_status(db: Database, a: Args) -> Result:
-    return fb_chef.set_assignment_status(db, c.actor_from(a), a.code, a.status), 0
+_chef_status = c.call_handler(fb_chef.set_assignment_status, "code", "status", actor=True)
 
 
-def _chef_size(db: Database, a: Args) -> Result:
-    return fb_chef.change_size(db, c.actor_from(a), a.code, a.size, a.reason), 0
+_chef_size = c.call_handler(fb_chef.change_size, "code", "size", "reason", actor=True)
 
 
-def _chef_exchange(db: Database, a: Args) -> Result:
-    row = fb_chef.record_exchange(db, c.actor_from(a), a.code, a.on, a.soiled, a.clean)
-    return row, 1 if row["exchange"]["missing_sets"] else 0
+_chef_exchange = c.call_handler(
+    fb_chef.record_exchange,
+    "code",
+    "on",
+    "soiled",
+    "clean",
+    actor=True,
+    negative_key=("exchange", "missing_sets"),
+)
 
 
 def _chef_overdue(db: Database, a: Args) -> Result:
