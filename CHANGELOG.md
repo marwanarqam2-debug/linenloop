@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0]
+
+### Added
+
+- Care homes and schools/universities: institutions and houses, synthetic resident/pupil codes, personal garment bags and label-coded garments, segregation rules, safeguarding-aware collections and handovers, term calendars and demand profiles, subscription plans and student laundry credits, locker drops, lost property and billing splits; 53 CLI leaves under `care-education`, schema v46, export v43.
+
 ## [0.42.0]
 
 ### Added
