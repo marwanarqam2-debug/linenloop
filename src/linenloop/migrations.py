@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from linenloop.migrations_access import ACCESS_MIGRATIONS
 from linenloop.migrations_analytics import ANALYTICS_MIGRATIONS
+from linenloop.migrations_careedu import CAREEDU_MIGRATIONS
 from linenloop.migrations_commercial import COMMERCIAL_MIGRATIONS
 from linenloop.migrations_customer import CUSTOMER_MIGRATIONS
 from linenloop.migrations_dataplat import DATAPLAT_MIGRATIONS
@@ -366,4 +367,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + SUPPLY_MIGRATIONS
     + FINANCE2_MIGRATIONS
     + FOODBEV_MIGRATIONS
+    + CAREEDU_MIGRATIONS
 )
