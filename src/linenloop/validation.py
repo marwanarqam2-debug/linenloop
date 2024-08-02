@@ -81,6 +81,42 @@ def require_int(
     return value
 
 
+def require_strict_int(
+    value: int,
+    field: str,
+    minimum: int | None = None,
+    maximum: int | None = None,
+    noun: str = "whole number",
+) -> int:
+    """An int that is really an int: bool/float/str refused, not coerced.
+
+    Every vertical re-derived this boundary check; it lives here once.
+    ``noun`` keeps each caller's established error wording.
+    """
+    if type(value) is not int:
+        raise ValidationError(f"{field} must be a {noun}: {value!r}")
+    return require_int(value, field, minimum, maximum)
+
+
+def require_cents_amount(
+    value: int,
+    field: str,
+    minimum: int | None = None,
+    maximum: int | None = None,
+    ledger_bound: int | None = None,
+) -> int:
+    """Strict integer USD cents; fractional cents never enter.
+
+    ``ledger_bound`` additionally refuses amounts beyond the ledger's
+    representable range, with its established wording.
+    """
+    if type(value) is not int:
+        raise ValidationError(f"{field} must be integer cents: {value!r}")
+    if ledger_bound is not None and abs(value) > ledger_bound:
+        raise ValidationError(f"{field} is unreasonably large: {value}")
+    return require_int(value, field, minimum, maximum)
+
+
 def parse_date(value: str, field: str = "date") -> date:
     try:
         return date.fromisoformat(value.strip())

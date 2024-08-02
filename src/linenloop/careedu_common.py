@@ -58,14 +58,12 @@ def require_strict_int(
     value: int, field: str, minimum: int | None = None, maximum: int | None = None
 ) -> int:
     """An int that is really an int: bool/float/str are refused, not coerced."""
-    if type(value) is not int:
-        raise ValidationError(f"{field} must be an integer: {value!r}")
-    return v.require_int(value, field, minimum, maximum)
+    return v.require_strict_int(value, field, minimum, maximum, noun="integer")
 
 
 def require_cents(value: int, field: str, minimum: int | None = None) -> int:
     """Strict integer cents within the ledger bound; no silent default."""
-    cents = require_strict_int(value, field, minimum, MAX_CENTS)
+    cents = v.require_cents_amount(value, field, minimum, MAX_CENTS)
     if cents < -MAX_CENTS:
         raise ValidationError(f"{field} is unreasonably large: {value}")
     return cents

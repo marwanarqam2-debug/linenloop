@@ -22,7 +22,7 @@ from fractions import Fraction
 
 from linenloop.errors import ValidationError
 from linenloop.money import MAX_CENTS
-from linenloop.validation import require_int
+from linenloop.validation import require_cents_amount, require_int
 
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _RATE_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
@@ -30,11 +30,7 @@ _RATE_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
 
 def require_cents(value: int, field: str, minimum: int | None = None) -> int:
     """An integer cent amount; bools and floats are not money."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValidationError(f"{field} must be integer cents, not {type(value).__name__}")
-    if abs(value) > MAX_CENTS:
-        raise ValidationError(f"{field} is unreasonably large: {value}")
-    return require_int(value, field, minimum=minimum)
+    return require_cents_amount(value, field, minimum, ledger_bound=MAX_CENTS)
 
 
 def require_currency_code(value: str, field: str = "currency") -> str:

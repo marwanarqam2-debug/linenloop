@@ -1,5 +1,6 @@
 import pytest
 
+from linenloop import validation
 from linenloop.errors import ValidationError
 from linenloop.validation import format_weekdays, parse_date, parse_weekdays, require_code
 
@@ -52,3 +53,18 @@ def test_text_and_choice_validation() -> None:
     assert require_email("") == ""
     with pytest.raises(ValidationError):
         require_email("jo@example")
+
+
+def test_require_strict_int_refuses_bool_and_float() -> None:
+    assert validation.require_strict_int(3, "count", 0, 10) == 3
+    for bad in (True, 1.5, "3"):
+        with pytest.raises(ValidationError):
+            validation.require_strict_int(bad, "count", 0, 10)  # type: ignore[arg-type]
+
+
+def test_require_cents_amount_bounds() -> None:
+    assert validation.require_cents_amount(-5, "amount") == -5
+    with pytest.raises(ValidationError):
+        validation.require_cents_amount(1.5, "amount")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        validation.require_cents_amount(10**15, "amount", ledger_bound=10**12)
