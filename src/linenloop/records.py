@@ -504,27 +504,26 @@ def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -
     return row
 
 
-def insert_coded(
+def insert_audited(
     db: Database,
     actor: str,
     table: str,
     entity: str,
+    action: str,
     values: dict[str, object],
     detail: dict[str, object] | None = None,
-    action: str | None = None,
+    allowed: frozenset[str] | None = None,
 ) -> int:
-    """Insert one coded row and audit its creation; return the row id.
+    """Insert one row and audit it; the one audited write shape.
 
-    Every entity creator repeats the same tail -- build an INSERT from
-    a column list, bind the values, audit ``<entity>.create`` -- so it
-    lives here once. Column names are validated plain identifiers
-    because they cannot be bound parameters; values always are. The
-    audit detail defaults to the row's code when it carries one.
-    Entity-specific validation runs before this call, in the owning
-    module, exactly as with :func:`record_status_change`.
+    ``allowed`` is the caller's closed table allowlist (identifiers
+    cannot be bound parameters); it defaults to the coded-entity
+    tables. Column names are validated plain identifiers; values
+    always are bound. The audit detail defaults to the row's code
+    when it carries one.
     """
-    if table not in _CODED_TABLES:
-        raise StateError(f"table {table} is not a coded entity table")
+    if table not in (_CODED_TABLES if allowed is None else allowed):
+        raise StateError(f"table {table} is not an allowed audited table")
     columns = tuple(values)
     if not columns or not all(name.isidentifier() for name in columns):
         raise StateError(f"insert columns {columns!r} are not plain identifiers")
@@ -537,8 +536,25 @@ def insert_coded(
     if detail is None:
         code = values.get("code")
         detail = {"code": code} if isinstance(code, str) else {}
-    db.audit(actor, action or f"{entity}.create", entity, row_id, detail)
+    db.audit(actor, action, entity, row_id, detail)
     return row_id
+
+
+def insert_coded(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    values: dict[str, object],
+    detail: dict[str, object] | None = None,
+    action: str | None = None,
+) -> int:
+    """Insert one coded row and audit its creation; return the row id.
+
+    Entity-specific validation runs before this call, in the owning
+    module, exactly as with :func:`record_status_change`.
+    """
+    return insert_audited(db, actor, table, entity, action or f"{entity}.create", values, detail)
 
 
 def create_coded(
