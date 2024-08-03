@@ -24,7 +24,7 @@ from linenloop.foodbev_common import (
     require_count,
 )
 from linenloop.items import WASH_PROGRAMS
-from linenloop.records import ensure_new_code, fetch_by_code, list_by_status
+from linenloop.records import create_coded, fetch_by_code, list_by_status
 
 # grade -> (wash programme, extra chemical ml/piece, surcharge bps of
 # rental, soil-score band). The band check keeps a "light" grade on a
@@ -90,33 +90,29 @@ def assess_soil(
     if wash not in WASH_PROGRAMS:  # grade table must stay washable
         raise StateError(f"grade {grade} maps to unknown wash programme {wash}")
     surcharge_per_piece = bps_amount(int(line["rental_cents"]), surcharge_bps)
-    ensure_new_code(db, "soil_assessments", code, "soil assessment")
-    cursor = db.execute(
-        "INSERT INTO soil_assessments (code, programme_id, item_id, assessed_on, pieces,"
-        " soil_score, grade, wash_program, chemical_ml_per_piece, surcharge_bps,"
-        " surcharge_cents, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            programme["id"],
-            line["item_id"],
-            day.isoformat(),
-            count,
-            score,
-            grade,
-            wash,
-            chemical_ml,
-            surcharge_bps,
-            surcharge_per_piece * count,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "soil_assessment.record",
+        "soil_assessments",
         "soil_assessment",
-        int(cursor.lastrowid or 0),
+        "soil assessment",
+        {
+            "code": code,
+            "programme_id": programme["id"],
+            "item_id": line["item_id"],
+            "assessed_on": day.isoformat(),
+            "pieces": count,
+            "soil_score": score,
+            "grade": grade,
+            "wash_program": wash,
+            "chemical_ml_per_piece": chemical_ml,
+            "surcharge_bps": surcharge_bps,
+            "surcharge_cents": surcharge_per_piece * count,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "grade": grade, "pieces": count},
+        action="soil_assessment.record",
     )
     return get_assessment(db, code)
 

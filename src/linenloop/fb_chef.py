@@ -27,7 +27,7 @@ from linenloop.foodbev_common import (
 )
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_by_status,
     list_child_rows,
@@ -116,34 +116,30 @@ def add_assignment(
         raise ConflictError(
             f"wearer {wearer_code} already has assignment {duplicate['code']} for {item_code}"
         )
-    ensure_new_code(db, "chef_assignments", code, "chef assignment")
-    cursor = db.execute(
-        "INSERT INTO chef_assignments (code, customer_id, site_id, wearer_id, item_id,"
-        " programme_id, chef_role, size_label, sets, exchange_cycle_days, personalisation,"
-        " starts_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            site["customer_id"],
-            site["id"],
-            wearer["id"],
-            item["id"],
-            programme_id,
-            v.require_choice(chef_role, CHEF_ROLES, "chef role"),
-            v.require_text(size_label, "size", 30),
-            set_count,
-            cycle,
-            v.optional_text(personalisation, "personalisation", 100),
-            start.isoformat(),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "chef_assignment.add",
+        "chef_assignments",
         "chef_assignment",
-        int(cursor.lastrowid or 0),
+        "chef assignment",
+        {
+            "code": code,
+            "customer_id": site["customer_id"],
+            "site_id": site["id"],
+            "wearer_id": wearer["id"],
+            "item_id": item["id"],
+            "programme_id": programme_id,
+            "chef_role": v.require_choice(chef_role, CHEF_ROLES, "chef role"),
+            "size_label": v.require_text(size_label, "size", 30),
+            "sets": set_count,
+            "exchange_cycle_days": cycle,
+            "personalisation": v.optional_text(personalisation, "personalisation", 100),
+            "starts_on": start.isoformat(),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "wearer": wearer_code, "personalised": bool(personalisation.strip())},
+        action="chef_assignment.add",
     )
     return get_assignment(db, code)
 

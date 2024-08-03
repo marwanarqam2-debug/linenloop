@@ -25,7 +25,7 @@ from linenloop.foodbev_common import (
 )
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     list_by_status,
     record_status_change,
 )
@@ -75,18 +75,22 @@ def add_group(
     code = v.require_code(code)
     billing = active_customer(db, billing_customer_code)
     fee = require_cents(fixed_fee_cents, "fixed fee")
-    ensure_new_code(db, "restaurant_groups", code, "restaurant group")
-    cursor = db.execute(
-        "INSERT INTO restaurant_groups (code, name, billing_customer_id,"
-        " fixed_fee_cents, actor, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (code, v.require_text(name, "name"), billing["id"], fee, actor, utc_now()),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "restaurant_group.add",
+        "restaurant_groups",
         "restaurant_group",
-        int(cursor.lastrowid or 0),
-        {"code": code},
+        "restaurant group",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "billing_customer_id": billing["id"],
+            "fixed_fee_cents": fee,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="restaurant_group.add",
     )
     return get_group(db, code)
 

@@ -27,7 +27,7 @@ from linenloop.foodbev_common import (
 )
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     list_by_status,
     list_child_rows,
     record_status_change,
@@ -102,25 +102,25 @@ def add_audit(
         if int(programme["site_id"]) != int(site["id"]):
             raise StateError(f"programme {programme_code} serves site {programme['site_code']}")
         programme_id = int(programme["id"])
-    ensure_new_code(db, "hygiene_audits", code, "hygiene audit")
-    cursor = db.execute(
-        "INSERT INTO hygiene_audits (code, customer_id, site_id, programme_id, auditor,"
-        " scheduled_on, pass_threshold_bps, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            site["customer_id"],
-            site["id"],
-            programme_id,
-            v.require_text(auditor, "auditor", 100),
-            day.isoformat(),
-            threshold,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
-        actor, "hygiene_audit.add", "hygiene_audit", int(cursor.lastrowid or 0), {"code": code}
+    create_coded(
+        db,
+        actor,
+        "hygiene_audits",
+        "hygiene_audit",
+        "hygiene audit",
+        {
+            "code": code,
+            "customer_id": site["customer_id"],
+            "site_id": site["id"],
+            "programme_id": programme_id,
+            "auditor": v.require_text(auditor, "auditor", 100),
+            "scheduled_on": day.isoformat(),
+            "pass_threshold_bps": threshold,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="hygiene_audit.add",
     )
     return get_audit(db, code)
 
