@@ -17,7 +17,13 @@ from datetime import date
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    ensure_new_code,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import as_of_date, optional_plant_id, percent
 
 POLICY_KINDS = (
@@ -81,34 +87,30 @@ def add_policy(
     ends = v.parse_date(ends_on, "end date")
     renewal_due = v.parse_date(renewal_due_on, "renewal due date") if renewal_due_on else ends
     _check_terms(cover_limit_cents, excess_cents, premium_cents, starts, ends, renewal_due)
-    ensure_new_code(db, "insurance_policies", code, "policy")
-    cursor = db.execute(
-        "INSERT INTO insurance_policies (code, kind, insurer, policy_number, broker, plant_id,"
-        " cover_limit_cents, excess_cents, premium_cents, starts_on, ends_on, renewal_due_on,"
-        " notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_choice(kind, POLICY_KINDS, "policy kind"),
-            v.require_text(insurer, "insurer", 120),
-            v.optional_text(policy_number, "policy number", 80),
-            v.optional_text(broker, "broker", 120),
-            optional_plant_id(db, plant_code),
-            cover_limit_cents,
-            excess_cents,
-            premium_cents,
-            starts.isoformat(),
-            ends.isoformat(),
-            renewal_due.isoformat(),
-            v.optional_text(notes, "notes", 1000),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "insurance.policy_add",
+        "insurance_policies",
         "insurance_policy",
-        int(cursor.lastrowid or 0),
+        "policy",
+        {
+            "code": code,
+            "kind": v.require_choice(kind, POLICY_KINDS, "policy kind"),
+            "insurer": v.require_text(insurer, "insurer", 120),
+            "policy_number": v.optional_text(policy_number, "policy number", 80),
+            "broker": v.optional_text(broker, "broker", 120),
+            "plant_id": optional_plant_id(db, plant_code),
+            "cover_limit_cents": cover_limit_cents,
+            "excess_cents": excess_cents,
+            "premium_cents": premium_cents,
+            "starts_on": starts.isoformat(),
+            "ends_on": ends.isoformat(),
+            "renewal_due_on": renewal_due.isoformat(),
+            "notes": v.optional_text(notes, "notes", 1000),
+            "created_at": utc_now(),
+        },
         {"code": code, "kind": kind},
+        action="insurance.policy_add",
     )
     return get_policy(db, code)
 

@@ -14,7 +14,12 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import band, linked_id, optional_plant_id, optional_staff_id, score
 
 RISK_CATEGORIES = (
@@ -92,33 +97,34 @@ def add_risk(
     review_due = v.parse_date(review_due_on, "review due date")
     if review_due < identified:
         raise ConflictError("review due date cannot precede the identified date")
-    ensure_new_code(db, "risk_entries", code, "risk")
-    cursor = db.execute(
-        "INSERT INTO risk_entries (code, title, category, description, cause, consequence,"
-        " owner_staff_id, plant_id, incident_id, inherent_likelihood, inherent_impact,"
-        " residual_likelihood, residual_impact, treatment, identified_on, review_due_on,"
-        " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(title, "title"),
-            v.require_choice(category, RISK_CATEGORIES, "category"),
-            v.optional_text(description, "description", 2000),
-            v.optional_text(cause, "cause", 1000),
-            v.optional_text(consequence, "consequence", 1000),
-            optional_staff_id(db, owner_code),
-            optional_plant_id(db, plant_code),
-            linked_id(db, "incidents", incident_code, "incident"),
-            inherent_likelihood,
-            inherent_impact,
-            residual_likelihood,
-            residual_impact,
-            v.require_choice(treatment, RISK_TREATMENTS, "treatment"),
-            identified.isoformat(),
-            review_due.isoformat(),
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "risk_entries",
+        "risk",
+        "risk",
+        {
+            "code": code,
+            "title": v.require_text(title, "title"),
+            "category": v.require_choice(category, RISK_CATEGORIES, "category"),
+            "description": v.optional_text(description, "description", 2000),
+            "cause": v.optional_text(cause, "cause", 1000),
+            "consequence": v.optional_text(consequence, "consequence", 1000),
+            "owner_staff_id": optional_staff_id(db, owner_code),
+            "plant_id": optional_plant_id(db, plant_code),
+            "incident_id": linked_id(db, "incidents", incident_code, "incident"),
+            "inherent_likelihood": inherent_likelihood,
+            "inherent_impact": inherent_impact,
+            "residual_likelihood": residual_likelihood,
+            "residual_impact": residual_impact,
+            "treatment": v.require_choice(treatment, RISK_TREATMENTS, "treatment"),
+            "identified_on": identified.isoformat(),
+            "review_due_on": review_due.isoformat(),
+            "created_at": utc_now(),
+        },
+        None,
+        action="risk.add",
     )
-    db.audit(actor, "risk.add", "risk", int(cursor.lastrowid or 0), {"code": code})
     return get_risk(db, code)
 
 
