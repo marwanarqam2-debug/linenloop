@@ -11,7 +11,7 @@ from __future__ import annotations
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError
 from linenloop.plants import get_plant
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import create_coded, ensure_new_code, fetch_by_code, insert_coded
 from linenloop.validation import (
     check_listing,
     require_choice,
@@ -59,14 +59,21 @@ def add_account(
     normal = require_choice(
         normal_balance or _DEFAULT_NORMAL[kind], NORMAL_BALANCES, "normal balance"
     )
-    ensure_new_code(db, "gl_accounts", code, "account")
-    cursor = db.execute(
-        "INSERT INTO gl_accounts (code, name, kind, normal_balance, created_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (code, require_text(name, "name"), kind, normal, utc_now()),
-    )
-    db.audit(
-        actor, "gl.account", "gl_account", int(cursor.lastrowid or 0), {"code": code, "kind": kind}
+    create_coded(
+        db,
+        actor,
+        "gl_accounts",
+        "gl_account",
+        "account",
+        {
+            "code": code,
+            "name": require_text(name, "name"),
+            "kind": kind,
+            "normal_balance": normal,
+            "created_at": utc_now(),
+        },
+        {"code": code, "kind": kind},
+        action="gl.account",
     )
     return get_account(db, code)
 
@@ -142,16 +149,19 @@ def add_cost_centre(
     code = require_code(code)
     ensure_new_code(db, "cost_centres", code, "cost centre")
     plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
-    cursor = db.execute(
-        "INSERT INTO cost_centres (code, name, plant_id, created_at) VALUES (?, ?, ?, ?)",
-        (code, require_text(name, "name"), plant_id, utc_now()),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "gl.cost_centre",
+        "cost_centres",
         "cost_centre",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": require_text(name, "name"),
+            "plant_id": plant_id,
+            "created_at": utc_now(),
+        },
         {"code": code, "plant": plant_code or ""},
+        action="gl.cost_centre",
     )
     return get_cost_centre(db, code)
 

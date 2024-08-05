@@ -29,7 +29,7 @@ from linenloop.finance2_common import (
     minor_to_usd_cents,
     usd_cents_to_minor,
 )
-from linenloop.records import list_select
+from linenloop.records import insert_coded, list_select
 
 _SELECT = (
     "SELECT fx.*, inv.code AS invoice_code, inv.status AS invoice_status,"
@@ -80,40 +80,33 @@ def assign_invoice_currency(
     foreign_total = usd_cents_to_minor(int(invoice["total_cents"]), fraction, exponent)
     foreign_tax = usd_cents_to_minor(int(invoice["tax_cents"]), fraction, exponent)
     foreign_balance = usd_cents_to_minor(int(invoice["balance_cents"]), fraction, exponent)
-    cursor = db.execute(
-        "INSERT INTO invoice_fx_amounts (invoice_id, currency_code, minor_exponent,"
-        " rate_numerator, rate_denominator, rate_text, rate_effective_on, as_of,"
-        " usd_subtotal_cents, usd_tax_cents, usd_total_cents, usd_balance_cents,"
-        " foreign_subtotal_minor, foreign_tax_minor, foreign_total_minor,"
-        " foreign_balance_minor, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            invoice["id"],
-            currency["code"],
-            exponent,
-            fraction.numerator,
-            fraction.denominator,
-            rate["rate"],
-            rate["effective_on"],
-            day.isoformat(),
-            int(invoice["subtotal_cents"]),
-            int(invoice["tax_cents"]),
-            int(invoice["total_cents"]),
-            int(invoice["balance_cents"]),
-            foreign_total - foreign_tax,
-            foreign_tax,
-            foreign_total,
-            foreign_balance,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "invoice_fx.assign",
+        "invoice_fx_amounts",
         "invoice_fx_amount",
-        int(cursor.lastrowid or 0),
+        {
+            "invoice_id": invoice["id"],
+            "currency_code": currency["code"],
+            "minor_exponent": exponent,
+            "rate_numerator": fraction.numerator,
+            "rate_denominator": fraction.denominator,
+            "rate_text": rate["rate"],
+            "rate_effective_on": rate["effective_on"],
+            "as_of": day.isoformat(),
+            "usd_subtotal_cents": int(invoice["subtotal_cents"]),
+            "usd_tax_cents": int(invoice["tax_cents"]),
+            "usd_total_cents": int(invoice["total_cents"]),
+            "usd_balance_cents": int(invoice["balance_cents"]),
+            "foreign_subtotal_minor": foreign_total - foreign_tax,
+            "foreign_tax_minor": foreign_tax,
+            "foreign_total_minor": foreign_total,
+            "foreign_balance_minor": foreign_balance,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"invoice": invoice_code, "currency": currency["code"], "rate": rate["rate"]},
+        action="invoice_fx.assign",
     )
     return get_invoice_fx(db, invoice_code)
 

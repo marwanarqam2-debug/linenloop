@@ -18,7 +18,7 @@ from datetime import date
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import list_coded
+from linenloop.records import insert_coded, list_coded
 from linenloop.tenders import get_tender
 from linenloop.tenders_common import fetch_coded, margin_bps, new_coded
 
@@ -37,19 +37,24 @@ def add_competitor(
     typical_discount_bps: int = 0,
 ) -> Row:
     code = new_coded(db, "tender_competitors", code, "competitor", "competitor code")
-    cursor = db.execute(
-        "INSERT INTO tender_competitors (code, name, strengths, weaknesses,"
-        " typical_discount_bps, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            v.optional_text(strengths, "strengths", 1000),
-            v.optional_text(weaknesses, "weaknesses", 1000),
-            v.require_int(typical_discount_bps, "typical discount basis points", 0, 10000),
-            utc_now(),
-        ),
+    insert_coded(
+        db,
+        actor,
+        "tender_competitors",
+        "competitor",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "strengths": v.optional_text(strengths, "strengths", 1000),
+            "weaknesses": v.optional_text(weaknesses, "weaknesses", 1000),
+            "typical_discount_bps": v.require_int(
+                typical_discount_bps, "typical discount basis points", 0, 10000
+            ),
+            "created_at": utc_now(),
+        },
+        None,
+        action="competitor.add",
     )
-    db.audit(actor, "competitor.add", "competitor", int(cursor.lastrowid or 0), {"code": code})
     return get_competitor(db, code)
 
 

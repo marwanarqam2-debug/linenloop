@@ -23,7 +23,7 @@ from datetime import date
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
-from linenloop.records import check_transition, list_coded, record_status_change
+from linenloop.records import check_transition, insert_coded, list_coded, record_status_change
 from linenloop.tenders_common import fetch_coded, new_coded, optional_customer_id
 
 SECTORS = ("hotel", "hospital", "restaurant", "spa", "care_home", "public", "other")
@@ -99,28 +99,31 @@ def add_tender(
     prospect = v.optional_text(prospect_name, "prospect name")
     if customer_id is None and not prospect:
         raise ValidationError("a tender needs a customer or a prospect name")
-    cursor = db.execute(
-        "INSERT INTO tender_opportunities (code, customer_id, prospect_name, title,"
-        " sector, estimated_annual_value_cents, estimated_pieces, term_months,"
-        " deadline_on, incumbent, source, owner, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer_id,
-            prospect,
-            v.require_text(title, "title"),
-            v.require_choice(sector, SECTORS, "sector"),
-            v.require_int(estimated_annual_value_cents, "estimated annual value", minimum=0),
-            v.require_int(estimated_pieces, "estimated pieces", minimum=0),
-            v.require_int(term_months, "term months", 1, 240),
-            v.parse_date(deadline_on, "deadline").isoformat(),
-            v.optional_text(incumbent, "incumbent"),
-            v.optional_text(source, "source"),
-            v.optional_text(owner, "owner", 100),
-            utc_now(),
-        ),
+    insert_coded(
+        db,
+        actor,
+        "tender_opportunities",
+        "tender",
+        {
+            "code": code,
+            "customer_id": customer_id,
+            "prospect_name": prospect,
+            "title": v.require_text(title, "title"),
+            "sector": v.require_choice(sector, SECTORS, "sector"),
+            "estimated_annual_value_cents": v.require_int(
+                estimated_annual_value_cents, "estimated annual value", minimum=0
+            ),
+            "estimated_pieces": v.require_int(estimated_pieces, "estimated pieces", minimum=0),
+            "term_months": v.require_int(term_months, "term months", 1, 240),
+            "deadline_on": v.parse_date(deadline_on, "deadline").isoformat(),
+            "incumbent": v.optional_text(incumbent, "incumbent"),
+            "source": v.optional_text(source, "source"),
+            "owner": v.optional_text(owner, "owner", 100),
+            "created_at": utc_now(),
+        },
+        None,
+        action="tender.add",
     )
-    db.audit(actor, "tender.add", "tender", int(cursor.lastrowid or 0), {"code": code})
     return get_tender(db, code)
 
 

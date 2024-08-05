@@ -18,7 +18,7 @@ from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError, StateError, ValidationError
-from linenloop.records import list_coded_by_status
+from linenloop.records import insert_coded, list_coded_by_status
 from linenloop.tenders_common import allocate_exact, check_period, fetch_coded, new_coded
 
 DRIVER_KINDS = ("pieces", "deliveries", "kilograms", "wash_cycles", "contracts", "manual")
@@ -40,25 +40,22 @@ def create_cost_pool(
 ) -> Row:
     code = new_coded(db, "abc_cost_pools", code, "cost pool", "pool code")
     start, end = check_period(period_start, period_end)
-    cursor = db.execute(
-        "INSERT INTO abc_cost_pools (code, name, driver_kind, period_start, period_end,"
-        " total_cents, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            v.require_choice(driver_kind, DRIVER_KINDS, "driver kind"),
-            start,
-            end,
-            total_cents,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "abc.pool_create",
+        "abc_cost_pools",
         "abc_cost_pool",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "driver_kind": v.require_choice(driver_kind, DRIVER_KINDS, "driver kind"),
+            "period_start": start,
+            "period_end": end,
+            "total_cents": total_cents,
+            "created_at": utc_now(),
+        },
         {"code": code, "total_cents": total_cents},
+        action="abc.pool_create",
     )
     return get_cost_pool(db, code)
 
