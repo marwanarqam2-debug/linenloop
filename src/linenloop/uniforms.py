@@ -15,7 +15,7 @@ from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.items import get_item
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 from linenloop.sites import get_site
 
 WEARER_STATUSES = ("active", "left")
@@ -35,24 +35,21 @@ def add_wearer(
     ensure_new_code(db, "wearers", code, "wearer")
     customer = get_customer(db, customer_code)
     site_id = int(get_site(db, customer_code, site_code)["id"]) if site_code else None
-    cursor = db.execute(
-        "INSERT INTO wearers (code, customer_id, site_id, name, department, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            site_id,
-            v.require_text(name, "name"),
-            v.optional_text(department, "department", 100),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "wearer.add",
+        "wearers",
         "wearer",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "site_id": site_id,
+            "name": v.require_text(name, "name"),
+            "department": v.optional_text(department, "department", 100),
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code},
+        action="wearer.add",
     )
     return get_wearer(db, code)
 

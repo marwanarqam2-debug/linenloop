@@ -19,7 +19,7 @@ from linenloop.errors import ConflictError, NotFoundError, StateError, Validatio
 from linenloop.plants import get_plant
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_coded,
 )
@@ -43,20 +43,21 @@ def add_skill(
 ) -> Row:
     code = v.require_code(code, "skill code")
     category = v.require_choice(category, SKILL_CATEGORIES, "skill category")
-    ensure_new_code(db, "workforce_skills", code, "skill")
-    cursor = db.execute(
-        "INSERT INTO workforce_skills (code, name, category, description, created_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            category,
-            v.optional_text(description, "description"),
-            utc_now(),
-        ),
-    )
-    db.audit(
-        actor, "workforce.skill_add", "workforce_skill", int(cursor.lastrowid or 0), {"code": code}
+    create_coded(
+        db,
+        actor,
+        "workforce_skills",
+        "workforce_skill",
+        "skill",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "category": category,
+            "description": v.optional_text(description, "description"),
+            "created_at": utc_now(),
+        },
+        None,
+        action="workforce.skill_add",
     )
     return get_skill(db, code)
 
@@ -242,29 +243,25 @@ def add_requirement(
     if ends is not None and ends < starts:
         raise ValidationError("effective to must not be before effective from")
     plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
-    ensure_new_code(db, "skill_requirements", code, "skill requirement")
-    cursor = db.execute(
-        "INSERT INTO skill_requirements (code, skill_id, role, plant_id, min_level,"
-        " min_holders, effective_from, effective_to, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            skill["id"],
-            role,
-            plant_id,
-            require_level(min_level, "minimum level"),
-            v.require_int(min_holders, "minimum holders", 1, 10000),
-            starts.isoformat(),
-            ends.isoformat() if ends else None,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "workforce.requirement_add",
+        "skill_requirements",
         "skill_requirement",
-        int(cursor.lastrowid or 0),
+        "skill requirement",
+        {
+            "code": code,
+            "skill_id": skill["id"],
+            "role": role,
+            "plant_id": plant_id,
+            "min_level": require_level(min_level, "minimum level"),
+            "min_holders": v.require_int(min_holders, "minimum holders", 1, 10000),
+            "effective_from": starts.isoformat(),
+            "effective_to": ends.isoformat() if ends else None,
+            "created_at": utc_now(),
+        },
         {"code": code, "skill": skill_code, "role": role},
+        action="workforce.requirement_add",
     )
     return get_requirement(db, code)
 

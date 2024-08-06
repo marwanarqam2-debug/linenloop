@@ -19,7 +19,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 from linenloop.plants import get_plant
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, create_coded, fetch_by_code
 from linenloop.rostering import ShiftInterval, validate_interval
 from linenloop.skills_matrix import get_skill
 from linenloop.staff import STAFF_ROLES, get_staff
@@ -90,34 +90,30 @@ def post_open_shift(
         )
         absence_id = int(absence["id"])
     plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
-    ensure_new_code(db, "open_shifts", code, "open shift")
-    cursor = db.execute(
-        "INSERT INTO open_shifts (code, plant_id, role, starts_at, ends_at, break_minutes,"
-        " headcount, skill_id, min_level, award_policy, bidding_closes_at, absence_case_id,"
-        " notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            plant_id,
-            role,
-            starts.isoformat(timespec="minutes"),
-            ends.isoformat(timespec="minutes"),
-            break_minutes,
-            v.require_int(headcount, "headcount", 1, 100),
-            skill_id,
-            require_level(min_level, "minimum level"),
-            v.require_choice(award_policy, AWARD_POLICIES, "award policy"),
-            closes.isoformat(timespec="minutes") if closes else None,
-            absence_id,
-            v.optional_text(notes, "notes"),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "workforce.open_shift_post",
+        "open_shifts",
         "open_shift",
-        int(cursor.lastrowid or 0),
+        "open shift",
+        {
+            "code": code,
+            "plant_id": plant_id,
+            "role": role,
+            "starts_at": starts.isoformat(timespec="minutes"),
+            "ends_at": ends.isoformat(timespec="minutes"),
+            "break_minutes": break_minutes,
+            "headcount": v.require_int(headcount, "headcount", 1, 100),
+            "skill_id": skill_id,
+            "min_level": require_level(min_level, "minimum level"),
+            "award_policy": v.require_choice(award_policy, AWARD_POLICIES, "award policy"),
+            "bidding_closes_at": closes.isoformat(timespec="minutes") if closes else None,
+            "absence_case_id": absence_id,
+            "notes": v.optional_text(notes, "notes"),
+            "created_at": utc_now(),
+        },
         {"code": code, "role": role},
+        action="workforce.open_shift_post",
     )
     return get_open_shift(db, code)
 

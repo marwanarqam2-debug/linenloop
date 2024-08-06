@@ -21,7 +21,13 @@ from linenloop import validation as v
 from linenloop.customers import CUSTOMER_KINDS
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    insert_coded,
+    list_coded,
+)
 
 OWNER_ROLES = ("success", "operations", "plant", "billing", "customer", "driver")
 TEMPLATE_STATUSES = ("active", "retired")
@@ -33,17 +39,20 @@ def add_template(db: Database, actor: str, code: str, name: str, customer_kind: 
     code = v.require_code(code, "template code")
     ensure_new_code(db, "onboarding_templates", code, "onboarding template")
     kind = v.require_choice(customer_kind, CUSTOMER_KINDS, "customer kind") if customer_kind else ""
-    cursor = db.execute(
-        "INSERT INTO onboarding_templates (code, name, customer_kind, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (code, v.require_text(name, "name"), kind, actor, utc_now()),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "onboarding.template_add",
+        "onboarding_templates",
         "onboarding_template",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "customer_kind": kind,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer_kind": kind},
+        action="onboarding.template_add",
     )
     return get_template(db, code)
 
