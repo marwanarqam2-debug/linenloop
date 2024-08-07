@@ -29,7 +29,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import EnvironmentError_, PartialError, ValidationError
 from linenloop.portability import import_snapshot, restore_database
-from linenloop.records import ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_coded
 from linenloop.resilience_common import (
     dump_json,
     load_json_object,
@@ -283,17 +283,22 @@ def run_drill(
         checks["error"] = exc.message
         result = "fail"
     duration_ms = int((time.perf_counter() - started) * 1000)
-    cursor = db.execute(
-        "INSERT INTO drill_runs (code, backup_code, ran_at, actor, result, checks, duration_ms)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (code, backup_code, utc_now(), actor, result, dump_json(checks), duration_ms),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "backup.drill",
+        "drill_runs",
         "drill_run",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "backup_code": backup_code,
+            "ran_at": utc_now(),
+            "actor": actor,
+            "result": result,
+            "checks": dump_json(checks),
+            "duration_ms": duration_ms,
+        },
         {"code": code, "backup_code": backup_code, "result": result},
+        action="backup.drill",
     )
     return get_drill(db, code)
 

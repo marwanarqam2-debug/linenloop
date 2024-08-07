@@ -21,7 +21,7 @@ from linenloop.deliveries import get_delivery, list_delivery_lines
 from linenloop.documents_html import render_html
 from linenloop.errors import StateError
 from linenloop.money import format_cents
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 from linenloop.statements import customer_statement
 
 DOCUMENT_KINDS = ("invoice", "statement", "delivery_note")
@@ -222,29 +222,25 @@ def generate_document(
     renderers = {"text": render_text, "html": render_html, "json": render_json}
     content = renderers[format](document)
     customer = get_customer(db, str(document["customer"]["code"]))
-    cursor = db.execute(
-        "INSERT INTO generated_documents (code, kind, customer_id, entity_code, format,"
-        " title, content, content_hash, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            document["kind"],
-            customer["id"],
-            entity_code,
-            format,
-            document["title"],
-            content,
-            content_hash(content),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "document.generate",
+        "generated_documents",
         "generated_document",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "kind": document["kind"],
+            "customer_id": customer["id"],
+            "entity_code": entity_code,
+            "format": format,
+            "title": document["title"],
+            "content": content,
+            "content_hash": content_hash(content),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "kind": document["kind"]},
+        action="document.generate",
     )
     return get_document(db, code)
 

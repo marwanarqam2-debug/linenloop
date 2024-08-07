@@ -25,7 +25,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, EnvironmentError_
 from linenloop.load_fixture_rows import insert_all
-from linenloop.records import ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_coded
 from linenloop.resilience_common import dump_json, table_counts
 
 # Preset shapes. "large" is a few thousand rows per hot table: enough
@@ -159,17 +159,21 @@ def _generate(
         raise EnvironmentError_(
             f"fixture generation left {len(violations)} foreign-key violation(s)"
         )
-    cursor = db.execute(
-        "INSERT INTO load_fixture_runs (code, scale, seed, actor, ran_at, counts)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        (code, scale, seed, actor, utc_now(), dump_json(created)),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "loadfix.generate",
+        "load_fixture_runs",
         "load_fixture_run",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "scale": scale,
+            "seed": seed,
+            "actor": actor,
+            "ran_at": utc_now(),
+            "counts": dump_json(created),
+        },
         {"code": code, "scale": scale, "seed": seed, "rows": sum(created.values())},
+        action="loadfix.generate",
     )
     return {
         "code": code,

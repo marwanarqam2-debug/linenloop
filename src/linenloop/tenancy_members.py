@@ -22,6 +22,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, ValidationError
+from linenloop.records import insert_coded
 from linenloop.tenancy import get_tenant, require_active_tenant
 from linenloop.tenancy_graph import _related_violations
 
@@ -148,24 +149,21 @@ def assign_entity(
             f" {violations[0]['relation']} {violations[0]['other_ref']}"
             f" belongs to {violations[0]['other_tenant']}"
         )
-    cursor = db.execute(
-        "INSERT INTO tenant_members (tenant_id, entity_kind, entity_ref, note,"
-        " assigned_by, assigned_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            tenant["id"],
-            entity["entity_kind"],
-            entity["entity_ref"],
-            v.optional_text(note, "note"),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "tenant.assign",
+        "tenant_members",
         "tenant_member",
-        int(cursor.lastrowid or 0),
+        {
+            "tenant_id": tenant["id"],
+            "entity_kind": entity["entity_kind"],
+            "entity_ref": entity["entity_ref"],
+            "note": v.optional_text(note, "note"),
+            "assigned_by": actor,
+            "assigned_at": utc_now(),
+        },
         {"tenant": tenant_code, "kind": kind, "ref": entity["entity_ref"]},
+        action="tenant.assign",
     )
     return {
         "tenant_code": tenant_code,

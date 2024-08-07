@@ -33,7 +33,7 @@ from linenloop.platform_common import (
     redact_document,
     write_bounded_text,
 )
-from linenloop.records import fetch_by_code, list_coded_columns
+from linenloop.records import fetch_by_code, insert_coded, list_coded_columns
 from linenloop.resilience_common import schema_version, user_tables
 
 BUNDLE_FORMAT = "linenloop-diagnostics"
@@ -144,30 +144,26 @@ def create_bundle(db: Database, actor: str, recent_errors: int = 20) -> dict[str
     """Build, persist and return a redacted diagnostics bundle."""
     document = build_bundle(db, recent_errors)
     code = _next_code(db)
-    cursor = db.execute(
-        "INSERT INTO diagnostics_bundles (code, health_status, document,"
-        " document_sha256, redaction_count, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            document["health"]["status"],
-            canonical_json(document),
-            document_sha256(document),
-            document["redaction_count"],
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "diagnostics.bundle",
+        "diagnostics_bundles",
         "diagnostics_bundle",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "health_status": document["health"]["status"],
+            "document": canonical_json(document),
+            "document_sha256": document_sha256(document),
+            "redaction_count": document["redaction_count"],
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {
             "code": code,
             "health": document["health"]["status"],
             "redactions": document["redaction_count"],
         },
+        action="diagnostics.bundle",
     )
     return {"code": code, **document}
 
