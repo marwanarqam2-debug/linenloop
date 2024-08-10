@@ -29,7 +29,7 @@ from linenloop.finance2_common import (
     minor_to_usd_cents,
     usd_cents_to_minor,
 )
-from linenloop.records import insert_coded, list_select
+from linenloop.records import insert_audited, list_select
 
 _SELECT = (
     "SELECT fx.*, inv.code AS invoice_code, inv.status AS invoice_status,"
@@ -80,11 +80,12 @@ def assign_invoice_currency(
     foreign_total = usd_cents_to_minor(int(invoice["total_cents"]), fraction, exponent)
     foreign_tax = usd_cents_to_minor(int(invoice["tax_cents"]), fraction, exponent)
     foreign_balance = usd_cents_to_minor(int(invoice["balance_cents"]), fraction, exponent)
-    insert_coded(
+    insert_audited(
         db,
         actor,
         "invoice_fx_amounts",
         "invoice_fx_amount",
+        "invoice_fx.assign",
         {
             "invoice_id": invoice["id"],
             "currency_code": currency["code"],
@@ -106,7 +107,7 @@ def assign_invoice_currency(
             "created_at": utc_now(),
         },
         {"invoice": invoice_code, "currency": currency["code"], "rate": rate["rate"]},
-        action="invoice_fx.assign",
+        allowed=frozenset({"invoice_fx_amounts"}),
     )
     return get_invoice_fx(db, invoice_code)
 
