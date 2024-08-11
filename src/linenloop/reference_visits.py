@@ -15,7 +15,7 @@ from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, insert_coded
 from linenloop.references import eligibility, get_reference
 
 VISIT_STATUSES = ("requested", "scheduled", "completed", "cancelled", "declined")
@@ -67,27 +67,23 @@ def request_visit(
         prospect_id = int(prospect["id"])
     elif not prospect_name.strip():
         raise StateError("a visit names a prospect customer or a prospect name")
-    cursor = db.execute(
-        "INSERT INTO reference_visits"
-        " (code, reference_id, prospect_customer_id, prospect_name, requested_on,"
-        "  visitors, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            reference["id"],
-            prospect_id,
-            v.optional_text(prospect_name, "prospect name", 200),
-            day.isoformat(),
-            v.require_int(visitors, "visitors", 1, 100),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "reference.visit_request",
+        "reference_visits",
         "reference_visit",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "reference_id": reference["id"],
+            "prospect_customer_id": prospect_id,
+            "prospect_name": v.optional_text(prospect_name, "prospect name", 200),
+            "requested_on": day.isoformat(),
+            "visitors": v.require_int(visitors, "visitors", 1, 100),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "reference": reference_code},
+        action="reference.visit_request",
     )
     return get_visit(db, code)
 

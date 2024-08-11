@@ -18,7 +18,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.items import get_item
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 
 ROUTES = ("reuse", "recycle", "rag", "landfill", "donation")
 DIVERTED_ROUTES = ("reuse", "recycle", "rag", "donation")
@@ -89,30 +89,26 @@ def record_disposal(
             if remaining == 0:
                 break
     weight = quantity * int(item["weight_grams"])
-    cursor = db.execute(
-        "INSERT INTO textile_disposals (code, item_id, piece_tag, quantity,"
-        " weight_grams, route, reason, destination, disposed_on, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            item["id"],
-            piece_tag,
-            quantity,
-            weight,
-            route,
-            v.optional_text(reason, "reason"),
-            v.optional_text(destination, "destination"),
-            disposed.isoformat(),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "textile.dispose",
+        "textile_disposals",
         "textile_disposal",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "item_id": item["id"],
+            "piece_tag": piece_tag,
+            "quantity": quantity,
+            "weight_grams": weight,
+            "route": route,
+            "reason": v.optional_text(reason, "reason"),
+            "destination": v.optional_text(destination, "destination"),
+            "disposed_on": disposed.isoformat(),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "item": item_code, "route": route, "quantity": quantity},
+        action="textile.dispose",
     )
     return get_disposal(db, code)
 

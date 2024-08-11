@@ -19,7 +19,7 @@ from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, ensure_new_code, fetch_by_code, insert_coded
 from linenloop.success_common import quarter_of, require_open_customer
 
 CONSENT_STATUSES = ("pending", "granted", "declined", "withdrawn", "expired")
@@ -59,31 +59,28 @@ def add_reference(
     if db.query_one("SELECT id FROM reference_customers WHERE customer_id = ?", (customer["id"],)):
         raise ConflictError(f"customer {customer_code} already has a reference record")
     granted_on, expires_on = _consent_dates(consent_status, consent_on, consent_expires_on)
-    cursor = db.execute(
-        "INSERT INTO reference_customers"
-        " (code, customer_id, consent_status, consent_on, consent_expires_on,"
-        "  max_visits_per_quarter, cooldown_days, contact_name, notes, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            consent_status,
-            granted_on,
-            expires_on,
-            v.require_int(max_visits_per_quarter, "max visits per quarter", 0, 100),
-            v.require_int(cooldown_days, "cooldown days", 0, 3650),
-            v.optional_text(contact_name, "contact name", 100),
-            v.optional_text(notes, "notes", 1000),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "reference.add",
+        "reference_customers",
         "reference_customer",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "consent_status": consent_status,
+            "consent_on": granted_on,
+            "consent_expires_on": expires_on,
+            "max_visits_per_quarter": v.require_int(
+                max_visits_per_quarter, "max visits per quarter", 0, 100
+            ),
+            "cooldown_days": v.require_int(cooldown_days, "cooldown days", 0, 3650),
+            "contact_name": v.optional_text(contact_name, "contact name", 100),
+            "notes": v.optional_text(notes, "notes", 1000),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "consent_status": consent_status},
+        action="reference.add",
     )
     return get_reference(db, code)
 

@@ -23,7 +23,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError, ValidationError
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_coded_by_status,
     record_status_change,
@@ -54,23 +54,24 @@ def create_experiment(
     salt: str | None = None,
 ) -> Row:
     code = v.require_code(code, "experiment code")
-    ensure_new_code(db, "experiments", code, "experiment code")
-    cursor = db.execute(
-        "INSERT INTO experiments (code, name, hypothesis, metric_kind, primary_metric,"
-        " allocation_bps, salt, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            v.optional_text(hypothesis, "hypothesis", 1000),
-            v.require_choice(metric_kind, METRIC_KINDS, "metric kind"),
-            v.require_text(primary_metric, "primary metric", 100),
-            v.require_int(allocation_bps, "allocation basis points", 1, 9999),
-            v.require_code(salt, "salt") if salt else code,
-            actor,
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "experiments",
+        "experiment",
+        "experiment code",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "hypothesis": v.optional_text(hypothesis, "hypothesis", 1000),
+            "metric_kind": v.require_choice(metric_kind, METRIC_KINDS, "metric kind"),
+            "primary_metric": v.require_text(primary_metric, "primary metric", 100),
+            "allocation_bps": v.require_int(allocation_bps, "allocation basis points", 1, 9999),
+            "salt": v.require_code(salt, "salt") if salt else code,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
     )
-    db.audit(actor, "experiment.create", "experiment", cursor.lastrowid, {"code": code})
     return get_experiment(db, code)
 
 

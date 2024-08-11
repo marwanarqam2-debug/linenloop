@@ -18,7 +18,7 @@ from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.receivables import issue_credit_note
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 
 _SELECT = (
     "SELECT s.*, cu.code AS customer_code, c.code AS contract_code"
@@ -58,21 +58,22 @@ def add_service_level(
         customer_id = int(get_customer(db, customer_code)["id"])
     else:
         raise StateError("a service level names a customer or a contract")
-    cursor = db.execute(
-        "INSERT INTO service_levels (code, customer_id, contract_id, otif_target_bps,"
-        " credit_bps_per_point, credit_cap_bps, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer_id,
-            contract_id,
-            otif_target_bps,
-            credit_bps_per_point,
-            credit_cap_bps,
-            utc_now(),
-        ),
-    )
-    db.audit(
-        actor, "service_level.add", "service_level", int(cursor.lastrowid or 0), {"code": code}
+    insert_coded(
+        db,
+        actor,
+        "service_levels",
+        "service_level",
+        {
+            "code": code,
+            "customer_id": customer_id,
+            "contract_id": contract_id,
+            "otif_target_bps": otif_target_bps,
+            "credit_bps_per_point": credit_bps_per_point,
+            "credit_cap_bps": credit_cap_bps,
+            "created_at": utc_now(),
+        },
+        None,
+        action="service_level.add",
     )
     return get_service_level(db, code)
 
@@ -239,30 +240,26 @@ def assess_service_credit(
         round(shortfall_points * int(level["credit_bps_per_point"])),
     )
     credit_cents = base * credit_bps // 10000
-    cursor = db.execute(
-        "INSERT INTO service_credits (code, service_level_id, customer_id, period_start,"
-        " period_end, otif_bps, target_bps, base_cents, credit_cents, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            level["id"],
-            level["customer_id"],
-            start.isoformat(),
-            end.isoformat(),
-            otif_bps,
-            target,
-            base,
-            credit_cents,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "service_credit.assess",
+        "service_credits",
         "service_credit",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "service_level_id": level["id"],
+            "customer_id": level["customer_id"],
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "otif_bps": otif_bps,
+            "target_bps": target,
+            "base_cents": base,
+            "credit_cents": credit_cents,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "credit_cents": credit_cents},
+        action="service_credit.assess",
     )
     return get_service_credit(db, code)
 

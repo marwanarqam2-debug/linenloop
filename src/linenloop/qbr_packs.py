@@ -23,7 +23,7 @@ from linenloop.documents import content_hash
 from linenloop.errors import ConflictError
 from linenloop.money import format_cents
 from linenloop.qbr import assemble_qbr
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 
 PACK_FORMATS = ("text", "json")
 
@@ -170,32 +170,27 @@ def generate_qbr(
         "whitespace_monthly_cents": pack["whitespace"]["total_estimated_monthly_cents"],
         "actions": len(pack["actions"]),
     }
-    cursor = db.execute(
-        "INSERT INTO qbr_packs"
-        " (code, customer_id, quarter, period_start, period_end, format, title, content,"
-        "  content_hash, summary, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            pack["quarter"],
-            pack["period_start"],
-            pack["period_end"],
-            format,
-            pack["title"],
-            content,
-            content_hash(content),
-            json.dumps(summary, sort_keys=True),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "qbr.generate",
+        "qbr_packs",
         "qbr_pack",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "quarter": pack["quarter"],
+            "period_start": pack["period_start"],
+            "period_end": pack["period_end"],
+            "format": format,
+            "title": pack["title"],
+            "content": content,
+            "content_hash": content_hash(content),
+            "summary": json.dumps(summary, sort_keys=True),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "quarter": pack["quarter"], "format": format},
+        action="qbr.generate",
     )
     return get_pack(db, code)
 

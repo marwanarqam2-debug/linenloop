@@ -20,7 +20,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import LinenloopError, StateError
 from linenloop.montecarlo import demand_simulation, loss_simulation
 from linenloop.plant_arrivals import simulate_plant_db
-from linenloop.records import ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_coded
 from linenloop.sim_scenarios import RUN_STATUSES, get_scenario
 
 
@@ -113,26 +113,23 @@ def run_scenario(
         status = "failed"
         summary = {"error": exc.message, "error_code": exc.code}
     finished = utc_now()
-    cursor = db.execute(
-        "INSERT INTO sim_runs (code, scenario_id, seed, started_at, finished_at,"
-        " status, summary_json, actor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            run_code,
-            scenario["id"],
-            run_seed,
-            started,
-            finished,
-            status,
-            json.dumps(summary, sort_keys=True),
-            actor,
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "sim.run",
+        "sim_runs",
         "sim_run",
-        int(cursor.lastrowid or 0),
+        {
+            "code": run_code,
+            "scenario_id": scenario["id"],
+            "seed": run_seed,
+            "started_at": started,
+            "finished_at": finished,
+            "status": status,
+            "summary_json": json.dumps(summary, sort_keys=True),
+            "actor": actor,
+        },
         {"code": run_code, "scenario": scenario_code, "status": status, "seed": run_seed},
+        action="sim.run",
     )
     return get_run(db, run_code)
 

@@ -26,7 +26,7 @@ from linenloop.credit import behaviour, latest_assessment
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.health_history import latest_snapshot
-from linenloop.records import ensure_new_code, fetch_customer_assessment
+from linenloop.records import ensure_new_code, fetch_customer_assessment, insert_coded
 from linenloop.service_levels import measure_otif
 from linenloop.success_common import churn_band
 
@@ -258,32 +258,28 @@ def assess_churn(
     ensure_new_code(db, "churn_assessments", code, "churn assessment")
     result = assess_live(db, customer_code, assessed_on)
     customer = get_customer(db, customer_code)
-    cursor = db.execute(
-        "INSERT INTO churn_assessments"
-        " (code, customer_id, assessed_on, points, band, factors, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            result["assessed_on"],
-            result["points"],
-            result["band"],
-            json.dumps(result["factors"], sort_keys=True),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "churn.assess",
+        "churn_assessments",
         "churn_assessment",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "assessed_on": result["assessed_on"],
+            "points": result["points"],
+            "band": result["band"],
+            "factors": json.dumps(result["factors"], sort_keys=True),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {
             "code": code,
             "customer": customer_code,
             "points": result["points"],
             "band": result["band"],
         },
+        action="churn.assess",
     )
     return get_assessment(db, code)
 
