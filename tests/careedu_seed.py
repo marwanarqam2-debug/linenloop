@@ -8,6 +8,7 @@ splits, bags and labelled garments. Amounts below are then exact.
 
 from __future__ import annotations
 
+from conftest import ACTOR
 from linenloop import (
     careedu_calendar,
     careedu_collections,
@@ -20,8 +21,6 @@ from linenloop import (
 from linenloop.customers import add_customer
 from linenloop.db import Database, Row
 from linenloop.items import add_item
-
-ACTOR = "sam"
 
 
 def care_home(db: Database, code: str = "CARE-1") -> Row:
