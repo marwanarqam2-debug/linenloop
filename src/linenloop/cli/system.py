@@ -35,6 +35,15 @@ def _report_shortages(db: Database, args: argparse.Namespace) -> tuple[Any, int]
     return rows, 1 if rows else 0
 
 
+def _period_leaf(report: SubParsers, name: str, help_text: str, func: Any) -> None:
+    """Register a report leaf taking --period-start/--period-end."""
+    parser = add_leaf(
+        report, name, help_text, lambda db, a: (func(db, a.period_start, a.period_end), 0)
+    )
+    parser.add_argument("--period-start", required=True)
+    parser.add_argument("--period-end", required=True)
+
+
 def register_reports(groups: SubParsers) -> None:
     report = add_group(groups, "report", "operational reports")
     add_leaf(report, "par-shortages", "sites below par level", _report_shortages)
@@ -44,22 +53,8 @@ def register_reports(groups: SubParsers) -> None:
         "outstanding and overdue by customer",
         lambda db, a: (customer_balances(db), 0),
     )
-    p = add_leaf(
-        report,
-        "revenue",
-        "invoiced revenue by customer",
-        lambda db, a: (revenue_by_customer(db, a.period_start, a.period_end), 0),
-    )
-    p.add_argument("--period-start", required=True)
-    p.add_argument("--period-end", required=True)
-    p = add_leaf(
-        report,
-        "delivery-variance",
-        "planned versus actual by item",
-        lambda db, a: (delivery_variance(db, a.period_start, a.period_end), 0),
-    )
-    p.add_argument("--period-start", required=True)
-    p.add_argument("--period-end", required=True)
+    _period_leaf(report, "revenue", "invoiced revenue by customer", revenue_by_customer)
+    _period_leaf(report, "delivery-variance", "planned versus actual by item", delivery_variance)
     add_leaf(
         report,
         "wash-throughput",
@@ -89,14 +84,7 @@ def register_reports(groups: SubParsers) -> None:
     p.add_argument("--customer", required=True)
     p.add_argument("--period-start", required=True)
     p.add_argument("--period-end", required=True)
-    p = add_leaf(
-        report,
-        "loss-rates",
-        "collection shortfall and damage by item",
-        lambda db, a: (item_loss_rates(db, a.period_start, a.period_end), 0),
-    )
-    p.add_argument("--period-start", required=True)
-    p.add_argument("--period-end", required=True)
+    _period_leaf(report, "loss-rates", "collection shortfall and damage by item", item_loss_rates)
     add_leaf(report, "wash-backlog", "unfinished wash work", lambda db, a: (wash_backlog(db), 0))
     p = add_leaf(
         report,
@@ -106,14 +94,9 @@ def register_reports(groups: SubParsers) -> None:
     )
     p.add_argument("--on", required=True)
     p.add_argument("--within-days", type=int, default=90)
-    p = add_leaf(
-        report,
-        "vehicle-utilisation",
-        "routes and pieces per vehicle",
-        lambda db, a: (vehicle_utilisation(db, a.period_start, a.period_end), 0),
+    _period_leaf(
+        report, "vehicle-utilisation", "routes and pieces per vehicle", vehicle_utilisation
     )
-    p.add_argument("--period-start", required=True)
-    p.add_argument("--period-end", required=True)
 
     audit = add_group(groups, "audit", "the audit trail")
     p = add_leaf(
