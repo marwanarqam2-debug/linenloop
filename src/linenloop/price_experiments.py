@@ -30,7 +30,7 @@ from linenloop.experiments import (
 )
 from linenloop.items import get_item
 from linenloop.rate_cards import get_card, list_card_lines
-from linenloop.records import check_transition, list_coded_by_status
+from linenloop.records import check_transition, insert_coded, list_coded_by_status
 from linenloop.tenders_common import discount_bps, fetch_coded, margin_bps, new_coded
 
 STATUSES = ("draft", "running", "stopped", "decided")
@@ -159,32 +159,26 @@ def create_price_experiment(
         allocation_bps=allocation_bps,
     )
     item_id = int(get_item(db, item_code)["id"]) if item_code else None
-    cursor = db.execute(
-        "INSERT INTO price_experiments (code, experiment_id, control_card_id,"
-        " treatment_card_id, item_id, unit_cost_cents, margin_floor_bps, max_discount_bps,"
-        " min_observations_per_arm, max_guardrail_breaches, max_revenue_drop_bps, actor,"
-        " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            experiment["id"],
-            control["id"],
-            treatment["id"],
-            item_id,
-            unit_cost_cents,
-            margin_floor_bps,
-            max_discount_bps,
-            min_observations_per_arm,
-            max_guardrail_breaches,
-            max_revenue_drop_bps,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "price_experiment.create",
+        "price_experiments",
         "price_experiment",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "experiment_id": experiment["id"],
+            "control_card_id": control["id"],
+            "treatment_card_id": treatment["id"],
+            "item_id": item_id,
+            "unit_cost_cents": unit_cost_cents,
+            "margin_floor_bps": margin_floor_bps,
+            "max_discount_bps": max_discount_bps,
+            "min_observations_per_arm": min_observations_per_arm,
+            "max_guardrail_breaches": max_guardrail_breaches,
+            "max_revenue_drop_bps": max_revenue_drop_bps,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "worst_discount_bps": check["worst_discount_bps"]},
     )
     return get_price_experiment(db, code)

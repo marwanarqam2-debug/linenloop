@@ -17,7 +17,12 @@ from linenloop import validation as v
 from linenloop.audit_mgmt import get_audit
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import (
     AGEING_BUCKETS,
     SEVERITIES,
@@ -87,32 +92,30 @@ def add_finding(
             f"audit {audit_code} is {audit['status']}; findings need fieldwork under way"
         )
     repeat_of_id = linked_id(db, "audit_findings", repeat_of_code, "finding")
-    ensure_new_code(db, "audit_findings", code, "audit finding")
-    cursor = db.execute(
-        "INSERT INTO audit_findings (code, engagement_id, severity, category, title,"
-        " description, recommendation, owner_staff_id, corrective_action_id, repeat_of_id,"
-        " due_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            audit["id"],
-            v.require_choice(severity, SEVERITIES, "severity"),
-            v.require_choice(category, FINDING_CATEGORIES, "category"),
-            v.require_text(title, "title"),
-            v.optional_text(description, "description", 2000),
-            v.optional_text(recommendation, "recommendation", 2000),
-            optional_staff_id(db, owner_code),
-            linked_id(db, "corrective_actions", corrective_action_code, "corrective action"),
-            repeat_of_id,
-            v.parse_date(due_on, "due date").isoformat(),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "audit_mgmt.finding_add",
+        "audit_findings",
         "audit_finding",
-        int(cursor.lastrowid or 0),
+        "audit finding",
+        {
+            "code": code,
+            "engagement_id": audit["id"],
+            "severity": v.require_choice(severity, SEVERITIES, "severity"),
+            "category": v.require_choice(category, FINDING_CATEGORIES, "category"),
+            "title": v.require_text(title, "title"),
+            "description": v.optional_text(description, "description", 2000),
+            "recommendation": v.optional_text(recommendation, "recommendation", 2000),
+            "owner_staff_id": optional_staff_id(db, owner_code),
+            "corrective_action_id": linked_id(
+                db, "corrective_actions", corrective_action_code, "corrective action"
+            ),
+            "repeat_of_id": repeat_of_id,
+            "due_on": v.parse_date(due_on, "due date").isoformat(),
+            "created_at": utc_now(),
+        },
         {"code": code, "audit": audit_code, "severity": severity},
+        action="audit_mgmt.finding_add",
     )
     return get_finding(db, code)
 

@@ -21,7 +21,7 @@ from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError
 from linenloop.items import get_item
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 from linenloop.sites import get_site
 
 
@@ -44,26 +44,23 @@ def add_room_type(
     v.require_int(rooms, "rooms", minimum=1, maximum=100000)
     v.require_int(occupancy_bps, "occupancy bps", minimum=1, maximum=10000)
     v.require_int(par_sets_milli, "par sets milli", minimum=1000, maximum=10000)
-    cursor = db.execute(
-        "INSERT INTO room_types (code, customer_id, site_id, name, rooms,"
-        " occupancy_bps, par_sets_milli, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            site_id,
-            v.require_text(name, "name"),
-            rooms,
-            occupancy_bps,
-            par_sets_milli,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "room_type.add",
+        "room_types",
         "room_type",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "site_id": site_id,
+            "name": v.require_text(name, "name"),
+            "rooms": rooms,
+            "occupancy_bps": occupancy_bps,
+            "par_sets_milli": par_sets_milli,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "rooms": rooms},
+        action="room_type.add",
     )
     return get_room_type(db, code)
 

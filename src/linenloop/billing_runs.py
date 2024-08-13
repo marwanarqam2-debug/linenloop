@@ -16,7 +16,7 @@ from linenloop import validation as v
 from linenloop.billing import generate_invoice, get_invoice, issue_invoice
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import PartialError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import create_coded, fetch_by_code
 
 RUN_STATUSES = ("draft", "generated", "approved", "issued", "cancelled")
 
@@ -52,13 +52,22 @@ def create_run(
     tax_rate_bps: int = 0,
 ) -> Row:
     code, start, end = v.require_billing_period(code, period_start, period_end, tax_rate_bps)
-    ensure_new_code(db, "invoice_runs", code, "invoice run")
-    cursor = db.execute(
-        "INSERT INTO invoice_runs (code, period_start, period_end, tax_rate_bps,"
-        " created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (code, start.isoformat(), end.isoformat(), tax_rate_bps, actor, utc_now()),
+    create_coded(
+        db,
+        actor,
+        "invoice_runs",
+        "invoice_run",
+        "invoice run",
+        {
+            "code": code,
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "tax_rate_bps": tax_rate_bps,
+            "created_by": actor,
+            "created_at": utc_now(),
+        },
+        {},
     )
-    db.audit(actor, "invoice_run.create", "invoice_run", int(cursor.lastrowid or 0), {})
     return get_run(db, code)
 
 

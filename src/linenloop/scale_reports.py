@@ -19,7 +19,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_coded
 from linenloop.resilience_common import (
     db_bytes,
     dump_json,
@@ -41,17 +41,20 @@ def take_snapshot(db: Database, actor: str, code: str) -> Row:
     code = v.require_code(code)
     ensure_new_code(db, "scale_snapshots", code, "scale snapshot")
     counts = table_counts(db)
-    cursor = db.execute(
-        "INSERT INTO scale_snapshots (code, taken_at, actor, counts, db_bytes)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (code, utc_now(), actor, dump_json(counts), db_bytes(db)),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "scale.snapshot",
+        "scale_snapshots",
         "scale_snapshot",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "taken_at": utc_now(),
+            "actor": actor,
+            "counts": dump_json(counts),
+            "db_bytes": db_bytes(db),
+        },
         {"code": code, "total_rows": sum(counts.values())},
+        action="scale.snapshot",
     )
     return get_snapshot(db, code)
 

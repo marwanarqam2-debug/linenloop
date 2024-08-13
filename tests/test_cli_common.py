@@ -83,3 +83,20 @@ def test_parser_is_cached_per_environment(monkeypatch: pytest.MonkeyPatch) -> No
     assert args.db == "other.db"
     monkeypatch.delenv("LINENLOOP_DB")
     assert build_parser() is first
+
+
+def test_call_handler_nested_negative_key(db: Database) -> None:
+    handler = c.call_handler(
+        lambda db, code: {"exchange": {"missing_sets": 2}},
+        "code",
+        negative_key=("exchange", "missing_sets"),
+    )
+    _, status = handler(db, _args(code="X"))
+    assert status == 1
+    handler = c.call_handler(
+        lambda db, code: {"exchange": {"missing_sets": 0}},
+        "code",
+        negative_key=("exchange", "missing_sets"),
+    )
+    _, status = handler(db, _args(code="X"))
+    assert status == 0

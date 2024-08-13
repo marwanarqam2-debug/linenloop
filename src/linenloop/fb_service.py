@@ -16,7 +16,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.fb_programmes import programme_lines
 from linenloop.foodbev_common import ceil_div, fetch_programme, ratio_bps, require_count
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_select
 
 _SELECT = (
     "SELECT d.*, p.code AS programme_code, cu.code AS customer_code,"
@@ -85,28 +85,24 @@ def record_service_day(
         )
     ensure_new_code(db, "fb_service_days", code, "service day")
     expected = _expected_table_pieces(db, int(programme["id"]), covers)
-    cursor = db.execute(
-        "INSERT INTO fb_service_days (code, programme_id, service_on, covers_expected,"
-        " covers_actual, expected_table_pieces, sets_issued, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            programme["id"],
-            day.isoformat(),
-            int(programme["covers_per_day"]),
-            covers,
-            expected,
-            issued,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "fb_service_day.record",
+        "fb_service_days",
         "fb_service_day",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "programme_id": programme["id"],
+            "service_on": day.isoformat(),
+            "covers_expected": int(programme["covers_per_day"]),
+            "covers_actual": covers,
+            "expected_table_pieces": expected,
+            "sets_issued": issued,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "programme": programme_code, "covers_actual": covers},
+        action="fb_service_day.record",
     )
     return get_service_day(db, code)
 

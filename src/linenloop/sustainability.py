@@ -19,7 +19,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError
 from linenloop.plants import get_plant
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_audited, insert_coded
 from linenloop.telemetry import METER_KINDS
 
 METRICS = ("water_per_kg", "energy_per_kg", "gas_per_kg", "carbon_per_kg")
@@ -45,17 +45,21 @@ def set_emission_factor(
     )
     if existing:
         raise ConflictError(f"a {kind} factor already applies from {effective}")
-    cursor = db.execute(
-        "INSERT INTO emission_factors (utility_kind, grams_co2e_per_unit,"
-        " effective_from, source, created_at) VALUES (?, ?, ?, ?, ?)",
-        (kind, grams_co2e_per_unit, effective.isoformat(), source, utc_now()),
-    )
-    db.audit(
+    insert_audited(
+        db,
         actor,
-        "sustainability.factor",
+        "emission_factors",
         "emission_factor",
-        int(cursor.lastrowid or 0),
+        "sustainability.factor",
+        {
+            "utility_kind": kind,
+            "grams_co2e_per_unit": grams_co2e_per_unit,
+            "effective_from": effective.isoformat(),
+            "source": source,
+            "created_at": utc_now(),
+        },
         {"kind": kind, "grams": grams_co2e_per_unit, "source": source},
+        allowed=frozenset({"emission_factors"}),
     )
     return {
         "utility_kind": kind,
@@ -186,17 +190,22 @@ def set_target(
     start, end = v.parse_period(period_start, period_end)
     ensure_new_code(db, "sustainability_targets", code, "target")
     plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
-    cursor = db.execute(
-        "INSERT INTO sustainability_targets (code, plant_id, metric, target_milli,"
-        " period_start, period_end, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (code, plant_id, metric, target_milli, start.isoformat(), end.isoformat(), utc_now()),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "sustainability.target",
+        "sustainability_targets",
         "sustainability_target",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "plant_id": plant_id,
+            "metric": metric,
+            "target_milli": target_milli,
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "created_at": utc_now(),
+        },
         {"code": code, "metric": metric},
+        action="sustainability.target",
     )
     return get_target(db, code)
 

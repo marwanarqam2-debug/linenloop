@@ -15,7 +15,12 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.insurance_policies import get_policy
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import linked_id
 
 CORP_CLAIM_KINDS = (
@@ -82,30 +87,26 @@ def open_corp_claim(
         raise ConflictError(
             f"claimed {claimed_cents} exceeds the policy cover limit {policy['cover_limit_cents']}"
         )
-    ensure_new_code(db, "corporate_insurance_claims", code, "corporate claim")
-    cursor = db.execute(
-        "INSERT INTO corporate_insurance_claims (code, policy_id, incident_id, fixed_asset_id,"
-        " kind, description, occurred_on, claimed_cents, excess_applied_cents, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            policy["id"],
-            linked_id(db, "incidents", incident_code, "incident"),
-            linked_id(db, "fixed_assets", fixed_asset_code, "fixed asset"),
-            v.require_choice(kind, CORP_CLAIM_KINDS, "claim kind"),
-            v.optional_text(description, "description", 2000),
-            occurred.isoformat(),
-            claimed_cents,
-            min(int(policy["excess_cents"]), claimed_cents),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "insurance.claim_open",
+        "corporate_insurance_claims",
         "corporate_insurance_claim",
-        int(cursor.lastrowid or 0),
+        "corporate claim",
+        {
+            "code": code,
+            "policy_id": policy["id"],
+            "incident_id": linked_id(db, "incidents", incident_code, "incident"),
+            "fixed_asset_id": linked_id(db, "fixed_assets", fixed_asset_code, "fixed asset"),
+            "kind": v.require_choice(kind, CORP_CLAIM_KINDS, "claim kind"),
+            "description": v.optional_text(description, "description", 2000),
+            "occurred_on": occurred.isoformat(),
+            "claimed_cents": claimed_cents,
+            "excess_applied_cents": min(int(policy["excess_cents"]), claimed_cents),
+            "created_at": utc_now(),
+        },
         {"code": code, "policy": policy_code},
+        action="insurance.claim_open",
     )
     return get_corp_claim(db, code)
 

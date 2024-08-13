@@ -17,7 +17,7 @@ from linenloop import validation as v
 from linenloop.compliance_calendar import get_occurrence
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code, list_select
+from linenloop.records import create_coded, fetch_by_code, list_select
 from linenloop.risk_common import ageing_bucket, as_of_date, linked_id, require_sha256
 
 _SELECT = (
@@ -52,32 +52,30 @@ def add_evidence(
     if "/" in filename or "\\" in filename:
         raise ConflictError("filename must be a bare file name, not a path")
     v.require_int(size_bytes, "size bytes", 1, 100000000000)
-    ensure_new_code(db, "compliance_evidence", code, "evidence record")
-    cursor = db.execute(
-        "INSERT INTO compliance_evidence (code, occurrence_id, filename, sha256, size_bytes,"
-        " media_type, storage_reference, generated_document_id, captured_on, recorded_by,"
-        " description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            occurrence["id"],
-            filename,
-            require_sha256(sha256),
-            size_bytes,
-            v.optional_text(media_type, "media type", 120),
-            v.optional_text(storage_reference, "storage reference", 500),
-            linked_id(db, "generated_documents", generated_document_code, "generated document"),
-            v.parse_date(captured_on, "captured date").isoformat(),
-            actor,
-            v.optional_text(description, "description", 1000),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "compliance.evidence_add",
         "compliance_evidence",
-        int(cursor.lastrowid or 0),
+        "compliance_evidence",
+        "evidence record",
+        {
+            "code": code,
+            "occurrence_id": occurrence["id"],
+            "filename": filename,
+            "sha256": require_sha256(sha256),
+            "size_bytes": size_bytes,
+            "media_type": v.optional_text(media_type, "media type", 120),
+            "storage_reference": v.optional_text(storage_reference, "storage reference", 500),
+            "generated_document_id": linked_id(
+                db, "generated_documents", generated_document_code, "generated document"
+            ),
+            "captured_on": v.parse_date(captured_on, "captured date").isoformat(),
+            "recorded_by": actor,
+            "description": v.optional_text(description, "description", 1000),
+            "created_at": utc_now(),
+        },
         {"code": code, "occurrence": occurrence_code},
+        action="compliance.evidence_add",
     )
     return get_evidence(db, code)
 

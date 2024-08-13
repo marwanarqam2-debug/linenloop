@@ -19,7 +19,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_select,
     optional_where,
@@ -58,24 +58,21 @@ def schedule_exercise(
     plan = get_plan(db, plan_code)
     if plan["status"] == "retired":
         raise StateError(f"plan {plan_code} is retired; exercises cannot be scheduled")
-    ensure_new_code(db, "bcp_exercises", code, "exercise")
-    cursor = db.execute(
-        "INSERT INTO bcp_exercises (code, plan_id, kind, scheduled_on, created_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (
-            code,
-            plan["id"],
-            v.require_choice(kind, EXERCISE_KINDS, "exercise kind"),
-            v.parse_date(scheduled_on, "scheduled date").isoformat(),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "bcp.exercise_schedule",
+        "bcp_exercises",
         "bcp_exercise",
-        int(cursor.lastrowid or 0),
+        "exercise",
+        {
+            "code": code,
+            "plan_id": plan["id"],
+            "kind": v.require_choice(kind, EXERCISE_KINDS, "exercise kind"),
+            "scheduled_on": v.parse_date(scheduled_on, "scheduled date").isoformat(),
+            "created_at": utc_now(),
+        },
         {"code": code, "plan": plan_code},
+        action="bcp.exercise_schedule",
     )
     return get_exercise(db, code)
 
@@ -189,27 +186,26 @@ def add_finding(
     due = v.parse_date(due_on, "due date")
     if exercise["conducted_on"] and due.isoformat() < str(exercise["conducted_on"]):
         raise ConflictError("a finding cannot be due before the exercise was conducted")
-    ensure_new_code(db, "bcp_findings", code, "exercise finding")
-    cursor = db.execute(
-        "INSERT INTO bcp_findings (code, exercise_id, severity, description, owner_staff_id,"
-        " corrective_action_id, due_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            exercise["id"],
-            v.require_choice(severity, SEVERITIES, "severity"),
-            v.require_text(description, "description", 2000),
-            optional_staff_id(db, owner_code),
-            linked_id(db, "corrective_actions", corrective_action_code, "corrective action"),
-            due.isoformat(),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "bcp.finding_add",
+        "bcp_findings",
         "bcp_finding",
-        int(cursor.lastrowid or 0),
+        "exercise finding",
+        {
+            "code": code,
+            "exercise_id": exercise["id"],
+            "severity": v.require_choice(severity, SEVERITIES, "severity"),
+            "description": v.require_text(description, "description", 2000),
+            "owner_staff_id": optional_staff_id(db, owner_code),
+            "corrective_action_id": linked_id(
+                db, "corrective_actions", corrective_action_code, "corrective action"
+            ),
+            "due_on": due.isoformat(),
+            "created_at": utc_now(),
+        },
         {"code": code, "exercise": exercise_code},
+        action="bcp.finding_add",
     )
     return get_finding(db, code)
 

@@ -27,7 +27,7 @@ from linenloop.foodbev_common import (
 )
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_by_status,
     record_status_change,
@@ -92,32 +92,28 @@ def report_loss(
     if unit == 0:
         raise ConflictError(f"item {item_code} has no replacement cost; price it before charging")
     charge = bps_amount(qty * unit, share)
-    ensure_new_code(db, "fb_loss_events", code, "loss event")
-    cursor = db.execute(
-        "INSERT INTO fb_loss_events (code, programme_id, item_id, kind, quantity,"
-        " occurred_on, discovered_on, unit_replacement_cents, charge_bps, charge_cents,"
-        " actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            programme["id"],
-            line["item_id"],
-            kind,
-            qty,
-            occurred.isoformat(),
-            discovered.isoformat(),
-            unit,
-            share,
-            charge,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "fb_loss.report",
+        "fb_loss_events",
         "fb_loss_event",
-        int(cursor.lastrowid or 0),
+        "loss event",
+        {
+            "code": code,
+            "programme_id": programme["id"],
+            "item_id": line["item_id"],
+            "kind": kind,
+            "quantity": qty,
+            "occurred_on": occurred.isoformat(),
+            "discovered_on": discovered.isoformat(),
+            "unit_replacement_cents": unit,
+            "charge_bps": share,
+            "charge_cents": charge,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "kind": kind, "quantity": qty, "charge_cents": charge},
+        action="fb_loss.report",
     )
     return get_loss(db, code)
 

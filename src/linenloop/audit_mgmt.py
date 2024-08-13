@@ -13,7 +13,12 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import optional_plant_id, optional_staff_id
 
 AUDIT_KINDS = ("internal", "external")
@@ -61,30 +66,26 @@ def plan_audit(
     kind = v.require_choice(kind, AUDIT_KINDS, "audit kind")
     if kind == "external" and not auditor.strip():
         raise ConflictError("an external audit must name the auditor")
-    ensure_new_code(db, "audit_engagements", code, "audit engagement")
-    cursor = db.execute(
-        "INSERT INTO audit_engagements (code, kind, title, scope, auditor, lead_staff_id,"
-        " plant_id, planned_start_on, planned_end_on, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            kind,
-            v.require_text(title, "title"),
-            v.optional_text(scope, "scope", 2000),
-            v.optional_text(auditor, "auditor", 120),
-            optional_staff_id(db, lead_code),
-            optional_plant_id(db, plant_code),
-            start.isoformat(),
-            end.isoformat(),
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "audit_mgmt.plan",
+        "audit_engagements",
         "audit_engagement",
-        int(cursor.lastrowid or 0),
+        "audit engagement",
+        {
+            "code": code,
+            "kind": kind,
+            "title": v.require_text(title, "title"),
+            "scope": v.optional_text(scope, "scope", 2000),
+            "auditor": v.optional_text(auditor, "auditor", 120),
+            "lead_staff_id": optional_staff_id(db, lead_code),
+            "plant_id": optional_plant_id(db, plant_code),
+            "planned_start_on": start.isoformat(),
+            "planned_end_on": end.isoformat(),
+            "created_at": utc_now(),
+        },
         {"code": code, "kind": kind},
+        action="audit_mgmt.plan",
     )
     return get_audit(db, code)
 

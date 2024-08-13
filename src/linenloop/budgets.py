@@ -17,7 +17,7 @@ from typing import Any
 from linenloop import gl
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import create_coded, fetch_by_code
 from linenloop.validation import (
     check_listing,
     parse_period,
@@ -38,13 +38,20 @@ def create_budget(
 ) -> Row:
     code = require_code(code)
     start, end = parse_period(period_start, period_end)
-    ensure_new_code(db, "budgets", code, "budget")
-    cursor = db.execute(
-        "INSERT INTO budgets (code, name, period_start, period_end, created_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (code, require_text(name, "name"), start.isoformat(), end.isoformat(), utc_now()),
+    create_coded(
+        db,
+        actor,
+        "budgets",
+        "budget",
+        "budget",
+        {
+            "code": code,
+            "name": require_text(name, "name"),
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "created_at": utc_now(),
+        },
     )
-    db.audit(actor, "budget.create", "budget", int(cursor.lastrowid or 0), {"code": code})
     return get_budget(db, code)
 
 

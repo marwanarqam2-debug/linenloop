@@ -17,7 +17,7 @@ from linenloop import validation as v
 from linenloop.contracts import get_contract
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import create_coded, fetch_by_code
 
 _PERIOD_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
@@ -31,17 +31,21 @@ def require_period(period: str) -> str:
 @mutation
 def add_index(db: Database, actor: str, code: str, name: str, publisher: str = "") -> Row:
     code = v.require_code(code, "index code")
-    ensure_new_code(db, "price_indices", code, "index code")
-    cursor = db.execute(
-        "INSERT INTO price_indices (code, name, publisher, created_at) VALUES (?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            v.optional_text(publisher, "publisher", 120),
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "price_indices",
+        "price_index",
+        "index code",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "publisher": v.optional_text(publisher, "publisher", 120),
+            "created_at": utc_now(),
+        },
+        None,
+        action="index.add",
     )
-    db.audit(actor, "index.add", "price_index", cursor.lastrowid, {"code": code})
     return get_index(db, code)
 
 

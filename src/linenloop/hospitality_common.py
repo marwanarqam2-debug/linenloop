@@ -75,16 +75,12 @@ def round_half_up(value: Fraction) -> int:
 
 def require_count(value: int, field: str, minimum: int = 0, maximum: int = 1000000) -> int:
     """An integer count; floats and bools are refused, never truncated."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValidationError(f"{field} must be a whole number: {value!r}")
-    return v.require_int(value, field, minimum, maximum)
+    return v.require_strict_int(value, field, minimum, maximum)
 
 
 def require_cents(value: int, field: str, minimum: int = 0) -> int:
     """Integer USD cents; a float amount is unusable input, not rounded."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValidationError(f"{field} must be integer cents: {value!r}")
-    return v.require_int(value, field, minimum=minimum)
+    return v.require_cents_amount(value, field, minimum)
 
 
 def require_bps(value: int, field: str, maximum: int = 10000) -> int:

@@ -14,7 +14,12 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import optional_plant_id, optional_staff_id
 
 BCP_STATUSES = ("draft", "active", "retired")
@@ -66,29 +71,32 @@ def add_plan(
 ) -> Row:
     code = v.require_code(code, "plan code")
     _check_objectives(rto_minutes, rpo_minutes, max_tolerable_downtime_minutes)
-    ensure_new_code(db, "bcp_plans", code, "continuity plan")
-    cursor = db.execute(
-        "INSERT INTO bcp_plans (code, title, process, plant_id, owner_staff_id,"
-        " version_label, rto_minutes, rpo_minutes, max_tolerable_downtime_minutes,"
-        " activation_criteria, recovery_strategy, review_due_on, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(title, "title"),
-            v.require_text(process, "process", 120),
-            optional_plant_id(db, plant_code),
-            optional_staff_id(db, owner_code),
-            v.require_text(version_label, "version label", 40),
-            rto_minutes,
-            rpo_minutes,
-            max_tolerable_downtime_minutes,
-            v.optional_text(activation_criteria, "activation criteria", 2000),
-            v.optional_text(recovery_strategy, "recovery strategy", 2000),
-            v.parse_date(review_due_on, "review due date").isoformat(),
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "bcp_plans",
+        "bcp_plan",
+        "continuity plan",
+        {
+            "code": code,
+            "title": v.require_text(title, "title"),
+            "process": v.require_text(process, "process", 120),
+            "plant_id": optional_plant_id(db, plant_code),
+            "owner_staff_id": optional_staff_id(db, owner_code),
+            "version_label": v.require_text(version_label, "version label", 40),
+            "rto_minutes": rto_minutes,
+            "rpo_minutes": rpo_minutes,
+            "max_tolerable_downtime_minutes": max_tolerable_downtime_minutes,
+            "activation_criteria": v.optional_text(
+                activation_criteria, "activation criteria", 2000
+            ),
+            "recovery_strategy": v.optional_text(recovery_strategy, "recovery strategy", 2000),
+            "review_due_on": v.parse_date(review_due_on, "review due date").isoformat(),
+            "created_at": utc_now(),
+        },
+        None,
+        action="bcp.plan_add",
     )
-    db.audit(actor, "bcp.plan_add", "bcp_plan", int(cursor.lastrowid or 0), {"code": code})
     return get_plan(db, code)
 
 
@@ -209,29 +217,25 @@ def add_dependency(
     elif kind == "plan":
         raise ConflictError("a plan dependency must name the plan it depends on")
     v.require_int(recovery_minutes, "recovery minutes", 0, 100000)
-    ensure_new_code(db, "bcp_dependencies", code, "dependency")
-    cursor = db.execute(
-        "INSERT INTO bcp_dependencies (code, plan_id, kind, name, dependency_plan_id,"
-        " criticality, workaround, recovery_minutes, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            plan["id"],
-            kind,
-            v.require_text(name, "name"),
-            dependency_plan_id,
-            v.require_choice(criticality, CRITICALITIES, "criticality"),
-            v.optional_text(workaround, "workaround", 1000),
-            recovery_minutes,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "bcp.dependency_add",
+        "bcp_dependencies",
         "bcp_dependency",
-        int(cursor.lastrowid or 0),
+        "dependency",
+        {
+            "code": code,
+            "plan_id": plan["id"],
+            "kind": kind,
+            "name": v.require_text(name, "name"),
+            "dependency_plan_id": dependency_plan_id,
+            "criticality": v.require_choice(criticality, CRITICALITIES, "criticality"),
+            "workaround": v.optional_text(workaround, "workaround", 1000),
+            "recovery_minutes": recovery_minutes,
+            "created_at": utc_now(),
+        },
         {"code": code, "plan": plan_code},
+        action="bcp.dependency_add",
     )
     return get_dependency(db, code)
 

@@ -14,7 +14,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.health_scores import compute_health, facts_json
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 from linenloop.success_common import resolve_scope
 
 _SELECT = (
@@ -39,32 +39,27 @@ def snapshot_health(
     ensure_new_code(db, "health_snapshots", code, "health snapshot")
     customer, contract = resolve_scope(db, customer_code, contract_code)
     result = compute_health(db, customer_code, period_start, period_end, contract_code, config_code)
-    cursor = db.execute(
-        "INSERT INTO health_snapshots"
-        " (code, customer_id, contract_id, config_code, period_start, period_end,"
-        "  score, band, components, facts, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer["id"],
-            contract["id"] if contract else None,
-            result["config_code"],
-            result["period_start"],
-            result["period_end"],
-            result["score"],
-            result["band"],
-            json.dumps(result["components"], sort_keys=True),
-            facts_json(result),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "health.snapshot",
+        "health_snapshots",
         "health_snapshot",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "customer_id": customer["id"],
+            "contract_id": contract["id"] if contract else None,
+            "config_code": result["config_code"],
+            "period_start": result["period_start"],
+            "period_end": result["period_end"],
+            "score": result["score"],
+            "band": result["band"],
+            "components": json.dumps(result["components"], sort_keys=True),
+            "facts": facts_json(result),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "customer": customer_code, "score": result["score"], "band": result["band"]},
+        action="health.snapshot",
     )
     return get_snapshot(db, code)
 

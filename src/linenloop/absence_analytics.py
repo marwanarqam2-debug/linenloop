@@ -18,7 +18,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leave import leave_on, weekday_count
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, create_coded, fetch_by_code
 from linenloop.staff import get_staff
 from linenloop.workforce_common import (
     ABSENCE_KINDS,
@@ -110,30 +110,26 @@ def report_absence(
     )
     if clash:
         raise ConflictError(f"{staff_code} already has absence case {clash['code']} overlapping")
-    ensure_new_code(db, "absence_cases", code, "absence case")
-    cursor = db.execute(
-        "INSERT INTO absence_cases (code, staff_id, leave_id, kind, starts_on, ends_on,"
-        " scheduled_minutes, reason, reported_by, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            member["id"],
-            leave_id,
-            kind,
-            start.isoformat(),
-            end.isoformat(),
-            scheduled_minutes,
-            v.optional_text(reason, "reason"),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "workforce.absence_report",
+        "absence_cases",
         "absence_case",
-        int(cursor.lastrowid or 0),
+        "absence case",
+        {
+            "code": code,
+            "staff_id": member["id"],
+            "leave_id": leave_id,
+            "kind": kind,
+            "starts_on": start.isoformat(),
+            "ends_on": end.isoformat(),
+            "scheduled_minutes": scheduled_minutes,
+            "reason": v.optional_text(reason, "reason"),
+            "reported_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "staff": staff_code, "kind": kind},
+        action="workforce.absence_report",
     )
     return get_absence(db, code)
 

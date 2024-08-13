@@ -15,19 +15,28 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError
 from linenloop.money import tax_cents
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import create_coded, fetch_by_code
 from linenloop.sites import get_site
 
 
 @mutation
 def add_jurisdiction(db: Database, actor: str, code: str, name: str, country: str = "") -> Row:
     code = v.require_code(code, "jurisdiction code")
-    ensure_new_code(db, "tax_jurisdictions", code, "jurisdiction code")
-    cursor = db.execute(
-        "INSERT INTO tax_jurisdictions (code, name, country, created_at) VALUES (?, ?, ?, ?)",
-        (code, v.require_text(name, "name"), v.optional_text(country, "country", 80), utc_now()),
+    create_coded(
+        db,
+        actor,
+        "tax_jurisdictions",
+        "tax_jurisdiction",
+        "jurisdiction code",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "country": v.optional_text(country, "country", 80),
+            "created_at": utc_now(),
+        },
+        None,
+        action="tax.jurisdiction_add",
     )
-    db.audit(actor, "tax.jurisdiction_add", "tax_jurisdiction", cursor.lastrowid, {"code": code})
     return get_jurisdiction(db, code)
 
 

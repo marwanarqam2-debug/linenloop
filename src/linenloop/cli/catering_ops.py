@@ -32,18 +32,17 @@ LIMIT = c.LIMIT_ARG
 PERIOD = c.PERIOD_ARGS
 
 
-def _audit_add(db: Database, a: Args) -> Result:
-    return fb_hygiene.add_audit(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.customer,
-        a.site,
-        a.auditor,
-        a.scheduled_on,
-        a.threshold_bps,
-        programme_code=a.programme,
-    ), 0
+_audit_add = c.call_handler(
+    fb_hygiene.add_audit,
+    "code",
+    "customer",
+    "site",
+    "auditor",
+    "scheduled_on",
+    "threshold_bps",
+    actor=True,
+    kw={"programme_code": "programme"},
+)
 
 
 def _audit_item(db: Database, a: Args) -> Result:
@@ -52,8 +51,7 @@ def _audit_item(db: Database, a: Args) -> Result:
     ), 0
 
 
-def _audit_start(db: Database, a: Args) -> Result:
-    return fb_hygiene.start_audit(db, c.actor_from(a), a.code, a.on), 0
+_audit_start = c.call_handler(fb_hygiene.start_audit, "code", "on", actor=True)
 
 
 def _audit_score(db: Database, a: Args) -> Result:
@@ -73,22 +71,19 @@ def _audit_show(db: Database, a: Args) -> Result:
     return row, 1 if bad else 0
 
 
-def _action_add(db: Database, a: Args) -> Result:
-    return fb_hygiene_actions.add_action(
-        db, c.actor_from(a), a.code, a.description, a.owner, a.due_on, a.severity
-    ), 0
+_action_add = c.call_handler(
+    fb_hygiene_actions.add_action, "code", "description", "owner", "due_on", "severity", actor=True
+)
 
 
-def _action_status(db: Database, a: Args) -> Result:
-    return fb_hygiene_actions.set_action_status(
-        db, c.actor_from(a), a.code, a.action_id, a.status, a.on
-    ), 0
+_action_status = c.call_handler(
+    fb_hygiene_actions.set_action_status, "code", "action_id", "status", "on", actor=True
+)
 
 
-def _reaudit(db: Database, a: Args) -> Result:
-    return fb_hygiene_actions.schedule_reaudit(
-        db, c.actor_from(a), a.code, a.new_code, a.within_days, a.auditor
-    ), 0
+_reaudit = c.call_handler(
+    fb_hygiene_actions.schedule_reaudit, "code", "new_code", "within_days", "auditor", actor=True
+)
 
 
 def _hygiene_overdue(db: Database, a: Args) -> Result:
@@ -103,8 +98,7 @@ def _soil_assess(db: Database, a: Args) -> Result:
     return row, 1 if row["grade"] in ("heavy", "grease_caked") else 0
 
 
-def _soil_apply(db: Database, a: Args) -> Result:
-    return fb_soil.apply_assessment(db, c.actor_from(a), a.code), 0
+_soil_apply = c.call_handler(fb_soil.apply_assessment, "code", actor=True)
 
 
 def _soil_list(db: Database, a: Args) -> Result:
@@ -112,19 +106,18 @@ def _soil_list(db: Database, a: Args) -> Result:
     return rows, 1 if any(r["status"] == "recorded" for r in rows) else 0
 
 
-def _loss_report(db: Database, a: Args) -> Result:
-    return fb_loss.report_loss(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.programme,
-        a.item,
-        a.kind,
-        a.quantity,
-        a.occurred_on,
-        a.discovered_on,
-        a.charge_bps,
-    ), 0
+_loss_report = c.call_handler(
+    fb_loss.report_loss,
+    "code",
+    "programme",
+    "item",
+    "kind",
+    "quantity",
+    "occurred_on",
+    "discovered_on",
+    "charge_bps",
+    actor=True,
+)
 
 
 def _loss_status(db: Database, a: Args) -> Result:
@@ -136,26 +129,25 @@ def _loss_summary(db: Database, a: Args) -> Result:
     return summary, 1 if summary["disputed_cents"] or summary["pending_cents"] else 0
 
 
-def _season_add(db: Database, a: Args) -> Result:
-    return fb_seasons.add_season(
-        db,
-        c.actor_from(a),
-        a.code,
-        a.programme,
-        a.name,
-        a.style,
-        a.starts_on,
-        a.ends_on,
-        a.covers_multiplier_bps,
-    ), 0
+_season_add = c.call_handler(
+    fb_seasons.add_season,
+    "code",
+    "programme",
+    "name",
+    "style",
+    "starts_on",
+    "ends_on",
+    "covers_multiplier_bps",
+    actor=True,
+)
 
 
-def _season_line(db: Database, a: Args) -> Result:
-    return fb_seasons.set_season_line(db, c.actor_from(a), a.code, a.item, a.multiplier_bps), 0
+_season_line = c.call_handler(
+    fb_seasons.set_season_line, "code", "item", "multiplier_bps", actor=True
+)
 
 
-def _season_status(db: Database, a: Args) -> Result:
-    return fb_seasons.set_season_status(db, c.actor_from(a), a.code, a.status), 0
+_season_status = c.call_handler(fb_seasons.set_season_status, "code", "status", actor=True)
 
 
 def _season_forecast(db: Database, a: Args) -> Result:
@@ -166,15 +158,18 @@ def _season_forecast(db: Database, a: Args) -> Result:
     return report, 1 if any(d["season_code"] is None for d in days) else 0
 
 
-def _billing_create(db: Database, a: Args) -> Result:
-    return fb_billing.create_billing_run(
-        db, c.actor_from(a), a.code, a.group, a.period_start, a.period_end, a.discount_bps
-    ), 0
+_billing_create = c.call_handler(
+    fb_billing.create_billing_run,
+    "code",
+    "group",
+    "period_start",
+    "period_end",
+    "discount_bps",
+    actor=True,
+)
 
 
-def _billing_show(db: Database, a: Args) -> Result:
-    row = fb_billing.get_billing_run(db, a.code)
-    return row, 0 if row["reconciled"] else 1
+_billing_show = c.call_handler(fb_billing.get_billing_run, "code", negative_unless_key="reconciled")
 
 
 def _billing_finalise(db: Database, a: Args) -> Result:
@@ -185,9 +180,14 @@ def _billing_cancel(db: Database, a: Args) -> Result:
     return fb_billing.set_billing_run_status(db, c.actor_from(a), a.code, "cancelled"), 0
 
 
-def _scorecard(db: Database, a: Args) -> Result:
-    card = foodbev_reports.site_scorecard(db, a.customer, a.site, a.period_start, a.period_end)
-    return card, 1 if card["attention"] else 0
+_scorecard = c.call_handler(
+    foodbev_reports.site_scorecard,
+    "customer",
+    "site",
+    "period_start",
+    "period_end",
+    negative_key="attention",
+)
 
 
 def register(group: SubParsers) -> None:

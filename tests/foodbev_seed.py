@@ -12,29 +12,37 @@ kitchen cloth 800 milli +5% (par 252); daily cost
 
 from __future__ import annotations
 
+from conftest import ACTOR, make_customer_site, make_item
 from linenloop import fb_chef, fb_groups, fb_hygiene, fb_programmes
-from linenloop.customers import add_customer
 from linenloop.db import Database, Row
-from linenloop.items import add_item
-from linenloop.sites import add_site
 from linenloop.uniforms import add_wearer
-
-ACTOR = "sam"
 
 
 def seed_items(db: Database) -> None:
-    add_item(db, ACTOR, "TBL-1", "Tablecloth", "tablecloth", 120, 3000)
-    add_item(db, ACTOR, "NAP-1", "Napkin", "napkin", 25, 600)
-    add_item(db, ACTOR, "KIT-1", "Kitchen cloth", "towel", 40, 900)
-    add_item(db, ACTOR, "JKT-1", "Chef jacket", "uniform", 350, 8000, size_label="M")
+    make_item(db, "TBL-1", "Tablecloth", 120, 3000, category="tablecloth")
+    make_item(db, "NAP-1", "Napkin", 25, 600, category="napkin")
+    make_item(db, "KIT-1", "Kitchen cloth", 40, 900, category="towel")
+    make_item(db, "JKT-1", "Chef jacket", 350, 8000, category="uniform", size_label="M")
 
 
 def seed_restaurant(db: Database) -> None:
     """RST-01/main and RST-02/north with the four catalogue items."""
-    add_customer(db, ACTOR, "RST-01", "Bistro One", "restaurant")
-    add_site(db, ACTOR, "RST-01", "main", "Bistro One main")
-    add_customer(db, ACTOR, "RST-02", "Bistro Two", "restaurant")
-    add_site(db, ACTOR, "RST-02", "north", "Bistro Two north")
+    make_customer_site(
+        db,
+        code="RST-01",
+        name="Bistro One",
+        kind="restaurant",
+        site="main",
+        site_name="Bistro One main",
+    )
+    make_customer_site(
+        db,
+        code="RST-02",
+        name="Bistro Two",
+        kind="restaurant",
+        site="north",
+        site_name="Bistro Two north",
+    )
     seed_items(db)
 
 

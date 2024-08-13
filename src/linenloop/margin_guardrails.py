@@ -19,7 +19,7 @@ from datetime import date, timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
-from linenloop.records import list_coded, list_coded_by_status
+from linenloop.records import insert_coded, list_coded, list_coded_by_status
 from linenloop.tenders_common import (
     fetch_coded,
     margin_bps,
@@ -64,21 +64,24 @@ def add_margin_band(
     )
     if overlap:
         raise ConflictError(f"margin band overlaps active band {overlap['code']}")
-    cursor = db.execute(
-        "INSERT INTO margin_bands (code, name, min_margin_bps, max_margin_bps, approver_role,"
-        " max_discount_bps, requires_second, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            min_margin_bps,
-            max_margin_bps,
-            require_role(approver_role, "approver role"),
-            max_discount_bps,
-            1 if requires_second else 0,
-            utc_now(),
-        ),
+    insert_coded(
+        db,
+        actor,
+        "margin_bands",
+        "margin_band",
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "min_margin_bps": min_margin_bps,
+            "max_margin_bps": max_margin_bps,
+            "approver_role": require_role(approver_role, "approver role"),
+            "max_discount_bps": max_discount_bps,
+            "requires_second": 1 if requires_second else 0,
+            "created_at": utc_now(),
+        },
+        None,
+        action="margin.band_add",
     )
-    db.audit(actor, "margin.band_add", "margin_band", int(cursor.lastrowid or 0), {"code": code})
     return get_margin_band(db, code)
 
 
@@ -227,39 +230,34 @@ def request_quote_approval(
     subject_kind = v.require_choice(subject_kind, SUBJECT_KINDS, "subject kind")
     subject_code = v.require_code(subject_code, "subject code")
     verdict = evaluate_quote(db, revenue_cents, cost_cents, discount_bps, requester_role)
-    cursor = db.execute(
-        "INSERT INTO quote_approvals (code, subject_kind, subject_code, customer_id,"
-        " revenue_cents, cost_cents, margin_bps, discount_bps, band_code, required_role,"
-        " exception_required, exception_reason, requested_by, requester_role, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            subject_kind,
-            subject_code,
-            optional_customer_id(db, customer_code),
-            revenue_cents,
-            cost_cents,
-            verdict["margin_bps"],
-            discount_bps,
-            verdict["band_code"] or "",
-            verdict["required_role"],
-            1 if verdict["exception_required"] else 0,
-            "; ".join(verdict["exception_reasons"]),
-            actor,
-            verdict["requester_role"],
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "quote.request",
+        "quote_approvals",
         "quote_approval",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "subject_kind": subject_kind,
+            "subject_code": subject_code,
+            "customer_id": optional_customer_id(db, customer_code),
+            "revenue_cents": revenue_cents,
+            "cost_cents": cost_cents,
+            "margin_bps": verdict["margin_bps"],
+            "discount_bps": discount_bps,
+            "band_code": verdict["band_code"] or "",
+            "required_role": verdict["required_role"],
+            "exception_required": 1 if verdict["exception_required"] else 0,
+            "exception_reason": "; ".join(verdict["exception_reasons"]),
+            "requested_by": actor,
+            "requester_role": verdict["requester_role"],
+            "created_at": utc_now(),
+        },
         {
             "code": code,
             "margin_bps": verdict["margin_bps"],
             "exception": verdict["exception_required"],
         },
+        action="quote.request",
     )
     return get_quote_approval(db, code)
 

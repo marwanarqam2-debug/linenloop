@@ -28,7 +28,7 @@ from linenloop.finance2_common import (
     require_currency_code,
     usd_cents_to_minor,
 )
-from linenloop.records import create_coded, fetch_by_code, list_select
+from linenloop.records import create_coded, fetch_by_code, insert_audited, list_select
 
 CURRENCY_STATUSES = ("active", "retired")
 _SELECT = "SELECT * FROM currencies"
@@ -123,31 +123,28 @@ def add_fx_rate(
             f"{currency['code']} already has a rate effective {day.isoformat()};"
             " corrections take a new effective date"
         )
-    cursor = db.execute(
-        "INSERT INTO fx_rates (currency_code, effective_on, rate_numerator,"
-        " rate_denominator, rate_text, source, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            currency["code"],
-            day.isoformat(),
-            fraction.numerator,
-            fraction.denominator,
-            rate_text(fraction),
-            v.require_text(source, "rate source", 100),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_audited(
+        db,
         actor,
-        "fx_rate.add",
+        "fx_rates",
         "fx_rate",
-        int(cursor.lastrowid or 0),
+        "fx_rate.add",
+        {
+            "currency_code": currency["code"],
+            "effective_on": day.isoformat(),
+            "rate_numerator": fraction.numerator,
+            "rate_denominator": fraction.denominator,
+            "rate_text": rate_text(fraction),
+            "source": v.require_text(source, "rate source", 100),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {
             "currency": currency["code"],
             "effective_on": day.isoformat(),
             "rate": rate_text(fraction),
         },
+        allowed=frozenset({"fx_rates"}),
     )
     return get_fx_rate(db, str(currency["code"]), day.isoformat())
 

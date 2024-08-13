@@ -101,22 +101,13 @@ def contract_of_customer(db: Database, contract_code: str, customer_code: str) -
 
 
 def require_cents(value: int, field: str, maximum: int = 10**12) -> int:
-    """Integer cents, never negative, never a bool or a float in disguise.
-
-    ``bool`` is an ``int`` subclass and a float cent is a fractional
-    cent waiting to happen; both are refused rather than coerced,
-    because coercion is how a price quietly changes.
-    """
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValidationError(f"{field} must be integer cents: {value!r}")
-    return v.require_int(value, field, 0, maximum)
+    """Integer cents, never negative, never a bool or a float in disguise."""
+    return v.require_cents_amount(value, field, 0, maximum)
 
 
 def require_count(value: int, field: str, minimum: int, maximum: int) -> int:
     """A bounded plain integer count, with bool refused as above."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValidationError(f"{field} must be an integer: {value!r}")
-    return v.require_int(value, field, minimum, maximum)
+    return v.require_strict_int(value, field, minimum, maximum, noun="integer")
 
 
 def parse_day(value: str, field: str) -> date:

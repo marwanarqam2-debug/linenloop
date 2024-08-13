@@ -13,7 +13,13 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import ensure_new_code, fetch_by_code, list_select, optional_where
+from linenloop.records import (
+    create_coded,
+    ensure_new_code,
+    fetch_by_code,
+    list_select,
+    optional_where,
+)
 from linenloop.risk_common import linked_id, optional_staff_id
 from linenloop.risk_register import get_risk
 
@@ -42,30 +48,30 @@ def add_control(
     if risk["status"] == "closed":
         raise StateError(f"risk {risk_code} is closed; controls cannot be added")
     v.require_int(effectiveness, "effectiveness", 1, 5)
-    ensure_new_code(db, "risk_controls", code, "control")
-    cursor = db.execute(
-        "INSERT INTO risk_controls (code, risk_id, kind, description, owner_staff_id,"
-        " corrective_action_id, effectiveness, status, test_due_on, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            risk["id"],
-            v.require_choice(kind, CONTROL_KINDS, "control kind"),
-            v.require_text(description, "description", 1000),
-            optional_staff_id(db, owner_code),
-            linked_id(db, "corrective_actions", corrective_action_code, "corrective action"),
-            effectiveness,
-            v.require_choice(status, CONTROL_STATUSES, "status"),
-            v.parse_date(test_due_on, "test due date").isoformat() if test_due_on else None,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "risk.control_add",
+        "risk_controls",
         "risk_control",
-        int(cursor.lastrowid or 0),
+        "control",
+        {
+            "code": code,
+            "risk_id": risk["id"],
+            "kind": v.require_choice(kind, CONTROL_KINDS, "control kind"),
+            "description": v.require_text(description, "description", 1000),
+            "owner_staff_id": optional_staff_id(db, owner_code),
+            "corrective_action_id": linked_id(
+                db, "corrective_actions", corrective_action_code, "corrective action"
+            ),
+            "effectiveness": effectiveness,
+            "status": v.require_choice(status, CONTROL_STATUSES, "status"),
+            "test_due_on": v.parse_date(test_due_on, "test due date").isoformat()
+            if test_due_on
+            else None,
+            "created_at": utc_now(),
+        },
         {"code": code, "risk": risk_code},
+        action="risk.control_add",
     )
     return get_control(db, code)
 

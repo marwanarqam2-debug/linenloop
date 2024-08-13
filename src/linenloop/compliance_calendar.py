@@ -17,7 +17,12 @@ from datetime import date, timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_by_code,
+    list_select,
+)
 from linenloop.risk_common import (
     FREQUENCIES,
     advance,
@@ -79,34 +84,29 @@ def add_obligation(
 ) -> Row:
     code = v.require_code(code, "obligation code")
     v.require_int(lead_days, "lead days", 0, 365)
-    ensure_new_code(db, "compliance_obligations", code, "obligation")
-    cursor = db.execute(
-        "INSERT INTO compliance_obligations (code, title, category, description,"
-        " source_reference, owner_staff_id, plant_id, frequency, first_due_on, lead_days,"
-        " evidence_required, attestation_required, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(title, "title"),
-            v.require_choice(category, OBLIGATION_CATEGORIES, "category"),
-            v.optional_text(description, "description", 2000),
-            v.optional_text(source_reference, "source reference", 200),
-            optional_staff_id(db, owner_code),
-            optional_plant_id(db, plant_code),
-            v.require_choice(frequency, FREQUENCIES, "frequency"),
-            v.parse_date(first_due_on, "first due date").isoformat(),
-            lead_days,
-            1 if evidence_required else 0,
-            1 if attestation_required else 0,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "compliance.obligation_add",
+        "compliance_obligations",
         "compliance_obligation",
-        int(cursor.lastrowid or 0),
+        "obligation",
+        {
+            "code": code,
+            "title": v.require_text(title, "title"),
+            "category": v.require_choice(category, OBLIGATION_CATEGORIES, "category"),
+            "description": v.optional_text(description, "description", 2000),
+            "source_reference": v.optional_text(source_reference, "source reference", 200),
+            "owner_staff_id": optional_staff_id(db, owner_code),
+            "plant_id": optional_plant_id(db, plant_code),
+            "frequency": v.require_choice(frequency, FREQUENCIES, "frequency"),
+            "first_due_on": v.parse_date(first_due_on, "first due date").isoformat(),
+            "lead_days": lead_days,
+            "evidence_required": 1 if evidence_required else 0,
+            "attestation_required": 1 if attestation_required else 0,
+            "created_at": utc_now(),
+        },
         {"code": code, "frequency": frequency},
+        action="compliance.obligation_add",
     )
     return get_obligation(db, code)
 

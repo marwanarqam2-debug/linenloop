@@ -27,7 +27,7 @@ from linenloop import load_fixtures
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import NotFoundError
-from linenloop.records import ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_coded
 from linenloop.resilience_common import table_counts
 
 REGRESSION_BPS = 2000  # 20% slower median than the previous run
@@ -195,30 +195,25 @@ def run_benchmark(db: Database, actor: str, code: str, name: str, iterations: in
     budget = budget_for(db, name)
     status = "pass" if stats["median_ms_milli"] <= budget else "fail"
     rows_in_db = sum(table_counts(db).values())
-    cursor = db.execute(
-        "INSERT INTO benchmark_runs (code, name, ran_at, actor, rows_in_db, iterations,"
-        " min_ms_milli, median_ms_milli, p95_ms_milli, max_ms_milli, budget_ms_milli, status)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            name,
-            utc_now(),
-            actor,
-            rows_in_db,
-            iterations,
-            stats["min_ms_milli"],
-            stats["median_ms_milli"],
-            stats["p95_ms_milli"],
-            stats["max_ms_milli"],
-            budget,
-            status,
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "bench.run",
+        "benchmark_runs",
         "benchmark_run",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": name,
+            "ran_at": utc_now(),
+            "actor": actor,
+            "rows_in_db": rows_in_db,
+            "iterations": iterations,
+            "min_ms_milli": stats["min_ms_milli"],
+            "median_ms_milli": stats["median_ms_milli"],
+            "p95_ms_milli": stats["p95_ms_milli"],
+            "max_ms_milli": stats["max_ms_milli"],
+            "budget_ms_milli": budget,
+            "status": status,
+        },
         {
             "code": code,
             "name": name,
@@ -226,6 +221,7 @@ def run_benchmark(db: Database, actor: str, code: str, name: str, iterations: in
             "status": status,
             "checksum": checksum,
         },
+        action="bench.run",
     )
     return {**get_run(db, code), "checksum": checksum}
 

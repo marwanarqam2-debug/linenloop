@@ -77,9 +77,7 @@ _TABLES = frozenset(
 
 def require_count(value: int, field: str, minimum: int, maximum: int) -> int:
     """A strict integer: bools and floats are refused, not coerced."""
-    if type(value) is not int:
-        raise ValidationError(f"{field} must be a whole number: {value!r}")
-    return v.require_int(value, field, minimum, maximum)
+    return v.require_strict_int(value, field, minimum, maximum)
 
 
 def require_cents(value: int, field: str, maximum: int = 100_000_000) -> int:

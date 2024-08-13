@@ -36,7 +36,7 @@ from linenloop.platform_common import (
     read_bounded_text,
 )
 from linenloop.rate_cards import list_card_lines, list_cards
-from linenloop.records import fetch_by_code, list_coded_by_status
+from linenloop.records import fetch_by_code, insert_coded, list_coded_by_status
 from linenloop.tenancy import get_tenant
 from linenloop.tenancy_flags import list_flags
 
@@ -129,25 +129,22 @@ def export_config(db: Database, actor: str, tenant_code: str | None = None) -> d
     """Snapshot current configuration as a persisted export."""
     document = build_config_document(db, tenant_code)
     code = _next_code(db, "config_exports", "CFG")
-    cursor = db.execute(
-        "INSERT INTO config_exports (code, tenant_code, format_version, document,"
-        " document_sha256, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            tenant_code or "",
-            CONFIG_VERSION,
-            canonical_json(document),
-            document_sha256(document),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "config.export",
+        "config_exports",
         "config_export",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "tenant_code": tenant_code or "",
+            "format_version": CONFIG_VERSION,
+            "document": canonical_json(document),
+            "document_sha256": document_sha256(document),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "tenant": tenant_code or ""},
+        action="config.export",
     )
     return {"code": code, **document}
 

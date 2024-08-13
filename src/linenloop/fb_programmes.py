@@ -29,7 +29,7 @@ from linenloop.foodbev_common import (
 )
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     list_by_status,
     record_status_change,
 )
@@ -122,28 +122,30 @@ def add_programme(
         if contract["status"] == "ended":
             raise StateError(f"contract {contract_code} has ended")
         contract_id = int(contract["id"])
-    ensure_new_code(db, "fb_programmes", code, "programme")
-    cursor = db.execute(
-        "INSERT INTO fb_programmes (code, customer_id, site_id, contract_id, name,"
-        " service_style, covers_per_day, par_days, service_weekdays, starts_on,"
-        " ends_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            customer_site["customer_id"],
-            customer_site["id"],
-            contract_id,
-            v.require_text(name, "name"),
-            v.require_choice(service_style, SERVICE_STYLES, "service style"),
-            covers,
-            days,
-            weekdays,
-            start.isoformat(),
-            end.isoformat() if end else None,
-            actor,
-            utc_now(),
-        ),
+    create_coded(
+        db,
+        actor,
+        "fb_programmes",
+        "fb_programme",
+        "programme",
+        {
+            "code": code,
+            "customer_id": customer_site["customer_id"],
+            "site_id": customer_site["id"],
+            "contract_id": contract_id,
+            "name": v.require_text(name, "name"),
+            "service_style": v.require_choice(service_style, SERVICE_STYLES, "service style"),
+            "covers_per_day": covers,
+            "par_days": days,
+            "service_weekdays": weekdays,
+            "starts_on": start.isoformat(),
+            "ends_on": end.isoformat() if end else None,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="fb_programme.add",
     )
-    db.audit(actor, "fb_programme.add", "fb_programme", int(cursor.lastrowid or 0), {"code": code})
     return get_programme(db, code)
 
 

@@ -20,7 +20,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError, ValidationError
 from linenloop.plants import get_plant
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code
+from linenloop.records import check_transition, create_coded, fetch_by_code
 from linenloop.rostering import ShiftInterval
 from linenloop.skills_matrix import get_skill, skill_problems
 from linenloop.staff import STAFF_ROLES
@@ -76,32 +76,30 @@ def create_plan(
             raise StateError(f"skill {skill_code} is retired; it cannot gate a plan")
         skill_id = int(skill["id"])
     plant_id = int(get_plant(db, plant_code)["id"]) if plant_code else None
-    ensure_new_code(db, "overtime_plans", code, "overtime plan")
-    cursor = db.execute(
-        "INSERT INTO overtime_plans (code, plant_id, role, skill_id, min_level, period_start,"
-        " period_end, demand_minutes, premium_bps, max_overtime_minutes, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            plant_id,
-            role,
-            skill_id,
-            require_level(min_level, "minimum level"),
-            start.isoformat(),
-            end.isoformat(),
-            v.require_int(demand_minutes, "demand minutes", 1, 10000000),
-            require_premium_bps(premium_bps),
-            v.require_int(max_overtime_minutes, "maximum overtime minutes", 0, 100000),
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    create_coded(
+        db,
         actor,
-        "workforce.overtime_plan_create",
+        "overtime_plans",
         "overtime_plan",
-        int(cursor.lastrowid or 0),
+        "overtime plan",
+        {
+            "code": code,
+            "plant_id": plant_id,
+            "role": role,
+            "skill_id": skill_id,
+            "min_level": require_level(min_level, "minimum level"),
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "demand_minutes": v.require_int(demand_minutes, "demand minutes", 1, 10000000),
+            "premium_bps": require_premium_bps(premium_bps),
+            "max_overtime_minutes": v.require_int(
+                max_overtime_minutes, "maximum overtime minutes", 0, 100000
+            ),
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "role": role},
+        action="workforce.overtime_plan_create",
     )
     return get_plan(db, code)
 

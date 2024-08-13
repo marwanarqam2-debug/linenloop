@@ -18,7 +18,13 @@ from linenloop.contacts import CONTACT_ROLES
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code, list_select, optional_where
+from linenloop.records import (
+    ensure_new_code,
+    fetch_by_code,
+    insert_coded,
+    list_select,
+    optional_where,
+)
 
 EVENT_KINDS = (
     "delivery_scheduled",
@@ -105,17 +111,21 @@ def add_template(
     subject = v.require_text(subject, "subject", 300)
     body = v.require_text(body, "body", 5000)
     _check_template_text(event_kind, subject, body)
-    cursor = db.execute(
-        "INSERT INTO notification_templates (code, event_kind, channel, subject, body,"
-        " created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (code, event_kind, channel, subject, body, utc_now()),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "notification.template",
+        "notification_templates",
         "notification_template",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "event_kind": event_kind,
+            "channel": channel,
+            "subject": subject,
+            "body": body,
+            "created_at": utc_now(),
+        },
         {"code": code, "event": event_kind},
+        action="notification.template",
     )
     return get_template(db, code)
 
@@ -220,26 +230,23 @@ def add_rule(
             f"rule {clash['code']} already covers {event_kind} for {contact_role}"
             f" by {channel}; retire it before adding another"
         )
-    cursor = db.execute(
-        "INSERT INTO notification_rules (code, event_kind, customer_id, contact_role,"
-        " channel, template_id, lead_days, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            event_kind,
-            customer_id,
-            contact_role,
-            channel,
-            template["id"],
-            lead_days,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "notification.rule",
+        "notification_rules",
         "notification_rule",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "event_kind": event_kind,
+            "customer_id": customer_id,
+            "contact_role": contact_role,
+            "channel": channel,
+            "template_id": template["id"],
+            "lead_days": lead_days,
+            "created_at": utc_now(),
+        },
         {"code": code, "event": event_kind},
+        action="notification.rule",
     )
     return get_rule(db, code)
 

@@ -146,9 +146,13 @@ def _lost_list(db: Database, a: Args) -> Result:
     return careedu_lost.list_lost_property(db, a.institution, a.status, a.limit), 0
 
 
-def _billing_split(db: Database, a: Args) -> Result:
-    result = careedu_billing.billing_split_report(db, a.institution, a.period_start, a.period_end)
-    return result, 0 if result["reconciled"] else 1
+_billing_split = c.call_handler(
+    careedu_billing.billing_split_report,
+    "institution",
+    "period_start",
+    "period_end",
+    negative_unless_key="reconciled",
+)
 
 
 def register_ops(group: SubParsers) -> None:

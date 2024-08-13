@@ -25,7 +25,13 @@ from linenloop.arithmetic import bps_amount, ceil_div, ratio_bps, require_bps
 from linenloop.db import Database, Row, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.money import MAX_CENTS
-from linenloop.records import check_transition, ensure_new_code, fetch_by_code, record_status_change
+from linenloop.records import (
+    check_transition,
+    ensure_new_code,
+    fetch_by_code,
+    insert_audited,
+    record_status_change,
+)
 
 __all__ = [
     "SEGREGATIONS",
@@ -58,14 +64,12 @@ def require_strict_int(
     value: int, field: str, minimum: int | None = None, maximum: int | None = None
 ) -> int:
     """An int that is really an int: bool/float/str are refused, not coerced."""
-    if type(value) is not int:
-        raise ValidationError(f"{field} must be an integer: {value!r}")
-    return v.require_int(value, field, minimum, maximum)
+    return v.require_strict_int(value, field, minimum, maximum, noun="integer")
 
 
 def require_cents(value: int, field: str, minimum: int | None = None) -> int:
     """Strict integer cents within the ledger bound; no silent default."""
-    cents = require_strict_int(value, field, minimum, MAX_CENTS)
+    cents = v.require_cents_amount(value, field, minimum, MAX_CENTS)
     if cents < -MAX_CENTS:
         raise ValidationError(f"{field} is unreasonably large: {value}")
     return cents
@@ -96,6 +100,33 @@ def pickup_hash(pickup_code: str) -> str:
     return hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
 
 
+_CAREEDU_TABLES = frozenset(
+    {
+        "careedu_access_log",
+        "careedu_bags",
+        "careedu_charges",
+        "careedu_collection_items",
+        "careedu_collections",
+        "careedu_collectors",
+        "careedu_credit_ledger",
+        "careedu_demand_profiles",
+        "careedu_drops",
+        "careedu_garments",
+        "careedu_handovers",
+        "careedu_houses",
+        "careedu_institutions",
+        "careedu_lockers",
+        "careedu_lost_property",
+        "careedu_par_levels",
+        "careedu_people",
+        "careedu_plans",
+        "careedu_segregation_rules",
+        "careedu_subscriptions",
+        "careedu_terms",
+    }
+)
+
+
 def insert_row(
     db: Database,
     actor: str,
@@ -105,22 +136,10 @@ def insert_row(
     values: dict[str, Any],
     detail: dict[str, Any] | None = None,
 ) -> int:
-    """Insert one row and audit it; the one write shape every module shares.
-
-    ``table`` and column names are code literals from the owning
-    module (validated as plain identifiers); every value is bound.
-    """
-    columns = list(values)
-    if not table.isidentifier() or not all(name.isidentifier() for name in columns):
-        raise StateError(f"insert into {table!r} is not plain identifiers")
-    placeholders = ", ".join("?" for _ in columns)
-    cursor = db.execute(
-        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})",  # noqa: S608
-        tuple(values[name] for name in columns),
+    """Insert one care-education row and audit it (shared write shape)."""
+    return insert_audited(
+        db, actor, table, entity, action, values, detail or {}, allowed=_CAREEDU_TABLES
     )
-    row_id = int(cursor.lastrowid or 0)
-    db.audit(actor, action, entity, row_id, detail if detail is not None else {})
-    return row_id
 
 
 def insert_coded(

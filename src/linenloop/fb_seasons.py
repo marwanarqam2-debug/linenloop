@@ -29,7 +29,7 @@ from linenloop.foodbev_common import (
 )
 from linenloop.records import (
     check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     list_by_status,
     list_child_rows,
@@ -82,25 +82,25 @@ def add_season(
     programme = fetch_programme(db, programme_code)
     if programme["status"] == "ended":
         raise StateError(f"programme {programme_code} has ended")
-    ensure_new_code(db, "fb_menu_seasons", code, "menu season")
-    cursor = db.execute(
-        "INSERT INTO fb_menu_seasons (code, programme_id, name, menu_style, starts_on,"
-        " ends_on, covers_multiplier_bps, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            programme["id"],
-            v.require_text(name, "name"),
-            v.require_choice(menu_style, MENU_STYLES, "menu style"),
-            start.isoformat(),
-            end.isoformat(),
-            multiplier,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
-        actor, "fb_menu_season.add", "fb_menu_season", int(cursor.lastrowid or 0), {"code": code}
+    create_coded(
+        db,
+        actor,
+        "fb_menu_seasons",
+        "fb_menu_season",
+        "menu season",
+        {
+            "code": code,
+            "programme_id": programme["id"],
+            "name": v.require_text(name, "name"),
+            "menu_style": v.require_choice(menu_style, MENU_STYLES, "menu style"),
+            "starts_on": start.isoformat(),
+            "ends_on": end.isoformat(),
+            "covers_multiplier_bps": multiplier,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
+        None,
+        action="fb_menu_season.add",
     )
     return get_season(db, code)
 

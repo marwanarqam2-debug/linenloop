@@ -27,7 +27,7 @@ from linenloop import validation as v
 from linenloop.credit import behaviour
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import ensure_new_code, fetch_by_code, list_coded
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded, list_coded
 from linenloop.service_levels import measure_otif
 from linenloop.success_common import clamp_score, health_band, resolve_scope
 
@@ -114,29 +114,24 @@ def add_config(
         "engagement": engagement_weight_bps,
     }
     _validate_weights(weights)
-    cursor = db.execute(
-        "INSERT INTO health_score_configs"
-        " (code, name, otif_weight_bps, complaints_weight_bps, payment_weight_bps,"
-        "  usage_weight_bps, engagement_weight_bps, actor, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            otif_weight_bps,
-            complaints_weight_bps,
-            payment_weight_bps,
-            usage_weight_bps,
-            engagement_weight_bps,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "health.config_add",
+        "health_score_configs",
         "health_score_config",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "otif_weight_bps": otif_weight_bps,
+            "complaints_weight_bps": complaints_weight_bps,
+            "payment_weight_bps": payment_weight_bps,
+            "usage_weight_bps": usage_weight_bps,
+            "engagement_weight_bps": engagement_weight_bps,
+            "actor": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "weights": weights},
+        action="health.config_add",
     )
     return get_config(db, code)
 

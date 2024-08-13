@@ -21,7 +21,7 @@ from linenloop.contracts import get_contract, list_contract_lines
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.items import get_item
-from linenloop.records import check_transition, list_coded
+from linenloop.records import check_transition, insert_coded, list_coded
 from linenloop.tenders_common import fetch_coded, new_coded, require_distinct_person
 
 KINDS = ("scope", "price", "par", "minimum_charge", "term", "mixed")
@@ -65,31 +65,27 @@ def create_variation(
     ends = v.parse_date(new_ends_on, "new end date") if new_ends_on else None
     if ends and ends.isoformat() < str(contract["starts_on"]):
         raise StateError("new end date must not be before the contract start")
-    cursor = db.execute(
-        "INSERT INTO contract_variations (code, contract_id, kind, title, description,"
-        " effective_from, monthly_delta_cents, one_off_cents, new_minimum_charge_cents,"
-        " new_ends_on, requested_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            contract["id"],
-            v.require_choice(kind, KINDS, "variation kind"),
-            v.require_text(title, "title"),
-            v.optional_text(description, "description", 1000),
-            v.parse_date(effective_from, "effective from").isoformat(),
-            monthly_delta_cents,
-            one_off_cents,
-            new_minimum_charge_cents,
-            ends.isoformat() if ends else None,
-            actor,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "variation.create",
+        "contract_variations",
         "contract_variation",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "contract_id": contract["id"],
+            "kind": v.require_choice(kind, KINDS, "variation kind"),
+            "title": v.require_text(title, "title"),
+            "description": v.optional_text(description, "description", 1000),
+            "effective_from": v.parse_date(effective_from, "effective from").isoformat(),
+            "monthly_delta_cents": monthly_delta_cents,
+            "one_off_cents": one_off_cents,
+            "new_minimum_charge_cents": new_minimum_charge_cents,
+            "new_ends_on": ends.isoformat() if ends else None,
+            "requested_by": actor,
+            "created_at": utc_now(),
+        },
         {"code": code, "contract": contract_code},
+        action="variation.create",
     )
     return get_variation(db, code)
 

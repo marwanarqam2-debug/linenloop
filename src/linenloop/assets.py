@@ -21,7 +21,7 @@ from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.machines import get_machine
 from linenloop.plants import get_plant
-from linenloop.records import ensure_new_code, fetch_by_code
+from linenloop.records import ensure_new_code, fetch_by_code, insert_coded
 from linenloop.vehicles import get_vehicle
 
 ASSET_KINDS = ("machine", "vehicle", "plant_equipment", "it", "other")
@@ -72,32 +72,28 @@ def register_asset(
         raise ValidationError("a machine asset must name its machine")
     if kind == "vehicle" and vehicle_id is None:
         raise ValidationError("a vehicle asset must name its vehicle")
-    cursor = db.execute(
-        "INSERT INTO fixed_assets (code, name, kind, machine_id, vehicle_id, plant_id,"
-        " cost_centre_code, acquired_on, cost_cents, residual_cents, life_months,"
-        " method, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            code,
-            v.require_text(name, "name"),
-            kind,
-            machine_id,
-            vehicle_id,
-            plant_id,
-            cost_centre_code,
-            acquired.isoformat(),
-            cost_cents,
-            residual_cents,
-            life_months,
-            method,
-            utc_now(),
-        ),
-    )
-    db.audit(
+    insert_coded(
+        db,
         actor,
-        "asset.register",
+        "fixed_assets",
         "fixed_asset",
-        int(cursor.lastrowid or 0),
+        {
+            "code": code,
+            "name": v.require_text(name, "name"),
+            "kind": kind,
+            "machine_id": machine_id,
+            "vehicle_id": vehicle_id,
+            "plant_id": plant_id,
+            "cost_centre_code": cost_centre_code,
+            "acquired_on": acquired.isoformat(),
+            "cost_cents": cost_cents,
+            "residual_cents": residual_cents,
+            "life_months": life_months,
+            "method": method,
+            "created_at": utc_now(),
+        },
         {"code": code, "kind": kind, "cost_cents": cost_cents},
+        action="asset.register",
     )
     return get_asset(db, code)
 
