@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0]
+
+### Changed
+
+- Consolidation II: catering leaves via the `call_handler` factory (with nested negative-answer paths), shared strict-integer/cents boundary checks in `validation` adopted by the vertical commons, a shared audited-insert shape in `records` adopted by care-education and the older creator modules, the coded-table allowlist split into `records_tables`, and foodbev/careedu test seeds via the shared factories. No schema or export change; behaviour, audit actions and exit codes preserved.
+
 ## [0.43.0]
 
 ### Added
