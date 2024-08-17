@@ -271,5 +271,18 @@ CODED_TABLES = frozenset(
         "careedu_drops",
         "careedu_lost_property",
         "careedu_charges",
+        "franchisees",
+        "franchise_agreements",
+        "franchise_territory_grants",
+        "franchise_plant_assignments",
+        "royalty_statements",
+        "marketing_fund_entries",
+        "shared_service_pools",
+        "shared_service_allocations",
+        "franchise_payments",
+        "franchise_audits",
+        "franchise_audit_findings",
+        "franchise_transfers",
+        "franchise_opening_projects",
     }
 )
