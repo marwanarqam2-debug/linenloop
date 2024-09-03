@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from tests.conftest import make_customer
 
+from conftest import make_customer
 from linenloop import records
 from linenloop.db import Database, utc_now
 from linenloop.errors import ConflictError, StateError, ValidationError

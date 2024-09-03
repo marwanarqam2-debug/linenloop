@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 
 import pytest
-from tests.conftest import Cli
 
+from conftest import Cli
 from linenloop.cli import _peek_group, build_parser, main
 from linenloop.cli.registry import GROUPS
 
