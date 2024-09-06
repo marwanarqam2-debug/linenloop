@@ -37,6 +37,7 @@ from linenloop.cli import (
     facilities,
     finance,
     fleet,
+    franchise,
     healthcare,
     hospitality,
     insurance,
@@ -192,6 +193,7 @@ def _build_parser(defaults: tuple[str, str, str]) -> argparse.ArgumentParser:
     treasury.register(groups)
     catering.register(groups)
     care_education.register(groups)
+    franchise.register(groups)
     system.register_reports(groups)
     return parser
 

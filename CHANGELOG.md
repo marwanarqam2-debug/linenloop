@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.45.0]
+
+### Added
+
+- Franchisees and agreements with territory grants and plant assignments, royalty statements and marketing fund, shared-service cost pools and allocations, network benchmarking, compliance audits and findings, transfers and opening projects; 53 CLI leaves under `franchise`, schema v47, export v44.
+
 ## [0.44.0]
 
 ### Changed
