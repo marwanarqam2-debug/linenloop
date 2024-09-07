@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir uv==0.5.11
 WORKDIR /build
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN uv venv .venv && VIRTUAL_ENV=/build/.venv uv pip install --no-cache .
+RUN uv sync --no-dev --frozen
 
 FROM python:3.12-slim AS runtime
 RUN groupadd --gid 10001 linenloop \
