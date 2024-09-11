@@ -11,7 +11,7 @@ WORKDIR /build
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 ENV UV_PROJECT_ENVIRONMENT=/opt/linenloop-venv
-RUN uv sync --no-dev --frozen
+RUN uv sync --no-dev --frozen --no-editable
 
 FROM python:3.12-slim AS runtime
 RUN groupadd --gid 10001 linenloop \
