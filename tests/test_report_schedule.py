@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -108,6 +109,11 @@ def test_create_schedule_and_due(db: Database) -> None:
         )
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_run_due_writes_file_and_advances(db: Database, tmp_path: Path) -> None:
     _seed(db)
     rs.create_schedule(db, ACTOR, "S-DAILY", "BY-KIND", "daily", hour=6, now="2027-01-01T00:00:00")
@@ -130,6 +136,11 @@ def test_run_due_writes_file_and_advances(db: Database, tmp_path: Path) -> None:
     assert history[0]["schedule_code"] == "S-DAILY"
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_run_due_records_failure_and_continues(db: Database, tmp_path: Path) -> None:
     _seed(db)
     rb.create_report_definition(db, ACTOR, "OTHER", "Other", "customers", DEFINITION)

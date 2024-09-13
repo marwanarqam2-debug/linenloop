@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -235,6 +236,11 @@ def test_document_structural_refusals(document: dict[str, Any], message: str) ->
         validate_config_document(document)
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_plan_from_file_and_export_file(db: Database, tmp_path: Path) -> None:
     seed(db)
     written = config_apply.write_config_export_file(db, ACTOR, "config.json", tmp_path, "ACME")

@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pytest
@@ -117,6 +118,11 @@ def test_import_row_failures_are_reported_by_position(db: Database) -> None:
     assert [r["code"] for r in db.query("SELECT code FROM customers")] == ["A1"]
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_export_and_import_files(tmp_path: Path, db: Database) -> None:
     import stat
 

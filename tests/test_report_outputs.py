@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,11 @@ def test_render_dispatch_and_bad_format() -> None:
         ro.render_csv({"rows": []})
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_write_output_permissions_and_hash(tmp_path: Path) -> None:
     target = tmp_path / "nested" / "report.csv"
     written = ro.write_output(RESULT, "csv", target)

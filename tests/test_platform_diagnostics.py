@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -130,6 +131,11 @@ def test_bundle_recent_errors_bound(db: Database) -> None:
     assert bundle["recent_errors"] == []
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_write_bundle_file_confined_and_0600(db: Database, tmp_path: Path) -> None:
     result = diagnostics.write_bundle_file(db, ACTOR, "bundle.json", tmp_path)
     assert result["code"] == "DIAG-0001"
