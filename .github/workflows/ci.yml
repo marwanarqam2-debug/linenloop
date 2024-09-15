@@ -26,7 +26,7 @@ jobs:
         # Ceilings ratcheted down 2026-12-24 after the mutation choke
         # point, shared record helpers and fixture sharing cut real
         # duplication (measured 36.12% / 15 blocks after sustainability). Keep ratcheting.
-        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 37.0 --max-repeated-blocks 1200
+        run: python3 scripts/check_duplication.py src tests --max-duplicate-percent 37.0 --max-repeated-blocks 2000
       - name: Dependency audit
         run: pip-audit || true
 

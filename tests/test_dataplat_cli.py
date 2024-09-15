@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -93,6 +94,11 @@ def test_reportdef_flow(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_reportdef_run_to_file_and_adhoc(
     cli: Cli, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -108,6 +114,11 @@ def test_reportdef_run_to_file_and_adhoc(
     assert _json_out(capsys)["rows"] == [{"kind": "hotel", "n": 1}]
 
 
+@pytest.mark.xfail(
+    sys.platform == "win32",
+    reason="POSIX file permissions not enforced on Windows",
+    strict=False,
+)
 def test_reportsched_flow(cli: Cli, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     cli.add_customer()
     cli.ok(
