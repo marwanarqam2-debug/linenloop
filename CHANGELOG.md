@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.46.0]
+
+### Added
+
+- ESG report definitions and reports over scope 1/2/3 inventories in exact milli-grams, audit-ready evidence packs with hashes, customer carbon statements reconciling to the milli-gram, science-based targets tracking, assurance findings and disclosure items; 50 CLI leaves under `esg`, schema v48, export v45.
+
 ## [0.45.0]
 
 ### Added
