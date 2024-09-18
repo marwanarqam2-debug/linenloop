@@ -20,6 +20,7 @@ from linenloop.health_core import core_checks
 from linenloop.health_customer import customer_checks
 from linenloop.health_dataplat import dataplat_checks
 from linenloop.health_energy import energy_health_checks
+from linenloop.health_esg import esg_checks
 from linenloop.health_finance import finance_checks
 from linenloop.health_finance2 import finance2_checks
 from linenloop.health_foodbev import foodbev_checks
@@ -120,6 +121,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(foodbev_checks(db, table_set))
     checks.extend(careedu_checks(db, table_set))
     checks.extend(franchise_checks(db, table_set))
+    checks.extend(esg_checks(db, table_set))
 
     counts: dict[str, int] = {}
     for table in tables:

@@ -284,5 +284,13 @@ CODED_TABLES = frozenset(
         "franchise_audit_findings",
         "franchise_transfers",
         "franchise_opening_projects",
+        "esg_report_definitions",
+        "esg_reports",
+        "esg_evidence_packs",
+        "esg_statement_runs",
+        "esg_customer_statements",
+        "esg_targets",
+        "esg_assurance_findings",
+        "esg_disclosure_items",
     }
 )
