@@ -78,27 +78,27 @@ def register_ops(group: SubParsers) -> None:
             "statement-run": (
                 "allocate a report total to customers on a stated basis",
                 handler(st.run_statements, "code report basis", actor=True),
-                (req("--code"), req("--report"), req("--basis")),
+                c.spec("code! report! basis!"),
             ),
             "statement-run-show": (
                 "one statement run with its methodology",
                 handler(st.get_run, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "statement-list": (
                 "customer carbon statements",
                 handler(st.list_statements, "run customer limit"),
-                ("--run", "--customer", LIMIT),
+                c.spec("run customer @limit"),
             ),
             "statement-show": (
                 "one customer statement",
                 handler(st.get_statement, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "statement-reconcile": (
                 "reconcile a statement run to its report (exit 1 if not)",
                 handler(st.reconcile_run, "code", ok_key="reconciled"),
-                ("code",),
+                c.spec("=code"),
             ),
             "target-add": (
                 "add a science-based target (base computed or explicit)",
@@ -124,13 +124,17 @@ def register_ops(group: SubParsers) -> None:
             "target-list": (
                 "science-based targets",
                 handler(tg.list_targets, "status limit"),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
-            "target-show": ("one science-based target", handler(tg.get_target, "code"), ("code",)),
+            "target-show": (
+                "one science-based target",
+                handler(tg.get_target, "code"),
+                c.spec("=code"),
+            ),
             "target-path": (
                 "target path values by year",
                 handler(tg.target_path, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "target-progress-record": (
                 "record a year's actual against a target",
@@ -151,12 +155,12 @@ def register_ops(group: SubParsers) -> None:
             "target-progress": (
                 "progress against the target path (exit 1 off track)",
                 _progress,
-                ("code",),
+                c.spec("=code"),
             ),
             "target-required": (
                 "required annual reduction, linear and compound",
                 handler(tg.required_reduction, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "finding-add": (
                 "raise an assurance finding against a report",
@@ -165,41 +169,32 @@ def register_ops(group: SubParsers) -> None:
                     "code report severity category title detail raised_on due_on",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--report"),
-                    req("--severity"),
-                    req("--category"),
-                    req("--title"),
-                    req("--detail"),
-                    req("--raised-on"),
-                    req("--due-on"),
-                ),
+                c.spec("code! report! severity! category! title! detail! raised-on! due-on!"),
             ),
             "finding-list": (
                 "assurance findings",
                 handler(au.list_findings, "report status severity limit"),
-                ("--report", "--status", "--severity", LIMIT),
+                c.spec("report status severity @limit"),
             ),
             "finding-show": (
                 "one finding with management responses",
                 handler(au.get_finding, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "finding-respond": (
                 "record a management response and action plan",
                 handler(au.respond_to_finding, "code response action_plan due_on", actor=True),
-                ("code", req("--response"), req("--action-plan"), req("--due-on")),
+                c.spec("=code response! action-plan! due-on!"),
             ),
             "finding-close": (
                 "close or accept a finding with a note",
                 handler(au.close_finding, "code outcome on note", actor=True),
-                ("code", req("--outcome"), req("--on"), req("--note")),
+                c.spec("=code outcome! on! note!"),
             ),
             "findings-overdue": (
                 "open findings past due as of a date (exit 1 when any)",
                 handler(au.overdue_findings, "as_of", bad_key="overdue"),
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "disclosure-item-add": (
                 "add a disclosure checklist item to a definition",
@@ -208,18 +203,12 @@ def register_ops(group: SubParsers) -> None:
                     "code definition framework_ref requirement guidance",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--definition"),
-                    req("--framework-ref"),
-                    req("--requirement"),
-                    "--guidance",
-                ),
+                c.spec("code! definition! framework-ref! requirement! guidance"),
             ),
             "disclosure-item-list": (
                 "disclosure checklist items",
                 handler(di.list_disclosure_items, "definition status limit"),
-                ("--definition", "--status", LIMIT),
+                c.spec("definition status @limit"),
             ),
             "disclosure-assess": (
                 "assess one disclosure item for a report",
@@ -228,32 +217,32 @@ def register_ops(group: SubParsers) -> None:
                     "report item status evidence_note on",
                     actor=True,
                 ),
-                (req("--report"), req("--item"), req("--status"), "--evidence-note", req("--on")),
+                c.spec("report! item! status! evidence-note on!"),
             ),
             "disclosure-signoff": (
                 "sign off an assessed item (not the assessor)",
                 handler(di.signoff_disclosure, "report item on", actor=True),
-                (req("--report"), req("--item"), req("--on")),
+                c.spec("report! item! on!"),
             ),
             "disclosure-reject": (
                 "reject an assessment back to in-progress",
                 handler(di.reject_disclosure, "report item reason", actor=True),
-                (req("--report"), req("--item"), req("--reason")),
+                c.spec("report! item! reason!"),
             ),
             "disclosure-checklist": (
                 "disclosure checklist for a report (exit 1 unsigned)",
                 handler(di.checklist, "report", ok_key="complete"),
-                (req("--report"),),
+                c.spec("report!"),
             ),
             "overview": (
                 "ESG overview for a period (exit 1 on gaps)",
                 handler(ov.overview, "period_start period_end plant scopes", ok_key="complete"),
-                (*PERIOD, req("--plant"), req("--scopes")),
+                c.spec("@period plant! scopes!"),
             ),
             "trend": (
                 "monthly emission trend (exit 1 on gaps)",
                 _trend,
-                (*PERIOD, req("--plant"), req("--scopes")),
+                c.spec("@period plant! scopes!"),
             ),
         },
     )
