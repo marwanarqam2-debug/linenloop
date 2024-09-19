@@ -366,7 +366,7 @@ def defaulted(name: str, default: str) -> ArgSpec:
     return (name, {"default": default})
 
 
-def spec(text: str) -> tuple[ArgSpec, ...]:
+def spec(*parts: str) -> tuple[ArgSpec, ...]:
     """Parse a compact leaf argument spec into ``ArgSpec`` values.
 
     Leaf tables used to spell every argument as a ``req("--code")``
@@ -382,7 +382,7 @@ def spec(text: str) -> tuple[ArgSpec, ...]:
     registration time rather than silently mis-registering a leaf.
     """
     args: list[ArgSpec] = []
-    for word in text.split():
+    for word in " ".join(parts).split():
         if word == "@limit":
             args.append(LIMIT_ARG)
         elif word == "@period":

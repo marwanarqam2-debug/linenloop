@@ -125,3 +125,7 @@ def test_spec_rejects_bad_tokens_loudly() -> None:
     for bad in ("qty:intx", "rate:float=1", "when:date", "--code"):
         with pytest.raises(ValueError, match="spec word"):
             c.spec(bad)
+
+
+def test_spec_joins_multiple_parts() -> None:
+    assert c.spec("code!", "name! @limit") == c.spec("code! name! @limit")

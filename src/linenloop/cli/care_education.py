@@ -180,14 +180,7 @@ def register(groups: SubParsers) -> None:
             "institution-add": (
                 "register a care home, school, university or student housing",
                 _institution_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--kind"),
-                    req("--name"),
-                    int_arg("--safeguarding"),
-                    int_arg("--retention-days"),
-                ),
+                c.spec("code! customer! kind! name! safeguarding:int!", "retention-days:int!"),
             ),
             "institution-list": (
                 "list institutions",
@@ -197,34 +190,24 @@ def register(groups: SubParsers) -> None:
             "institution-status": (
                 "suspend, reactivate or close an institution",
                 c.arg_status_handler(careedu_institutions.set_institution_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "house-add": (
                 "add a boarding house, ward, floor or block",
                 _house_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--kind"),
-                    req("--name"),
-                    int_arg("--capacity"),
-                ),
+                c.spec("code! institution! kind! name! capacity:int!"),
             ),
             "house-list": (
                 "list houses with occupancy",
                 _house_list,
-                ("--institution", LIMIT),
+                c.spec("institution @limit"),
             ),
             "segregation-rule-add": (
                 "state how one segregation stream is washed",
                 _segregation_rule_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--segregation"),
-                    req("--wash-program"),
-                    int_arg("--max-load-grams"),
-                    int_arg("--double-bag"),
+                c.spec(
+                    "code! institution! segregation! wash-program!",
+                    "max-load-grams:int! double-bag:int!",
                 ),
             ),
             "person-add": (
@@ -249,23 +232,17 @@ def register(groups: SubParsers) -> None:
             "person-show": (
                 "show one person",
                 _person_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "person-status": (
                 "suspend, reactivate or record a person leaving",
                 _person_status,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "bag-add": (
                 "add a personal laundry bag",
                 _bag_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--kind"),
-                    req("--segregation"),
-                    int_arg("--capacity-grams"),
-                ),
+                c.spec("code! person! kind! segregation! capacity-grams:int!"),
             ),
             "bag-list": (
                 "list bags",
@@ -293,7 +270,7 @@ def register(groups: SubParsers) -> None:
             "garment-status": (
                 "move a garment through its states",
                 c.arg_status_handler(careedu_garments.set_garment_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "collection-add": (
                 "take in one collection under its segregation rule",
@@ -314,7 +291,7 @@ def register(groups: SubParsers) -> None:
             "collection-show": (
                 "show one collection with pieces outstanding",
                 _collection_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "collection-list": (
                 "list collections; --overdue-as-of exits 1 when any are overdue",
@@ -329,7 +306,7 @@ def register(groups: SubParsers) -> None:
             "collection-status": (
                 "move a collection through its states",
                 _collection_status,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "collection-item-add": (
                 "name a garment or category inside a collection",
@@ -363,7 +340,7 @@ def register(groups: SubParsers) -> None:
             "collector-revoke": (
                 "revoke a collector authorisation",
                 _collector_revoke,
-                ("code", req("--on"), req("--reason")),
+                c.spec("=code on! reason!"),
             ),
             "handover-add": (
                 "hand ready property to an authorised collector, witnessed",
@@ -391,7 +368,7 @@ def register(groups: SubParsers) -> None:
             "access-list": (
                 "list the access log for an institution",
                 _access_list,
-                (req("--institution"), "--person", LIMIT),
+                c.spec("institution! person @limit"),
             ),
         },
     )
