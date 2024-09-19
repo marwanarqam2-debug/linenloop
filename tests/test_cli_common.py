@@ -100,3 +100,28 @@ def test_call_handler_nested_negative_key(db: Database) -> None:
     )
     _, status = handler(db, _args(code="X"))
     assert status == 0
+
+
+def test_spec_parses_every_token_shape() -> None:
+    assert c.spec("=code name! status qty:int! cap:int seed:int=42") == (
+        "code",
+        ("--name", {"required": True}),
+        "--status",
+        ("--qty", {"type": int, "required": True}),
+        ("--cap", {"type": int}),
+        ("--seed", {"type": int, "default": 42}),
+    )
+    assert c.spec("rate:float! spread:float active:flag kind:default=energy") == (
+        ("--rate", {"type": float, "required": True}),
+        ("--spread", {"type": float}),
+        ("--active", {"action": "store_true"}),
+        ("--kind", {"default": "energy"}),
+    )
+    assert c.spec("@period @limit") == (*c.PERIOD_ARGS, c.LIMIT_ARG)
+    assert c.spec("") == ()
+
+
+def test_spec_rejects_bad_tokens_loudly() -> None:
+    for bad in ("qty:intx", "rate:float=1", "when:date", "--code"):
+        with pytest.raises(ValueError, match="spec word"):
+            c.spec(bad)
