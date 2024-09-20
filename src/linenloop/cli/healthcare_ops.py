@@ -71,13 +71,7 @@ def _register_procedures(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--specialty"),
-                    int_arg("--duration"),
-                    int_arg("--turnover"),
-                ),
+                c.spec("code! name! specialty! duration:int! turnover:int!"),
             ),
             "procedure-line": (
                 "set a procedure pack-list line",
@@ -100,7 +94,7 @@ def _register_procedures(group: SubParsers) -> None:
                     theatre_procedures.list_procedures(db, a.specialty, a.status, a.limit),
                     0,
                 ),
-                ("--specialty", "--status", LIMIT),
+                c.spec("specialty status @limit"),
             ),
             "procedure-status": (
                 "move a procedure to a status",
@@ -108,7 +102,7 @@ def _register_procedures(group: SubParsers) -> None:
                     theatre_procedures.set_procedure_status(db, c.actor_from(a), a.code, a.status),
                     0,
                 ),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
         },
     )
@@ -139,7 +133,7 @@ def _register_cases(group: SubParsers) -> None:
                     theatre_scheduling.list_cases(db, a.customer, a.status, a.procedure, a.limit),
                     0,
                 ),
-                ("--customer", "--status", "--procedure", LIMIT),
+                c.spec("customer status procedure @limit"),
             ),
             "case-show": (
                 "show a case and its pack allocations",
@@ -150,7 +144,7 @@ def _register_cases(group: SubParsers) -> None:
                     },
                     0,
                 ),
-                ("code",),
+                c.spec("=code"),
             ),
             "case-allocate": (
                 "allocate FEFO sterile packs to a case",
@@ -168,7 +162,7 @@ def _register_cases(group: SubParsers) -> None:
                     theatre_cases.start_case(db, c.actor_from(a), a.code, a.started_at),
                     0,
                 ),
-                ("code", req("--started-at")),
+                c.spec("=code started-at!"),
             ),
             "case-open-pack": (
                 "open an allocated pack in theatre",
@@ -176,7 +170,7 @@ def _register_cases(group: SubParsers) -> None:
                     theatre_cases.open_case_pack(db, c.actor_from(a), a.code, a.pack, a.opened_at),
                     0,
                 ),
-                ("code", req("--pack"), req("--opened-at")),
+                c.spec("=code pack! opened-at!"),
             ),
             "case-complete": (
                 "complete a case and price consumption",
@@ -189,7 +183,7 @@ def _register_cases(group: SubParsers) -> None:
                     theatre_scheduling.cancel_case(db, c.actor_from(a), a.code, a.reason, a.at),
                     0,
                 ),
-                ("code", req("--reason"), req("--at")),
+                c.spec("=code reason! at!"),
             ),
         },
     )

@@ -100,7 +100,7 @@ def _register_packs(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (req("--code"), req("--pack-type"), req("--assembled-on"), "--batch"),
+                c.spec("code! pack-type! assembled-on! batch"),
             ),
             "pack-list": (
                 "list sterile packs",
@@ -108,7 +108,7 @@ def _register_packs(group: SubParsers) -> None:
                     sterile_packs.list_packs(db, a.status, a.pack_type, a.customer, a.limit),
                     0,
                 ),
-                ("--status", "--pack-type", "--customer", LIMIT),
+                c.spec("status pack-type customer @limit"),
             ),
             "pack-issue": (
                 "issue a sterile pack to a hospital",
@@ -124,7 +124,7 @@ def _register_packs(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--customer"), "--site", req("--issued-at"), "--delivery"),
+                c.spec("=code customer! site issued-at! delivery"),
             ),
             "pack-return": (
                 "return an issued or opened pack",
@@ -142,7 +142,7 @@ def _register_packs(group: SubParsers) -> None:
                     pack_maintenance.reprocess_pack(db, c.actor_from(a), a.code, a.batch, a.at),
                     0,
                 ),
-                ("code", req("--batch"), req("--at")),
+                c.spec("=code batch! at!"),
             ),
             "pack-quarantine": (
                 "quarantine one pack",
@@ -150,7 +150,7 @@ def _register_packs(group: SubParsers) -> None:
                     pack_maintenance.quarantine_pack(db, c.actor_from(a), a.code, a.reason, a.at),
                     0,
                 ),
-                ("code", req("--reason"), req("--at")),
+                c.spec("=code reason! at!"),
             ),
             "pack-release": (
                 "release a quarantined pack",
@@ -160,12 +160,12 @@ def _register_packs(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--disposition"), req("--at"), "--note"),
+                c.spec("=code disposition! at! note"),
             ),
             "pack-expire": (
                 "sweep packs past expiry",
                 lambda db, a: _expire(db, a),
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
         },
     )
@@ -184,14 +184,7 @@ def _register_cycles_recalls(group: SubParsers) -> None:
             "cycle-create": (
                 "start a sterilisation cycle",
                 _cycle_create,
-                (
-                    req("--code"),
-                    req("--method"),
-                    req("--steriliser"),
-                    req("--started-at"),
-                    req("--packs"),
-                    int_arg("--capacity"),
-                ),
+                c.spec("code! method! steriliser! started-at! packs! capacity:int!"),
             ),
             "cycle-complete": (
                 "complete a sterilisation cycle",
@@ -210,7 +203,7 @@ def _register_cycles_recalls(group: SubParsers) -> None:
             "cycle-list": (
                 "list sterilisation cycles",
                 lambda db, a: (sterilisation.list_cycles(db, a.status, a.method, a.limit), 0),
-                ("--status", "--method", LIMIT),
+                c.spec("status method @limit"),
             ),
             "cycle-show": (
                 "show a cycle and its packs",
@@ -221,24 +214,17 @@ def _register_cycles_recalls(group: SubParsers) -> None:
                     },
                     0,
                 ),
-                ("code",),
+                c.spec("=code"),
             ),
             "recall-create": (
                 "open a pack recall over a scope",
                 _recall_create,
-                (
-                    req("--code"),
-                    req("--reason"),
-                    req("--severity"),
-                    req("--initiated-at"),
-                    "--cycle",
-                    "--pack-type",
-                    "--customer",
-                    "--sterilised-from",
-                    "--sterilised-to",
+                c.spec(
+                    "code! reason! severity! initiated-at! cycle pack-type customer",
+                    "sterilised-from sterilised-to",
                 ),
             ),
-            "recall-show": ("show a recall and its lines", _recall_show, ("code",)),
+            "recall-show": ("show a recall and its lines", _recall_show, c.spec("=code")),
             "recall-disposition": (
                 "decide one recalled pack",
                 lambda db, a: (
@@ -247,7 +233,7 @@ def _register_cycles_recalls(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--pack"), req("--disposition"), req("--at"), "--note"),
+                c.spec("=code pack! disposition! at! note"),
             ),
             "recall-close": (
                 "close a fully decided recall",
@@ -255,7 +241,7 @@ def _register_cycles_recalls(group: SubParsers) -> None:
                     pack_recall_decisions.close_recall(db, c.actor_from(a), a.code, a.at),
                     0,
                 ),
-                ("code", req("--at")),
+                c.spec("=code at!"),
             ),
         },
     )
