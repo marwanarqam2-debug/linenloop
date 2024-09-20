@@ -76,18 +76,10 @@ def register_into(group: SubParsers) -> None:
             "towel-programme-create": (
                 "create a spa/pool towel programme",
                 _programme_create,
-                (
-                    "code",
-                    req("--customer"),
-                    req("--site"),
-                    req("--plant"),
-                    req("--name"),
-                    req("--kind"),
-                    int_arg("--max-loss-bps"),
-                    int_arg("--expected-daily-issues"),
-                    int_arg("--exchange-cadence-days"),
-                    req("--starts-on"),
-                    "--ends-on",
+                c.spec(
+                    "=code customer! site! plant! name! kind! max-loss-bps:int!",
+                    "expected-daily-issues:int! exchange-cadence-days:int! starts-on!",
+                    "ends-on",
                 ),
             ),
             "towel-pool-item": (
@@ -98,7 +90,7 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--allocated-qty"), int_arg("--min-clean")),
+                c.spec("=code item! allocated-qty:int! min-clean:int!"),
             ),
             "towel-programme-status": (
                 "move a towel programme draft/active/paused/ended",
@@ -106,7 +98,7 @@ def register_into(group: SubParsers) -> None:
                     towel_programmes.set_programme_status(db, c.actor_from(a), a.code, a.to),
                     0,
                 ),
-                ("code", req("--to")),
+                c.spec("=code to!"),
             ),
             "towel-point-create": (
                 "add a towel exchange point",
@@ -123,27 +115,14 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--programme"),
-                    req("--name"),
-                    req("--location"),
-                    int_arg("--capacity-pieces"),
-                    req("--opened-on"),
-                ),
+                c.spec("=code programme! name! location! capacity-pieces:int! opened-on!"),
             ),
             "towel-exchange": (
                 "record a clean-for-soiled towel exchange",
                 _exchange,
-                (
-                    req("--point"),
-                    req("--item"),
-                    req("--on"),
-                    int_arg("--clean-issued"),
-                    int_arg("--soiled-returned"),
-                    int_arg("--damaged-returned"),
-                    int_arg("--lost-reported"),
-                    int_arg("--guests-served"),
+                c.spec(
+                    "point! item! on! clean-issued:int! soiled-returned:int!",
+                    "damaged-returned:int! lost-reported:int! guests-served:int!",
                 ),
             ),
             "towel-replenish": (
@@ -154,13 +133,17 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--item"), req("--kind"), int_arg("--quantity"), req("--on")),
+                c.spec("=code item! kind! quantity:int! on!"),
             ),
-            "towel-balances": ("towel pool conservation and clean cover", _balances, ("code",)),
+            "towel-balances": (
+                "towel pool conservation and clean cover",
+                _balances,
+                c.spec("=code"),
+            ),
             "towel-loss": (
                 "towel loss/damage rates against ceilings",
                 _loss,
-                (*PERIOD, "--programme"),
+                c.spec("@period programme"),
             ),
             "towel-count": (
                 "count a towel pool against the book",
@@ -178,20 +161,15 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    req("--on"),
-                    int_arg("--counted-clean"),
-                    int_arg("--counted-in-use"),
-                    int_arg("--counted-soiled"),
-                    "--reason",
+                c.spec(
+                    "=code item! on! counted-clean:int! counted-in-use:int!",
+                    "counted-soiled:int! reason",
                 ),
             ),
             "towel-count-decide": (
                 "approve or reject a towel count (second person)",
                 _count_decide,
-                ("code", req("--decision"), "--reason"),
+                c.spec("=code decision! reason"),
             ),
         },
     )

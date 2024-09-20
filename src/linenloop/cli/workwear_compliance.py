@@ -69,33 +69,27 @@ def register(group: SubParsers) -> None:
             "ppe-compliance": (
                 "one wearer's PPE compliance (exit 1 when non-compliant)",
                 _compliance,
-                (req("--wearer"), req("--as-of")),
+                c.spec("wearer! as-of!"),
             ),
             "ppe-site-compliance": (
                 "site PPE compliance roll-up (exit 1 when any non-compliant)",
                 _site_compliance,
-                (req("--customer"), req("--as-of"), "--site"),
+                c.spec("customer! as-of! site"),
             ),
             "ppe-escalate": (
                 "open escalations for non-compliance (exit 1 when any open)",
                 _escalate,
-                (
-                    req("--customer"),
-                    req("--as-of"),
-                    int_arg("--grace-days"),
-                    "--site",
-                    "--assigned-staff",
-                ),
+                c.spec("customer! as-of! grace-days:int! site assigned-staff"),
             ),
             "ppe-escalations": (
                 "list PPE escalations (exit 1 when any open)",
                 _escalations,
-                ("--status", "--wearer", LIMIT),
+                c.spec("status wearer @limit"),
             ),
             "ppe-escalation-decide": (
                 "acknowledge, resolve or waive an escalation",
                 _escalation_decide,
-                ("code", req("--status"), "--resolution", "--resolved-on"),
+                c.spec("=code status! resolution resolved-on"),
             ),
         },
     )

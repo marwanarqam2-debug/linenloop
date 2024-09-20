@@ -76,18 +76,12 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    int_arg("--qty-per-guest-milli"),
-                    req("--unit-price"),
-                    int_arg("--spare-bps"),
-                ),
+                c.spec("=code item! qty-per-guest-milli:int! unit-price! spare-bps:int!"),
             ),
             "package-show": (
                 "show a package with its lines",
                 lambda db, a: (event_packages.get_package(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )

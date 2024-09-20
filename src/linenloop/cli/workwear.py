@@ -148,26 +148,19 @@ def _register_ppe(group: SubParsers) -> None:
             "ppe-category-list": (
                 "list PPE categories",
                 lambda db, a: (ppe_categories.list_categories(db, a.status, a.limit), 0),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "ppe-category-retire": (
                 "retire a PPE category",
                 c.status_handler(ppe_categories.set_category_status, "retired"),
-                ("code",),
+                c.spec("=code"),
             ),
             "ppe-requirement-add": (
                 "state a PPE requirement for in-scope wearers",
                 _requirement_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--category"),
-                    int_arg("--min-quantity"),
-                    req("--effective-from"),
-                    "--site",
-                    "--contract",
-                    "--department",
-                    "--effective-to",
+                c.spec(
+                    "code! customer! category! min-quantity:int! effective-from! site",
+                    "contract department effective-to",
                 ),
             ),
             "ppe-requirement-list": (
@@ -176,31 +169,22 @@ def _register_ppe(group: SubParsers) -> None:
                     ppe_categories.list_requirements(db, a.customer, a.category, a.status, a.limit),
                     0,
                 ),
-                ("--customer", "--category", "--status", LIMIT),
+                c.spec("customer category status @limit"),
             ),
             "ppe-requirement-retire": (
                 "retire a PPE requirement",
                 c.status_handler(ppe_categories.set_requirement_status, "retired"),
-                ("code",),
+                c.spec("=code"),
             ),
             "ppe-asset-add": (
                 "register one PPE asset",
                 _asset_add,
-                (
-                    req("--code"),
-                    req("--category"),
-                    req("--manufactured-on"),
-                    "--expires-on",
-                    "--item",
-                    "--piece",
-                    "--serial",
-                    "--size",
-                ),
+                c.spec("code! category! manufactured-on! expires-on item piece serial", "size"),
             ),
             "ppe-asset-list": (
                 "list PPE assets",
                 lambda db, a: (ppe_assets.list_assets(db, a.category, a.status, a.limit), 0),
-                ("--category", "--status", LIMIT),
+                c.spec("category status @limit"),
             ),
             "ppe-asset-retire": (
                 "retire a PPE asset",
@@ -210,57 +194,35 @@ def _register_ppe(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", "--note"),
+                c.spec("=code note"),
             ),
             "ppe-issue": (
                 "issue a PPE asset to a wearer",
                 _issue,
-                (
-                    req("--code"),
-                    req("--asset"),
-                    req("--wearer"),
-                    req("--issued-on"),
-                    "--due-back-on",
-                ),
+                c.spec("code! asset! wearer! issued-on! due-back-on"),
             ),
             "ppe-return": (
                 "return an issued PPE asset with its condition",
                 _return,
-                ("code", req("--returned-on"), req("--condition"), "--note"),
+                c.spec("=code returned-on! condition! note"),
             ),
             "ppe-inspect": (
                 "record a PPE inspection",
                 _inspect,
-                (
-                    req("--code"),
-                    req("--asset"),
-                    req("--inspected-on"),
-                    req("--result"),
-                    "--inspector",
-                    "--defect",
-                    "--notes",
-                ),
+                c.spec("code! asset! inspected-on! result! inspector defect notes"),
             ),
             "ppe-inspection-due": (
                 "PPE assets due inspection (exit 1 when any)",
                 lambda db, a: c.negative(
                     ppe_inspections.inspections_due(db, a.as_of, a.within_days)
                 ),
-                (req("--as-of"), int_arg("--within-days")),
+                c.spec("as-of! within-days:int!"),
             ),
             "ppe-fit-test": (
                 "record a wearer fit test",
                 _fit_test,
-                (
-                    req("--code"),
-                    req("--wearer"),
-                    req("--category"),
-                    req("--tested-on"),
-                    req("--expires-on"),
-                    req("--result"),
-                    req("--method"),
-                    "--tester",
-                    "--notes",
+                c.spec(
+                    "code! wearer! category! tested-on! expires-on! result! method!", "tester notes"
                 ),
             ),
         },

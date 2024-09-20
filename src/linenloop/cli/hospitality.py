@@ -109,29 +109,14 @@ def _register_occupancy(group: SubParsers) -> None:
             "forecast-create": (
                 "create a draft occupancy forecast",
                 _forecast_create,
-                (
-                    "code",
-                    req("--customer"),
-                    req("--site"),
-                    req("--plant"),
-                    req("--name"),
-                    *PERIOD,
-                    req("--source"),
-                    int_arg("--confidence-bps"),
-                ),
+                c.spec("=code customer! site! plant! name! @period source!", "confidence-bps:int!"),
             ),
             "forecast-line": (
                 "set one room-type night on a draft forecast",
                 _forecast_line,
-                (
-                    "code",
-                    req("--room-type"),
-                    req("--stay-date"),
-                    int_arg("--occupied-rooms"),
-                    int_arg("--arrivals"),
-                    int_arg("--departures"),
-                    int_arg("--guests"),
-                    int_arg("--changeover-bps"),
+                c.spec(
+                    "=code room-type! stay-date! occupied-rooms:int! arrivals:int!",
+                    "departures:int! guests:int! changeover-bps:int!",
                 ),
             ),
             "forecast-list": (
@@ -140,17 +125,17 @@ def _register_occupancy(group: SubParsers) -> None:
                     occupancy.list_forecasts(db, a.customer, a.site, a.status, a.limit),
                     0,
                 ),
-                ("--customer", "--site", "--status", LIMIT),
+                c.spec("customer site status @limit"),
             ),
             "forecast-show": (
                 "show a forecast with its lines",
                 lambda db, a: (occupancy.get_forecast(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "forecast-publish": (
                 "publish a draft forecast",
                 c.code_handler(occupancy_lifecycle.publish_forecast),
-                ("code",),
+                c.spec("=code"),
             ),
             "forecast-revise": (
                 "copy a published forecast into a superseding draft",
@@ -158,21 +143,14 @@ def _register_occupancy(group: SubParsers) -> None:
                     occupancy_lifecycle.revise_forecast(db, c.actor_from(a), a.code, a.new_code),
                     0,
                 ),
-                ("code", req("--new-code")),
+                c.spec("=code new-code!"),
             ),
             "actual-record": (
                 "record one room-type night actually sold",
                 _actual_record,
-                (
-                    req("--customer"),
-                    req("--site"),
-                    req("--room-type"),
-                    req("--stay-date"),
-                    int_arg("--occupied-rooms"),
-                    int_arg("--arrivals"),
-                    int_arg("--departures"),
-                    int_arg("--guests"),
-                    req("--source"),
+                c.spec(
+                    "customer! site! room-type! stay-date! occupied-rooms:int!",
+                    "arrivals:int! departures:int! guests:int! source!",
                 ),
             ),
             "actual-correct": (
@@ -189,19 +167,17 @@ def _register_occupancy(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--room-type"),
-                    req("--stay-date"),
-                    int_arg("--occupied-rooms"),
-                    int_arg("--guests"),
-                    req("--reason"),
-                ),
+                c.spec("room-type! stay-date! occupied-rooms:int! guests:int! reason!"),
             ),
-            "forecast-variance": ("forecast versus actual per room-night", _variance, ("code",)),
+            "forecast-variance": (
+                "forecast versus actual per room-night",
+                _variance,
+                c.spec("=code"),
+            ),
             "forecast-accuracy": (
                 "bias, MAE and MAPE for a site period",
                 _accuracy,
-                (req("--customer"), req("--site"), *PERIOD),
+                c.spec("customer! site! @period"),
             ),
             "demand-derive": (
                 "derive and freeze linen demand from a published forecast",
@@ -209,9 +185,13 @@ def _register_occupancy(group: SubParsers) -> None:
                     occupancy_demand.derive_demand(db, c.actor_from(a), a.code, a.forecast),
                     0,
                 ),
-                ("code", req("--forecast")),
+                c.spec("=code forecast!"),
             ),
-            "demand-shortages": ("peak nightly demand versus stock held", _shortages, ("code",)),
+            "demand-shortages": (
+                "peak nightly demand versus stock held",
+                _shortages,
+                c.spec("=code"),
+            ),
         },
     )
 
