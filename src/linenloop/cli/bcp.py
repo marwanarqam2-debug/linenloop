@@ -136,12 +136,12 @@ def register(groups: SubParsers) -> None:
             "status": (
                 "move a plan to a status (draft/active/retired)",
                 c.arg_status_handler(bcp_plans.set_plan_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "review": (
                 "record a plan review and move its due date",
                 _bcp_review,
-                ("code", req("--reviewed-on"), req("--next-review-on"), "--version-label"),
+                c.spec("=code reviewed-on! next-review-on! version-label"),
             ),
             "dependency-add": (
                 "add a plan dependency (plan dependencies are cycle-checked)",
@@ -160,17 +160,17 @@ def register(groups: SubParsers) -> None:
             "dependencies": (
                 "list plan dependencies",
                 _bcp_dependencies,
-                ("--plan", "--criticality", LIMIT),
+                c.spec("plan criticality @limit"),
             ),
             "dependency-risks": (
                 "critical dependencies without workaround (exit 1 when any)",
                 _bcp_dependency_risks,
-                (),
+                c.spec(),
             ),
             "exercise-schedule": (
                 "schedule a continuity exercise",
                 _bcp_exercise_schedule,
-                (req("--code"), req("--plan"), req("--kind"), req("--scheduled-on")),
+                c.spec("code! plan! kind! scheduled-on!"),
             ),
             "exercise-conduct": (
                 "conduct an exercise (exit 1 unless pass)",
@@ -187,32 +187,24 @@ def register(groups: SubParsers) -> None:
             "exercise-cancel": (
                 "cancel a planned exercise",
                 lambda db, a: (bcp_exercises.cancel_exercise(db, c.actor_from(a), a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
-            "exercises": ("list exercises", _bcp_exercises, ("--plan", "--status", LIMIT)),
+            "exercises": ("list exercises", _bcp_exercises, c.spec("plan status @limit")),
             "finding-add": (
                 "add an exercise finding",
                 _bcp_finding_add,
-                (
-                    req("--code"),
-                    req("--exercise"),
-                    req("--severity"),
-                    req("--description"),
-                    req("--due-on"),
-                    "--owner",
-                    "--action",
-                ),
+                c.spec("code! exercise! severity! description! due-on! owner action"),
             ),
-            "findings": ("list exercise findings", _bcp_findings, ("--status", "--plan", LIMIT)),
+            "findings": ("list exercise findings", _bcp_findings, c.spec("status plan @limit")),
             "finding-status": (
                 "move an exercise finding (open/in_progress/resolved/verified/cancelled)",
                 c.arg_status_extra_handler(bcp_exercises.set_finding_status, "on"),
-                ("code", req("--status"), "--on"),
+                c.spec("=code status! on"),
             ),
             "currency": (
                 "plan currency report (exit 1 when any plan is not current)",
                 _bcp_currency,
-                ("--as-of", int_arg("--exercise-max-age-days", 365)),
+                c.spec("as-of exercise-max-age-days:int=365"),
             ),
         },
     )

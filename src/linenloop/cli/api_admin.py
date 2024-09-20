@@ -84,9 +84,9 @@ def _register_webhook(groups: SubParsers) -> None:
             "add": (
                 "subscribe a URL to events; secret shown once",
                 _webhook_add,
-                (req("--code"), req("--url"), req("--events"), "--secret"),
+                c.spec("code! url! events! secret"),
             ),
-            "show": ("show one subscription (never the secret)", _webhook_show, ("code",)),
+            "show": ("show one subscription (never the secret)", _webhook_show, c.spec("=code")),
             "enqueue": (
                 "fan an event out to matching subscriptions",
                 _webhook_enqueue,
@@ -100,17 +100,17 @@ def _register_webhook(groups: SubParsers) -> None:
             "deliveries": (
                 "list deliveries",
                 _webhook_deliveries,
-                ("--subscription", "--status", LIMIT),
+                c.spec("subscription status @limit"),
             ),
             "due": (
                 "deliveries due for an attempt (exit 1 when any)",
                 _webhook_due,
-                (req("--at"), LIMIT),
+                c.spec("at! @limit"),
             ),
             "attempt": (
                 "attempt one delivery over HTTP (exit 1 unless sent)",
                 _webhook_attempt,
-                (int_arg("--delivery-id"), req("--at")),
+                c.spec("delivery-id:int! at!"),
             ),
             "report": (
                 "delivery counts (exit 1 when any dead)",
@@ -173,24 +173,24 @@ def _register_api(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "routes": ("the route table", _api_routes, ()),
+            "routes": ("the route table", _api_routes, c.spec()),
             "openapi": (
                 "print the OpenAPI document, or write it with --out",
                 _api_openapi,
-                ("--out",),
+                c.spec("out"),
             ),
-            "drift": ("OpenAPI versus route table (exit 1 on drift)", _api_drift, ()),
+            "drift": ("OpenAPI versus route table (exit 1 on drift)", _api_drift, c.spec()),
             "usage": ("requests per key per day", _api_usage, PERIOD),
             "prune-usage": (
                 "delete usage buckets before a date",
                 _api_prune,
-                (req("--before"),),
+                c.spec("before!"),
             ),
-            "summary": ("access headline counts", _api_summary, (req("--as-of"),)),
+            "summary": ("access headline counts", _api_summary, c.spec("as-of!")),
             "dormant": (
                 "dormant users (exit 1 when any)",
                 _api_dormant,
-                (req("--as-of"), int_arg("--days", 90)),
+                c.spec("as-of! days:int=90"),
             ),
             "failed-logins": (
                 "failed logins by account (exit 1 when any)",
