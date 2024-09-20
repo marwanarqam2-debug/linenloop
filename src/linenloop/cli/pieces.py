@@ -159,31 +159,23 @@ def _register_pieces(groups: SubParsers) -> None:
             "register": (
                 "commission one tagged piece",
                 _register_piece,
-                (
-                    req("--tag"),
-                    req("--item"),
-                    c.defaulted("--tag-kind", "barcode"),
-                    "--plant",
-                    "--commissioned-on",
-                    int_arg("--wash-count", 0),
+                c.spec(
+                    "tag! item! tag-kind:default=barcode plant commissioned-on", "wash-count:int=0"
                 ),
             ),
             "register-range": (
                 "commission a sequential range of tags",
                 _register_range,
-                (
-                    req("--item"),
-                    req("--prefix"),
-                    int_arg("--first-serial"),
-                    int_arg("--count"),
-                    "--plant",
-                    "--commissioned-on",
-                ),
+                c.spec("item! prefix! first-serial:int! count:int! plant commissioned-on"),
             ),
             "move": ("move one piece by a scan event", _move_piece, _MOVE_ARGS),
-            "history": ("every event recorded for one piece", _piece_history, ("tag", LIMIT)),
-            "counts": ("fleet shape by item and status", _piece_counts, ()),
-            "coverage": ("tagged pieces versus pooled stock", _piece_coverage, ()),
+            "history": (
+                "every event recorded for one piece",
+                _piece_history,
+                c.spec("=tag @limit"),
+            ),
+            "counts": ("fleet shape by item and status", _piece_counts, c.spec()),
+            "coverage": ("tagged pieces versus pooled stock", _piece_coverage, c.spec()),
             "life-rule": (
                 "set an item's wash and age life limits",
                 _life_rule,
@@ -195,7 +187,7 @@ def _register_pieces(groups: SubParsers) -> None:
                     ("--warn-age-days", {"type": int}),
                 ),
             ),
-            "life-rules": ("list life rules", _life_rules, ()),
+            "life-rules": ("list life rules", _life_rules, c.spec()),
             "due": ("pieces at a life limit (exit 1 when any)", _piece_due, AS_OF),
             "approaching": ("pieces past a warning threshold", _piece_approaching, AS_OF),
             "sweep": ("retire due pieces at the plant, flag the rest", _piece_sweep, AS_OF),
@@ -203,7 +195,7 @@ def _register_pieces(groups: SubParsers) -> None:
             "wash-distribution": (
                 "pieces per wash-count bucket",
                 _wash_distribution,
-                (int_arg("--bucket", 25),),
+                c.spec("bucket:int=25"),
             ),
             "forecast": (
                 "replacements expected within a horizon",
@@ -220,12 +212,12 @@ def _register_pieces(groups: SubParsers) -> None:
                 _declare_losses,
                 (*AS_OF, int_arg("--days", 45), "--customer"),
             ),
-            "losses": ("declared piece losses", _losses, ("--customer", "--status", LIMIT)),
-            "write-off": ("write a declared loss off the fleet", _write_off, ("tag", "--on")),
-            "recovery": ("loss recovery rate and value at risk", _recovery, ()),
-            "position": ("tagged pieces with one customer", _position, (req("--customer"),)),
+            "losses": ("declared piece losses", _losses, c.spec("customer status @limit")),
+            "write-off": ("write a declared loss off the fleet", _write_off, c.spec("=tag on")),
+            "recovery": ("loss recovery rate and value at risk", _recovery, c.spec()),
+            "position": ("tagged pieces with one customer", _position, c.spec("customer!")),
             "attribution": ("losses by customer, site and item", _attribution, PERIOD),
-            "show": ("show one piece", _piece_show, ("tag",)),
+            "show": ("show one piece", _piece_show, c.spec("=tag")),
         },
     )
     c.list_leaf(
@@ -284,12 +276,12 @@ def _register_scans(groups: SubParsers) -> None:
                 _import_handler,
                 _IMPORT_ARGS,
             ),
-            "lines": ("stored lines of one import", _scan_lines, ("code", "--outcome")),
+            "lines": ("stored lines of one import", _scan_lines, c.spec("=code outcome")),
             "anomalies": ("anomaly counts by source and outcome", _anomalies, PERIOD),
             "reconcile": (
                 "expected versus scanned tags (exit 1 on gaps)",
                 _reconcile,
-                (req("--expected"), req("--scanned")),
+                c.spec("expected! scanned!"),
             ),
         },
     )
@@ -332,18 +324,26 @@ def _register_trace(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "batch": ("pieces scanned into a wash batch", _trace_batch, ("batch",)),
-            "forward": ("where a batch's pieces were delivered next", _trace_forward, ("batch",)),
-            "co-washed": ("pieces that shared a wash with this piece", _trace_co_washed, ("tag",)),
+            "batch": ("pieces scanned into a wash batch", _trace_batch, c.spec("=batch")),
+            "forward": (
+                "where a batch's pieces were delivered next",
+                _trace_forward,
+                c.spec("=batch"),
+            ),
+            "co-washed": (
+                "pieces that shared a wash with this piece",
+                _trace_co_washed,
+                c.spec("=tag"),
+            ),
             "site": (
                 "pieces present at a site on a date",
                 _trace_site,
-                (req("--customer"), req("--site"), req("--on")),
+                c.spec("customer! site! on!"),
             ),
             "exposure": (
                 "pieces delivered to a customer with their last batch",
                 _trace_exposure,
-                (req("--customer"), *PERIOD),
+                c.spec("customer! @period"),
             ),
             "dwell": ("customer dwell days by customer and item", _trace_dwell, PERIOD),
             "turnaround": ("collect-to-clean days by item", _trace_turnaround, PERIOD),

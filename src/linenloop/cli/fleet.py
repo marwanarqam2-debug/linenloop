@@ -94,29 +94,17 @@ def _register_driver_hours(groups: SubParsers) -> None:
             "record": (
                 "record a driver shift",
                 _hours_record,
-                (
-                    req("--code"),
-                    req("--driver"),
-                    req("--starts-at"),
-                    req("--ends-at"),
-                    int_arg("--break-minutes", 0),
-                    int_arg("--driving-minutes", -1),
-                    int_arg("--other-work-minutes", 0),
-                    "--route",
-                    "--staff",
+                c.spec(
+                    "code! driver! starts-at! ends-at! break-minutes:int=0",
+                    "driving-minutes:int=-1 other-work-minutes:int=0 route staff",
                 ),
             ),
             "route-shift": (
                 "record the shift for a route's named driver",
                 _hours_route_shift,
-                (
-                    req("--code"),
-                    req("--route"),
-                    req("--starts-at"),
-                    req("--ends-at"),
-                    int_arg("--break-minutes", 0),
-                    int_arg("--driving-minutes", -1),
-                    int_arg("--other-work-minutes", 0),
+                c.spec(
+                    "code! route! starts-at! ends-at! break-minutes:int=0",
+                    "driving-minutes:int=-1 other-work-minutes:int=0",
                 ),
             ),
             "void": (
@@ -127,13 +115,13 @@ def _register_driver_hours(groups: SubParsers) -> None:
             "violations": (
                 "violations (exit 1 when any)",
                 _hours_violations,
-                (*PERIOD, "--driver"),
+                c.spec("@period driver"),
             ),
-            "summary": ("hours totals by driver", _hours_summary, (*PERIOD, "--driver")),
+            "summary": ("hours totals by driver", _hours_summary, c.spec("@period driver")),
             "rest": (
                 "next start (exit 1 while resting)",
                 _hours_rest,
-                (req("--driver"), req("--as-of")),
+                c.spec("driver! as-of!"),
             ),
         },
     )
@@ -211,7 +199,7 @@ def _register_pod(groups: SubParsers) -> None:
             "verify": (
                 "verify signature (exit 1 on mismatch)",
                 _pod_verify,
-                ("code", req("--signature")),
+                c.spec("=code signature!"),
             ),
             "coverage": (
                 "proof coverage (exit 1 when missing)",
@@ -283,7 +271,7 @@ def _register_reroute(groups: SubParsers) -> None:
             "exceptions": (
                 "exceptions (exit 1 while open)",
                 _reroute_exceptions,
-                ("--route", "--status", LIMIT),
+                c.spec("route status @limit"),
             ),
             "resolve": (
                 "resolve a route exception",
@@ -306,12 +294,12 @@ def _register_reroute(groups: SubParsers) -> None:
             "apply": (
                 "apply a pending-stop order",
                 _reroute_apply,
-                (req("--route"), req("--stops"), req("--reason")),
+                c.spec("route! stops! reason!"),
             ),
             "move-stop": (
                 "move a pending stop to another route",
                 _reroute_move,
-                (req("--delivery"), req("--from-route"), req("--to-route")),
+                c.spec("delivery! from-route! to-route!"),
             ),
         },
     )
