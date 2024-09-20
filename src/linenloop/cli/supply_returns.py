@@ -89,15 +89,9 @@ def register_returns(group: SubParsers) -> None:
             "centre-add": (
                 "add a returns processing centre",
                 _centre_add,
-                (
-                    req("--code"),
-                    req("--plant"),
-                    req("--name"),
-                    int_arg("--daily-capacity-pieces"),
-                    req("--wash-rate"),
-                    req("--repair-rate"),
-                    req("--downgrade-rate"),
-                    req("--disposal-rate"),
+                c.spec(
+                    "code! plant! name! daily-capacity-pieces:int! wash-rate!",
+                    "repair-rate! downgrade-rate! disposal-rate!",
                 ),
             ),
             "centre-list": (
@@ -106,12 +100,12 @@ def register_returns(group: SubParsers) -> None:
                     returns_centres.list_centres(db, a.plant, a.status, a.limit),
                     0,
                 ),
-                ("--plant", "--status", LIMIT),
+                c.spec("plant status @limit"),
             ),
             "centre-show": (
                 "show one returns centre",
                 lambda db, a: (returns_centres.get_centre(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "centre-status": (
                 "move a returns centre to a status",
@@ -119,21 +113,14 @@ def register_returns(group: SubParsers) -> None:
                     returns_centres.set_centre_status(db, c.actor_from(a), a.code, a.status),
                     0,
                 ),
-                ("code", "status"),
+                c.spec("=code =status"),
             ),
             "intake-open": (
                 "open a returns intake",
                 _intake_open,
-                (
-                    req("--code"),
-                    req("--centre"),
-                    req("--source-kind"),
-                    req("--received-at"),
-                    int_arg("--declared-pieces"),
-                    "--customer",
-                    "--supplier",
-                    "--delivery",
-                    "--crossdock-shipment",
+                c.spec(
+                    "code! centre! source-kind! received-at! declared-pieces:int!",
+                    "customer supplier delivery crossdock-shipment",
                 ),
             ),
             "intake-list": (
@@ -142,12 +129,12 @@ def register_returns(group: SubParsers) -> None:
                     returns_intakes.list_intakes(db, a.centre, a.status, a.limit),
                     0,
                 ),
-                ("--centre", "--status", LIMIT),
+                c.spec("centre status @limit"),
             ),
             "intake-show": (
                 "show one returns intake",
                 lambda db, a: (returns_intakes.get_intake(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "intake-line": (
                 "declare a received item line on an intake",
@@ -155,7 +142,7 @@ def register_returns(group: SubParsers) -> None:
                     returns_intakes.add_line(db, c.actor_from(a), a.code, a.item, a.quantity),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--quantity")),
+                c.spec("=code item! quantity:int!"),
             ),
             "intake-count": (
                 "record the counted piece total",
@@ -165,21 +152,14 @@ def register_returns(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", int_arg("--counted-pieces"), req("--at")),
+                c.spec("=code counted-pieces:int! at!"),
             ),
             "intake-grade": (
                 "grade one line a/b/c/d in full",
                 _intake_grade,
-                (
-                    "code",
-                    req("--item"),
-                    int_arg("--grade-a"),
-                    int_arg("--grade-b"),
-                    int_arg("--grade-c"),
-                    int_arg("--grade-d"),
-                    req("--at"),
-                    "--reason",
-                    c.flag("--contaminated"),
+                c.spec(
+                    "=code item! grade-a:int! grade-b:int! grade-c:int! grade-d:int!",
+                    "at! reason contaminated:flag",
                 ),
             ),
             "intake-route": (
@@ -190,7 +170,7 @@ def register_returns(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--stock-from"), req("--at")),
+                c.spec("=code stock-from! at!"),
             ),
             "disposition-complete": (
                 "complete one routed disposition",
@@ -200,7 +180,7 @@ def register_returns(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--destination-ref"), req("--at")),
+                c.spec("=code destination-ref! at!"),
             ),
             "intake-advance": (
                 "close or cancel an intake",
@@ -210,18 +190,12 @@ def register_returns(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", "action", req("--at"), "--reason"),
+                c.spec("=code =action at! reason"),
             ),
             "returns-report": (
                 "grade yield, recovery and backlog (exit 1 on overdue backlog)",
                 _returns_report,
-                (
-                    req("--period-start"),
-                    req("--period-end"),
-                    req("--as-of"),
-                    int_arg("--max-age-days"),
-                    "--centre",
-                ),
+                c.spec("period-start! period-end! as-of! max-age-days:int! centre"),
             ),
         },
     )

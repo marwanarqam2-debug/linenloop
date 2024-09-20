@@ -177,12 +177,7 @@ def register_ops(group: SubParsers) -> None:
             "gateway-add": (
                 "register a payment gateway with its contracted fee",
                 _gateway_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    int_arg("--fee-bps"),
-                    req("--fee-tolerance"),
-                ),
+                c.spec("code! name! fee-bps:int! fee-tolerance!"),
             ),
             "settlement-import": (
                 "import a gateway settlement file (exit 1 when partial)",
@@ -192,12 +187,12 @@ def register_ops(group: SubParsers) -> None:
             "settlement-show": (
                 "one settlement batch (exit 1 with open exceptions)",
                 _settlement_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "settlement-match": (
                 "match a batch to customer payments exactly",
                 _settlement_match,
-                ("code",),
+                c.spec("=code"),
             ),
             "settlement-exceptions": (
                 "settlement exceptions for a batch (exit 1 when open ones listed)",
@@ -207,12 +202,12 @@ def register_ops(group: SubParsers) -> None:
             "settlement-resolve": (
                 "resolve or waive one settlement exception",
                 _settlement_resolve,
-                (int_arg("--id"), req("--outcome"), req("--resolution")),
+                c.spec("id:int! outcome! resolution!"),
             ),
             "settlement-manual-match": (
                 "match one line to a named payment, exactness still checked",
                 _settlement_manual,
-                ("code", req("--settlement-ref"), req("--payment"), req("--reason")),
+                c.spec("=code settlement-ref! payment! reason!"),
             ),
             "settlement-summary": (
                 "settled money by gateway over a period",
@@ -222,100 +217,85 @@ def register_ops(group: SubParsers) -> None:
             "dunning-policy-add": (
                 "create an escalation policy (steps DAYS:ACTION:WAIT[:FEE])",
                 _policy_add,
-                (req("--code"), req("--name"), req("--steps")),
+                c.spec("code! name! steps!"),
             ),
             "dunning-policy-list": (
                 "dunning policies with steps",
                 _policy_list,
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "dunning-preview": (
                 "what a dunning run would do, without writing",
                 _dunning_preview,
-                (req("--policy"), req("--as-of")),
+                c.spec("policy! as-of!"),
             ),
             "dunning-run": (
                 "apply a policy to overdue invoices (exit 1 when items created)",
                 _dunning_run,
-                (req("--code"), req("--policy"), req("--as-of")),
+                c.spec("code! policy! as-of!"),
             ),
             "dunning-items": (
                 "dunning run items",
                 _dunning_items,
-                ("--run", "--invoice", "--status", LIMIT),
+                c.spec("run invoice status @limit"),
             ),
             "dunning-item-status": (
                 "mark a dunning item sent, acknowledged or cancelled",
                 _dunning_item_status,
-                (int_arg("--id"), req("--status"), req("--on")),
+                c.spec("id:int! status! on!"),
             ),
             "promise-add": (
                 "record a promise to pay against an invoice",
                 _promise_add,
-                (
-                    req("--code"),
-                    req("--invoice"),
-                    req("--amount"),
-                    req("--promised-on"),
-                    int_arg("--grace-days"),
-                    req("--channel"),
-                    "--contact",
-                    "--override-reason",
+                c.spec(
+                    "code! invoice! amount! promised-on! grace-days:int! channel!",
+                    "contact override-reason",
                 ),
             ),
             "promise-list": (
                 "promises to pay",
                 _promise_list,
-                ("--status", "--invoice", LIMIT),
+                c.spec("status invoice @limit"),
             ),
             "promise-evaluate": (
                 "settle active promises as kept or broken (exit 1 when broken)",
                 _promise_evaluate,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "promise-cancel": (
                 "cancel an active promise",
                 _promise_cancel,
-                ("code", req("--reason")),
+                c.spec("=code reason!"),
             ),
             "revenue-schedule-add": (
                 "create a deferred-revenue schedule with monthly lines",
                 _revenue_add,
-                (
-                    req("--code"),
-                    req("--description"),
-                    req("--total"),
-                    req("--starts-on"),
-                    req("--ends-on"),
-                    req("--method"),
-                    "--customer",
-                    "--invoice",
-                ),
+                c.spec("code! description! total! starts-on! ends-on! method! customer", "invoice"),
             ),
             "revenue-schedule-show": (
                 "one schedule with lines and deferred balance",
                 _revenue_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "revenue-recognize": (
                 "recognise schedule lines whose period has ended",
                 _revenue_recognize,
-                ("code", req("--as-of")),
+                c.spec("=code as-of!"),
             ),
             "revenue-reverse": (
                 "reverse the latest recognition entry of a schedule",
                 _revenue_reverse,
-                ("code", req("--reason")),
+                c.spec("=code reason!"),
             ),
             "revenue-deferred": (
                 "deferred revenue report (exit 1 when unreconciled)",
                 _revenue_deferred,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "revenue-waterfall": (
                 "when pending deferred revenue lands, by month",
                 _revenue_waterfall,
-                (req("--as-of"), int_arg("--months")),
+                c.spec("as-of! months:int!"),
             ),
         },
     )

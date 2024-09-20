@@ -77,17 +77,10 @@ def register_trolleys(group: SubParsers) -> None:
             "trolley-add": (
                 "add a trolley, cage or roll container",
                 _trolley_add,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--home-plant"),
-                    req("--name"),
-                    int_arg("--capacity-pieces"),
-                    int_arg("--capacity-grams"),
-                    req("--purchase-cost"),
-                    req("--acquired-on"),
-                    int_arg("--useful-life-months"),
-                    int_arg("--service-interval-days"),
+                c.spec(
+                    "code! kind! home-plant! name! capacity-pieces:int!",
+                    "capacity-grams:int! purchase-cost! acquired-on!",
+                    "useful-life-months:int! service-interval-days:int!",
                 ),
             ),
             "trolley-list": (
@@ -96,33 +89,25 @@ def register_trolleys(group: SubParsers) -> None:
                     trolleys.list_trolleys(db, a.status, a.kind, a.customer, a.limit),
                     0,
                 ),
-                ("--status", "--kind", "--customer", LIMIT),
+                c.spec("status kind customer @limit"),
             ),
             "trolley-show": (
                 "show one trolley",
                 lambda db, a: (trolleys.get_trolley(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "trolley-move": (
                 "move a trolley to a plant/customer/vehicle/supplier",
                 _trolley_move,
-                (
-                    "code",
-                    req("--to-kind"),
-                    req("--at"),
-                    int_arg("--load-pieces"),
-                    int_arg("--load-grams"),
-                    "--plant",
-                    "--customer",
-                    "--vehicle",
-                    "--supplier",
-                    "--note",
+                c.spec(
+                    "=code to-kind! at! load-pieces:int! load-grams:int! plant",
+                    "customer vehicle supplier note",
                 ),
             ),
             "trolley-history": (
                 "movement history for one trolley",
                 lambda db, a: (trolleys.list_movements(db, a.code, a.limit), 0),
-                ("code", LIMIT),
+                c.spec("=code @limit"),
             ),
             "trolley-advance": (
                 "declare lost, recover, write off or retire a trolley",
@@ -139,7 +124,7 @@ def register_trolleys(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", "action", req("--at"), "--reason", "--plant", "--condition"),
+                c.spec("=code =action at! reason plant condition"),
             ),
             "maintenance-schedule": (
                 "schedule trolley service, repair or inspection",
@@ -155,13 +140,7 @@ def register_trolleys(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--code"),
-                    req("--trolley"),
-                    req("--kind"),
-                    req("--scheduled-on"),
-                    "--notes",
-                ),
+                c.spec("code! trolley! kind! scheduled-on! notes"),
             ),
             "maintenance-list": (
                 "list trolley maintenance jobs",
@@ -169,22 +148,22 @@ def register_trolleys(group: SubParsers) -> None:
                     trolley_maintenance.list_maintenance(db, a.trolley, a.status, a.limit),
                     0,
                 ),
-                ("--trolley", "--status", LIMIT),
+                c.spec("trolley status @limit"),
             ),
             "maintenance-advance": (
                 "start, complete or cancel a maintenance job",
                 _maintenance_advance,
-                ("code", "action", req("--on"), "--cost", "--condition-after"),
+                c.spec("=code =action on! cost condition-after"),
             ),
             "trolley-census": (
                 "fleet census, book value and maintenance due",
                 lambda db, a: (trolley_reports.census(db, a.as_of), 0),
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "trolley-overdue": (
                 "trolleys out too long or lost (exit 1 when any)",
                 _trolley_overdue,
-                (req("--as-of"), int_arg("--days")),
+                c.spec("as-of! days:int!"),
             ),
         },
     )
