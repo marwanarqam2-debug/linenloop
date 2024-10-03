@@ -99,17 +99,17 @@ def _register_plugins(group: SubParsers) -> None:
             "plugin-list": (
                 "list plugins",
                 lambda db, a: (plugins.list_plugins(db, a.status, a.limit), 0),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "plugin-show": (
                 "show one plugin",
                 lambda db, a: (plugins.get_plugin(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "plugin-events": (
                 "plugin lifecycle history",
                 lambda db, a: (plugin_hooks.list_plugin_events(db, a.code, a.limit), 0),
-                ("code", LIMIT),
+                c.spec("=code @limit"),
             ),
             "plugin-hook": (
                 "apply a declared hook to a JSON record",
@@ -123,17 +123,17 @@ def _register_plugins(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", "hook", req("--record")),
+                c.spec("=code =hook record!"),
             ),
             "plugin-hook-runs": (
                 "hook run history for a plugin",
                 lambda db, a: (plugin_hooks.list_hook_runs(db, a.code, a.limit), 0),
-                ("code", LIMIT),
+                c.spec("=code @limit"),
             ),
             "plugin-catalogue": (
                 "capabilities, permissions and hook transforms",
                 _plugin_catalogue,
-                (),
+                c.spec(),
             ),
         },
     )
@@ -166,12 +166,12 @@ def _register_connectors(group: SubParsers) -> None:
             "connector-list": (
                 "list connectors",
                 lambda db, a: (connectors.list_connectors(db, a.status, a.limit), 0),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "connector-show": (
                 "show one connector",
                 lambda db, a: (connectors.get_connector(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "connector-remap": (
                 "replace a disabled connector's mapping",
@@ -181,7 +181,7 @@ def _register_connectors(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--mapping")),
+                c.spec("=code mapping!"),
             ),
             "connector-run": (
                 "dry-run or apply a connector over a source file",
@@ -194,12 +194,12 @@ def _register_connectors(group: SubParsers) -> None:
                     connector_runs.list_connector_runs(db, a.connector, a.status, a.limit),
                     0,
                 ),
-                ("--connector", "--status", LIMIT),
+                c.spec("connector status @limit"),
             ),
             "connector-errors": (
                 "row errors for one connector run (exit 1 when any)",
                 lambda db, a: c.negative(connector_runs.list_row_errors(db, a.code, a.limit)),
-                ("code", LIMIT),
+                c.spec("=code @limit"),
             ),
         },
     )

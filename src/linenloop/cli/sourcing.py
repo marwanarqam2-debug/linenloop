@@ -84,43 +84,37 @@ def _register_purchplan(groups: SubParsers) -> None:
                 "generate a draft plan from consumption history"
                 " (exit 1 when nothing needs ordering)",
                 _plan_generate,
-                (
-                    req("--code"),
-                    req("--as-of"),
-                    "--plant",
-                    "--category",
-                    int_arg("--horizon-days", 30),
-                    int_arg("--window-days", 90),
-                    int_arg("--service-level", 95),
-                    "--notes",
+                c.spec(
+                    "code! as-of! plant category horizon-days:int=30",
+                    "window-days:int=90 service-level:int=95 notes",
                 ),
             ),
             "lines": (
                 "plan lines with need-by and order-by dates",
                 _plan_lines,
-                ("code", "--status"),
+                c.spec("=code status"),
             ),
             "adjust": (
                 "set a draft line's packs (0 skips the line)",
                 _plan_adjust,
-                ("code", req("--consumable"), int_arg("--packs")),
+                c.spec("=code consumable! packs:int!"),
             ),
             "add-line": (
                 "add a manual line at the cheapest offer",
                 _plan_add_line,
-                ("code", req("--consumable"), int_arg("--packs"), "--need-by"),
+                c.spec("=code consumable! packs:int! need-by"),
             ),
             "convert": (
                 "draft purchase orders from approved lines"
                 " (exit 1 when unsourced lines are skipped)",
                 _plan_convert,
-                ("code", req("--order-prefix"), "--ordered-on"),
+                c.spec("=code order-prefix! ordered-on"),
             ),
-            "cancel": ("cancel a plan", _plan_cancel, ("code", "--reason")),
+            "cancel": ("cancel a plan", _plan_cancel, c.spec("=code reason")),
             "overdue": (
                 "approved lines past their order-by date (exit 1 when any)",
                 _plan_overdue,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
         },
     )
@@ -224,75 +218,69 @@ def _register_rebate(groups: SubParsers) -> None:
             "contracts": (
                 "list supplier contracts",
                 _contract_list,
-                ("--status", "--supplier", LIMIT),
+                c.spec("status supplier @limit"),
             ),
             "add-tier": (
                 "add a volume tier (threshold cents, rate bps)",
                 _contract_tier,
-                ("code", int_arg("--threshold-cents"), int_arg("--rate-bps")),
+                c.spec("=code threshold-cents:int! rate-bps:int!"),
             ),
-            "tiers": ("list a contract's tiers", _contract_tiers, ("code",)),
+            "tiers": ("list a contract's tiers", _contract_tiers, c.spec("=code")),
             "activate": (
                 "activate a contract with tiers",
                 c.status_handler(supplier_rebates.set_contract_status, "active"),
-                ("code",),
+                c.spec("=code"),
             ),
             "terminate": (
                 "terminate a contract",
                 c.status_handler(supplier_rebates.set_contract_status, "terminated"),
-                ("code",),
+                c.spec("=code"),
             ),
             "spend": (
                 "period spend and rebate on the contract basis",
                 _rebate_spend,
-                ("code", *c.PERIOD_ARGS),
+                c.spec("=code @period"),
             ),
             "accrue": (
                 "snapshot the period accrual (exit 1 when nothing accrued)",
                 _rebate_accrue,
-                ("code", *c.PERIOD_ARGS),
+                c.spec("=code @period"),
             ),
-            "accruals": ("list a contract's accruals", _rebate_accruals, ("code",)),
+            "accruals": ("list a contract's accruals", _rebate_accruals, c.spec("=code")),
             "add-claim": (
                 "draft a claim against a period accrual",
                 _claim_add,
-                (
-                    req("--code"),
-                    req("--contract"),
-                    int_arg("--amount-cents"),
-                    "--notes",
-                    *c.PERIOD_ARGS,
-                ),
+                c.spec("code! contract! amount-cents:int! notes @period"),
             ),
             "claims": (
                 "list rebate claims",
                 _claim_list,
-                ("--status", "--contract", LIMIT),
+                c.spec("status contract @limit"),
             ),
             "submit-claim": (
                 "submit a draft claim",
                 c.dated_status_handler(rebate_claims.set_claim_status, "submitted"),
-                ("code", "--on", "--settlement-ref"),
+                c.spec("=code on settlement-ref"),
             ),
             "settle-claim": (
                 "settle a submitted claim with a reference",
                 c.dated_status_handler(rebate_claims.set_claim_status, "settled"),
-                ("code", "--on", "--settlement-ref"),
+                c.spec("=code on settlement-ref"),
             ),
             "reject-claim": (
                 "reject a claim",
                 c.dated_status_handler(rebate_claims.set_claim_status, "rejected"),
-                ("code", "--on", "--settlement-ref"),
+                c.spec("=code on settlement-ref"),
             ),
             "summary": (
                 "accrued/claimed/settled per contract (exit 1 when rebate is unclaimed)",
                 _rebate_summary,
-                ("--supplier",),
+                c.spec("supplier"),
             ),
             "expiring": (
                 "active contracts expiring soon (exit 1 when any)",
                 _rebate_expiring,
-                (req("--as-of"), int_arg("--within-days", 30)),
+                c.spec("as-of! within-days:int=30"),
             ),
         },
     )
@@ -322,7 +310,7 @@ def _register_sourcing(groups: SubParsers) -> None:
             "digest": (
                 "one-page sourcing picture (exit 1 when action is due)",
                 _digest,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "concentration": (
                 "supplier spend concentration (exit 1 when concentrated)",
@@ -332,27 +320,27 @@ def _register_sourcing(groups: SubParsers) -> None:
             "conversion": (
                 "purchasing-plan conversion by plan",
                 lambda db, a: (sourcing_reports.plan_conversion(db), 0),
-                (),
+                c.spec(),
             ),
             "yield": (
                 "rebate yield and claim rate by contract",
                 lambda db, a: (sourcing_reports.rebate_yield(db), 0),
-                (),
+                c.spec(),
             ),
             "exposure": (
                 "consignment held value and open payables",
                 lambda db, a: (sourcing_reports.consignment_exposure(db, a.as_of), 0),
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "bands": (
                 "active VMI agreements by band position",
                 lambda db, a: (sourcing_reports.vmi_band_summary(db), 0),
-                (),
+                c.spec(),
             ),
             "coverage": (
                 "spare-parts criticality coverage",
                 lambda db, a: (sourcing_reports.spares_coverage(db), 0),
-                (),
+                c.spec(),
             ),
         },
     )

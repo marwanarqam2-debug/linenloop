@@ -61,34 +61,27 @@ def _register_bench(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "list": ("list benchmark definitions and budgets", _bench_list, ()),
+            "list": ("list benchmark definitions and budgets", _bench_list, c.spec()),
             "run": (
                 "run a benchmark (exit 1 over budget); --seed-scale seeds data first",
                 _bench_run,
-                (
-                    req("--code"),
-                    req("--name"),
-                    int_arg("--iterations", 20),
-                    int_arg("--seed-scale", 0),
-                    int_arg("--seed", 1),
-                    flag("--force"),
-                ),
+                c.spec("code! name! iterations:int=20 seed-scale:int=0 seed:int=1", "force:flag"),
             ),
             "run-all": (
                 "run every benchmark (exit 1 when any is over budget)",
                 _bench_run_all,
-                (req("--code-prefix"), int_arg("--iterations", 20)),
+                c.spec("code-prefix! iterations:int=20"),
             ),
             "compare": (
                 "latest run versus previous (exit 1 on >20% regression)",
                 _bench_compare,
-                ("--name",),
+                c.spec("name"),
             ),
-            "history": ("benchmark run history", _bench_history, ("--name", LIMIT)),
+            "history": ("benchmark run history", _bench_history, c.spec("name @limit")),
             "budget": (
                 "set an operator budget in milli-ms",
                 _bench_budget,
-                (req("--name"), int_arg("--budget-ms-milli")),
+                c.spec("name! budget-ms-milli:int!"),
             ),
         },
     )
@@ -124,12 +117,12 @@ def _register_loadfix(groups: SubParsers) -> None:
                     flag("--force"),
                 ),
             ),
-            "presets": ("list fixture scale presets", _loadfix_presets, ()),
-            "runs": ("list fixture generation runs", _loadfix_runs, (LIMIT,)),
+            "presets": ("list fixture scale presets", _loadfix_presets, c.spec()),
+            "runs": ("list fixture generation runs", _loadfix_runs, c.spec("@limit")),
             "verify": (
                 "verify one seed's fixture integrity (exit 1 on failure)",
                 _loadfix_verify,
-                (int_arg("--seed", 1),),
+                c.spec("seed:int=1"),
             ),
         },
     )
@@ -176,24 +169,24 @@ def _register_scale(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "snapshot": ("pin row counts and database bytes", _scale_snapshot, (req("--code"),)),
-            "growth": ("growth since the previous snapshot", _scale_growth, ("--code",)),
+            "snapshot": ("pin row counts and database bytes", _scale_snapshot, c.spec("code!")),
+            "growth": ("growth since the previous snapshot", _scale_growth, c.spec("code")),
             "explain": (
                 "query plan for one SELECT (exit 1 on scan warnings)",
                 _scale_explain,
-                (req("--sql"), "--params"),
+                c.spec("sql! params"),
             ),
             "checks": (
                 "resilience doctor checks (exit 1 on failure)",
                 _scale_checks,
-                (int_arg("--backup-max-age-days", 2), int_arg("--drill-max-age-days", 30)),
+                c.spec("backup-max-age-days:int=2 drill-max-age-days:int=30"),
             ),
-            "summary": ("one-screen scale summary", _scale_summary, ()),
-            "largest": ("largest tables by row count", _scale_largest, (int_arg("--limit", 20),)),
+            "summary": ("one-screen scale summary", _scale_summary, c.spec()),
+            "largest": ("largest tables by row count", _scale_largest, c.spec("limit:int=20")),
             "coverage": (
                 "FK index coverage (exit 1 when gaps exist)",
                 _scale_coverage,
-                (),
+                c.spec(),
             ),
         },
     )

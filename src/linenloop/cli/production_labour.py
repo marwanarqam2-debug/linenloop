@@ -127,12 +127,12 @@ def _register_timestudy(groups: SubParsers) -> None:
             "operations": (
                 "list labour operations",
                 _operation_list,
-                ("--plant", "--status", LIMIT),
+                c.spec("plant status @limit"),
             ),
             "operation-show": (
                 "show one labour operation",
                 lambda db, a: (labour_operations.get_operation(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "operation-retire": (
                 "retire a labour operation",
@@ -140,7 +140,7 @@ def _register_timestudy(groups: SubParsers) -> None:
                     labour_operations.retire_operation(db, c.actor_from(a), a.code),
                     0,
                 ),
-                ("code",),
+                c.spec("=code"),
             ),
             "study-create": (
                 "open a time study on an operation",
@@ -158,48 +158,37 @@ def _register_timestudy(groups: SubParsers) -> None:
             "observe": (
                 "add one reading (--seconds 12.5 or --milli-minutes)",
                 _study_observe,
-                (
-                    "code",
-                    "--seconds",
-                    int_arg("--milli-minutes", 0),
-                    int_arg("--rating-bps", 0),
-                    "--notes",
-                ),
+                c.spec("=code seconds milli-minutes:int=0 rating-bps:int=0 notes"),
             ),
             "observe-many": (
                 "add readings as comma-separated seconds",
                 _study_observe_many,
-                ("code", req("--seconds")),
+                c.spec("=code seconds!"),
             ),
             "exclude": (
                 "exclude one reading with a reason (--reinstate undoes)",
                 _study_exclude,
-                ("code", int_arg("--sequence"), "--reason", flag("--reinstate")),
+                c.spec("=code sequence:int! reason reinstate:flag"),
             ),
             "analyse": (
                 "standard and sample verdict (exit 1 on exclusions/thin sample)",
                 _study_analyse,
-                ("code", int_arg("--confidence", 95), int_arg("--precision-bps", 500)),
+                c.spec("=code confidence:int=95 precision-bps:int=500"),
             ),
             "finalise": (
                 "publish the study standard onto its operation",
                 _study_finalise,
-                ("code", int_arg("--min-observations", 5), flag("--force")),
+                c.spec("=code min-observations:int=5 force:flag"),
             ),
             "history": (
                 "standard history of one operation",
                 lambda db, a: (time_study_analysis.standard_history(db, a.code, a.limit), 0),
-                ("code", LIMIT),
+                c.spec("=code @limit"),
             ),
             "efficiency": (
                 "earned minutes and efficiency for a shift's output (exit 1 below 100%)",
                 _efficiency,
-                (
-                    "code",
-                    int_arg("--units"),
-                    int_arg("--actual-minutes"),
-                    int_arg("--hourly-rate-cents", 0),
-                ),
+                c.spec("=code units:int! actual-minutes:int! hourly-rate-cents:int=0"),
             ),
         },
     )
@@ -260,30 +249,17 @@ def _register_linebalance(groups: SubParsers) -> None:
             "study-create": (
                 "open a line-balance study",
                 _line_create,
-                (
-                    req("--code"),
-                    req("--name"),
-                    int_arg("--available-minutes"),
-                    int_arg("--demand-units"),
-                    "--plant",
-                ),
+                c.spec("code! name! available-minutes:int! demand-units:int! plant"),
             ),
             "task-add": (
                 "add a task (time direct or from a labour operation)",
                 _line_task_add,
-                (
-                    "code",
-                    req("--task"),
-                    req("--name"),
-                    int_arg("--milli-minutes", 0),
-                    "--predecessors",
-                    "--operation",
-                ),
+                c.spec("=code task! name! milli-minutes:int=0 predecessors operation"),
             ),
             "tasks": (
                 "list a study's tasks",
                 lambda db, a: (line_balance_studies.list_tasks(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "balance": (
                 "assign tasks to stations (exit 1 on overload or low efficiency)",
@@ -293,12 +269,12 @@ def _register_linebalance(groups: SubParsers) -> None:
             "assignments": (
                 "persisted station assignment",
                 lambda db, a: (line_balance_studies.list_assignments(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "what-if": (
                 "balance quality across demand levels (exit 1 when infeasible)",
                 _line_what_if,
-                ("code", req("--demands")),
+                c.spec("=code demands!"),
             ),
         },
     )

@@ -164,18 +164,15 @@ def register(groups: SubParsers) -> None:
             "rescore": (
                 "rescore a risk",
                 _risk_rescore,
-                (
-                    "code",
-                    int_arg("--inherent-likelihood"),
-                    int_arg("--inherent-impact"),
-                    int_arg("--residual-likelihood"),
-                    int_arg("--residual-impact"),
+                c.spec(
+                    "=code inherent-likelihood:int! inherent-impact:int!",
+                    "residual-likelihood:int! residual-impact:int!",
                 ),
             ),
             "status": (
                 "move a risk to a status (open/monitoring/accepted/closed)",
                 c.arg_status_extra_handler(risk_register.set_risk_status, "on"),
-                ("code", req("--status"), "--on"),
+                c.spec("=code status! on"),
             ),
             "appetite": (
                 "list category appetite, or set it with --category/--max-residual-score",
@@ -197,50 +194,47 @@ def register(groups: SubParsers) -> None:
                     "--test-due-on",
                 ),
             ),
-            "controls": ("list risk controls", _risk_controls, ("--risk", "--status", LIMIT)),
+            "controls": ("list risk controls", _risk_controls, c.spec("risk status @limit")),
             "control-test": (
                 "record a control test (exit 1 on fail)",
                 _risk_control_test,
-                ("code", req("--result"), req("--tested-on"), "--next-test-due-on"),
+                c.spec("=code result! tested-on! next-test-due-on"),
             ),
             "control-retire": (
                 "retire a control",
                 lambda db, a: (risk_controls.retire_control(db, c.actor_from(a), a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "review": (
                 "record a risk review and move its due date",
                 _risk_review,
-                (
-                    req("--code"),
-                    req("--risk"),
-                    req("--reviewed-on"),
-                    req("--outcome"),
-                    req("--next-review-on"),
-                    "--notes",
-                ),
+                c.spec("code! risk! reviewed-on! outcome! next-review-on! notes"),
             ),
-            "reviews": ("list risk reviews", _risk_reviews, ("--risk", LIMIT)),
+            "reviews": ("list risk reviews", _risk_reviews, c.spec("risk @limit")),
             "heatmap": (
                 "residual heat map (exit 1 when extreme risks exist)",
                 _risk_heatmap,
-                ("--category",),
+                c.spec("category"),
             ),
-            "breaches": ("risks breaching category appetite (exit 1 when any)", _risk_breaches, ()),
+            "breaches": (
+                "risks breaching category appetite (exit 1 when any)",
+                _risk_breaches,
+                c.spec(),
+            ),
             "currency": (
                 "risks due for review (exit 1 when any overdue)",
                 _risk_currency,
-                ("--as-of", int_arg("--within-days", 30)),
+                c.spec("as-of within-days:int=30"),
             ),
             "summary": (
                 "per-category risk summary (exit 1 when a category breaches)",
                 _risk_summary,
-                (),
+                c.spec(),
             ),
             "control-health": (
                 "control coverage and problem controls (exit 1 on problems)",
                 _risk_control_health,
-                ("--as-of",),
+                c.spec("as-of"),
             ),
         },
     )

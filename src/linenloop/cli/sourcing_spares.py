@@ -87,37 +87,37 @@ def _register_spares(groups: SubParsers) -> None:
                     "--notes",
                 ),
             ),
-            "show": ("show one spare profile", _spare_show, (req("--consumable"),)),
+            "show": ("show one spare profile", _spare_show, c.spec("consumable!")),
             "matrix": (
                 "VED x ABC matrix with cell policies",
                 _spare_matrix,
-                ("--as-of",),
+                c.spec("as-of"),
             ),
             "recommend": (
                 "service-level min/max for one spare"
                 " (exit 1 when stock is below the recommended min)",
                 _spare_recommend,
-                (req("--consumable"), "--as-of", int_arg("--window-days", 365)),
+                c.spec("consumable! as-of window-days:int=365"),
             ),
             "apply": (
                 "write the recommended band to profile and consumable",
                 _spare_apply,
-                (req("--consumable"), "--as-of", int_arg("--window-days", 365)),
+                c.spec("consumable! as-of window-days:int=365"),
             ),
             "optimise": (
                 "holding vs stockout cost, current vs recommended (exit 1 when a saving exists)",
                 _spare_optimise,
-                ("--as-of", int_arg("--window-days", 365)),
+                c.spec("as-of window-days:int=365"),
             ),
             "unprofiled": (
                 "spare parts without a profile (exit 1 when any)",
                 _spare_unprofiled,
-                (),
+                c.spec(),
             ),
             "suggest-cost": (
                 "cheapest-offer unit cost for a new profile",
                 _spare_suggest_cost,
-                (req("--consumable"),),
+                c.spec("consumable!"),
             ),
         },
     )

@@ -101,7 +101,7 @@ def _register_invoices(groups: SubParsers) -> None:
             "match": (
                 "three-way match (exit 1 when disputed)",
                 _invoice_match,
-                ("code", int_arg("--price-tolerance-bps", 100)),
+                c.spec("=code price-tolerance-bps:int=100"),
             ),
             "pay": (
                 "pay an approved invoice",
@@ -115,7 +115,7 @@ def _register_invoices(groups: SubParsers) -> None:
                     dft("--reference", ""),
                 ),
             ),
-            "ageing": ("payables ageing buckets", _payables_ageing, (req("--as-of"),)),
+            "ageing": ("payables ageing buckets", _payables_ageing, c.spec("as-of!")),
         },
     )
     c.list_leaf(g, "list supplier invoices", _invoices_list, "--status", "--supplier")
@@ -146,15 +146,15 @@ def _register_reports(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "price-variance": ("catalogue vs last ordered price", _price_variance, ()),
-            "lead-time": ("promised vs actual delivery days", _lead_time, ()),
-            "commitments": ("value ordered but not yet received", _commitments, ()),
+            "price-variance": ("catalogue vs last ordered price", _price_variance, c.spec()),
+            "lead-time": ("promised vs actual delivery days", _lead_time, c.spec()),
+            "commitments": ("value ordered but not yet received", _commitments, c.spec()),
             "storage-audit": (
                 "incompatible chemicals sharing a location (exit 1 when any)",
                 _storage_audit,
-                ("--plant",),
+                c.spec("plant"),
             ),
-            "hazard-summary": ("stock per hazard class", _hazard_summary, ()),
+            "hazard-summary": ("stock per hazard class", _hazard_summary, c.spec()),
         },
     )
     c.period_leaf(
