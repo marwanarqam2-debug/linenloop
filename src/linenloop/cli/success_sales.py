@@ -38,24 +38,24 @@ def _register_whitespace(groups: SubParsers) -> None:
             "gaps": (
                 "service gaps for one customer (exit 1 when gaps exist)",
                 _gaps,
-                (req("--customer"), int_arg("--min-adoption-bps", 3000)),
+                c.spec("customer! min-adoption-bps:int=3000"),
             ),
             "matrix": (
                 "customers x categories whitespace matrix",
                 lambda db, a: (whitespace.whitespace_matrix(db, a.kind, a.min_adoption_bps), 0),
-                ("--kind", int_arg("--min-adoption-bps", 3000)),
+                c.spec("kind min-adoption-bps:int=3000"),
             ),
             "adoption": (
                 "category adoption across active customers",
                 lambda db, a: (whitespace.category_adoption(db, a.kind), 0),
-                ("--kind",),
+                c.spec("kind"),
             ),
             "opportunities": (
                 "ranked gaps across customers (exit 1 when any)",
                 lambda db, a: c.negative(
                     whitespace.top_opportunities(db, a.kind, a.limit, a.min_adoption_bps)
                 ),
-                ("--kind", int_arg("--limit", 20), int_arg("--min-adoption-bps", 3000)),
+                c.spec("kind limit:int=20 min-adoption-bps:int=3000"),
             ),
         },
     )
@@ -97,12 +97,12 @@ def _register_qbr(groups: SubParsers) -> None:
             "show": (
                 "show a stored QBR pack with its content",
                 lambda db, a: (qbr_packs.get_pack(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "list": (
                 "list stored QBR packs",
                 lambda db, a: (qbr_packs.list_packs(db, a.customer, a.quarter, a.limit), 0),
-                ("--customer", "--quarter", LIMIT),
+                c.spec("customer quarter @limit"),
             ),
         },
     )
@@ -178,12 +178,12 @@ def _register_reference(groups: SubParsers) -> None:
             "show": (
                 "show a reference with usage counts",
                 lambda db, a: (references.get_reference(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "list": (
                 "list reference customers",
                 lambda db, a: (references.list_references(db, a.consent, a.status, a.limit), 0),
-                ("--consent", "--status", LIMIT),
+                c.spec("consent status @limit"),
             ),
             "consent": (
                 "move consent status",
@@ -193,38 +193,34 @@ def _register_reference(groups: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--status"), "--consent-on", "--consent-expires"),
+                c.spec("=code status! consent-on consent-expires"),
             ),
             "pause": (
                 "pause a reference",
                 c.status_handler(references.set_reference_status, "paused"),
-                ("code",),
+                c.spec("=code"),
             ),
             "resume": (
                 "resume a reference",
                 c.status_handler(references.set_reference_status, "active"),
-                ("code",),
+                c.spec("=code"),
             ),
             "eligibility": (
                 "can this reference host a visit (exit 1 when not)",
                 _eligibility,
-                ("code", "--on"),
+                c.spec("=code on"),
             ),
             "fatigue": (
                 "fatigue and consent-expiry report (exit 1 when flagged)",
                 lambda db, a: c.negative(references.fatigue_report(db, a.as_of, a.within_days)),
-                ("--as-of", int_arg("--within-days", 60)),
+                c.spec("as-of within-days:int=60"),
             ),
             "visit-request": (
                 "request a site visit (consent + fatigue checked)",
                 _visit_request,
-                (
-                    req("--code"),
-                    req("--reference"),
-                    "--requested-on",
-                    "--prospect-customer",
-                    "--prospect-name",
-                    int_arg("--visitors", 1),
+                c.spec(
+                    "code! reference! requested-on prospect-customer prospect-name",
+                    "visitors:int=1",
                 ),
             ),
             "visit-schedule": (
@@ -233,37 +229,37 @@ def _register_reference(groups: SubParsers) -> None:
                     reference_visits.schedule_visit(db, c.actor_from(a), a.code, a.on),
                     0,
                 ),
-                ("code", req("--on")),
+                c.spec("=code on!"),
             ),
             "visit-complete": (
                 "complete a visit with feedback and outcome",
                 _visit_complete,
-                ("code", int_arg("--feedback-score", 0), "--feedback", "--outcome", "--on"),
+                c.spec("=code feedback-score:int=0 feedback outcome on"),
             ),
             "visit-cancel": (
                 "cancel a visit",
                 c.status_handler(reference_visits.set_visit_status, "cancelled"),
-                ("code",),
+                c.spec("=code"),
             ),
             "visit-decline": (
                 "decline a visit request",
                 c.status_handler(reference_visits.set_visit_status, "declined"),
-                ("code",),
+                c.spec("=code"),
             ),
             "visit-show": (
                 "show a visit",
                 lambda db, a: (reference_visits.get_visit(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "visit-list": (
                 "list visits",
                 lambda db, a: (reference_visits.list_visits(db, a.reference, a.status, a.limit), 0),
-                ("--reference", "--status", LIMIT),
+                c.spec("reference status @limit"),
             ),
             "feedback": (
                 "feedback summary per reference",
                 lambda db, a: (reference_visits.feedback_summary(db, a.reference), 0),
-                ("--reference",),
+                c.spec("reference"),
             ),
         },
     )

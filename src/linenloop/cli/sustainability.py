@@ -54,24 +54,24 @@ def _register_sustain(groups: SubParsers) -> None:
             "factor-set": (
                 "set an emission factor (grams CO2e per unit)",
                 _factor_set,
-                (req("--kind"), int_arg("--grams"), req("--effective-from"), req("--source")),
+                c.spec("kind! grams:int! effective-from! source!"),
             ),
-            "factors": ("list emission factors", _factors, ()),
+            "factors": ("list emission factors", _factors, c.spec()),
             "intensity": (
                 "water/energy/carbon per kg by plant and programme",
                 _intensity,
-                (*PERIOD, "--plant"),
+                c.spec("@period plant"),
             ),
             "target-set": (
                 "set an intensity target",
                 _target_set,
-                (req("--code"), req("--metric"), int_arg("--target-milli"), *PERIOD, "--plant"),
+                c.spec("code! metric! target-milli:int! @period plant"),
             ),
-            "targets": ("list intensity targets", _targets, ()),
+            "targets": ("list intensity targets", _targets, c.spec()),
             "target-progress": (
                 "actual versus target (exit 1 when missed)",
                 _target_progress,
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )
@@ -126,7 +126,7 @@ def _register_textile(groups: SubParsers) -> None:
             "mass-balance": (
                 "in versus out plus remaining (exit 1 on variance)",
                 _mass_balance,
-                ("--item",),
+                c.spec("item"),
             ),
         },
     )
@@ -189,8 +189,8 @@ def _register_wearers(groups: SubParsers) -> None:
                     dft("--department", ""),
                 ),
             ),
-            "show": ("show a wearer with fitting profile", _wearer_show, ("code",)),
-            "left": ("mark a wearer as left", _wearer_left, ("code",)),
+            "show": ("show a wearer with fitting profile", _wearer_show, c.spec("=code")),
+            "left": ("mark a wearer as left", _wearer_left, c.spec("=code")),
             "fitting": (
                 "set a fitting profile entry",
                 _fitting_set,
@@ -216,8 +216,8 @@ def _register_wearers(groups: SubParsers) -> None:
                     dft("--reason", ""),
                 ),
             ),
-            "exchanges": ("size exchange history", _exchange_history, ("code",)),
-            "size-demand": ("sets required by item and size", _size_demand, ("--customer",)),
+            "exchanges": ("size exchange history", _exchange_history, c.spec("=code")),
+            "size-demand": ("sets required by item and size", _size_demand, c.spec("customer")),
         },
     )
     c.list_leaf(g, "list wearers", _wearers_list, "--customer", "--status")
@@ -261,31 +261,26 @@ def _register_rooms(groups: SubParsers) -> None:
             "add": (
                 "add a room type",
                 _room_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--name"),
-                    int_arg("--rooms"),
-                    "--site",
-                    int_arg("--occupancy-bps", 10000),
-                    int_arg("--par-sets-milli", 3000),
+                c.spec(
+                    "code! customer! name! rooms:int! site occupancy-bps:int=10000",
+                    "par-sets-milli:int=3000",
                 ),
             ),
-            "show": ("show a room type with its lines", _room_show, ("code",)),
+            "show": ("show a room type with its lines", _room_show, c.spec("=code")),
             "line": (
                 "set pieces per room for an item",
                 _room_line,
-                ("code", req("--item"), int_arg("--pieces-per-room-milli")),
+                c.spec("=code item! pieces-per-room-milli:int!"),
             ),
             "par-model": (
                 "required versus contract par (exit 1 when under par)",
                 _par_model,
-                (req("--customer"),),
+                c.spec("customer!"),
             ),
             "scenario": (
                 "required par at a given occupancy",
                 _par_scenario,
-                (req("--customer"), int_arg("--occupancy-bps")),
+                c.spec("customer! occupancy-bps:int!"),
             ),
         },
     )

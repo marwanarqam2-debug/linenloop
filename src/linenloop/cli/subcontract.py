@@ -114,7 +114,7 @@ def register(groups: SubParsers) -> None:
                     "--effective-to",
                 ),
             ),
-            "rates": ("list a carrier's rates", _carrier_rates, (req("--carrier"),)),
+            "rates": ("list a carrier's rates", _carrier_rates, c.spec("carrier!")),
             "quote": (
                 "quote work at the rate in force",
                 _carrier_quote,
@@ -123,48 +123,41 @@ def register(groups: SubParsers) -> None:
             "assign": (
                 "assign work to a carrier",
                 _carrier_assign,
-                (
-                    req("--code"),
-                    req("--carrier"),
-                    req("--assigned-on"),
-                    int_arg("--quoted-cents"),
-                    "--route",
-                    "--delivery",
-                ),
+                c.spec("code! carrier! assigned-on! quoted-cents:int! route delivery"),
             ),
             "assignment": (
                 "show one assignment",
                 lambda db, a: (carrier_assignments.get_assignment(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "assignments": (
                 "list assignments",
                 _carrier_assignments,
-                ("--carrier", "--status", LIMIT),
+                c.spec("carrier status @limit"),
             ),
             "complete": (
                 "complete at actual amount",
                 _carrier_complete,
-                ("code", int_arg("--actual-cents"), "--completed-on"),
+                c.spec("=code actual-cents:int! completed-on"),
             ),
             "invoice": (
                 "record a carrier invoice reference",
                 _carrier_invoice,
-                ("code", req("--reference")),
+                c.spec("=code reference!"),
             ),
-            "pay": ("mark an assignment paid", _carrier_pay, ("code", req("--paid-on"))),
+            "pay": ("mark an assignment paid", _carrier_pay, c.spec("=code paid-on!")),
             "cancel": (
                 "cancel an open assignment",
                 lambda db, a: (
                     carrier_assignments.cancel_assignment(db, c.actor_from(a), a.code),
                     0,
                 ),
-                ("code",),
+                c.spec("=code"),
             ),
             "settlement": (
                 "settlement (exit 1 while unpaid)",
                 _carrier_settlement,
-                (*PERIOD, "--carrier"),
+                c.spec("@period carrier"),
             ),
         },
     )

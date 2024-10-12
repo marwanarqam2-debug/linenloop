@@ -57,60 +57,55 @@ def _register_health(groups: SubParsers) -> None:
             "config-add": (
                 "add a weighted health config (bps, sums to 10000)",
                 _config_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    int_arg("--otif"),
-                    int_arg("--complaints"),
-                    int_arg("--payment"),
-                    int_arg("--usage"),
-                    int_arg("--engagement"),
+                c.spec(
+                    "code! name! otif:int! complaints:int! payment:int! usage:int!",
+                    "engagement:int!",
                 ),
             ),
             "config-show": (
                 "show a health config",
                 lambda db, a: (health_scores.get_config(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "config-list": (
                 "list health configs",
                 lambda db, a: (health_scores.list_configs(db, a.status, a.limit), 0),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "config-retire": (
                 "retire a health config",
                 c.code_handler(health_scores.retire_config),
-                ("code",),
+                c.spec("=code"),
             ),
             "explain": (
                 "live score with components and facts (exit 1 below watch)",
                 _explain,
-                (req("--customer"), "--period-start", "--period-end", "--contract", "--config"),
+                c.spec("customer! period-start period-end contract config"),
             ),
             "snapshot": (
                 "freeze a health snapshot (exit 1 below watch)",
                 _snapshot,
-                (req("--code"), req("--customer"), *PERIOD, "--contract", "--config"),
+                c.spec("code! customer! @period contract config"),
             ),
             "show": (
                 "show a health snapshot",
                 lambda db, a: (health_history.get_snapshot(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "list": (
                 "list health snapshots",
                 lambda db, a: (health_history.list_snapshots(db, a.customer, a.band, a.limit), 0),
-                ("--customer", "--band", LIMIT),
+                c.spec("customer band @limit"),
             ),
             "trend": (
                 "snapshot trend for a customer (exit 1 when declining)",
                 _trend,
-                (req("--customer"), "--contract", int_arg("--limit", 12)),
+                c.spec("customer! contract limit:int=12"),
             ),
             "fleet": (
                 "latest snapshot per customer, worst first",
                 _fleet,
-                ("--band", flag("--below-watch")),
+                c.spec("band below-watch:flag"),
             ),
         },
     )
@@ -150,22 +145,22 @@ def _register_churn(groups: SubParsers) -> None:
             "rules": (
                 "the published churn rule table",
                 lambda db, a: (churn.rule_catalogue(), 0),
-                (),
+                c.spec(),
             ),
             "assess": (
                 "assess a customer; --code stores it (exit 1 high/critical)",
                 _churn_assess,
-                (req("--customer"), "--code", "--as-of"),
+                c.spec("customer! code as-of"),
             ),
             "show": (
                 "show a stored churn assessment",
                 lambda db, a: (churn.get_assessment(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "list": (
                 "list churn assessments",
                 lambda db, a: (churn.list_assessments(db, a.customer, a.band, a.limit), 0),
-                ("--customer", "--band", LIMIT),
+                c.spec("customer band @limit"),
             ),
             "watchlist": (
                 "latest assessment per customer at/above a band (exit 1 when any)",
@@ -175,12 +170,12 @@ def _register_churn(groups: SubParsers) -> None:
             "assess-all": (
                 "assess every customer, storing each (exit 1 on high/critical)",
                 _assess_all,
-                (req("--code-prefix"), "--as-of"),
+                c.spec("code-prefix! as-of"),
             ),
             "movement": (
                 "risk movement since the previous assessment (exit 1 on risers)",
                 _movement,
-                ("--customer",),
+                c.spec("customer"),
             ),
         },
     )
