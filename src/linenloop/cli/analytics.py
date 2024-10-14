@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 
 
 def _float_arg(name: str, default: float) -> c.ArgSpec:
@@ -50,12 +49,9 @@ def _register_cohort(groups: SubParsers) -> None:
             "run": (
                 "compute and persist a cohort matrix",
                 _cohort_run,
-                (
-                    req("--code"),
-                    dft("--granularity", "month"),
-                    dft("--basis", "first_contract"),
-                    "--as-of",
-                    int_arg("--max-age", 24),
+                c.spec(
+                    "code! granularity:default=month basis:default=first_contract",
+                    "as-of max-age:int=24",
                 ),
             ),
             "show": (

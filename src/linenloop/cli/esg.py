@@ -23,8 +23,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 df, sc, inv, rp, ev = (esg_definitions, esg_scopes, esg_inventory, esg_reports, esg_evidence)
 
 

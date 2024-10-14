@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 
 
 def _float_arg(name: str, default: float) -> c.ArgSpec:
@@ -71,7 +70,7 @@ def _register_predict(groups: SubParsers) -> None:
             "dataset": (
                 "labelled dataset summary for a target and as-of date",
                 _predict_dataset,
-                (req("--as-of"), dft("--target", "churn")),
+                c.spec("as-of! target:default=churn"),
             ),
             "train": (
                 "train and persist a model run",

@@ -29,8 +29,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 STATUS = "--status"
 call = c.call_handler
 
@@ -185,7 +183,7 @@ def register(groups: SubParsers) -> None:
             "institution-list": (
                 "list institutions",
                 _institution_list,
-                (STATUS, "--kind", LIMIT),
+                c.spec("status kind @limit"),
             ),
             "institution-status": (
                 "suspend, reactivate or close an institution",
@@ -213,21 +211,15 @@ def register(groups: SubParsers) -> None:
             "person-add": (
                 "register a resident, pupil or student code",
                 _person_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--kind"),
-                    dft("--house", ""),
-                    dft("--room", ""),
-                    req("--billing-mode"),
-                    int_arg("--split-bps"),
-                    req("--joined-on"),
+                c.spec(
+                    "code! institution! kind! house:default= room:default=",
+                    "billing-mode! split-bps:int! joined-on!",
                 ),
             ),
             "person-list": (
                 "list people",
                 _person_list,
-                ("--institution", STATUS, LIMIT),
+                c.spec("institution status @limit"),
             ),
             "person-show": (
                 "show one person",
@@ -247,25 +239,17 @@ def register(groups: SubParsers) -> None:
             "bag-list": (
                 "list bags",
                 _bag_list,
-                ("--person", STATUS, LIMIT),
+                c.spec("person status @limit"),
             ),
             "garment-add": (
                 "register a named, label-coded garment",
                 _garment_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    dft("--bag", ""),
-                    dft("--item", ""),
-                    req("--category"),
-                    req("--label"),
-                    req("--replacement"),
-                ),
+                c.spec("code! person! bag:default= item:default= category! label!", "replacement!"),
             ),
             "garment-list": (
                 "list named garments",
                 _garment_list,
-                ("--person", STATUS, LIMIT),
+                c.spec("person status @limit"),
             ),
             "garment-status": (
                 "move a garment through its states",
@@ -275,17 +259,10 @@ def register(groups: SubParsers) -> None:
             "collection-add": (
                 "take in one collection under its segregation rule",
                 _collection_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    dft("--person", ""),
-                    dft("--bag", ""),
-                    req("--segregation"),
-                    int_arg("--pieces"),
-                    int_arg("--weight-grams"),
-                    int_arg("--double-bagged"),
-                    req("--collected-on"),
-                    req("--due-on"),
+                c.spec(
+                    "code! institution! person:default= bag:default= segregation!",
+                    "pieces:int! weight-grams:int! double-bagged:int! collected-on!",
+                    "due-on!",
                 ),
             ),
             "collection-show": (
@@ -296,12 +273,7 @@ def register(groups: SubParsers) -> None:
             "collection-list": (
                 "list collections; --overdue-as-of exits 1 when any are overdue",
                 _collection_list,
-                (
-                    "--institution",
-                    STATUS,
-                    "--overdue-as-of",
-                    LIMIT,
-                ),
+                c.spec("institution status overdue-as-of @limit"),
             ),
             "collection-status": (
                 "move a collection through its states",
@@ -311,31 +283,20 @@ def register(groups: SubParsers) -> None:
             "collection-item-add": (
                 "name a garment or category inside a collection",
                 _collection_item_add,
-                (
-                    req("--collection"),
-                    dft("--garment", ""),
-                    req("--category"),
-                    int_arg("--quantity"),
-                    req("--segregation"),
-                ),
+                c.spec("collection! garment:default= category! quantity:int!", "segregation!"),
             ),
             "collector-add": (
                 "authorise a collector for a person or institution",
                 _collector_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    dft("--person", ""),
-                    req("--collector-ref"),
-                    req("--relationship"),
-                    req("--valid-from"),
-                    req("--valid-to"),
+                c.spec(
+                    "code! institution! person:default= collector-ref! relationship!",
+                    "valid-from! valid-to!",
                 ),
             ),
             "collector-list": (
                 "list authorised collectors",
                 _collector_list,
-                ("--institution", STATUS, LIMIT),
+                c.spec("institution status @limit"),
             ),
             "collector-revoke": (
                 "revoke a collector authorisation",
@@ -345,25 +306,12 @@ def register(groups: SubParsers) -> None:
             "handover-add": (
                 "hand ready property to an authorised collector, witnessed",
                 _handover_add,
-                (
-                    req("--code"),
-                    req("--collection"),
-                    req("--collector"),
-                    dft("--witness", ""),
-                    int_arg("--pieces"),
-                    req("--on"),
-                ),
+                c.spec("code! collection! collector! witness:default= pieces:int! on!"),
             ),
             "access-record": (
                 "log access to a person's records with a reason",
                 _access_record,
-                (
-                    req("--institution"),
-                    dft("--person", ""),
-                    req("--action"),
-                    req("--reason"),
-                    req("--on"),
-                ),
+                c.spec("institution! person:default= action! reason! on!"),
             ),
             "access-list": (
                 "list the access log for an institution",

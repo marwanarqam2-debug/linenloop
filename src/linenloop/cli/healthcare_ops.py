@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flg = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 def _codes(text: str | None) -> list[str]:
@@ -86,7 +85,7 @@ def _register_procedures(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--pack-type"), int_arg("--quantity"), flg("--optional")),
+                c.spec("=code pack-type! quantity:int! optional:flag"),
             ),
             "procedure-list": (
                 "list procedure types and pack lists",
@@ -154,7 +153,7 @@ def _register_cases(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--at"), flg("--include-optional")),
+                c.spec("=code at! include-optional:flag"),
             ),
             "case-start": (
                 "start a case and issue its packs",
@@ -175,7 +174,7 @@ def _register_cases(group: SubParsers) -> None:
             "case-complete": (
                 "complete a case and price consumption",
                 _case_complete,
-                ("code", req("--completed-at"), dft("--unopened", "sterile"), "--wasted"),
+                c.spec("=code completed-at! unopened:default=sterile wasted"),
             ),
             "case-cancel": (
                 "cancel a case and release its packs",

@@ -17,7 +17,6 @@ from linenloop.documents_html import render_html
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -80,13 +79,7 @@ def _register_notify(groups: SubParsers) -> None:
             "template-add": (
                 "add a notification template",
                 _template_add,
-                (
-                    req("--code"),
-                    req("--event"),
-                    req("--subject"),
-                    req("--body"),
-                    dft("--channel", "email"),
-                ),
+                c.spec("code! event! subject! body! channel:default=email"),
             ),
             "templates": (
                 "list notification templates",
@@ -96,14 +89,9 @@ def _register_notify(groups: SubParsers) -> None:
             "rule-add": (
                 "bind an event to a template and contact role",
                 _rule_add,
-                (
-                    req("--code"),
-                    req("--event"),
-                    req("--template"),
-                    dft("--role", "operations"),
-                    "--channel",
-                    "--customer",
-                    int_arg("--lead-days", 0),
+                c.spec(
+                    "code! event! template! role:default=operations channel customer",
+                    "lead-days:int=0",
                 ),
             ),
             "rules": ("list notification rules", _rules, c.spec("event status @limit")),
@@ -156,19 +144,13 @@ def _register_documents(groups: SubParsers) -> None:
             "generate": (
                 "generate and store a document",
                 _document_generate,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--entity"),
-                    dft("--format", "text"),
-                    "--customer",
-                ),
+                c.spec("code! kind! entity! format:default=text customer"),
             ),
             "show": ("show a stored document with its content", _document_show, c.spec("=code")),
             "preview": (
                 "render a document without storing it",
                 _document_preview,
-                (req("--kind"), req("--entity"), dft("--format", "text"), "--customer"),
+                c.spec("kind! entity! format:default=text customer"),
             ),
         },
     )
@@ -316,18 +298,10 @@ def _register_cases(groups: SubParsers) -> None:
             "open": (
                 "open a complaint case",
                 _case_open,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--kind"),
-                    req("--subject"),
-                    dft("--severity", "minor"),
-                    dft("--description", ""),
-                    "--site",
-                    "--delivery",
-                    "--invoice",
-                    dft("--assignee", ""),
-                    "--opened-at",
+                c.spec(
+                    "code! customer! kind! subject! severity:default=minor",
+                    "description:default= site delivery invoice assignee:default=",
+                    "opened-at",
                 ),
             ),
             "assign": ("assign a case", _case_assign, c.spec("=code assignee!")),
@@ -339,12 +313,12 @@ def _register_cases(groups: SubParsers) -> None:
             "status": (
                 "move a case to a status",
                 c.arg_status_extra_handler(cases.set_case_status, "note"),
-                ("code", req("--status"), dft("--note", "")),
+                c.spec("=code status! note:default="),
             ),
             "resolve": (
                 "resolve a case with its root cause",
                 _case_resolve,
-                ("code", req("--resolution"), dft("--root-cause", ""), "--at"),
+                c.spec("=code resolution! root-cause:default= at"),
             ),
             "reopen": ("reopen a resolved case", _case_reopen, c.spec("=code reason!")),
             "events": ("case event history", _case_events, c.spec("=code")),

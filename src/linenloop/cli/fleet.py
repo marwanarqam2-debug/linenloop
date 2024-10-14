@@ -110,7 +110,7 @@ def _register_driver_hours(groups: SubParsers) -> None:
             "void": (
                 "void a recorded shift",
                 lambda db, a: (driver_hours.void_shift(db, c.actor_from(a), a.code, a.reason), 0),
-                ("code", dft("--reason", "")),
+                c.spec("=code reason:default="),
             ),
             "violations": (
                 "violations (exit 1 when any)",
@@ -180,20 +180,11 @@ def _register_pod(groups: SubParsers) -> None:
             "record": (
                 "record proof of delivery",
                 _pod_record,
-                (
-                    req("--code"),
-                    req("--delivery"),
-                    dft("--received-by", ""),
-                    req("--received-at"),
-                    dft("--signature", ""),
-                    dft("--method", "typed"),
-                    dft("--photo-ref", ""),
-                    dft("--photo-hash", ""),
-                    "--photo-taken-at",
-                    c.floating("--latitude"),
-                    c.floating("--longitude"),
-                    dft("--notes", ""),
-                    dft("--exception", "none"),
+                c.spec(
+                    "code! delivery! received-by:default= received-at!",
+                    "signature:default= method:default=typed photo-ref:default=",
+                    "photo-hash:default= photo-taken-at latitude:float",
+                    "longitude:float notes:default= exception:default=none",
                 ),
             ),
             "verify": (
@@ -260,13 +251,7 @@ def _register_reroute(groups: SubParsers) -> None:
             "report": (
                 "report a route exception",
                 _reroute_report,
-                (
-                    req("--code"),
-                    req("--route"),
-                    req("--kind"),
-                    req("--reported-at"),
-                    dft("--detail", ""),
-                ),
+                c.spec("code! route! kind! reported-at! detail:default="),
             ),
             "exceptions": (
                 "exceptions (exit 1 while open)",
@@ -276,7 +261,7 @@ def _register_reroute(groups: SubParsers) -> None:
             "resolve": (
                 "resolve a route exception",
                 _reroute_resolve,
-                ("code", dft("--resolution", ""), "--resolved-at"),
+                c.spec("=code resolution:default= resolved-at"),
             ),
             "plan": (
                 "plan reroute (exit 1 on misses)",

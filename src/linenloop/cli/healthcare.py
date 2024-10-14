@@ -25,9 +25,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flg = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 def _status_leaf(
     fn: Callable[[Database, str, str, str], object],
@@ -106,22 +103,11 @@ def _register_protocols(group: SubParsers) -> None:
             "protocol-create": (
                 "declare a ward linen protocol",
                 _protocol_create,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    "--site",
-                    req("--ward-type"),
-                    req("--name"),
-                    req("--program"),
-                    int_arg("--beds"),
-                    int_arg("--change-hours"),
-                    int_arg("--turnaround-hours"),
-                    req("--effective-from"),
-                    flg("--barrier"),
-                    flg("--sterile"),
-                    flg("--enhanced"),
-                    dft("--surcharge", "0"),
-                    int_arg("--audit-days", 30),
+                c.spec(
+                    "code! customer! site ward-type! name! program! beds:int!",
+                    "change-hours:int! turnaround-hours:int! effective-from!",
+                    "barrier:flag sterile:flag enhanced:flag surcharge:default=0",
+                    "audit-days:int=30",
                 ),
             ),
             "protocol-line": (
@@ -138,13 +124,7 @@ def _register_protocols(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    int_arg("--quantity-per-day"),
-                    int_arg("--min-stock"),
-                    flg("--sterile"),
-                ),
+                c.spec("=code item! quantity-per-day:int! min-stock:int! sterile:flag"),
             ),
             "protocol-list": (
                 "list ward protocols",
@@ -154,7 +134,7 @@ def _register_protocols(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("--customer", "--ward-type", "--status", flg("--enhanced"), LIMIT),
+                c.spec("customer ward-type status enhanced:flag @limit"),
             ),
             "protocol-show": (
                 "show a protocol and its requirements",

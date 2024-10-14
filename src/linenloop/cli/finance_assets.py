@@ -13,9 +13,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 def _asset_add(db: Database, a: Args) -> Result:
     return assets.register_asset(
@@ -69,19 +66,9 @@ def _register_assets(groups: SubParsers) -> None:
             "add": (
                 "register a fixed asset",
                 _asset_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--acquired-on"),
-                    req("--cost"),
-                    int_arg("--life-months"),
-                    "--residual",
-                    dft("--method", "straight_line"),
-                    "--machine",
-                    "--vehicle",
-                    "--plant",
-                    "--centre",
+                c.spec(
+                    "code! name! kind! acquired-on! cost! life-months:int! residual",
+                    "method:default=straight_line machine vehicle plant centre",
                 ),
             ),
             "show": ("show one asset", _asset_show, c.spec("=code")),
@@ -128,13 +115,7 @@ def _register_cashflow(groups: SubParsers) -> None:
             "run": (
                 "run and store a forecast (exit 1 if a week goes negative)",
                 _cashflow_run,
-                (
-                    req("--code"),
-                    req("--as-of"),
-                    int_arg("--weeks", 13),
-                    dft("--opening", "0"),
-                    c.flag("--include-deposits"),
-                ),
+                c.spec("code! as-of! weeks:int=13 opening:default=0", "include-deposits:flag"),
             ),
             "show": ("show a stored forecast", _cashflow_show, c.spec("=code")),
             "compare": (
@@ -191,7 +172,7 @@ def _register_periods(groups: SubParsers) -> None:
             "item-done": (
                 "sign off a checklist item",
                 _period_item_done,
-                ("code", req("--item"), dft("--note", "")),
+                c.spec("=code item! note:default="),
             ),
             "reopen": ("reopen a closed period", _period_reopen, c.spec("=code reason!")),
         },

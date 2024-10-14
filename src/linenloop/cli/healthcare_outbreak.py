@@ -14,9 +14,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flg = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 def _outbreak_declare(db: Database, a: Args) -> Result:
     return outbreaks.declare_outbreak(
@@ -119,14 +116,7 @@ def _register_outbreaks(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--kind"),
-                    req("--decision"),
-                    req("--at"),
-                    "--note",
-                    dft("--cost", "0"),
-                ),
+                c.spec("=code kind! decision! at! note cost:default=0"),
             ),
             "outbreak-advance": (
                 "contain, clear or close an outbreak",

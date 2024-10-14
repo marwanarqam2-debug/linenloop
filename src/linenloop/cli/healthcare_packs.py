@@ -20,9 +20,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flg = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 def _pack_codes(text: str) -> list[str]:
     codes = [part.strip() for part in text.split(",")]
@@ -134,7 +131,7 @@ def _register_packs(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--returned-at"), flg("--seal-intact")),
+                c.spec("=code returned-at! seal-intact:flag"),
             ),
             "pack-reprocess": (
                 "send a pack back through the wash",
@@ -189,15 +186,9 @@ def _register_cycles_recalls(group: SubParsers) -> None:
             "cycle-complete": (
                 "complete a sterilisation cycle",
                 _cycle_complete,
-                (
-                    "code",
-                    req("--finished-at"),
-                    int_arg("--temperature"),
-                    int_arg("--pressure"),
-                    int_arg("--duration"),
-                    req("--indicator"),
-                    dft("--cost", "0"),
-                    "--failure-reason",
+                c.spec(
+                    "=code finished-at! temperature:int! pressure:int! duration:int!",
+                    "indicator! cost:default=0 failure-reason",
                 ),
             ),
             "cycle-list": (

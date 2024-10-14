@@ -15,7 +15,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -126,7 +125,7 @@ def _register_gl(groups: SubParsers) -> None:
             "entry-add": (
                 "add a manual journal entry",
                 _entry_add,
-                (req("--code"), req("--date"), req("--lines"), dft("--memo", "")),
+                c.spec("code! date! lines! memo:default="),
             ),
             "entry-show": ("show one journal entry", _entry_show, c.spec("=code")),
             "entries": ("list journal entries", _entries, c.spec("status source-kind @limit")),
@@ -142,7 +141,7 @@ def _register_gl(groups: SubParsers) -> None:
             "export": (
                 "journal export for the external ledger",
                 _export,
-                (*PERIOD, dft("--format", "json")),
+                c.spec("@period format:default=json"),
             ),
         },
     )

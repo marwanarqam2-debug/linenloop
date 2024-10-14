@@ -104,7 +104,7 @@ def _register_reportdef(groups: SubParsers) -> None:
             "run": (
                 "run a saved report (exit 1 when truncated)",
                 _definition_run,
-                ("code", dft("--format", "csv"), "--output"),
+                c.spec("=code format:default=csv output"),
             ),
             "adhoc": (
                 "run an unsaved definition (exit 1 when truncated)",

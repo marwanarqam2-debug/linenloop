@@ -12,9 +12,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 # --- user ---------------------------------------------------------------
 
@@ -50,13 +47,7 @@ def _register_user(groups: SubParsers) -> None:
             "add": (
                 "create a user (password optional; unset means cannot log in)",
                 _user_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--email", ""),
-                    "--staff",
-                    "--password",
-                ),
+                c.spec("code! name! email:default= staff password"),
             ),
             "show": ("show one user (never any password material)", _user_show, c.spec("=code")),
             "passwd": (
@@ -134,7 +125,7 @@ def _register_role(groups: SubParsers) -> None:
             "add": (
                 "create a role",
                 _role_add,
-                (req("--code"), req("--name"), dft("--description", "")),
+                c.spec("code! name! description:default="),
             ),
             "show": ("show one role with its permissions", _role_show, c.spec("=code")),
             "grant": (
@@ -210,13 +201,7 @@ def _register_apikey(groups: SubParsers) -> None:
             "issue": (
                 "issue a key; plaintext is in this output only",
                 _key_issue,
-                (
-                    req("--code"),
-                    req("--user"),
-                    req("--name"),
-                    dft("--scopes", "read"),
-                    "--expires-on",
-                ),
+                c.spec("code! user! name! scopes:default=read expires-on"),
             ),
             "show": ("show one key (never the hash)", _key_show, c.spec("=code")),
             "rotate": (

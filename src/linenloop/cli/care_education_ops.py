@@ -27,8 +27,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 STATUS = "--status"
 call = c.call_handler
 
@@ -226,12 +224,12 @@ def register_ops(group: SubParsers) -> None:
             "credit-grant": (
                 "grant a period's credits, expiring above the rollover cap",
                 _credit_grant,
-                ("code", int_arg("--credits"), req("--on"), dft("--reference", "")),
+                c.spec("=code credits:int! on! reference:default="),
             ),
             "credit-use": (
                 "spend credits; insufficient balance refuses",
                 _credit_use,
-                ("code", int_arg("--credits"), req("--on"), dft("--reference", "")),
+                c.spec("=code credits:int! on! reference:default="),
             ),
             "credit-balance": (
                 "credit balance and unused-credit liability",
@@ -246,19 +244,13 @@ def register_ops(group: SubParsers) -> None:
             "locker-list": (
                 "list lockers",
                 _locker_list,
-                ("--institution", STATUS, LIMIT),
+                c.spec("institution status @limit"),
             ),
             "drop-add": (
                 "leave a bag in a locker, spending stated credits",
                 _drop_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--locker"),
-                    dft("--subscription", ""),
-                    int_arg("--credits"),
-                    req("--pickup-code"),
-                    req("--on"),
+                c.spec(
+                    "code! person! locker! subscription:default= credits:int!", "pickup-code! on!"
                 ),
             ),
             "drop-status": (
@@ -274,19 +266,12 @@ def register_ops(group: SubParsers) -> None:
             "drop-list": (
                 "list locker drops",
                 _drop_list,
-                ("--person", STATUS, LIMIT),
+                c.spec("person status @limit"),
             ),
             "lost-add": (
                 "log found property under the retention period",
                 _lost_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    dft("--person", ""),
-                    req("--category"),
-                    req("--description"),
-                    req("--found-on"),
-                ),
+                c.spec("code! institution! person:default= category! description!", "found-on!"),
             ),
             "lost-claim": (
                 "release held property to an authorised collector",
@@ -296,29 +281,18 @@ def register_ops(group: SubParsers) -> None:
             "lost-dispose": (
                 "dispose or donate after retention, witnessed",
                 _lost_dispose,
-                ("code", req("--method"), dft("--witness", ""), req("--on")),
+                c.spec("=code method! witness:default= on!"),
             ),
             "lost-list": (
                 "list lost property; --retention-due-as-of exits 1 when due",
                 _lost_list,
-                (
-                    "--institution",
-                    STATUS,
-                    "--retention-due-as-of",
-                    LIMIT,
-                ),
+                c.spec("institution status retention-due-as-of @limit"),
             ),
             "charge-add": (
                 "charge one person, split by their billing mode",
                 _charge_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--kind"),
-                    req("--amount"),
-                    req("--period-start"),
-                    req("--period-end"),
-                    dft("--reference", ""),
+                c.spec(
+                    "code! person! kind! amount! period-start! period-end!", "reference:default="
                 ),
             ),
             "charge-settle": (

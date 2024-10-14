@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg = c.required, c.integer
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 st, tg, au, di, ov = esg_statements, esg_targets, esg_assurance, esg_disclosure, esg_overview
 
 

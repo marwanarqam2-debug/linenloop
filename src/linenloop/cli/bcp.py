@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 # --- bcp ------------------------------------------------------------------
@@ -118,19 +117,10 @@ def register(groups: SubParsers) -> None:
             "add": (
                 "add a continuity plan with recovery objectives",
                 _bcp_add,
-                (
-                    req("--code"),
-                    req("--title"),
-                    req("--process"),
-                    int_arg("--rto-minutes"),
-                    req("--review-due-on"),
-                    "--plant",
-                    "--owner",
-                    int_arg("--rpo-minutes", 0),
-                    int_arg("--max-downtime-minutes", 0),
-                    dft("--version-label", "1"),
-                    "--activation-criteria",
-                    "--recovery-strategy",
+                c.spec(
+                    "code! title! process! rto-minutes:int! review-due-on! plant",
+                    "owner rpo-minutes:int=0 max-downtime-minutes:int=0",
+                    "version-label:default=1 activation-criteria recovery-strategy",
                 ),
             ),
             "status": (
@@ -146,15 +136,9 @@ def register(groups: SubParsers) -> None:
             "dependency-add": (
                 "add a plan dependency (plan dependencies are cycle-checked)",
                 _bcp_dependency_add,
-                (
-                    req("--code"),
-                    req("--plan"),
-                    req("--kind"),
-                    req("--name"),
-                    "--depends-on-plan",
-                    dft("--criticality", "important"),
-                    "--workaround",
-                    int_arg("--recovery-minutes", 0),
+                c.spec(
+                    "code! plan! kind! name! depends-on-plan",
+                    "criticality:default=important workaround recovery-minutes:int=0",
                 ),
             ),
             "dependencies": (

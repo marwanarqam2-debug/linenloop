@@ -12,7 +12,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -81,26 +80,20 @@ def _register_approval(groups: SubParsers) -> None:
             "request": (
                 "request approval for an entity",
                 _ap_request,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--entity"),
-                    int_arg("--amount-cents", -1),
-                    dft("--reason", ""),
-                    int_arg("--required-approvals", 0),
-                    "--expires-on",
-                    "--instance",
+                c.spec(
+                    "code! kind! entity! amount-cents:int=-1 reason:default=",
+                    "required-approvals:int=0 expires-on instance",
                 ),
             ),
             "decide": (
                 "approve or reject a request",
                 _ap_decide,
-                ("code", req("--decision"), dft("--note", ""), "--on-behalf-of"),
+                c.spec("=code decision! note:default= on-behalf-of"),
             ),
             "withdraw": (
                 "withdraw your own pending request",
                 _ap_withdraw,
-                ("code", dft("--reason", "")),
+                c.spec("=code reason:default="),
             ),
             "show": ("show a request with its decisions", _ap_show, c.spec("=code")),
             "inbox": (
@@ -161,13 +154,7 @@ def _register_sod(groups: SubParsers) -> None:
             "add": (
                 "add a SoD rule pairing two actions",
                 _sod_add,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--action-a"),
-                    req("--action-b"),
-                    dft("--severity", "block"),
-                ),
+                c.spec("code! kind! action-a! action-b! severity:default=block"),
             ),
             "retire": ("retire a SoD rule", _sod_retire, c.spec("=code")),
             "check": (

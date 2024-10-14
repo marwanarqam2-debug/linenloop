@@ -29,7 +29,6 @@ if TYPE_CHECKING:
 
 req, int_arg = c.required, c.integer
 LIMIT = c.LIMIT_ARG
-PERIOD = c.PERIOD_ARGS
 
 
 _audit_add = c.call_handler(

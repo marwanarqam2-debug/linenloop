@@ -90,12 +90,7 @@ def _register_webhook(groups: SubParsers) -> None:
             "enqueue": (
                 "fan an event out to matching subscriptions",
                 _webhook_enqueue,
-                (
-                    req("--event"),
-                    req("--entity"),
-                    dft("--payload", "{}"),
-                    req("--at"),
-                ),
+                c.spec("event! entity! payload:default={} at!"),
             ),
             "deliveries": (
                 "list deliveries",

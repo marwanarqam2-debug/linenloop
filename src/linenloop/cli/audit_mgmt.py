@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 # --- audit-mgmt -----------------------------------------------------------
@@ -139,18 +138,10 @@ def register(groups: SubParsers) -> None:
             "finding-add": (
                 "add a finding to an audit under way",
                 _finding_add,
-                (
-                    req("--code"),
-                    req("--audit"),
-                    req("--severity"),
-                    req("--title"),
-                    req("--due-on"),
-                    dft("--category", "operational"),
-                    "--description",
-                    "--recommendation",
-                    "--owner",
-                    "--action",
-                    "--repeat-of",
+                c.spec(
+                    "code! audit! severity! title! due-on!",
+                    "category:default=operational description recommendation owner",
+                    "action repeat-of",
                 ),
             ),
             "finding-show": (
