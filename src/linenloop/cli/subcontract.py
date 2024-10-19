@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
 _carrier_add = c.call_handler(
@@ -95,13 +94,7 @@ def register(groups: SubParsers) -> None:
             "add": (
                 "add a carrier",
                 _carrier_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--email", ""),
-                    dft("--phone", ""),
-                    int_arg("--payment-terms-days", 30),
-                ),
+                c.spec("code! name! email:default= phone:default=", "payment-terms-days:int=30"),
             ),
             "rate": (
                 "add an effective-dated rate",

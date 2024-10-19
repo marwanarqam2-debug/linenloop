@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 # --- backup ---------------------------------------------------------------
@@ -75,7 +74,7 @@ def _register_backup(groups: SubParsers) -> None:
             "register": (
                 "register a backup/export file with its fingerprint",
                 _backup_register,
-                (req("--code"), dft("--kind", "backup"), req("--path"), "--created-at"),
+                c.spec("code! kind:default=backup path! created-at"),
             ),
             "verify": (
                 "verify a registered backup (exit 1 on mismatch)",

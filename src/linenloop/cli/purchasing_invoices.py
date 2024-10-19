@@ -19,9 +19,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 def _parse_invoice_lines(text: str) -> dict[str, tuple[int, int]]:
     """``SKU=qty@price,SKU=qty@price`` with exact money parsing."""
@@ -88,15 +85,7 @@ def _register_invoices(groups: SubParsers) -> None:
             "record": (
                 "record a supplier invoice (lines as SKU=qty@price)",
                 _invoice_record,
-                (
-                    req("--code"),
-                    req("--supplier"),
-                    req("--number"),
-                    req("--issued"),
-                    req("--lines"),
-                    "--purchase-order",
-                    dft("--tax", "0"),
-                ),
+                c.spec("code! supplier! number! issued! lines! purchase-order", "tax:default=0"),
             ),
             "match": (
                 "three-way match (exit 1 when disputed)",
@@ -106,13 +95,9 @@ def _register_invoices(groups: SubParsers) -> None:
             "pay": (
                 "pay an approved invoice",
                 _invoice_pay,
-                (
-                    "code",
-                    req("--payment-code"),
-                    req("--amount"),
-                    req("--on"),
-                    dft("--method", "bank_transfer"),
-                    dft("--reference", ""),
+                c.spec(
+                    "=code payment-code! amount! on! method:default=bank_transfer",
+                    "reference:default=",
                 ),
             ),
             "ageing": ("payables ageing buckets", _payables_ageing, c.spec("as-of!")),

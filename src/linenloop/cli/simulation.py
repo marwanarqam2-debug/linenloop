@@ -263,32 +263,21 @@ def register(groups: SubParsers) -> None:
             "plant-run": (
                 "ad-hoc plant simulation (exit 1 on late/unfinished jobs)",
                 _plant_run,
-                (
-                    req("--plant"),
-                    int_arg("--days", 7),
-                    int_arg("--jobs-per-day", 20),
-                    int_arg("--load-grams", 50000),
-                    dft("--program", "standard"),
-                    int_arg("--seed", 1),
-                    int_arg("--poisson", 0),
-                    int_arg("--turnaround-minutes", 720),
-                    int_arg("--start-weekday", 0),
+                c.spec(
+                    "plant! days:int=7 jobs-per-day:int=20 load-grams:int=50000",
+                    "program:default=standard seed:int=1 poisson:int=0",
+                    "turnaround-minutes:int=720 start-weekday:int=0",
                 ),
             ),
             "capacity": (
                 "capacity what-if for a plant (exit 1 when no variant is feasible)",
                 _capacity,
-                (
-                    req("--plant"),
-                    int_arg("--demand-grams-per-day"),
-                    dft("--program", "standard"),
-                    int_arg("--shift-minutes", 0),
-                    int_arg("--machine-monthly-cost-cents", 0),
-                    int_arg("--operating-days", 26),
-                    int_arg("--outsource-cents-per-kg", 0),
-                    int_arg("--extension-cost-cents-per-hour", 0),
-                    int_arg("--max-unmet-bps", 0),
-                    int_arg("--target-utilisation-bps", 8500),
+                c.spec(
+                    "plant! demand-grams-per-day:int! program:default=standard",
+                    "shift-minutes:int=0 machine-monthly-cost-cents:int=0",
+                    "operating-days:int=26 outsource-cents-per-kg:int=0",
+                    "extension-cost-cents-per-hour:int=0 max-unmet-bps:int=0",
+                    "target-utilisation-bps:int=8500",
                 ),
             ),
             "contract": (
@@ -313,13 +302,9 @@ def register(groups: SubParsers) -> None:
             "montecarlo-demand": (
                 "Monte Carlo demand distribution",
                 _montecarlo_demand,
-                (
-                    int_arg("--mean-per-day"),
-                    int_arg("--stdev-per-day"),
-                    int_arg("--days", 30),
-                    int_arg("--trials", 2000),
-                    int_arg("--seed", 1),
-                    dft("--distribution", "normal"),
+                c.spec(
+                    "mean-per-day:int! stdev-per-day:int! days:int=30 trials:int=2000",
+                    "seed:int=1 distribution:default=normal",
                 ),
             ),
             "backtest": (

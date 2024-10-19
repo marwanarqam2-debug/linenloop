@@ -80,7 +80,7 @@ def _register_dq(groups: SubParsers) -> None:
             "quarantine": (
                 "list quarantined rows (exit 1 while open rows remain)",
                 _quarantine,
-                (dft("--status", "open"), "--table", LIMIT),
+                c.spec("status:default=open table @limit"),
             ),
             "decide": (
                 "accept or mark fixed a quarantine entry",
@@ -132,7 +132,7 @@ def _register_scd(groups: SubParsers) -> None:
             "capture": (
                 "snapshot tracked attributes into history",
                 _capture,
-                (dft("--kind", "all"), "--effective-on", dft("--source", "snapshot")),
+                c.spec("kind:default=all effective-on source:default=snapshot"),
             ),
             "as-of": (
                 "tracked value in force on a date (exit 1 when unknown)",
@@ -188,12 +188,12 @@ def _register_auditx(groups: SubParsers) -> None:
             "activity": (
                 "volume by actor, action or entity",
                 _activity,
-                (*PERIOD, dft("--group-by", "actor")),
+                c.spec("@period group-by:default=actor"),
             ),
             "volume": (
                 "daily or hourly volume, zero-filled",
                 _volume,
-                (*PERIOD, dft("--granularity", "daily")),
+                c.spec("@period granularity:default=daily"),
             ),
             "actors": (
                 "first/last seen and dormancy (exit 1 when any dormant)",

@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 # --- tunnel ---------------------------------------------------------------
@@ -121,13 +120,9 @@ def _register_tunnel(groups: SubParsers) -> None:
             "compartment-add": (
                 "add a compartment at a position",
                 _tunnel_compartment_add,
-                (
-                    "code",
-                    int_arg("--position"),
-                    req("--name"),
-                    dft("--kind", "mainwash"),
-                    int_arg("--min-dwell-seconds", 0),
-                    int_arg("--capacity-grams", 0),
+                c.spec(
+                    "=code position:int! name! kind:default=mainwash",
+                    "min-dwell-seconds:int=0 capacity-grams:int=0",
                 ),
             ),
             "compartments": (
@@ -168,13 +163,9 @@ def _register_tunnel(groups: SubParsers) -> None:
             "run-create": (
                 "plan a run of batches through the tunnel",
                 _tunnel_run_create,
-                (
-                    req("--code"),
-                    req("--tunnel"),
-                    dft("--program", "standard"),
-                    int_arg("--batch-grams"),
-                    "--batch-codes",
-                    int_arg("--batches", 0),
+                c.spec(
+                    "code! tunnel! program:default=standard batch-grams:int!",
+                    "batch-codes batches:int=0",
                 ),
             ),
             "run-advance": (
@@ -288,14 +279,10 @@ def _register_sequence(groups: SubParsers) -> None:
             "rule-set": (
                 "store one changeover matrix cell",
                 _sequence_rule_set,
-                (
-                    req("--from-program"),
-                    req("--to-program"),
-                    dft("--from-soil", "medium"),
-                    dft("--to-soil", "medium"),
-                    int_arg("--setup-minutes"),
-                    "--plant",
-                    flag("--rinse-required"),
+                c.spec(
+                    "from-program! to-program! from-soil:default=medium",
+                    "to-soil:default=medium setup-minutes:int! plant",
+                    "rinse-required:flag",
                 ),
             ),
             "rules": (
@@ -311,26 +298,15 @@ def _register_sequence(groups: SubParsers) -> None:
             "plan": (
                 "optimise jobs CODE:program:soil:minutes[:due] (exit 1 if late)",
                 _sequence_plan,
-                (
-                    req("--code"),
-                    req("--jobs"),
-                    "--plant",
-                    "--machine",
-                    "--start-program",
-                    dft("--start-soil", "medium"),
-                    int_arg("--tardiness-weight", 1),
+                c.spec(
+                    "code! jobs! plant machine start-program",
+                    "start-soil:default=medium tardiness-weight:int=1",
                 ),
             ),
             "plan-queue": (
                 "optimise the queued wash batches (exit 1 when jobs run late)",
                 _sequence_plan_queue,
-                (
-                    req("--code"),
-                    "--plant",
-                    "--machine",
-                    dft("--soil", "medium"),
-                    int_arg("--tardiness-weight", 1),
-                ),
+                c.spec("code! plant machine soil:default=medium tardiness-weight:int=1"),
             ),
             "compare": (
                 "optimised totals against the FIFO baseline (exit 1 when jobs run late)",

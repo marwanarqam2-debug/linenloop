@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 def _spare_profile(db: Database, a: Args) -> Result:

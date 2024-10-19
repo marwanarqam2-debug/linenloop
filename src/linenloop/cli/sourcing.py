@@ -13,9 +13,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 # --- purchplan --------------------------------------------------------------
 
@@ -205,15 +202,7 @@ def _register_rebate(groups: SubParsers) -> None:
             "add-contract": (
                 "add a draft supplier contract",
                 _contract_add,
-                (
-                    req("--code"),
-                    req("--supplier"),
-                    req("--title"),
-                    req("--starts"),
-                    req("--ends"),
-                    dft("--basis", "invoices"),
-                    "--notes",
-                ),
+                c.spec("code! supplier! title! starts! ends! basis:default=invoices", "notes"),
             ),
             "contracts": (
                 "list supplier contracts",

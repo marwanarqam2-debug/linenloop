@@ -18,8 +18,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-PERIOD = c.PERIOD_ARGS
 
 
 # --- timestudy ------------------------------------------------------------
@@ -116,13 +114,7 @@ def _register_timestudy(groups: SubParsers) -> None:
             "operation-add": (
                 "register a labour operation",
                 _operation_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    "--plant",
-                    dft("--unit", "piece"),
-                    int_arg("--standard-milli-minutes", 0),
-                ),
+                c.spec("code! name! plant unit:default=piece", "standard-milli-minutes:int=0"),
             ),
             "operations": (
                 "list labour operations",
@@ -145,14 +137,9 @@ def _register_timestudy(groups: SubParsers) -> None:
             "study-create": (
                 "open a time study on an operation",
                 _study_create,
-                (
-                    req("--code"),
-                    req("--operation"),
-                    "--staff",
-                    "--studied-on",
-                    int_arg("--rating-bps", 10000),
-                    int_arg("--allowance-bps", 1200),
-                    dft("--outlier-method", "iqr"),
+                c.spec(
+                    "code! operation! staff studied-on rating-bps:int=10000",
+                    "allowance-bps:int=1200 outlier-method:default=iqr",
                 ),
             ),
             "observe": (
@@ -264,7 +251,7 @@ def _register_linebalance(groups: SubParsers) -> None:
             "balance": (
                 "assign tasks to stations (exit 1 on overload or low efficiency)",
                 _line_balance,
-                ("code", dft("--method", "best"), int_arg("--min-efficiency-bps", 0)),
+                c.spec("=code method:default=best min-efficiency-bps:int=0"),
             ),
             "assignments": (
                 "persisted station assignment",

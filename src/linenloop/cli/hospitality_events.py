@@ -17,9 +17,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
-
 
 _event_create = c.call_handler(
     event_orders.create_event,
@@ -58,25 +55,11 @@ def register_into(group: SubParsers) -> None:
             "event-create": (
                 "create a draft banqueting event order",
                 _event_create,
-                (
-                    "code",
-                    req("--customer"),
-                    req("--site"),
-                    req("--plant"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--venue"),
-                    req("--starts-at"),
-                    req("--ends-at"),
-                    req("--setup-at"),
-                    req("--teardown-at"),
-                    int_arg("--guests"),
-                    "--package",
-                    "--contract",
-                    dft("--setup-fee", "0.00"),
-                    dft("--teardown-fee", "0.00"),
-                    dft("--damage-fee", "0.00"),
-                    dft("--base-price", "0.00"),
+                c.spec(
+                    "=code customer! site! plant! name! kind! venue! starts-at!",
+                    "ends-at! setup-at! teardown-at! guests:int! package contract",
+                    "setup-fee:default=0.00 teardown-fee:default=0.00",
+                    "damage-fee:default=0.00 base-price:default=0.00",
                 ),
             ),
             "event-line": (

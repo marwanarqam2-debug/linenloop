@@ -274,16 +274,10 @@ def _register_vehicle_service(groups: SubParsers) -> None:
             "record": (
                 "record a maintenance event",
                 _service_record,
-                (
-                    req("--code"),
-                    req("--vehicle"),
-                    req("--kind"),
-                    req("--performed-on"),
-                    int_arg("--odometer-km"),
-                    int_arg("--cost-cents", 0),
-                    int_arg("--downtime-hours", 0),
-                    dft("--provider", ""),
-                    dft("--notes", ""),
+                c.spec(
+                    "code! vehicle! kind! performed-on! odometer-km:int!",
+                    "cost-cents:int=0 downtime-hours:int=0 provider:default=",
+                    "notes:default=",
                 ),
             ),
             "due": (

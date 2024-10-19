@@ -25,9 +25,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-PERIOD = c.PERIOD_ARGS
-
 
 def _plan_advance(db: Database, a: Args) -> Result:
     actor = c.actor_from(a)

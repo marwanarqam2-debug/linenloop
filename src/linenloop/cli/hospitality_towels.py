@@ -18,9 +18,6 @@ from linenloop.errors import ValidationError
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-PERIOD = c.PERIOD_ARGS
-
 
 _programme_create = c.call_handler(
     towel_programmes.create_programme,

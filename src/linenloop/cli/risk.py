@@ -12,9 +12,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 # --- risk -----------------------------------------------------------------
 
@@ -142,23 +139,12 @@ def register(groups: SubParsers) -> None:
             "add": (
                 "add a scored risk (inherent and residual likelihood x impact)",
                 _risk_add,
-                (
-                    req("--code"),
-                    req("--title"),
-                    req("--category"),
-                    int_arg("--inherent-likelihood"),
-                    int_arg("--inherent-impact"),
-                    int_arg("--residual-likelihood"),
-                    int_arg("--residual-impact"),
-                    req("--identified-on"),
-                    req("--review-due-on"),
-                    "--owner",
-                    "--plant",
-                    "--incident",
-                    dft("--treatment", "mitigate"),
-                    "--description",
-                    "--cause",
-                    "--consequence",
+                c.spec(
+                    "code! title! category! inherent-likelihood:int!",
+                    "inherent-impact:int! residual-likelihood:int!",
+                    "residual-impact:int! identified-on! review-due-on! owner plant",
+                    "incident treatment:default=mitigate description cause",
+                    "consequence",
                 ),
             ),
             "rescore": (
@@ -182,16 +168,9 @@ def register(groups: SubParsers) -> None:
             "control-add": (
                 "link a control to a risk",
                 _risk_control_add,
-                (
-                    req("--code"),
-                    req("--risk"),
-                    req("--kind"),
-                    req("--description"),
-                    "--owner",
-                    "--action",
-                    int_arg("--effectiveness", 3),
-                    dft("--status", "planned"),
-                    "--test-due-on",
+                c.spec(
+                    "code! risk! kind! description! owner action effectiveness:int=3",
+                    "status:default=planned test-due-on",
                 ),
             ),
             "controls": ("list risk controls", _risk_controls, c.spec("risk status @limit")),

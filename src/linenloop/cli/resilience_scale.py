@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 _bench_list = c.call_handler(benchmarks.list_benchmarks)
@@ -110,12 +109,7 @@ def _register_loadfix(groups: SubParsers) -> None:
             "generate": (
                 "generate fixture data at a preset scale",
                 _loadfix_generate,
-                (
-                    req("--code"),
-                    dft("--scale", "small"),
-                    int_arg("--seed", 1),
-                    flag("--force"),
-                ),
+                c.spec("code! scale:default=small seed:int=1 force:flag"),
             ),
             "presets": ("list fixture scale presets", _loadfix_presets, c.spec()),
             "runs": ("list fixture generation runs", _loadfix_runs, c.spec("@limit")),

@@ -24,8 +24,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-PERIOD = c.PERIOD_ARGS
 
 
 def _owners(text: str | None) -> dict[str, str]:
@@ -129,14 +127,9 @@ def _register_onboard(groups: SubParsers) -> None:
             "task-add": (
                 "add a task to a template",
                 _template_task,
-                (
-                    req("--template"),
-                    int_arg("--seq"),
-                    req("--title"),
-                    dft("--owner-role", "success"),
-                    int_arg("--due-offset-days", 0),
-                    flag("--optional"),
-                    flag("--gate"),
+                c.spec(
+                    "template! seq:int! title! owner-role:default=success",
+                    "due-offset-days:int=0 optional:flag gate:flag",
                 ),
             ),
             "task-remove": (

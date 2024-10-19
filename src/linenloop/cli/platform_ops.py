@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 BASE = dft("--base", ".")
 
 
@@ -107,16 +106,9 @@ def _register_jobs(group: SubParsers) -> None:
             "job-create": (
                 "define a scheduled job",
                 _job_create,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--handler-kind"),
-                    req("--schedule"),
-                    "--params",
-                    int_arg("--max-attempts", 3),
-                    int_arg("--backoff-seconds", 60),
-                    dft("--overlap", "skip"),
-                    "--now",
+                c.spec(
+                    "code! name! handler-kind! schedule! params max-attempts:int=3",
+                    "backoff-seconds:int=60 overlap:default=skip now",
                 ),
             ),
             "job-list": (
@@ -157,7 +149,7 @@ def _register_jobs(group: SubParsers) -> None:
             "job-run-due": (
                 "enqueue and execute due runs (exit 1 on failure)",
                 _job_run_due,
-                ("--at", dft("--worker", "cli"), int_arg("--limit", 100)),
+                c.spec("at worker:default=cli limit:int=100"),
             ),
             "job-execute": (
                 "claim and execute one run",
@@ -165,7 +157,7 @@ def _register_jobs(group: SubParsers) -> None:
                     job_runs.execute_run(db, c.actor_from(a), a.code, a.worker, a.at),
                     0,
                 ),
-                ("code", dft("--worker", "cli"), "--at"),
+                c.spec("=code worker:default=cli at"),
             ),
             "job-runs": (
                 "job run history",

@@ -18,9 +18,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
-
 
 def _policy_add(db: Database, a: Args) -> Result:
     return insurance_policies.add_policy(
@@ -232,7 +229,7 @@ def register(groups: SubParsers) -> None:
             "frequency-severity": (
                 "claim frequency and severity by kind or policy",
                 _frequency_severity,
-                (req("--period-start"), req("--period-end"), dft("--by", "kind")),
+                c.spec("period-start! period-end! by:default=kind"),
             ),
             "claim-ageing": (
                 "open claim ageing (exit 1 when any over 90 days)",
