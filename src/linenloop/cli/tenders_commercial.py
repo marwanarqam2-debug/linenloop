@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from linenloop import margin_guardrails as guard
+from linenloop import price_experiment_results as pxr
 from linenloop import price_experiments as px
 from linenloop.cli import common as c
 from linenloop.cli import tenders_abc
@@ -161,7 +162,7 @@ def _register_price_experiments(groups: SubParsers) -> None:
             "results",
             "treatment vs control (exit 1 unless adoption is supported)",
             lambda db, a: (
-                (row := px.price_experiment_results(db, a.code)),
+                (row := pxr.price_experiment_results(db, a.code)),
                 0 if row["verdict"] == "adopt_supported" else 1,
             ),
             ("code",),
@@ -169,13 +170,13 @@ def _register_price_experiments(groups: SubParsers) -> None:
         (
             "observations",
             "list money observations for a price test",
-            lambda db, a: (px.list_price_observations(db, a.code, a.variant, a.limit), 0),
+            lambda db, a: (pxr.list_price_observations(db, a.code, a.variant, a.limit), 0),
             ("code", "--variant", c.LIMIT_ARG),
         ),
         (
             "decide",
             "decide adopt, reject or extend",
-            lambda db, a: (px.decide_price_experiment(db, c.actor_from(a), a.code, a.decision), 0),
+            lambda db, a: (pxr.decide_price_experiment(db, c.actor_from(a), a.code, a.decision), 0),
             ("code", req("--decision")),
         ),
     )
