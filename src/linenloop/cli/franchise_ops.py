@@ -1,9 +1,10 @@
 """Franchise operations leaves: shared services, benchmarks, audits,
 transfers, openings and the network summary, in the same group.
 
-Also home of the group's table-driven adapters (``_mut``/``_read``/
-``_args``, documented in :mod:`linenloop.cli.franchise`) so the two
-CLI modules share them without a circular import.
+Also home of the group's table-driven adapters (``_mut``/``_read``,
+documented in :mod:`linenloop.cli.franchise`) so the two CLI modules
+share them without a circular import. Argument specs come from
+:func:`linenloop.cli.common.spec`.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from linenloop.errors import ValidationError
 from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
-    from linenloop.cli.common import ArgSpec, SubParsers
+    from linenloop.cli.common import SubParsers
 
 
 def _value(args: Args, field: str) -> Any:
@@ -50,24 +51,6 @@ def _read(fn: Callable[..., Any], *fields: str) -> c.Handler:
         return fn(db, *(_value(args, f) for f in fields)), 0
 
     return handle
-
-
-def _args(spec: str) -> tuple[ArgSpec, ...]:
-    result: list[ArgSpec] = []
-    for word in spec.split():
-        if word == "--limit":
-            result.append(c.LIMIT_ARG)
-        elif not word.startswith("--"):
-            result.append(word)
-        elif word.endswith(":int?"):
-            result.append((word[:-5], {"type": int}))
-        elif word.endswith(":int"):
-            result.append(c.integer(word[:-4]))
-        elif word.endswith("?"):
-            result.append(word[:-1])
-        else:
-            result.append(c.required(word))
-    return tuple(result)
 
 
 def _participants(text: str) -> list[tuple[str, int | None]]:
@@ -124,32 +107,32 @@ def register_ops(group: SubParsers) -> None:
                     "money:total",
                     "allocation_key",
                 ),
-                _args("--code --name --kind --period-start --period-end --total --allocation-key"),
+                c.spec("code! name! kind! period-start! period-end! total! allocation-key!"),
             ),
             "pool-show": (
                 "one pool with its allocations",
                 _read(shared.get_pool, "code"),
-                _args("code"),
+                c.spec("=code"),
             ),
             "pool-allocate": (
                 "allocate a pool over named agreements",
                 _pool_allocate,
-                _args("code --participants"),
+                c.spec("=code participants!"),
             ),
             "pool-issue": (
                 "issue a pool (allocations become payable)",
                 _mut(shared.issue_pool, "code", "issued_on", "due_on"),
-                _args("code --issued-on --due-on"),
+                c.spec("=code issued-on! due-on!"),
             ),
             "pool-void": (
                 "void an unpaid pool",
                 _mut(shared.void_pool, "code", "reason"),
-                _args("code --reason"),
+                c.spec("=code reason!"),
             ),
             "benchmark-network": (
                 "anonymised network quartiles for a metric",
                 _read(network.benchmark_network, "metric", "period_start", "period_end"),
-                _args("--metric --period-start --period-end"),
+                c.spec("metric! period-start! period-end!"),
             ),
             "benchmark-for": (
                 "one agreement against the network quartiles",
@@ -160,7 +143,7 @@ def register_ops(group: SubParsers) -> None:
                     "period_start",
                     "period_end",
                 ),
-                _args("--agreement --metric --period-start --period-end"),
+                c.spec("agreement! metric! period-start! period-end!"),
             ),
             "audit-add": (
                 "schedule a compliance audit",
@@ -172,12 +155,12 @@ def register_ops(group: SubParsers) -> None:
                     "scheduled_on",
                     "auditor",
                 ),
-                _args("--code --agreement --kind --scheduled-on --auditor"),
+                c.spec("code! agreement! kind! scheduled-on! auditor!"),
             ),
             "audit-show": (
                 "one audit with its findings",
                 _read(audits.get_audit, "code"),
-                _args("code"),
+                c.spec("=code"),
             ),
             "audit-status": (
                 "start, complete (score+outcome) or cancel an audit",
@@ -190,7 +173,7 @@ def register_ops(group: SubParsers) -> None:
                     "outcome",
                     "opt:reason",
                 ),
-                _args("code --status --on --score-bps:int? --outcome? --reason?"),
+                c.spec("=code status! on! score-bps:int outcome reason"),
             ),
             "finding-add": (
                 "raise a finding with a cure period",
@@ -203,22 +186,22 @@ def register_ops(group: SubParsers) -> None:
                     "raised_on",
                     "cure_days",
                 ),
-                _args("--code --audit --severity --description --raised-on --cure-days:int"),
+                c.spec("code! audit! severity! description! raised-on! cure-days:int!"),
             ),
             "finding-cure": (
                 "cure a finding with evidence",
                 _mut(audits.cure_finding, "code", "cured_on", "evidence_ref"),
-                _args("code --cured-on --evidence-ref"),
+                c.spec("=code cured-on! evidence-ref!"),
             ),
             "finding-waive": (
                 "waive a minor/major finding (never critical)",
                 _mut(audits.waive_finding, "code", "reason"),
-                _args("code --reason"),
+                c.spec("=code reason!"),
             ),
             "findings-overdue": (
                 "open findings past cure date (exit 1 if any)",
                 _findings_overdue,
-                _args("--as-of --limit"),
+                c.spec("as-of! @limit"),
             ),
             "transfer-add": (
                 "propose transferring an agreement",
@@ -231,17 +214,17 @@ def register_ops(group: SubParsers) -> None:
                     "effective_on",
                     "money:price",
                 ),
-                _args("--code --agreement --to-franchisee --proposed-on --effective-on --price"),
+                c.spec("code! agreement! to-franchisee! proposed-on! effective-on! price!"),
             ),
             "transfer-show": (
                 "one transfer with its fee",
                 _read(transfers.get_transfer, "code"),
-                _args("code"),
+                c.spec("=code"),
             ),
             "transfer-status": (
                 "submit or cancel a transfer",
                 _mut(transfers.set_transfer_status, "code", "status", "opt:reason"),
-                _args("code --status --reason?"),
+                c.spec("=code status! reason"),
             ),
             "transfer-decide": (
                 "approve or reject a submitted transfer",
@@ -252,12 +235,12 @@ def register_ops(group: SubParsers) -> None:
                     "on",
                     "opt:reason",
                 ),
-                _args("code --decision --on --reason?"),
+                c.spec("=code decision! on! reason"),
             ),
             "transfer-complete": (
                 "complete an approved transfer",
                 _mut(transfers.complete_transfer, "code", "on"),
-                _args("code --on"),
+                c.spec("=code on!"),
             ),
             "opening-add": (
                 "open a site-opening project with its checklist",
@@ -271,20 +254,17 @@ def register_ops(group: SubParsers) -> None:
                     "territory",
                     "plant",
                 ),
-                _args(
-                    "--code --franchisee --site-name --target-open-on "
-                    "--agreement? --territory? --plant?"
-                ),
+                c.spec("code! franchisee! site-name! target-open-on! agreement territory plant"),
             ),
             "opening-advance": (
                 "advance an opening one stage (gates enforced)",
                 _mut(opening.advance_opening, "code", "stage", "on", "opt:reason"),
-                _args("code --stage --on --reason?"),
+                c.spec("=code stage! on! reason"),
             ),
             "opening-checklist": (
                 "opening project and checklist (exit 1 if overdue)",
                 _checklist,
-                _args("code --as-of"),
+                c.spec("=code as-of!"),
             ),
             "opening-item": (
                 "complete or waive a checklist item",
@@ -297,12 +277,12 @@ def register_ops(group: SubParsers) -> None:
                     "opt:evidence_ref",
                     "opt:reason",
                 ),
-                _args("code --item --status --on --evidence-ref? --reason?"),
+                c.spec("=code item! status! on! evidence-ref reason"),
             ),
             "network-summary": (
                 "network state at a date (exit 1 on arrears/criticals)",
                 _network_summary,
-                _args("--as-of"),
+                c.spec("as-of!"),
             ),
         },
     )
