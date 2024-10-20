@@ -28,9 +28,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
-
 
 _bank_add = c.call_handler(
     treasury.add_bank_account,
@@ -160,96 +157,70 @@ def _register_bank(group: SubParsers) -> None:
             "bank-add": (
                 "open a bank account record (tail only, never the full number)",
                 _bank_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--bank"),
-                    req("--tail"),
-                    req("--kind"),
-                    req("--currency"),
-                    req("--opening"),
-                    req("--overdraft"),
-                    req("--minimum"),
-                    req("--opened-on"),
+                c.spec(
+                    "code! name! bank! tail! kind! currency! opening! overdraft!",
+                    "minimum! opened-on!",
                 ),
             ),
             "bank-list": (
                 "bank accounts with positions as of a date",
                 _bank_list,
-                (req("--as-of"), "--status", "--currency", LIMIT),
+                c.spec("as-of! status currency @limit"),
             ),
             "bank-show": (
                 "one bank account with its position",
                 _bank_show,
-                ("code", req("--as-of")),
+                c.spec("=code as-of!"),
             ),
             "bank-status": (
                 "freeze, reactivate or close a bank account",
                 _bank_status,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "bank-movement": (
                 "record a cash movement (kind carries the sign)",
                 _movement,
-                (
-                    req("--account"),
-                    req("--kind"),
-                    req("--amount"),
-                    req("--value-on"),
-                    req("--reference"),
-                ),
+                c.spec("account! kind! amount! value-on! reference!"),
             ),
             "bank-movements": (
                 "cash movements for one account",
                 _movements,
-                (req("--account"), "--kind", LIMIT),
+                c.spec("account! kind @limit"),
             ),
             "cash-position": (
                 "cash position by account and currency (exit 1 below minimum)",
                 _position,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "liquidity": (
                 "liquidity forecast from real USD cash (exit 1 below reserve)",
                 _liquidity,
-                (
-                    req("--as-of"),
-                    int_arg("--weeks"),
-                    req("--reserve"),
-                    c.flag("--include-deposits"),
-                ),
+                c.spec("as-of! weeks:int! reserve! include-deposits:flag"),
             ),
             "transfer-create": (
                 "create a pending internal transfer",
                 _transfer_create,
-                (
-                    req("--code"),
-                    req("--from-account"),
-                    req("--to-account"),
-                    req("--amount"),
-                    req("--value-on"),
-                    req("--reference"),
-                ),
+                c.spec("code! from-account! to-account! amount! value-on! reference!"),
             ),
             "transfer-show": (
                 "one transfer with its movements",
                 _transfer_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "transfer-execute": (
                 "execute a pending transfer (both movements, one transaction)",
                 _transfer_execute,
-                ("code", req("--on")),
+                c.spec("=code on!"),
             ),
             "transfer-cancel": (
                 "cancel a pending transfer",
                 _transfer_cancel,
-                ("code", req("--reason")),
+                c.spec("=code reason!"),
             ),
             "transfer-reverse": (
                 "reverse an executed transfer with a mirror pair",
                 _transfer_reverse,
-                ("code", req("--on"), req("--reason")),
+                c.spec("=code on! reason!"),
             ),
         },
     )
@@ -262,47 +233,42 @@ def _register_fx(group: SubParsers) -> None:
             "currency-add": (
                 "register a currency with its minor-unit exponent",
                 _currency_add,
-                (req("--code"), req("--name"), int_arg("--minor-exponent"), "--symbol"),
+                c.spec("code! name! minor-exponent:int! symbol"),
             ),
             "fx-rate-add": (
                 "record an FX rate effective from a date (foreign per 1 USD)",
                 _fx_rate_add,
-                (
-                    req("--currency"),
-                    req("--effective-on"),
-                    req("--rate"),
-                    req("--source"),
-                ),
+                c.spec("currency! effective-on! rate! source!"),
             ),
             "fx-rate-on": (
                 "the rate in force on a date",
                 _fx_rate_on,
-                (req("--currency"), req("--on")),
+                c.spec("currency! on!"),
             ),
             "fx-convert": (
                 "preview a USD amount in a currency at the rate in force",
                 _fx_convert,
-                (req("--currency"), req("--amount"), req("--on")),
+                c.spec("currency! amount! on!"),
             ),
             "invoice-fx-assign": (
                 "derive an invoice's foreign-currency presentation amounts",
                 _invoice_fx_assign,
-                (req("--invoice"), req("--currency"), req("--as-of")),
+                c.spec("invoice! currency! as-of!"),
             ),
             "invoice-fx-show": (
                 "an invoice's prepared amounts (exit 1 when stale)",
                 _invoice_fx_show,
-                (req("--invoice"),),
+                c.spec("invoice!"),
             ),
             "fx-stale": (
                 "currencies whose rate in force is stale or missing",
                 _fx_stale,
-                (req("--as-of"), int_arg("--max-age-days")),
+                c.spec("as-of! max-age-days:int!"),
             ),
             "fx-revalue": (
                 "revalue open foreign balances at current rates",
                 _fx_revalue,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
         },
     )

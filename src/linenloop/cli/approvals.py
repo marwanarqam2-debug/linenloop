@@ -12,7 +12,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -81,43 +80,37 @@ def _register_approval(groups: SubParsers) -> None:
             "request": (
                 "request approval for an entity",
                 _ap_request,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--entity"),
-                    int_arg("--amount-cents", -1),
-                    dft("--reason", ""),
-                    int_arg("--required-approvals", 0),
-                    "--expires-on",
-                    "--instance",
+                c.spec(
+                    "code! kind! entity! amount-cents:int=-1 reason:default=",
+                    "required-approvals:int=0 expires-on instance",
                 ),
             ),
             "decide": (
                 "approve or reject a request",
                 _ap_decide,
-                ("code", req("--decision"), dft("--note", ""), "--on-behalf-of"),
+                c.spec("=code decision! note:default= on-behalf-of"),
             ),
             "withdraw": (
                 "withdraw your own pending request",
                 _ap_withdraw,
-                ("code", dft("--reason", "")),
+                c.spec("=code reason:default="),
             ),
-            "show": ("show a request with its decisions", _ap_show, ("code",)),
+            "show": ("show a request with its decisions", _ap_show, c.spec("=code")),
             "inbox": (
                 "pending requests a person can decide",
                 _ap_inbox,
-                (req("--person"), req("--as-of")),
+                c.spec("person! as-of!"),
             ),
             "expire": (
                 "expire overdue requests (exit 1 when any expired)",
                 _ap_expire,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
-            "ageing": ("pending requests by age bucket", _ap_ageing, (req("--as-of"),)),
-            "workload": ("decisions carried per approver", _ap_workload, ()),
-            "latency": ("decision latency median and p90 hours", _ap_latency, ("--kind",)),
-            "rates": ("approval rates by kind and requester", _ap_rates, ()),
-            "bottlenecks": ("instance states by average wait", _ap_bottlenecks, (req("--as-of"),)),
+            "ageing": ("pending requests by age bucket", _ap_ageing, c.spec("as-of!")),
+            "workload": ("decisions carried per approver", _ap_workload, c.spec()),
+            "latency": ("decision latency median and p90 hours", _ap_latency, c.spec("kind")),
+            "rates": ("approval rates by kind and requester", _ap_rates, c.spec()),
+            "bottlenecks": ("instance states by average wait", _ap_bottlenecks, c.spec("as-of!")),
         },
     )
     c.list_leaf(g, "list approval requests", _ap_list, "--status", "--kind", "--requested-by")
@@ -161,27 +154,21 @@ def _register_sod(groups: SubParsers) -> None:
             "add": (
                 "add a SoD rule pairing two actions",
                 _sod_add,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--action-a"),
-                    req("--action-b"),
-                    dft("--severity", "block"),
-                ),
+                c.spec("code! kind! action-a! action-b! severity:default=block"),
             ),
-            "retire": ("retire a SoD rule", _sod_retire, ("code",)),
+            "retire": ("retire a SoD rule", _sod_retire, c.spec("=code")),
             "check": (
                 "conflicts for an actor action (exit 1 when any)",
                 _sod_check,
-                (req("--actor-person"), req("--kind"), req("--entity"), req("--action")),
+                c.spec("actor-person! kind! entity! action!"),
             ),
             "violations": (
                 "SoD pairs completed in a period (exit 1 when any)",
                 _sod_violations,
                 PERIOD,
             ),
-            "strict-mode": ("show or set strict actor mode", _sod_strict, ("--set",)),
-            "rules": ("list SoD rules", _sod_rules, ("--kind", "--status", LIMIT)),
+            "strict-mode": ("show or set strict actor mode", _sod_strict, c.spec("set")),
+            "rules": ("list SoD rules", _sod_rules, c.spec("kind status @limit")),
         },
     )
 
@@ -214,20 +201,20 @@ def _register_sla(groups: SubParsers) -> None:
             "breaches": (
                 "clocks at warn level or worse (exit 1 when any)",
                 _sla_breaches,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
-            "clocks": ("all live SLA clocks", _sla_clocks, (req("--as-of"),)),
+            "clocks": ("all live SLA clocks", _sla_clocks, c.spec("as-of!")),
             "escalate": (
                 "run the escalation sweep (exit 1 when events created)",
                 _sla_escalate,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
             "events": (
                 "list escalation events",
                 _sla_events,
-                ("--ref-kind", c.flag("--unacknowledged"), LIMIT),
+                c.spec("ref-kind unacknowledged:flag @limit"),
             ),
-            "ack": ("acknowledge an escalation event", _sla_ack, (int_arg("--event-id"), "--at")),
+            "ack": ("acknowledge an escalation event", _sla_ack, c.spec("event-id:int! at")),
         },
     )
 

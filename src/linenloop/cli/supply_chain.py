@@ -27,9 +27,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
-
 
 _door_add = c.call_handler(
     dock_doors.add_door,
@@ -97,16 +94,9 @@ def _register_dock(group: SubParsers) -> None:
             "door-add": (
                 "add a dock door",
                 _door_add,
-                (
-                    req("--code"),
-                    req("--plant"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--open-time"),
-                    req("--close-time"),
-                    int_arg("--max-pallets"),
-                    int_arg("--max-weight-grams"),
-                    req("--detention"),
+                c.spec(
+                    "code! plant! name! kind! open-time! close-time! max-pallets:int!",
+                    "max-weight-grams:int! detention!",
                 ),
             ),
             "door-list": (
@@ -115,12 +105,12 @@ def _register_dock(group: SubParsers) -> None:
                     dock_doors.list_doors(db, a.plant, a.status, a.limit),
                     0,
                 ),
-                ("--plant", "--status", LIMIT),
+                c.spec("plant status @limit"),
             ),
             "door-show": (
                 "show one dock door",
                 lambda db, a: (dock_doors.get_door(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "door-status": (
                 "move a dock door to a status",
@@ -128,22 +118,14 @@ def _register_dock(group: SubParsers) -> None:
                     dock_doors.set_door_status(db, c.actor_from(a), a.code, a.status),
                     0,
                 ),
-                ("code", "status"),
+                c.spec("=code =status"),
             ),
             "window-add": (
                 "add a supplier delivery window",
                 _window_add,
-                (
-                    req("--code"),
-                    req("--supplier"),
-                    req("--plant"),
-                    req("--weekdays"),
-                    req("--starts-on"),
-                    req("--ends-on"),
-                    req("--window-start"),
-                    req("--window-end"),
-                    int_arg("--slot-minutes"),
-                    int_arg("--max-pallets"),
+                c.spec(
+                    "code! supplier! plant! weekdays! starts-on! ends-on!",
+                    "window-start! window-end! slot-minutes:int! max-pallets:int!",
                 ),
             ),
             "window-list": (
@@ -152,12 +134,12 @@ def _register_dock(group: SubParsers) -> None:
                     delivery_windows.list_windows(db, a.supplier, a.plant, a.status, a.limit),
                     0,
                 ),
-                ("--supplier", "--plant", "--status", LIMIT),
+                c.spec("supplier plant status @limit"),
             ),
             "window-show": (
                 "show one delivery window",
                 lambda db, a: (delivery_windows.get_window(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "window-status": (
                 "move a delivery window to a status",
@@ -165,29 +147,15 @@ def _register_dock(group: SubParsers) -> None:
                     delivery_windows.set_window_status(db, c.actor_from(a), a.code, a.status),
                     0,
                 ),
-                ("code", "status"),
+                c.spec("=code =status"),
             ),
             "appointment-book": (
                 "book a dock appointment",
                 _appointment_book,
-                (
-                    req("--code"),
-                    req("--door"),
-                    req("--direction"),
-                    req("--source-kind"),
-                    req("--start"),
-                    req("--end"),
-                    int_arg("--pallets"),
-                    int_arg("--pieces"),
-                    int_arg("--weight-grams"),
-                    "--supplier",
-                    "--customer",
-                    "--carrier",
-                    "--vehicle",
-                    "--purchase-order",
-                    "--transfer",
-                    "--route",
-                    "--vehicle-registration",
+                c.spec(
+                    "code! door! direction! source-kind! start! end! pallets:int!",
+                    "pieces:int! weight-grams:int! supplier customer carrier vehicle",
+                    "purchase-order transfer route vehicle-registration",
                 ),
             ),
             "appointment-list": (
@@ -198,12 +166,12 @@ def _register_dock(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("--door", "--plant", "--status", "--date", LIMIT),
+                c.spec("door plant status date @limit"),
             ),
             "appointment-show": (
                 "show one dock appointment",
                 lambda db, a: (dock_appointments.get_appointment(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "appointment-advance": (
                 "confirm/check-in/start/complete/no-show/cancel an appointment",
@@ -213,7 +181,7 @@ def _register_dock(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", "action", req("--at"), "--reason"),
+                c.spec("=code =action at! reason"),
             ),
             "appointment-reschedule": (
                 "move a requested or confirmed appointment",
@@ -223,12 +191,12 @@ def _register_dock(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--start"), req("--end")),
+                c.spec("=code start! end!"),
             ),
             "dock-report": (
                 "door utilisation and competing requests (exit 1 on conflicts)",
                 _dock_report,
-                (req("--plant"), req("--date")),
+                c.spec("plant! date!"),
             ),
         },
     )

@@ -23,8 +23,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 df, sc, inv, rp, ev = (esg_definitions, esg_scopes, esg_inventory, esg_reports, esg_evidence)
 
 
@@ -49,25 +47,17 @@ def register(groups: SubParsers) -> None:
                     "code name framework boundary plant scopes methodology",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--framework"),
-                    req("--boundary"),
-                    req("--plant"),
-                    req("--scopes"),
-                    req("--methodology"),
-                ),
+                c.spec("code! name! framework! boundary! plant! scopes! methodology!"),
             ),
             "definition-list": (
                 "ESG report definitions",
                 handler(df.list_definitions, "status limit"),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "definition-show": (
                 "one ESG report definition",
                 handler(df.get_definition, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "scope-map-add": (
                 "categorise a utility kind into a scope from a date",
@@ -76,18 +66,12 @@ def register(groups: SubParsers) -> None:
                     "kind scope category effective_from rationale",
                     actor=True,
                 ),
-                (
-                    req("--kind"),
-                    int_arg("--scope"),
-                    req("--category"),
-                    req("--effective-from"),
-                    req("--rationale"),
-                ),
+                c.spec("kind! scope:int! category! effective-from! rationale!"),
             ),
             "scope-map-list": (
                 "scope categorisation mappings",
                 handler(sc.list_scope_mappings, "kind"),
-                ("--kind",),
+                c.spec("kind"),
             ),
             "scope-categorise": (
                 "per-kind scope/factor coverage for a period (exit 1 on gaps)",
@@ -96,7 +80,7 @@ def register(groups: SubParsers) -> None:
                     "period_start period_end plant",
                     ok_key="complete",
                 ),
-                (*PERIOD, req("--plant")),
+                c.spec("@period plant!"),
             ),
             "inventory-preview": (
                 "preview the period inventory without storing a report",
@@ -105,7 +89,7 @@ def register(groups: SubParsers) -> None:
                     "period_start period_end plant scopes",
                     ok_key="complete",
                 ),
-                (*PERIOD, req("--plant"), req("--scopes")),
+                c.spec("@period plant! scopes!"),
             ),
             "report-generate": (
                 "generate an ESG report for a definition and period",
@@ -115,27 +99,27 @@ def register(groups: SubParsers) -> None:
                     actor=True,
                     ok_key="complete",
                 ),
-                (req("--code"), req("--definition"), *PERIOD),
+                c.spec("code! definition! @period"),
             ),
             "report-list": (
                 "generated ESG reports",
                 handler(rp.list_reports, "definition status limit"),
-                ("--definition", "--status", LIMIT),
+                c.spec("definition status @limit"),
             ),
             "report-show": (
                 "one ESG report (exit 1 when incomplete)",
                 handler(rp.get_report, "code", ok_key="complete"),
-                ("code",),
+                c.spec("=code"),
             ),
             "report-lines": (
                 "report lines with factor provenance",
                 handler(rp.report_lines, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "report-finalise": (
                 "finalise a draft report (evidence, disclosure, findings gates)",
                 handler(rp.finalise_report, "code on", actor=True),
-                ("code", req("--on")),
+                c.spec("=code on!"),
             ),
             "report-restate": (
                 "restate a report as a new version with a reason",
@@ -145,43 +129,43 @@ def register(groups: SubParsers) -> None:
                     actor=True,
                     ok_key="complete",
                 ),
-                ("code", req("--new-code"), req("--reason")),
+                c.spec("=code new-code! reason!"),
             ),
             "report-compare": (
                 "compare two versions of one report",
                 handler(rp.compare_reports, "code other"),
-                ("code", req("--other")),
+                c.spec("=code other!"),
             ),
             "pack-create": (
                 "build an evidence pack manifest for a report",
                 handler(ev.create_pack, "code report", actor=True, ok_key="is_complete"),
-                (req("--code"), req("--report")),
+                c.spec("code! report!"),
             ),
             "pack-list": (
                 "evidence packs",
                 handler(ev.list_packs, "report status limit"),
-                ("--report", "--status", LIMIT),
+                c.spec("report status @limit"),
             ),
-            "pack-show": ("one evidence pack", handler(ev.get_pack, "code"), ("code",)),
+            "pack-show": ("one evidence pack", handler(ev.get_pack, "code"), c.spec("=code")),
             "pack-items": (
                 "evidence pack manifest items",
                 handler(ev.pack_items, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "pack-completeness": (
                 "evidence pack completeness (exit 1 on gaps)",
                 handler(ev.pack_completeness, "code", ok_key="complete"),
-                ("code",),
+                c.spec("=code"),
             ),
             "pack-seal": (
                 "seal an evidence pack (waiver required over gaps)",
                 handler(ev.seal_pack, "code on waiver", actor=True),
-                ("code", req("--on"), "--waiver"),
+                c.spec("=code on! waiver"),
             ),
             "pack-verify": (
                 "verify a pack against current records (exit 1 on drift)",
                 _pack_verify,
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )

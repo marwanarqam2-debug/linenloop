@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 PERIOD = c.PERIOD_ARGS
 
 
@@ -119,40 +118,27 @@ def _register_oee(groups: SubParsers) -> None:
             "category-add": (
                 "add a loss-tree category",
                 _oee_category_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--kind"),
-                    "--parent",
-                    flag("--planned"),
-                ),
+                c.spec("code! name! kind! parent planned:flag"),
             ),
             "seed-categories": (
                 "install the default loss tree",
                 lambda db, a: (oee_losses.seed_loss_categories(db, c.actor_from(a)), 0),
-                (),
+                c.spec(),
             ),
             "categories": (
                 "list loss categories",
                 _oee_categories,
-                ("--kind", "--status", LIMIT),
+                c.spec("kind status @limit"),
             ),
             "tree": (
                 "loss tree structure with paths",
                 lambda db, a: (oee_losses.category_tree(db), 0),
-                (),
+                c.spec(),
             ),
             "event-record": (
                 "record a timed stop against a category",
                 _oee_event_record,
-                (
-                    req("--code"),
-                    req("--machine"),
-                    req("--category"),
-                    req("--started-at"),
-                    "--ended-at",
-                    "--notes",
-                ),
+                c.spec("code! machine! category! started-at! ended-at notes"),
             ),
             "event-close": (
                 "close an open stop event",
@@ -160,27 +146,21 @@ def _register_oee(groups: SubParsers) -> None:
                     oee_events.close_event(db, c.actor_from(a), a.code, a.ended_at),
                     0,
                 ),
-                ("code", req("--ended-at")),
+                c.spec("=code ended-at!"),
             ),
             "events": (
                 "list stop events (exit 1 when --open finds any)",
                 _oee_events,
-                ("--machine", "--category", flag("--open"), LIMIT),
+                c.spec("machine category open:flag @limit"),
             ),
             "run-create": (
                 "record one machine-period's piece counts",
                 _oee_run_create,
-                (
-                    req("--code"),
-                    req("--machine"),
-                    req("--period-start"),
-                    req("--period-end"),
-                    int_arg("--ideal-cycle-milli-minutes"),
-                    int_arg("--total-pieces", 0),
-                    int_arg("--good-pieces", 0),
-                    int_arg("--rewash-pieces", 0),
-                    int_arg("--reject-pieces", 0),
-                    int_arg("--planned-minutes", 0),
+                c.spec(
+                    "code! machine! period-start! period-end!",
+                    "ideal-cycle-milli-minutes:int! total-pieces:int=0",
+                    "good-pieces:int=0 rewash-pieces:int=0 reject-pieces:int=0",
+                    "planned-minutes:int=0",
                 ),
             ),
             "compute": (
@@ -214,18 +194,12 @@ def _register_oee(groups: SubParsers) -> None:
             "pareto": (
                 "Pareto of losses incl. speed/quality (exit 1 above --max-top-share-bps)",
                 _oee_pareto,
-                (
-                    *PERIOD,
-                    "--plant",
-                    "--machine",
-                    flag("--include-maintenance"),
-                    int_arg("--max-top-share-bps", 0),
-                ),
+                c.spec("@period plant machine include-maintenance:flag", "max-top-share-bps:int=0"),
             ),
             "loss-tree": (
                 "loss minutes rolled up the category tree",
                 _oee_loss_tree,
-                (*PERIOD, "--plant", "--machine", flag("--include-maintenance")),
+                c.spec("@period plant machine include-maintenance:flag"),
             ),
         },
     )

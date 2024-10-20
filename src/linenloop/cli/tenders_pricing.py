@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import tender_intel, tender_pricing, tenders
+from linenloop import tender_documents, tender_intel, tender_pricing
 from linenloop.cli import common as c
 from linenloop.money import parse_cents
 from linenloop.tenders_common import parse_pairs
@@ -284,7 +284,7 @@ def register_pricing(group: SubParsers) -> None:
         (
             "expiring",
             "tenders expiring soon (exit 1 when any)",
-            lambda db, a: c.negative(tenders.expiring_tenders(db, a.within_days, a.as_of)),
+            lambda db, a: c.negative(tender_documents.expiring_tenders(db, a.within_days, a.as_of)),
             (int_arg("--within-days", 14), "--as-of"),
         ),
         (

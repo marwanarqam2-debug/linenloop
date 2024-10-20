@@ -13,9 +13,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 def _asset_add(db: Database, a: Args) -> Result:
     return assets.register_asset(
@@ -69,30 +66,20 @@ def _register_assets(groups: SubParsers) -> None:
             "add": (
                 "register a fixed asset",
                 _asset_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--acquired-on"),
-                    req("--cost"),
-                    int_arg("--life-months"),
-                    "--residual",
-                    dft("--method", "straight_line"),
-                    "--machine",
-                    "--vehicle",
-                    "--plant",
-                    "--centre",
+                c.spec(
+                    "code! name! kind! acquired-on! cost! life-months:int! residual",
+                    "method:default=straight_line machine vehicle plant centre",
                 ),
             ),
-            "show": ("show one asset", _asset_show, ("code",)),
-            "schedule": ("depreciation history of an asset", _asset_schedule, ("code",)),
-            "depreciate": ("run monthly depreciation", _depreciate, (req("--period"),)),
+            "show": ("show one asset", _asset_show, c.spec("=code")),
+            "schedule": ("depreciation history of an asset", _asset_schedule, c.spec("=code")),
+            "depreciate": ("run monthly depreciation", _depreciate, c.spec("period!")),
             "dispose": (
                 "dispose of an asset",
                 _asset_dispose,
-                ("code", req("--disposed-on"), req("--proceeds")),
+                c.spec("=code disposed-on! proceeds!"),
             ),
-            "summary": ("register summary by kind", _asset_summary, (req("--as-of"),)),
+            "summary": ("register summary by kind", _asset_summary, c.spec("as-of!")),
         },
     )
     c.list_leaf(g, "list fixed assets", _assets_list, "--kind", "--status", "--plant")
@@ -128,19 +115,13 @@ def _register_cashflow(groups: SubParsers) -> None:
             "run": (
                 "run and store a forecast (exit 1 if a week goes negative)",
                 _cashflow_run,
-                (
-                    req("--code"),
-                    req("--as-of"),
-                    int_arg("--weeks", 13),
-                    dft("--opening", "0"),
-                    c.flag("--include-deposits"),
-                ),
+                c.spec("code! as-of! weeks:int=13 opening:default=0", "include-deposits:flag"),
             ),
-            "show": ("show a stored forecast", _cashflow_show, ("code",)),
+            "show": ("show a stored forecast", _cashflow_show, c.spec("=code")),
             "compare": (
                 "forecast versus actual cash moved",
                 _cashflow_compare,
-                ("code", req("--as-of")),
+                c.spec("=code as-of!"),
             ),
         },
     )
@@ -177,23 +158,23 @@ def _register_periods(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "add": ("create a period (YYYY-MM)", _period_add, (req("--code"),)),
+            "add": ("create a period (YYYY-MM)", _period_add, c.spec("code!")),
             "checklist": (
                 "close checklist (exit 1 while required items outstanding)",
                 _period_checklist,
-                ("code",),
+                c.spec("=code"),
             ),
             "item-add": (
                 "add a checklist item",
                 _period_item_add,
-                ("code", req("--item"), req("--label"), c.flag("--required")),
+                c.spec("=code item! label! required:flag"),
             ),
             "item-done": (
                 "sign off a checklist item",
                 _period_item_done,
-                ("code", req("--item"), dft("--note", "")),
+                c.spec("=code item! note:default="),
             ),
-            "reopen": ("reopen a closed period", _period_reopen, ("code", req("--reason"))),
+            "reopen": ("reopen a closed period", _period_reopen, c.spec("=code reason!")),
         },
     )
     c.list_leaf(g, "list periods", _periods_list, "--status")

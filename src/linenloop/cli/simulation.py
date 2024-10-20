@@ -226,9 +226,9 @@ def register(groups: SubParsers) -> None:
             "scenario-list": (
                 "list simulation scenarios",
                 _scenario_list,
-                ("--kind", "--status", LIMIT),
+                c.spec("kind status @limit"),
             ),
-            "scenario-show": ("show one scenario", _scenario_show, ("code",)),
+            "scenario-show": ("show one scenario", _scenario_show, c.spec("=code")),
             "scenario-clone": (
                 "clone a scenario with --param overrides",
                 _scenario_clone,
@@ -243,7 +243,7 @@ def register(groups: SubParsers) -> None:
             "scenario-archive": (
                 "archive a scenario (it can no longer run)",
                 _scenario_archive,
-                ("code",),
+                c.spec("=code"),
             ),
             "scenario-run": (
                 "run a scenario and store the run (exit 1 when it fails)",
@@ -253,101 +253,69 @@ def register(groups: SubParsers) -> None:
             "run-list": (
                 "list simulation runs",
                 _run_list,
-                ("--scenario", "--status", LIMIT),
+                c.spec("scenario status @limit"),
             ),
             "compare": (
                 "delta table between two runs",
                 _run_compare,
-                (req("--run-a"), req("--run-b")),
+                c.spec("run-a! run-b!"),
             ),
             "plant-run": (
                 "ad-hoc plant simulation (exit 1 on late/unfinished jobs)",
                 _plant_run,
-                (
-                    req("--plant"),
-                    int_arg("--days", 7),
-                    int_arg("--jobs-per-day", 20),
-                    int_arg("--load-grams", 50000),
-                    dft("--program", "standard"),
-                    int_arg("--seed", 1),
-                    int_arg("--poisson", 0),
-                    int_arg("--turnaround-minutes", 720),
-                    int_arg("--start-weekday", 0),
+                c.spec(
+                    "plant! days:int=7 jobs-per-day:int=20 load-grams:int=50000",
+                    "program:default=standard seed:int=1 poisson:int=0",
+                    "turnaround-minutes:int=720 start-weekday:int=0",
                 ),
             ),
             "capacity": (
                 "capacity what-if for a plant (exit 1 when no variant is feasible)",
                 _capacity,
-                (
-                    req("--plant"),
-                    int_arg("--demand-grams-per-day"),
-                    dft("--program", "standard"),
-                    int_arg("--shift-minutes", 0),
-                    int_arg("--machine-monthly-cost-cents", 0),
-                    int_arg("--operating-days", 26),
-                    int_arg("--outsource-cents-per-kg", 0),
-                    int_arg("--extension-cost-cents-per-hour", 0),
-                    int_arg("--max-unmet-bps", 0),
-                    int_arg("--target-utilisation-bps", 8500),
+                c.spec(
+                    "plant! demand-grams-per-day:int! program:default=standard",
+                    "shift-minutes:int=0 machine-monthly-cost-cents:int=0",
+                    "operating-days:int=26 outsource-cents-per-kg:int=0",
+                    "extension-cost-cents-per-hour:int=0 max-unmet-bps:int=0",
+                    "target-utilisation-bps:int=8500",
                 ),
             ),
             "contract": (
                 "contract profitability projection (exit 1 on negative NPV)",
                 _contract,
-                (
-                    req("--contract"),
-                    int_arg("--horizon-months", 12),
-                    int_arg("--exchange-bps", 5000),
-                    int_arg("--wash-cents-per-kg", 0),
-                    int_arg("--transport-cents-per-drop", 0),
-                    int_arg("--loss-bps-monthly", 0),
-                    int_arg("--labour-minutes-per-drop", 0),
-                    int_arg("--labour-cents-per-hour", 0),
-                    int_arg("--escalation-bps", 0),
-                    int_arg("--growth-bps", 0),
-                    int_arg("--discount-bps-monthly", 0),
-                    int_arg("--upfront-cents", 0),
+                c.spec(
+                    "contract! horizon-months:int=12 exchange-bps:int=5000",
+                    "wash-cents-per-kg:int=0 transport-cents-per-drop:int=0",
+                    "loss-bps-monthly:int=0 labour-minutes-per-drop:int=0",
+                    "labour-cents-per-hour:int=0 escalation-bps:int=0",
+                    "growth-bps:int=0 discount-bps-monthly:int=0 upfront-cents:int=0",
                 ),
             ),
             "montecarlo-loss": (
                 "Monte Carlo loss-cost distribution",
                 _montecarlo_loss,
-                (
-                    int_arg("--pieces"),
-                    int_arg("--monthly-loss-bps"),
-                    int_arg("--replacement-cents"),
-                    int_arg("--months", 12),
-                    int_arg("--trials", 2000),
-                    int_arg("--seed", 1),
+                c.spec(
+                    "pieces:int! monthly-loss-bps:int! replacement-cents:int!",
+                    "months:int=12 trials:int=2000 seed:int=1",
                 ),
             ),
             "montecarlo-demand": (
                 "Monte Carlo demand distribution",
                 _montecarlo_demand,
-                (
-                    int_arg("--mean-per-day"),
-                    int_arg("--stdev-per-day"),
-                    int_arg("--days", 30),
-                    int_arg("--trials", 2000),
-                    int_arg("--seed", 1),
-                    dft("--distribution", "normal"),
+                c.spec(
+                    "mean-per-day:int! stdev-per-day:int! days:int=30 trials:int=2000",
+                    "seed:int=1 distribution:default=normal",
                 ),
             ),
             "backtest": (
                 "demand forecast backtest (exit 1 when MAPE exceeds 20%)",
                 _backtest,
-                (req("--contract"), req("--item"), int_arg("--holdout-weeks", 4)),
+                c.spec("contract! item! holdout-weeks:int=4"),
             ),
             "demand-paths": (
                 "seeded future weekly demand paths from history",
                 _demand_paths,
-                (
-                    req("--contract"),
-                    req("--item"),
-                    int_arg("--horizon-weeks", 12),
-                    int_arg("--paths", 200),
-                    int_arg("--seed", 1),
-                ),
+                c.spec("contract! item! horizon-weeks:int=12 paths:int=200 seed:int=1"),
             ),
             "headroom": (
                 "delivered kg versus plant capacity (exit 1 when over)",
@@ -357,7 +325,7 @@ def register(groups: SubParsers) -> None:
             "bottlenecks": (
                 "machine bottleneck ranking across stored runs",
                 _bottlenecks,
-                (LIMIT,),
+                c.spec("@limit"),
             ),
             "overview": (
                 "planning overview: headroom, bottlenecks, scenarios",

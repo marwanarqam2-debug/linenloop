@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ACTOR, make_contract, make_customer, make_item
 from linenloop import contract_variations as var
+from linenloop import price_experiment_results as pxr
 from linenloop import price_experiments as px
 from linenloop.contracts import get_contract, list_contract_lines
 from linenloop.db import Database
@@ -109,13 +110,13 @@ def test_results_and_adopt_decision(db: Database) -> None:
         px.record_price_observation(db, ACTOR, "PX1", contract, 20000, cost, 100)
     for contract, cost in zip(arms["treatment"], (8400, 8000, 7600), strict=False):
         px.record_price_observation(db, ACTOR, "PX1", contract, 20000, cost, 100)
-    results = px.price_experiment_results(db, "PX1")
+    results = pxr.price_experiment_results(db, "PX1")
     assert results["arms"]["control"]["margin_bps"] == 5000
     assert results["arms"]["treatment"]["margin_bps"] == 6000
     assert results["revenue_drop_bps"] == 0
     assert results["analysis"] is not None and results["analysis"]["difference"] == 1000.0
     assert results["verdict"] == "adopt_supported"
-    decided = px.decide_price_experiment(db, ACTOR, "PX1", "adopt")
+    decided = pxr.decide_price_experiment(db, ACTOR, "PX1", "adopt")
     assert decided["status"] == "decided" and decided["decision"] == "adopt"
 
 
@@ -128,21 +129,21 @@ def test_breach_auto_stops_and_blocks_adoption(db: Database) -> None:
     assert observed["margin_bps"] == 1000 and observed["breach"] is True
     assert observed["auto_stopped"] is True
     assert px.get_price_experiment(db, "PX1")["status"] == "stopped"
-    assert px.price_experiment_results(db, "PX1")["verdict"] == "guardrail_stop"
+    assert pxr.price_experiment_results(db, "PX1")["verdict"] == "guardrail_stop"
     with pytest.raises(StateError, match="adoption refused"):
-        px.decide_price_experiment(db, ACTOR, "PX1", "adopt")
-    decided = px.decide_price_experiment(db, ACTOR, "PX1", "reject")
+        pxr.decide_price_experiment(db, ACTOR, "PX1", "adopt")
+    decided = pxr.decide_price_experiment(db, ACTOR, "PX1", "reject")
     assert decided["decision"] == "reject"
 
 
 def test_insufficient_data_blocks_adoption(db: Database) -> None:
     _cards(db)
     _experiment(db, min_observations_per_arm=5)
-    results = px.price_experiment_results(db, "PX1")
+    results = pxr.price_experiment_results(db, "PX1")
     assert results["verdict"] == "insufficient_data"
     assert results["enough_observations"] is False
     with pytest.raises(StateError, match="observations per arm"):
-        px.decide_price_experiment(db, ACTOR, "PX1", "adopt")
+        pxr.decide_price_experiment(db, ACTOR, "PX1", "adopt")
 
 
 def _variation(db: Database) -> None:
@@ -259,8 +260,8 @@ def test_variation_summary_and_observation_listing(db: Database) -> None:
     px.record_price_observation(
         db, ACTOR, "PX9", contract, 20000, 10000, 100, observed_on="2027-03-01"
     )
-    observations = px.list_price_observations(db, "PX9")
+    observations = pxr.list_price_observations(db, "PX9")
     assert len(observations) == 1 and observations[0]["margin_bps"] == 5000
-    assert px.list_price_observations(db, "PX9", variant="control") == (
+    assert pxr.list_price_observations(db, "PX9", variant="control") == (
         observations if observations[0]["variant"] == "control" else []
     )

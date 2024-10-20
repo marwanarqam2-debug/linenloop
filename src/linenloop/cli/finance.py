@@ -15,7 +15,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -108,41 +107,41 @@ def _register_gl(groups: SubParsers) -> None:
             "account-add": (
                 "add a GL account",
                 _account_add,
-                (req("--code"), req("--name"), req("--kind"), "--normal-balance"),
+                c.spec("code! name! kind! normal-balance"),
             ),
-            "accounts": ("list GL accounts", _accounts, ("--kind", "--status", LIMIT)),
+            "accounts": ("list GL accounts", _accounts, c.spec("kind status @limit")),
             "mapping-set": (
                 "map a role to an account",
                 _mapping_set,
-                (req("--role"), req("--account")),
+                c.spec("role! account!"),
             ),
-            "mappings": ("role to account mappings", _mappings, ()),
+            "mappings": ("role to account mappings", _mappings, c.spec()),
             "centre-add": (
                 "add a cost centre",
                 _centre_add,
-                (req("--code"), req("--name"), "--plant"),
+                c.spec("code! name! plant"),
             ),
-            "centres": ("list cost centres", _centres, ("--plant",)),
+            "centres": ("list cost centres", _centres, c.spec("plant")),
             "entry-add": (
                 "add a manual journal entry",
                 _entry_add,
-                (req("--code"), req("--date"), req("--lines"), dft("--memo", "")),
+                c.spec("code! date! lines! memo:default="),
             ),
-            "entry-show": ("show one journal entry", _entry_show, ("code",)),
-            "entries": ("list journal entries", _entries, ("--status", "--source-kind", LIMIT)),
+            "entry-show": ("show one journal entry", _entry_show, c.spec("=code")),
+            "entries": ("list journal entries", _entries, c.spec("status source-kind @limit")),
             "entry-reverse": (
                 "reverse a posted entry",
                 _entry_reverse,
-                ("code", req("--reversal-code"), req("--date"), req("--reason")),
+                c.spec("=code reversal-code! date! reason!"),
             ),
             "generate": ("journal operational events in a period", _generate, PERIOD),
             "post-drafts": ("post draft entries in a period", _post_drafts, PERIOD),
-            "trial-balance": ("posted totals per account", _trial_balance, (req("--as-of"),)),
-            "ledger": ("one account's posted lines", _ledger, (req("--account"), *PERIOD)),
+            "trial-balance": ("posted totals per account", _trial_balance, c.spec("as-of!")),
+            "ledger": ("one account's posted lines", _ledger, c.spec("account! @period")),
             "export": (
                 "journal export for the external ledger",
                 _export,
-                (*PERIOD, dft("--format", "json")),
+                c.spec("@period format:default=json"),
             ),
         },
     )
@@ -192,19 +191,19 @@ def _register_budgets(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "add": ("create a budget", _budget_add, (req("--code"), req("--name"), *PERIOD)),
+            "add": ("create a budget", _budget_add, c.spec("code! name! @period")),
             "line": (
                 "set a budget line",
                 _budget_line,
-                ("code", req("--centre"), req("--category"), req("--amount")),
+                c.spec("=code centre! category! amount!"),
             ),
-            "show": ("show a budget with its lines", _budget_show, ("code",)),
-            "vs-actual": ("budget versus posted actuals", _budget_vs_actual, ("code",)),
-            "by-plant": ("budget versus actual by plant", _budget_by_plant, ("code",)),
+            "show": ("show a budget with its lines", _budget_show, c.spec("=code")),
+            "vs-actual": ("budget versus posted actuals", _budget_vs_actual, c.spec("=code")),
+            "by-plant": ("budget versus actual by plant", _budget_by_plant, c.spec("=code")),
             "copy": (
                 "copy a budget to a new period",
                 _budget_copy,
-                ("code", req("--new-code"), *PERIOD),
+                c.spec("=code new-code! @period"),
             ),
         },
     )

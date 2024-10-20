@@ -12,9 +12,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 # --- user ---------------------------------------------------------------
 
@@ -50,29 +47,23 @@ def _register_user(groups: SubParsers) -> None:
             "add": (
                 "create a user (password optional; unset means cannot log in)",
                 _user_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--email", ""),
-                    "--staff",
-                    "--password",
-                ),
+                c.spec("code! name! email:default= staff password"),
             ),
-            "show": ("show one user (never any password material)", _user_show, ("code",)),
+            "show": ("show one user (never any password material)", _user_show, c.spec("=code")),
             "passwd": (
                 "set/reset a password (clears lockout)",
                 _user_password,
-                ("code", req("--password")),
+                c.spec("=code password!"),
             ),
             "authenticate": (
                 "try a login at a moment (exit 1 when refused)",
                 _user_authenticate,
-                ("code", req("--password"), req("--at")),
+                c.spec("=code password! at!"),
             ),
             "update": (
                 "rename, re-email or relink to staff",
                 _user_update,
-                ("code", "--name", "--email", "--staff"),
+                c.spec("=code name email staff"),
             ),
         },
     )
@@ -134,41 +125,41 @@ def _register_role(groups: SubParsers) -> None:
             "add": (
                 "create a role",
                 _role_add,
-                (req("--code"), req("--name"), dft("--description", "")),
+                c.spec("code! name! description:default="),
             ),
-            "show": ("show one role with its permissions", _role_show, ("code",)),
+            "show": ("show one role with its permissions", _role_show, c.spec("=code")),
             "grant": (
                 "grant a permission to a role",
                 _role_grant,
-                ("code", req("--permission")),
+                c.spec("=code permission!"),
             ),
             "revoke": (
                 "revoke a permission from a role",
                 _role_revoke,
-                ("code", req("--permission")),
+                c.spec("=code permission!"),
             ),
             "assign": (
                 "assign a role to a user",
                 _role_assign,
-                ("code", req("--user")),
+                c.spec("=code user!"),
             ),
             "unassign": (
                 "remove a role from a user",
                 _role_unassign,
-                ("code", req("--user")),
+                c.spec("=code user!"),
             ),
-            "permissions": ("the permission catalogue", _role_permissions, ()),
+            "permissions": ("the permission catalogue", _role_permissions, c.spec()),
             "effective": (
                 "a user's effective permissions",
                 _role_effective,
-                (req("--user"),),
+                c.spec("user!"),
             ),
             "seed-defaults": (
                 "create admin/operator/viewer/finance/driver if absent",
                 _role_seed,
-                (),
+                c.spec(),
             ),
-            "matrix": ("users x roles permission matrix", _role_matrix, ()),
+            "matrix": ("users x roles permission matrix", _role_matrix, c.spec()),
         },
     )
     c.list_leaf(g, "list roles", _role_list, "--status")
@@ -210,29 +201,23 @@ def _register_apikey(groups: SubParsers) -> None:
             "issue": (
                 "issue a key; plaintext is in this output only",
                 _key_issue,
-                (
-                    req("--code"),
-                    req("--user"),
-                    req("--name"),
-                    dft("--scopes", "read"),
-                    "--expires-on",
-                ),
+                c.spec("code! user! name! scopes:default=read expires-on"),
             ),
-            "show": ("show one key (never the hash)", _key_show, ("code",)),
+            "show": ("show one key (never the hash)", _key_show, c.spec("=code")),
             "rotate": (
                 "revoke and reissue with the same scopes",
                 _key_rotate,
-                ("code", req("--new-code"), "--expires-on"),
+                c.spec("=code new-code! expires-on"),
             ),
             "expiring": (
                 "keys expiring soon (exit 1 when any)",
                 _key_expiring,
-                (req("--as-of"), int_arg("--within-days", 30)),
+                c.spec("as-of! within-days:int=30"),
             ),
             "authenticate": (
                 "check a presented key (exit 1 when refused)",
                 _key_authenticate,
-                (req("--plaintext"), "--scope", "--on-date"),
+                c.spec("plaintext! scope on-date"),
             ),
         },
     )

@@ -17,7 +17,6 @@ from linenloop.documents_html import render_html
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -80,45 +79,34 @@ def _register_notify(groups: SubParsers) -> None:
             "template-add": (
                 "add a notification template",
                 _template_add,
-                (
-                    req("--code"),
-                    req("--event"),
-                    req("--subject"),
-                    req("--body"),
-                    dft("--channel", "email"),
-                ),
+                c.spec("code! event! subject! body! channel:default=email"),
             ),
             "templates": (
                 "list notification templates",
                 _templates,
-                ("--event", "--status", LIMIT),
+                c.spec("event status @limit"),
             ),
             "rule-add": (
                 "bind an event to a template and contact role",
                 _rule_add,
-                (
-                    req("--code"),
-                    req("--event"),
-                    req("--template"),
-                    dft("--role", "operations"),
-                    "--channel",
-                    "--customer",
-                    int_arg("--lead-days", 0),
+                c.spec(
+                    "code! event! template! role:default=operations channel customer",
+                    "lead-days:int=0",
                 ),
             ),
-            "rules": ("list notification rules", _rules, ("--event", "--status", LIMIT)),
-            "overdue": ("queue overdue reminders as of a date", _overdue, (req("--as-of"),)),
+            "rules": ("list notification rules", _rules, c.spec("event status @limit")),
+            "overdue": ("queue overdue reminders as of a date", _overdue, c.spec("as-of!")),
             "outbox": (
                 "list outbox messages",
                 _outbox_list,
-                ("--status", "--customer", "--event", LIMIT),
+                c.spec("status customer event @limit"),
             ),
-            "show": ("show one outbox message", _message_show, ("code",)),
-            "sent": ("mark a message sent by the transport", _message_sent, ("code", "--at")),
-            "failed": ("record a transport failure", _message_failed, ("code", req("--reason"))),
-            "summary": ("outbox counts by status and channel", _outbox_summary, ()),
-            "delivery": ("queue delivery notifications", _notify_delivery, ("code",)),
-            "invoice": ("queue an invoice-issued notification", _notify_invoice, ("code",)),
+            "show": ("show one outbox message", _message_show, c.spec("=code")),
+            "sent": ("mark a message sent by the transport", _message_sent, c.spec("=code at")),
+            "failed": ("record a transport failure", _message_failed, c.spec("=code reason!")),
+            "summary": ("outbox counts by status and channel", _outbox_summary, c.spec()),
+            "delivery": ("queue delivery notifications", _notify_delivery, c.spec("=code")),
+            "invoice": ("queue an invoice-issued notification", _notify_invoice, c.spec("=code")),
         },
     )
     c.code_leaf(
@@ -156,19 +144,13 @@ def _register_documents(groups: SubParsers) -> None:
             "generate": (
                 "generate and store a document",
                 _document_generate,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    req("--entity"),
-                    dft("--format", "text"),
-                    "--customer",
-                ),
+                c.spec("code! kind! entity! format:default=text customer"),
             ),
-            "show": ("show a stored document with its content", _document_show, ("code",)),
+            "show": ("show a stored document with its content", _document_show, c.spec("=code")),
             "preview": (
                 "render a document without storing it",
                 _document_preview,
-                (req("--kind"), req("--entity"), dft("--format", "text"), "--customer"),
+                c.spec("kind! entity! format:default=text customer"),
             ),
         },
     )
@@ -227,27 +209,23 @@ def _register_service(groups: SubParsers) -> None:
             "add": (
                 "add a service level",
                 _service_add,
-                (
-                    req("--code"),
-                    "--customer",
-                    "--contract",
-                    int_arg("--otif-target-bps", 9500),
-                    int_arg("--credit-bps-per-point", 100),
-                    int_arg("--credit-cap-bps", 1000),
+                c.spec(
+                    "code! customer contract otif-target-bps:int=9500",
+                    "credit-bps-per-point:int=100 credit-cap-bps:int=1000",
                 ),
             ),
-            "otif": ("measure OTIF for a period", _otif, (*PERIOD, "--customer", "--contract")),
+            "otif": ("measure OTIF for a period", _otif, c.spec("@period customer contract")),
             "otif-by-customer": ("in-full counts by customer", _otif_by_customer, PERIOD),
             "assess": (
                 "assess a period's service credit",
                 _service_assess,
-                (req("--code"), req("--service-level"), *PERIOD),
+                c.spec("code! service-level! @period"),
             ),
-            "credits": ("list service credits", _service_credits, ("--status", LIMIT)),
+            "credits": ("list service credits", _service_credits, c.spec("status @limit")),
             "apply": (
                 "apply a credit as a credit note",
                 _service_apply,
-                ("code", req("--invoice"), req("--credit-note")),
+                c.spec("=code invoice! credit-note!"),
             ),
         },
     )
@@ -320,44 +298,36 @@ def _register_cases(groups: SubParsers) -> None:
             "open": (
                 "open a complaint case",
                 _case_open,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--kind"),
-                    req("--subject"),
-                    dft("--severity", "minor"),
-                    dft("--description", ""),
-                    "--site",
-                    "--delivery",
-                    "--invoice",
-                    dft("--assignee", ""),
-                    "--opened-at",
+                c.spec(
+                    "code! customer! kind! subject! severity:default=minor",
+                    "description:default= site delivery invoice assignee:default=",
+                    "opened-at",
                 ),
             ),
-            "assign": ("assign a case", _case_assign, ("code", req("--assignee"))),
+            "assign": ("assign a case", _case_assign, c.spec("=code assignee!")),
             "respond": (
                 "record a customer response",
                 _case_respond,
-                ("code", req("--note"), "--at"),
+                c.spec("=code note! at"),
             ),
             "status": (
                 "move a case to a status",
                 c.arg_status_extra_handler(cases.set_case_status, "note"),
-                ("code", req("--status"), dft("--note", "")),
+                c.spec("=code status! note:default="),
             ),
             "resolve": (
                 "resolve a case with its root cause",
                 _case_resolve,
-                ("code", req("--resolution"), dft("--root-cause", ""), "--at"),
+                c.spec("=code resolution! root-cause:default= at"),
             ),
-            "reopen": ("reopen a resolved case", _case_reopen, ("code", req("--reason"))),
-            "events": ("case event history", _case_events, ("code",)),
+            "reopen": ("reopen a resolved case", _case_reopen, c.spec("=code reason!")),
+            "events": ("case event history", _case_events, c.spec("=code")),
             "breaches": (
                 "SLA breaches as of a moment (exit 1 when any)",
                 _case_breaches,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
-            "ageing": ("open cases by age and severity", _case_ageing, (req("--as-of"),)),
+            "ageing": ("open cases by age and severity", _case_ageing, c.spec("as-of!")),
             "summary": ("cases by kind and severity for a period", _case_summary, PERIOD),
         },
     )

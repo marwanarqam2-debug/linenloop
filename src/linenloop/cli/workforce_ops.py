@@ -119,67 +119,60 @@ def _register_overtime(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--code"),
-                    req("--role"),
-                    *PERIOD,
-                    int_arg("--demand-minutes"),
-                    "--plant",
-                    "--skill",
-                    int_arg("--min-level", 1),
-                    int_arg("--premium-bps", 5000),
-                    int_arg("--max-overtime-minutes", 0),
+                c.spec(
+                    "code! role! @period demand-minutes:int! plant skill",
+                    "min-level:int=1 premium-bps:int=5000 max-overtime-minutes:int=0",
                 ),
             ),
             "plans": (
                 "list overtime plans",
                 lambda db, a: (overtime.list_plans(db, a.status, a.role, a.limit), 0),
-                ("--status", "--role", c.LIMIT_ARG),
+                c.spec("status role @limit"),
             ),
             "plan-show": (
                 "show one overtime plan",
                 lambda db, a: (overtime.get_plan(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-gap": (
                 "demand versus roster for a plan",
                 lambda db, a: (overtime.demand_gap(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-optimise": (
                 "buy cheapest compliant cover (exit 1 when unfilled)",
                 _optimise,
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-allocations": (
                 "allocations of an optimised plan",
                 lambda db, a: (overtime.list_allocations(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-summary": (
                 "plan economics and spread",
                 lambda db, a: (overtime.plan_summary(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-approve": (
                 "approve an optimised plan",
                 c.status_handler(overtime.set_plan_status, "approved"),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-cancel": (
                 "cancel an overtime plan",
                 c.status_handler(overtime.set_plan_status, "cancelled"),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-reopen": (
                 "reopen a plan to draft",
                 c.status_handler(overtime.set_plan_status, "draft"),
-                ("code",),
+                c.spec("=code"),
             ),
             "plan-scenarios": (
                 "shortfall cost at other premium rates",
                 _scenarios,
-                ("code", req("--rates")),
+                c.spec("=code rates!"),
             ),
             "overtime-overview": (
                 "overtime demand and premium over a period",
@@ -207,42 +200,42 @@ def _register_payroll(group: SubParsers) -> None:
             "payroll-runs": (
                 "list payroll runs",
                 lambda db, a: (payroll.list_runs(db, a.status, a.limit), 0),
-                ("--status", c.LIMIT_ARG),
+                c.spec("status @limit"),
             ),
             "payroll-show": (
                 "show one payroll run",
                 lambda db, a: (payroll.get_run(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "payroll-lines": (
                 "lines of a payroll run",
                 lambda db, a: (payroll.list_lines(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "payroll-finalise": (
                 "finalise a draft run",
                 c.status_handler(payroll.set_run_status, "finalised"),
-                ("code",),
+                c.spec("=code"),
             ),
             "payroll-cancel": (
                 "cancel a payroll run",
                 c.status_handler(payroll.set_run_status, "cancelled"),
-                ("code",),
+                c.spec("=code"),
             ),
             "payroll-export": (
                 "export a finalised run with its SHA-256",
                 _payroll_export,
-                ("code", dft("--format", "csv")),
+                c.spec("=code format:default=csv"),
             ),
             "payroll-verify": (
                 "verify an export hash (exit 1 on mismatch)",
                 _payroll_verify,
-                ("code",),
+                c.spec("=code"),
             ),
             "payroll-compare": (
                 "gross movement between two runs",
                 lambda db, a: (payroll.compare_runs(db, a.code_a, a.code_b), 0),
-                (req("--code-a"), req("--code-b")),
+                c.spec("code-a! code-b!"),
             ),
             "payroll-summary": (
                 "payroll totals over a period",
@@ -289,12 +282,12 @@ def _register_absence(group: SubParsers) -> None:
             "absences": (
                 "list absence cases",
                 lambda db, a: (absence.list_absences(db, a.staff, a.status, a.kind, a.limit), 0),
-                ("--staff", "--status", "--kind", c.LIMIT_ARG),
+                c.spec("staff status kind @limit"),
             ),
             "absence-show": (
                 "show one absence case with costs",
                 lambda db, a: (absence.get_absence(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "absence-cover": (
                 "record who covered an absence",
@@ -304,22 +297,22 @@ def _register_absence(group: SubParsers) -> None:
             "absence-uncovered": (
                 "mark an absence uncovered",
                 c.status_handler(absence.set_absence_status, "uncovered"),
-                ("code",),
+                c.spec("=code"),
             ),
             "absence-close": (
                 "close an absence case",
                 c.status_handler(absence.set_absence_status, "closed"),
-                ("code",),
+                c.spec("=code"),
             ),
             "absence-cancel": (
                 "cancel an absence case",
                 c.status_handler(absence.set_absence_status, "cancelled"),
-                ("code",),
+                c.spec("=code"),
             ),
             "bradford": (
                 "Bradford factor report (exit 1 on high bands)",
                 _bradford,
-                (*PERIOD, int_arg("--min-factor", 0)),
+                c.spec("@period min-factor:int=0"),
             ),
             "patterns": (
                 "absence patterns by weekday, kind and month",

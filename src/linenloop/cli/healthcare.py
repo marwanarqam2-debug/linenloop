@@ -25,9 +25,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flg = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 def _status_leaf(
     fn: Callable[[Database, str, str, str], object],
@@ -106,22 +103,11 @@ def _register_protocols(group: SubParsers) -> None:
             "protocol-create": (
                 "declare a ward linen protocol",
                 _protocol_create,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    "--site",
-                    req("--ward-type"),
-                    req("--name"),
-                    req("--program"),
-                    int_arg("--beds"),
-                    int_arg("--change-hours"),
-                    int_arg("--turnaround-hours"),
-                    req("--effective-from"),
-                    flg("--barrier"),
-                    flg("--sterile"),
-                    flg("--enhanced"),
-                    dft("--surcharge", "0"),
-                    int_arg("--audit-days", 30),
+                c.spec(
+                    "code! customer! site ward-type! name! program! beds:int!",
+                    "change-hours:int! turnaround-hours:int! effective-from!",
+                    "barrier:flag sterile:flag enhanced:flag surcharge:default=0",
+                    "audit-days:int=30",
                 ),
             ),
             "protocol-line": (
@@ -138,13 +124,7 @@ def _register_protocols(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    int_arg("--quantity-per-day"),
-                    int_arg("--min-stock"),
-                    flg("--sterile"),
-                ),
+                c.spec("=code item! quantity-per-day:int! min-stock:int! sterile:flag"),
             ),
             "protocol-list": (
                 "list ward protocols",
@@ -154,7 +134,7 @@ def _register_protocols(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("--customer", "--ward-type", "--status", flg("--enhanced"), LIMIT),
+                c.spec("customer ward-type status enhanced:flag @limit"),
             ),
             "protocol-show": (
                 "show a protocol and its requirements",
@@ -165,17 +145,17 @@ def _register_protocols(group: SubParsers) -> None:
                     },
                     0,
                 ),
-                ("code",),
+                c.spec("=code"),
             ),
             "protocol-status": (
                 "move a protocol to a status",
                 _status_leaf(ward_protocols.set_protocol_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "protocol-due": (
                 "active protocols due a compliance audit",
                 lambda db, a: c.negative(healthcare_reports.protocols_due_audit(db, a.as_of)),
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
         },
     )
@@ -188,15 +168,7 @@ def _register_compliance(group: SubParsers) -> None:
             "compliance-run": (
                 "judge a delivery/batch against a protocol",
                 _compliance_run,
-                (
-                    req("--code"),
-                    req("--protocol"),
-                    req("--checked-at"),
-                    "--delivery",
-                    "--batch",
-                    "--outbreak",
-                    "--notes",
-                ),
+                c.spec("code! protocol! checked-at! delivery batch outbreak notes"),
             ),
             "compliance-list": (
                 "list compliance checks",
@@ -206,9 +178,9 @@ def _register_compliance(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("--protocol", "--result", "--status", LIMIT),
+                c.spec("protocol result status @limit"),
             ),
-            "compliance-show": ("show a check and its findings", _compliance_show, ("code",)),
+            "compliance-show": ("show a check and its findings", _compliance_show, c.spec("=code")),
             "finding-resolve": (
                 "resolve or accept one finding",
                 lambda db, a: (
@@ -217,7 +189,7 @@ def _register_compliance(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (int_arg("--finding"), req("--decision"), req("--resolution")),
+                c.spec("finding:int! decision! resolution!"),
             ),
         },
     )
@@ -230,15 +202,9 @@ def _register_pack_types(group: SubParsers) -> None:
             "pack-type-create": (
                 "declare a sterile pack type",
                 _pack_type_create,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--method"),
-                    int_arg("--shelf-life-days"),
-                    req("--price"),
-                    int_arg("--storage-min", 150),
-                    int_arg("--storage-max", 250),
-                    "--description",
+                c.spec(
+                    "code! name! method! shelf-life-days:int! price!",
+                    "storage-min:int=150 storage-max:int=250 description",
                 ),
             ),
             "pack-type-line": (
@@ -247,17 +213,17 @@ def _register_pack_types(group: SubParsers) -> None:
                     pack_types.set_pack_type_line(db, c.actor_from(a), a.code, a.item, a.quantity),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--quantity")),
+                c.spec("=code item! quantity:int!"),
             ),
             "pack-type-list": (
                 "list sterile pack types",
                 lambda db, a: (pack_types.list_pack_types(db, a.method, a.status, a.limit), 0),
-                ("--method", "--status", LIMIT),
+                c.spec("method status @limit"),
             ),
             "pack-type-status": (
                 "move a pack type to a status",
                 _status_leaf(pack_types.set_pack_type_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
         },
     )

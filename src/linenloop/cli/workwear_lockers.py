@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
 OPT_INT = {"type": int}
 
 
@@ -100,19 +99,14 @@ def register(group: SubParsers) -> None:
             "bank-add": (
                 "add a locker bank at a site",
                 _bank_add,
-                (req("--code"), req("--customer"), req("--site"), req("--name"), "--location"),
+                c.spec("code! customer! site! name! location"),
             ),
             "locker-generate": (
                 "generate a run of lockers in a bank",
                 _locker_generate,
-                (
-                    req("--bank"),
-                    req("--prefix"),
-                    int_arg("--first-number"),
-                    int_arg("--count"),
-                    req("--compartment-kind"),
-                    int_arg("--capacity-pieces"),
-                    int_arg("--width", 2),
+                c.spec(
+                    "bank! prefix! first-number:int! count:int! compartment-kind!",
+                    "capacity-pieces:int! width:int=2",
                 ),
             ),
             "locker-list": (
@@ -121,18 +115,12 @@ def register(group: SubParsers) -> None:
                     locker_banks.list_lockers(db, a.bank, a.status, a.compartment_kind, a.limit),
                     0,
                 ),
-                ("--bank", "--status", "--compartment-kind", LIMIT),
+                c.spec("bank status compartment-kind @limit"),
             ),
             "locker-assign": (
                 "assign a locker to a wearer",
                 _assign,
-                (
-                    req("--code"),
-                    req("--locker"),
-                    req("--wearer"),
-                    req("--assigned-on"),
-                    "--key-ref",
-                ),
+                c.spec("code! locker! wearer! assigned-on! key-ref"),
             ),
             "locker-release": (
                 "release a locker assignment",
@@ -140,23 +128,17 @@ def register(group: SubParsers) -> None:
                     locker_assignments.release_locker(db, c.actor_from(a), a.code, a.released_on),
                     0,
                 ),
-                ("code", req("--released-on")),
+                c.spec("=code released-on!"),
             ),
             "round-create": (
                 "plan a locker collection round",
                 _round_create,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--site"),
-                    req("--scheduled-on"),
-                    "--collector",
-                ),
+                c.spec("code! customer! site! scheduled-on! collector"),
             ),
             "round-line": (
                 "plan one locker visit on a round",
                 _round_line,
-                ("code", req("--locker"), req("--kind"), int_arg("--planned-pieces")),
+                c.spec("=code locker! kind! planned-pieces:int!"),
             ),
             "round-line-complete": (
                 "record actuals, or a skip reason, for one round line",
@@ -177,12 +159,12 @@ def register(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--completed-on")),
+                c.spec("=code completed-on!"),
             ),
             "locker-occupancy": (
                 "locker occupancy for a bank, or a whole site",
                 _occupancy,
-                ("--bank", "--customer", "--site"),
+                c.spec("bank customer site"),
             ),
         },
     )

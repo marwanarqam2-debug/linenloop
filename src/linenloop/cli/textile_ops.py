@@ -145,27 +145,27 @@ def register_leaves(g: SubParsers) -> None:
             "lab-show": (
                 "show one lab test",
                 lambda db, a: (lab.get_lab_test(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "lab-list": (
                 "list lab tests",
                 lambda db, a: (lab.list_lab_tests(db, a.spec, a.kind, a.verdict, a.limit), 0),
-                ("--spec", "--kind", "--verdict", c.LIMIT_ARG),
+                c.spec("spec kind verdict @limit"),
             ),
             "lab-trend": (
                 "trend for one spec and test kind",
                 lambda db, a: (lab.lab_trend(db, a.spec, a.kind), 0),
-                (req("--spec"), req("--kind")),
+                c.spec("spec! kind!"),
             ),
             "lab-summary": (
                 "lab pass rates per spec and kind",
                 lambda db, a: (lab.lab_summary(db, a.item), 0),
-                ("--item",),
+                c.spec("item"),
             ),
             "batch-gate": (
                 "lab release gate for a batch (exit 1 unless pass)",
                 _batch_gate,
-                (req("--batch"),),
+                c.spec("batch!"),
             ),
             "assess": (
                 "record a repair-vs-replace assessment (exit 1 on replace)",
@@ -187,12 +187,12 @@ def register_leaves(g: SubParsers) -> None:
             "assessment-show": (
                 "show one assessment",
                 lambda db, a: (econ.get_assessment(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "assessment-list": (
                 "list assessments",
                 lambda db, a: (econ.list_assessments(db, a.item, a.recommendation, a.limit), 0),
-                ("--item", "--recommendation", c.LIMIT_ARG),
+                c.spec("item recommendation @limit"),
             ),
             "break-even": (
                 "most a repair may cost before replacement wins",
@@ -206,88 +206,78 @@ def register_leaves(g: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--replacement"),
-                    num("--age-washes"),
-                    num("--expected-life"),
-                    num("--discount-bps", 800),
-                    num("--washes-per-year", 52),
+                c.spec(
+                    "replacement! age-washes:int! expected-life:int!",
+                    "discount-bps:int=800 washes-per-year:int=52",
                 ),
             ),
             "fleet-economics": (
                 "piece ages and repair history for an item",
                 lambda db, a: (econ.fleet_economics(db, a.item, a.as_of), 0),
-                (req("--item"), "--as-of"),
+                c.spec("item! as-of"),
             ),
             "failures": (
                 "field failure-mode Pareto",
                 lambda db, a: (design.failure_modes(db, a.item, a.period_start, a.period_end), 0),
-                ("--item", "--period-start", "--period-end"),
+                c.spec("item period-start period-end"),
             ),
             "field-signals": (
                 "bench and lab signals for an item",
                 lambda db, a: (design.field_signals(db, a.item), 0),
-                (req("--item"),),
+                c.spec("item!"),
             ),
             "proposal-add": (
                 "propose a design change with baseline and target",
                 _proposal_add,
-                (
-                    req("--code"),
-                    req("--item"),
-                    req("--title"),
-                    req("--failure-mode"),
-                    num("--baseline-bps"),
-                    num("--target-bps"),
-                    "--spec",
-                    "--owner",
-                    "--notes",
+                c.spec(
+                    "code! item! title! failure-mode! baseline-bps:int!",
+                    "target-bps:int! spec owner notes",
                 ),
             ),
             "proposal-show": (
                 "show one design proposal",
                 lambda db, a: (design.get_proposal(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "proposal-list": (
                 "list design proposals",
                 lambda db, a: (design.list_proposals(db, a.item, a.status, a.limit), 0),
-                ("--item", "--status", c.LIMIT_ARG),
+                c.spec("item status @limit"),
             ),
             "proposal-evidence": (
                 "attach inspection/repair/lab evidence to a proposal",
                 _evidence,
-                ("code", req("--source-kind"), req("--source-code"), num("--quantity", 1), "--on"),
+                c.spec("=code source-kind! source-code! quantity:int=1 on"),
             ),
             "digest": (
                 "headline textile state",
                 lambda db, a: (reports.textile_digest(db, a.as_of), 0),
-                ("--as-of",),
+                c.spec("as-of"),
             ),
             "item-card": (
                 "one item's whole textile story",
                 lambda db, a: (reports.item_textile_card(db, a.item, a.as_of), 0),
-                (req("--item"), "--as-of"),
+                c.spec("item! as-of"),
             ),
             "stale-specs": (
                 "approved specs older than the horizon (exit 1 when any)",
                 lambda db, a: c.negative(reports.stale_specs(db, a.as_of, a.older_than_days)),
-                ("--as-of", num("--older-than-days", 365)),
+                c.spec("as-of older-than-days:int=365"),
             ),
             "design-outcomes": (
                 "measured proposals, promised vs delivered",
                 lambda db, a: (reports.design_outcomes(db), 0),
-                (),
+                c.spec(),
             ),
             "lab-alerts": (
                 "failing or worsening lab trends (exit 1 when any)",
                 lambda db, a: c.negative(lab.lab_alerts(db)),
-                (),
+                c.spec(),
             ),
             "retest-due": (
                 "approved specs missing recent lab evidence (exit 1 when any)",
                 lambda db, a: c.negative(lab.retest_due(db, a.as_of, a.within_days)),
-                ("--as-of", num("--within-days", 90)),
+                c.spec("as-of within-days:int=90"),
             ),
             "sensitivity": (
                 "recommendation across discount rates",
@@ -300,27 +290,22 @@ def register_leaves(g: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--repair-cost"),
-                    req("--replacement"),
-                    num("--age-washes"),
-                    num("--expected-life"),
-                ),
+                c.spec("repair-cost! replacement! age-washes:int! expected-life:int!"),
             ),
             "assessment-summary": (
                 "assessment counts and identified saving",
                 lambda db, a: (econ.assessment_summary(db), 0),
-                (),
+                c.spec(),
             ),
             "pipeline": (
                 "open proposals by stage and age",
                 lambda db, a: (design.proposal_pipeline(db, a.as_of), 0),
-                ("--as-of",),
+                c.spec("as-of"),
             ),
             "top-failures": (
                 "dominant failure mode per item",
                 lambda db, a: (design.top_failure_by_item(db), 0),
-                (),
+                c.spec(),
             ),
             "review": (
                 "one period's textile activity",
@@ -330,27 +315,27 @@ def register_leaves(g: SubParsers) -> None:
             "risk-register": (
                 "open textile risks, severity first (exit 1 when any)",
                 lambda db, a: c.negative(reports.risk_register(db, a.as_of)),
-                ("--as-of",),
+                c.spec("as-of"),
             ),
             "wear": (
                 "wear, projected life and cost per wash for a pairing",
                 lambda db, a: (wear.programme_economics(db, a.spec, a.programme), 0),
-                (req("--spec"), req("--programme")),
+                c.spec("spec! programme!"),
             ),
             "compare-programmes": (
                 "programmes for a spec, compatible then cheapest",
                 lambda db, a: (wear.compare_programmes(db, a.spec), 0),
-                (req("--spec"),),
+                c.spec("spec!"),
             ),
             "care-label": (
                 "care guidance derived from a spec",
                 lambda db, a: (wear.care_label(db, a.spec), 0),
-                (req("--spec"),),
+                c.spec("spec!"),
             ),
             "headroom": (
                 "lab headroom distribution for a test kind",
                 lambda db, a: (lab.headroom_distribution(db, a.kind), 0),
-                (req("--kind"),),
+                c.spec("kind!"),
             ),
             "lab-failures": (
                 "failing lab tests per spec in a period (exit 1 when any)",
@@ -362,32 +347,32 @@ def register_leaves(g: SubParsers) -> None:
             "replacement-wave": (
                 "pieces bucketed by life used for an item",
                 lambda db, a: (econ.replacement_wave(db, a.item, a.as_of), 0),
-                (req("--item"), "--as-of"),
+                c.spec("item! as-of"),
             ),
             "repair-history": (
                 "repair outcomes per month for an item",
                 lambda db, a: (econ.repair_history_by_month(db, a.item), 0),
-                (req("--item"),),
+                c.spec("item!"),
             ),
             "proposal-impact": (
                 "defects avoided per year by a proposal",
                 lambda db, a: (design.proposal_impact(db, a.code, a.annual_sampled), 0),
-                ("code", num("--annual-sampled", 10000)),
+                c.spec("=code annual-sampled:int=10000"),
             ),
             "evidence-summary": (
                 "evidence records per proposal and source",
                 lambda db, a: (design.evidence_summary(db), 0),
-                (),
+                c.spec(),
             ),
             "temperature-sweep": (
                 "projected life across wash temperatures",
                 lambda db, a: (wear.temperature_sweep(db, a.spec, a.programme), 0),
-                (req("--spec"), req("--programme")),
+                c.spec("spec! programme!"),
             ),
             "contract-exposure": (
                 "contracts promising uncovered items (exit 1 when any)",
                 lambda db, a: c.negative(reports.contract_exposure(db, a.as_of)),
-                ("--as-of",),
+                c.spec("as-of"),
             ),
         },
     )

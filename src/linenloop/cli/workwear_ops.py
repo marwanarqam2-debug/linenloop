@@ -17,8 +17,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
 OPT_INT = {"type": int}
 
 
@@ -88,18 +86,9 @@ def register(group: SubParsers) -> None:
             "spec-add": (
                 "create a draft personalisation spec",
                 _spec_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--name"),
-                    req("--method"),
-                    req("--placement"),
-                    int_arg("--width-mm"),
-                    int_arg("--height-mm"),
-                    req("--colours"),
-                    int_arg("--max-chars"),
-                    req("--setup"),
-                    req("--unit"),
+                c.spec(
+                    "code! customer! name! method! placement! width-mm:int!",
+                    "height-mm:int! colours! max-chars:int! setup! unit!",
                 ),
             ),
             "spec-list": (
@@ -108,59 +97,52 @@ def register(group: SubParsers) -> None:
                     personalisation_specs.list_specs(db, a.customer, a.status, a.limit),
                     0,
                 ),
-                ("--customer", "--status", LIMIT),
+                c.spec("customer status @limit"),
             ),
             "spec-approve": (
                 "approve a draft spec (second person)",
                 c.status_handler(personalisation_specs.set_spec_status, "active"),
-                ("code",),
+                c.spec("=code"),
             ),
             "order-create": (
                 "open a personalisation order against an active spec",
                 _order_create,
-                (
-                    req("--code"),
-                    req("--spec"),
-                    req("--item"),
-                    req("--due-on"),
-                    "--contract",
-                    "--logo-ref",
-                ),
+                c.spec("code! spec! item! due-on! contract logo-ref"),
             ),
             "order-line": (
                 "add a garment line to a draft order",
                 _order_line,
-                ("code", "--text", "--piece", "--wearer", int_arg("--quantity", 1)),
+                c.spec("=code text piece wearer quantity:int=1"),
             ),
             "order-submit": (
                 "submit an order for approval, freezing its total",
                 _order_status("pending_approval"),
-                ("code",),
+                c.spec("=code"),
             ),
             "order-approve": (
                 "approve a submitted order (second person)",
                 _order_status("approved"),
-                ("code",),
+                c.spec("=code"),
             ),
             "order-reject": (
                 "reject a submitted order with a reason",
                 _order_status("rejected", reason_arg=True),
-                ("code", req("--reason")),
+                c.spec("=code reason!"),
             ),
             "order-produce": (
                 "move an approved order into production",
                 _order_status("in_production"),
-                ("code",),
+                c.spec("=code"),
             ),
             "order-complete": (
                 "complete an order in production",
                 _order_status("completed", completed_arg=True),
-                ("code", req("--completed-on")),
+                c.spec("=code completed-on!"),
             ),
             "order-cancel": (
                 "cancel an order with a reason",
                 _order_status("cancelled", reason_arg=True),
-                ("code", req("--reason")),
+                c.spec("=code reason!"),
             ),
             "order-list": (
                 "list personalisation orders",
@@ -168,12 +150,12 @@ def register(group: SubParsers) -> None:
                     personalisation_orders.list_orders(db, a.customer, a.status, a.limit),
                     0,
                 ),
-                ("--customer", "--status", LIMIT),
+                c.spec("customer status @limit"),
             ),
             "order-show": (
                 "show one personalisation order with its lines",
                 lambda db, a: (personalisation_orders.get_order(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )

@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 # --- backup ---------------------------------------------------------------
@@ -75,32 +74,32 @@ def _register_backup(groups: SubParsers) -> None:
             "register": (
                 "register a backup/export file with its fingerprint",
                 _backup_register,
-                (req("--code"), dft("--kind", "backup"), req("--path"), "--created-at"),
+                c.spec("code! kind:default=backup path! created-at"),
             ),
             "verify": (
                 "verify a registered backup (exit 1 on mismatch)",
                 _backup_verify,
-                ("code",),
+                c.spec("=code"),
             ),
             "verify-all": (
                 "verify every live backup (exit 1 when any fails)",
                 _backup_verify_all,
-                ("--kind",),
+                c.spec("kind"),
             ),
             "drill": (
                 "restore a backup into a throwaway target (exit 1 on failure)",
                 _backup_drill,
-                (req("--code"), req("--backup"), "--work-dir"),
+                c.spec("code! backup! work-dir"),
             ),
             "drills": (
                 "list drills and drill recency (exit 1 when overdue)",
                 _backup_drills,
-                ("--backup", int_arg("--max-age-days", 30), LIMIT),
+                c.spec("backup max-age-days:int=30 @limit"),
             ),
             "retention": (
                 "retention plan; --apply prunes candidates (exit 1 when candidates exist)",
                 _backup_retention,
-                (int_arg("--keep-daily", 7), int_arg("--keep-weekly", 4), flag("--apply")),
+                c.spec("keep-daily:int=7 keep-weekly:int=4 apply:flag"),
             ),
         },
     )
@@ -153,17 +152,17 @@ def _register_pitr(groups: SubParsers) -> None:
             "manifest": (
                 "snapshot manifest; --verify-against checks one (exit 1 on mismatch)",
                 _pitr_manifest,
-                (req("--file"), "--exported-at", "--verify-against", "--write"),
+                c.spec("file! exported-at verify-against write"),
             ),
             "plan": (
                 "audit replay plan to a moment (exit 1 when manual entries exist)",
                 _pitr_plan,
-                (req("--file"), req("--as-of"), "--snapshot-at", int_arg("--limit", 1000)),
+                c.spec("file! as-of! snapshot-at limit:int=1000"),
             ),
             "restore": (
                 "restore a snapshot into a fresh database file",
                 _pitr_restore,
-                (req("--file"), req("--target"), flag("--overwrite")),
+                c.spec("file! target! overwrite:flag"),
             ),
         },
     )
@@ -216,32 +215,32 @@ def _register_dbmaint(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "analyse": ("refresh query-planner statistics", _maint_analyse, (req("--code"),)),
+            "analyse": ("refresh query-planner statistics", _maint_analyse, c.spec("code!")),
             "vacuum": (
                 "vacuum, or vacuum into a fresh copy with --into",
                 _maint_vacuum,
-                (req("--code"), "--into"),
+                c.spec("code! into"),
             ),
             "integrity": (
                 "deep integrity check, recorded with --code (exit 1 on failure)",
                 _maint_integrity,
-                ("--code",),
+                c.spec("code"),
             ),
             "sizes": (
                 "database and per-table sizes",
                 _maint_sizes,
-                (int_arg("--limit", 20),),
+                c.spec("limit:int=20"),
             ),
             "indexes": (
                 "index inventory and redundancy (exit 1 when redundant indexes exist)",
                 _maint_indexes,
-                (),
+                c.spec(),
             ),
-            "history": ("maintenance run history", _maint_history, ("--op", LIMIT)),
+            "history": ("maintenance run history", _maint_history, c.spec("op @limit")),
             "recommend": (
                 "maintenance recommendations (exit 1 on warnings)",
                 _maint_recommend,
-                (),
+                c.spec(),
             ),
         },
     )

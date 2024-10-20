@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 
 
 def _float_arg(name: str, default: float) -> c.ArgSpec:
@@ -50,28 +49,25 @@ def _register_cohort(groups: SubParsers) -> None:
             "run": (
                 "compute and persist a cohort matrix",
                 _cohort_run,
-                (
-                    req("--code"),
-                    dft("--granularity", "month"),
-                    dft("--basis", "first_contract"),
-                    "--as-of",
-                    int_arg("--max-age", 24),
+                c.spec(
+                    "code! granularity:default=month basis:default=first_contract",
+                    "as-of max-age:int=24",
                 ),
             ),
             "show": (
                 "show one cohort run",
                 lambda db, a: (cohorts.get_cohort_run(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "matrix": (
                 "persisted retention/revenue matrix for a run",
                 lambda db, a: (cohorts.cohort_matrix(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "curve": (
                 "one cohort's retention curve",
                 lambda db, a: (cohorts.cohort_curve(db, a.code, a.cohort), 0),
-                ("code", req("--cohort")),
+                c.spec("=code cohort!"),
             ),
             "retention": (
                 "cohorts below a retention floor (exit 1 when any)",
@@ -146,12 +142,12 @@ def _register_anomaly(groups: SubParsers) -> None:
             "show": (
                 "show one anomaly run",
                 lambda db, a: (anomalies.get_anomaly_run(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "flags": (
                 "flagged points of a run (exit 1 when any)",
                 _anomaly_flags,
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )
@@ -207,12 +203,12 @@ def _register_elasticity(groups: SubParsers) -> None:
             "show": (
                 "show one elasticity run",
                 lambda db, a: (elasticity.get_elasticity_run(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "scenarios": (
                 "predicted quantity/revenue at candidate prices",
                 _elasticity_scenarios,
-                ("code", req("--prices")),
+                c.spec("=code prices!"),
             ),
         },
     )

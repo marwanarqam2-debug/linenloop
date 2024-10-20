@@ -19,9 +19,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 def _parse_invoice_lines(text: str) -> dict[str, tuple[int, int]]:
     """``SKU=qty@price,SKU=qty@price`` with exact money parsing."""
@@ -88,34 +85,22 @@ def _register_invoices(groups: SubParsers) -> None:
             "record": (
                 "record a supplier invoice (lines as SKU=qty@price)",
                 _invoice_record,
-                (
-                    req("--code"),
-                    req("--supplier"),
-                    req("--number"),
-                    req("--issued"),
-                    req("--lines"),
-                    "--purchase-order",
-                    dft("--tax", "0"),
-                ),
+                c.spec("code! supplier! number! issued! lines! purchase-order", "tax:default=0"),
             ),
             "match": (
                 "three-way match (exit 1 when disputed)",
                 _invoice_match,
-                ("code", int_arg("--price-tolerance-bps", 100)),
+                c.spec("=code price-tolerance-bps:int=100"),
             ),
             "pay": (
                 "pay an approved invoice",
                 _invoice_pay,
-                (
-                    "code",
-                    req("--payment-code"),
-                    req("--amount"),
-                    req("--on"),
-                    dft("--method", "bank_transfer"),
-                    dft("--reference", ""),
+                c.spec(
+                    "=code payment-code! amount! on! method:default=bank_transfer",
+                    "reference:default=",
                 ),
             ),
-            "ageing": ("payables ageing buckets", _payables_ageing, (req("--as-of"),)),
+            "ageing": ("payables ageing buckets", _payables_ageing, c.spec("as-of!")),
         },
     )
     c.list_leaf(g, "list supplier invoices", _invoices_list, "--status", "--supplier")
@@ -146,15 +131,15 @@ def _register_reports(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "price-variance": ("catalogue vs last ordered price", _price_variance, ()),
-            "lead-time": ("promised vs actual delivery days", _lead_time, ()),
-            "commitments": ("value ordered but not yet received", _commitments, ()),
+            "price-variance": ("catalogue vs last ordered price", _price_variance, c.spec()),
+            "lead-time": ("promised vs actual delivery days", _lead_time, c.spec()),
+            "commitments": ("value ordered but not yet received", _commitments, c.spec()),
             "storage-audit": (
                 "incompatible chemicals sharing a location (exit 1 when any)",
                 _storage_audit,
-                ("--plant",),
+                c.spec("plant"),
             ),
-            "hazard-summary": ("stock per hazard class", _hazard_summary, ()),
+            "hazard-summary": ("stock per hazard class", _hazard_summary, c.spec()),
         },
     )
     c.period_leaf(

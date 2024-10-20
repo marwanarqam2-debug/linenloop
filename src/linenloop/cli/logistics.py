@@ -73,22 +73,22 @@ def _register_territory(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "add": ("add a territory", _territory_add, (req("--code"), req("--name"), "--plant")),
+            "add": ("add a territory", _territory_add, c.spec("code! name! plant")),
             "assign": (
                 "assign a site",
                 _territory_assign,
-                ("code", req("--customer"), req("--site")),
+                c.spec("=code customer! site!"),
             ),
             "unassign": (
                 "unassign a site",
                 _territory_unassign,
-                ("code", req("--customer"), req("--site")),
+                c.spec("=code customer! site!"),
             ),
-            "sites": ("list a territory's sites", _territory_sites, ("code",)),
+            "sites": ("list a territory's sites", _territory_sites, c.spec("=code")),
             "unassigned": (
                 "unassigned sites (exit 1 when any)",
                 _territory_unassigned,
-                (LIMIT,),
+                c.spec("@limit"),
             ),
             "coverage": (
                 "28-day coverage (exit 1 if unassigned)",
@@ -173,35 +173,30 @@ def _register_zone(groups: SubParsers) -> None:
             "add": (
                 "add a distance band for a plant",
                 _zone_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--plant"),
-                    int_arg("--min-km-milli"),
-                    int_arg("--max-km-milli"),
-                    int_arg("--fee-cents"),
-                    int_arg("--min-order-cents", 0),
+                c.spec(
+                    "code! name! plant! min-km-milli:int! max-km-milli:int!",
+                    "fee-cents:int! min-order-cents:int=0",
                 ),
             ),
             "classify": (
                 "classify a site (exit 1 if unclassifiable)",
                 _zone_classify,
-                (req("--customer"), req("--site"), "--plant"),
+                c.spec("customer! site! plant"),
             ),
             "classify-all": (
                 "classify all sites (exit 1 if any)",
                 _zone_classify_all,
-                ("--plant",),
+                c.spec("plant"),
             ),
             "quote": (
                 "quote a drop (exit 1 outside bands)",
                 _zone_quote,
-                (req("--plant"), int_arg("--distance-km-milli"), int_arg("--order-cents", 0)),
+                c.spec("plant! distance-km-milli:int! order-cents:int=0"),
             ),
             "no-coordinates": (
                 "sites without coordinates (exit 1)",
                 _zone_no_coordinates,
-                (LIMIT,),
+                c.spec("@limit"),
             ),
             "revenue": (
                 "fee revenue by zone (exit 1 if any)",
@@ -270,29 +265,19 @@ def _register_vehicle_service(groups: SubParsers) -> None:
             "schedule": (
                 "set a service schedule",
                 _service_schedule,
-                (
-                    req("--vehicle"),
-                    req("--kind"),
-                    int_arg("--interval-days", -1),
-                    int_arg("--interval-km", -1),
-                    "--last-done-on",
-                    int_arg("--last-odometer-km", -1),
+                c.spec(
+                    "vehicle! kind! interval-days:int=-1 interval-km:int=-1",
+                    "last-done-on last-odometer-km:int=-1",
                 ),
             ),
-            "schedules": ("list service schedules", _service_schedules, ("--vehicle",)),
+            "schedules": ("list service schedules", _service_schedules, c.spec("vehicle")),
             "record": (
                 "record a maintenance event",
                 _service_record,
-                (
-                    req("--code"),
-                    req("--vehicle"),
-                    req("--kind"),
-                    req("--performed-on"),
-                    int_arg("--odometer-km"),
-                    int_arg("--cost-cents", 0),
-                    int_arg("--downtime-hours", 0),
-                    dft("--provider", ""),
-                    dft("--notes", ""),
+                c.spec(
+                    "code! vehicle! kind! performed-on! odometer-km:int!",
+                    "cost-cents:int=0 downtime-hours:int=0 provider:default=",
+                    "notes:default=",
                 ),
             ),
             "due": (
@@ -362,14 +347,14 @@ def _register_fuel(groups: SubParsers) -> None:
                     flag("--full-tank", "the tank was filled to the brim"),
                 ),
             ),
-            "segments": ("full-tank consumption segments", _fuel_segments, (req("--vehicle"),)),
-            "summary": ("weighted consumption summary", _fuel_summary, (req("--vehicle"),)),
+            "segments": ("full-tank consumption segments", _fuel_segments, c.spec("vehicle!")),
+            "summary": ("weighted consumption summary", _fuel_summary, c.spec("vehicle!")),
             "anomalies": (
                 "anomalies (exit 1 when any)",
                 _fuel_anomalies,
-                ("--vehicle", int_arg("--threshold-bps", 2000), int_arg("--min-prior-segments", 3)),
+                c.spec("vehicle threshold-bps:int=2000 min-prior-segments:int=3"),
             ),
-            "monthly": ("monthly fuel summary", _fuel_monthly, (*PERIOD, "--vehicle")),
+            "monthly": ("monthly fuel summary", _fuel_monthly, c.spec("@period vehicle")),
         },
     )
     c.list_leaf(g, "list fuel purchases", _fuel_list, "--vehicle")

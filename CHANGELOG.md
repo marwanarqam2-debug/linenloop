@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.47.0]
+
+### Changed
+
+- Consolidation III: shared compact CLI argument spec (`cli.common.spec`) adopted across leaf tables, franchise local `_args` retired, dead aliases removed, tender document checklist and price experiment results split at real seams.
+
 ## [0.46.0]
 
 ### Added

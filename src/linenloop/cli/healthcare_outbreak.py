@@ -14,9 +14,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flg = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 def _outbreak_declare(db: Database, a: Args) -> Result:
     return outbreaks.declare_outbreak(
@@ -92,27 +89,18 @@ def _register_outbreaks(group: SubParsers) -> None:
             "outbreak-declare": (
                 "declare an outbreak and its checklist",
                 _outbreak_declare,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    "--site",
-                    req("--ward-type"),
-                    req("--pathogen"),
-                    req("--severity"),
-                    req("--declared-at"),
-                    "--organism",
-                    "--incident",
-                    "--enhanced-protocol",
-                    int_arg("--min-clearance-days", 7),
-                    int_arg("--required-checks", 2),
+                c.spec(
+                    "code! customer! site ward-type! pathogen! severity! declared-at!",
+                    "organism incident enhanced-protocol min-clearance-days:int=7",
+                    "required-checks:int=2",
                 ),
             ),
             "outbreak-list": (
                 "list outbreaks",
                 _outbreak_list,
-                ("--customer", "--status", "--severity", LIMIT),
+                c.spec("customer status severity @limit"),
             ),
-            "outbreak-show": ("show an outbreak and its actions", _outbreak_show, ("code",)),
+            "outbreak-show": ("show an outbreak and its actions", _outbreak_show, c.spec("=code")),
             "outbreak-action": (
                 "complete or waive a response action",
                 lambda db, a: (
@@ -128,19 +116,12 @@ def _register_outbreaks(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--kind"),
-                    req("--decision"),
-                    req("--at"),
-                    "--note",
-                    dft("--cost", "0"),
-                ),
+                c.spec("=code kind! decision! at! note cost:default=0"),
             ),
             "outbreak-advance": (
                 "contain, clear or close an outbreak",
                 _outbreak_advance,
-                ("code", req("--to"), req("--at"), "--note"),
+                c.spec("=code to! at! note"),
             ),
         },
     )
@@ -153,22 +134,12 @@ def _register_quarantine(group: SubParsers) -> None:
             "quarantine-create": (
                 "hold pooled stock out of circulation",
                 _quarantine_create,
-                (
-                    req("--code"),
-                    req("--item"),
-                    req("--customer"),
-                    "--site",
-                    int_arg("--quantity"),
-                    req("--source"),
-                    req("--reason"),
-                    req("--at"),
-                    "--outbreak",
-                ),
+                c.spec("code! item! customer! site quantity:int! source! reason! at!", "outbreak"),
             ),
             "quarantine-list": (
                 "list stock quarantines",
                 _quarantine_list,
-                ("--status", "--customer", "--outbreak", LIMIT),
+                c.spec("status customer outbreak @limit"),
             ),
             "quarantine-decide": (
                 "release, destroy or reprocess held stock",
@@ -178,7 +149,7 @@ def _register_quarantine(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--disposition"), req("--at"), "--note"),
+                c.spec("=code disposition! at! note"),
             ),
         },
     )

@@ -19,8 +19,6 @@ from linenloop.errors import ValidationError
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req = c.required
-
 
 def _model_create(db: Database, a: Args) -> Result:
     return cost_models.create_model(
@@ -65,43 +63,32 @@ def register(group: SubParsers) -> None:
             "model-create": (
                 "create a draft cost model from JSON parameters",
                 _model_create,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--params"),
-                    "--customer",
-                    "--contract",
-                ),
+                c.spec("code! name! params! customer contract"),
             ),
             "model-activate": (
                 "activate a draft cost model",
                 c.status_handler(cost_models.set_model_status, "active"),
-                ("code",),
+                c.spec("=code"),
             ),
             "evaluate": (
                 "evaluate home laundry versus rental for a model",
                 lambda db, a: (cost_economics.evaluate_model(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "break-even": (
                 "break-even washes and wearers for a model",
                 lambda db, a: (cost_economics.break_even(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "sensitivity": (
                 "vary one model input by basis-point deltas",
                 _sensitivity,
-                ("code", req("--field"), req("--deltas")),
+                c.spec("=code field! deltas!"),
             ),
             "scenario-create": (
                 "persist a named what-if against an active model",
                 _scenario_create,
-                (
-                    req("--code"),
-                    req("--model"),
-                    req("--label"),
-                    req("--overrides"),
-                ),
+                c.spec("code! model! label! overrides!"),
             ),
         },
     )

@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 BASE = dft("--base", ".")
 
 
@@ -107,57 +106,50 @@ def _register_jobs(group: SubParsers) -> None:
             "job-create": (
                 "define a scheduled job",
                 _job_create,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--handler-kind"),
-                    req("--schedule"),
-                    "--params",
-                    int_arg("--max-attempts", 3),
-                    int_arg("--backoff-seconds", 60),
-                    dft("--overlap", "skip"),
-                    "--now",
+                c.spec(
+                    "code! name! handler-kind! schedule! params max-attempts:int=3",
+                    "backoff-seconds:int=60 overlap:default=skip now",
                 ),
             ),
             "job-list": (
                 "list jobs",
                 lambda db, a: (jobs.list_jobs(db, a.status, a.limit), 0),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "job-show": (
                 "show one job",
                 lambda db, a: (jobs.get_job(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "job-handlers": (
                 "the closed handler catalogue",
                 lambda db, a: (job_handlers.handler_catalogue(), 0),
-                (),
+                c.spec(),
             ),
             "job-preview": (
                 "parse a schedule and preview its next occurrence",
                 _job_preview,
-                (req("--schedule"), "--after"),
+                c.spec("schedule! after"),
             ),
             "job-due": (
                 "jobs due at a moment (exit 1 when any)",
                 lambda db, a: c.negative(jobs.due_jobs(db, a.at)),
-                ("--at",),
+                c.spec("at"),
             ),
             "job-enqueue": (
                 "enqueue one run under an idempotency key",
                 lambda db, a: (jobs.enqueue_job(db, c.actor_from(a), a.code, a.key, a.at), 0),
-                ("code", req("--key"), "--at"),
+                c.spec("=code key! at"),
             ),
             "job-enqueue-due": (
                 "enqueue runs for every due job",
                 lambda db, a: (jobs.enqueue_due(db, c.actor_from(a), a.at), 0),
-                ("--at",),
+                c.spec("at"),
             ),
             "job-run-due": (
                 "enqueue and execute due runs (exit 1 on failure)",
                 _job_run_due,
-                ("--at", dft("--worker", "cli"), int_arg("--limit", 100)),
+                c.spec("at worker:default=cli limit:int=100"),
             ),
             "job-execute": (
                 "claim and execute one run",
@@ -165,22 +157,22 @@ def _register_jobs(group: SubParsers) -> None:
                     job_runs.execute_run(db, c.actor_from(a), a.code, a.worker, a.at),
                     0,
                 ),
-                ("code", dft("--worker", "cli"), "--at"),
+                c.spec("=code worker:default=cli at"),
             ),
             "job-runs": (
                 "job run history",
                 lambda db, a: (jobs.list_job_runs(db, a.job, a.status, a.limit), 0),
-                ("--job", "--status", LIMIT),
+                c.spec("job status @limit"),
             ),
             "job-dead": (
                 "dead-lettered runs (exit 1 when any)",
                 lambda db, a: c.negative(jobs.list_dead_letters(db, a.limit)),
-                (LIMIT,),
+                c.spec("@limit"),
             ),
             "job-requeue": (
                 "return a dead/failed run to the queue",
                 lambda db, a: (job_runs.requeue_run(db, c.actor_from(a), a.code, a.at), 0),
-                ("code", "--at"),
+                c.spec("=code at"),
             ),
         },
     )
@@ -216,17 +208,17 @@ def _register_config(group: SubParsers) -> None:
             "config-apply": (
                 "apply a planned change set",
                 lambda db, a: (config_apply.apply_config(db, c.actor_from(a), a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "config-plans": (
                 "list config change sets",
                 lambda db, a: (config_as_code.list_change_sets(db, a.status, a.limit), 0),
-                ("--status", LIMIT),
+                c.spec("status @limit"),
             ),
             "config-show": (
                 "show one change set with its items",
                 lambda db, a: (config_as_code.get_change_set(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )
@@ -244,12 +236,12 @@ def _register_diagnostics(group: SubParsers) -> None:
             "diagnostics-list": (
                 "list diagnostics bundles",
                 lambda db, a: (diagnostics.list_bundles(db, a.limit), 0),
-                (LIMIT,),
+                c.spec("@limit"),
             ),
             "diagnostics-show": (
                 "show one stored bundle",
                 lambda db, a: (diagnostics.get_bundle(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )

@@ -69,25 +69,18 @@ def _register_dq(groups: SubParsers) -> None:
             "rule-add": (
                 "add a data-quality rule",
                 _rule_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--table"),
-                    "--column",
-                    "--params",
-                ),
+                c.spec("code! name! kind! table! column params"),
             ),
-            "run": ("run one rule (exit 1 on fail/error)", _rule_run, ("code", "--as-of")),
+            "run": ("run one rule (exit 1 on fail/error)", _rule_run, c.spec("=code as-of")),
             "run-all": (
                 "run every active rule (exit 1 on any fail/error)",
                 _rules_run_all,
-                ("--as-of",),
+                c.spec("as-of"),
             ),
             "quarantine": (
                 "list quarantined rows (exit 1 while open rows remain)",
                 _quarantine,
-                (dft("--status", "open"), "--table", LIMIT),
+                c.spec("status:default=open table @limit"),
             ),
             "decide": (
                 "accept or mark fixed a quarantine entry",
@@ -97,9 +90,9 @@ def _register_dq(groups: SubParsers) -> None:
             "score": (
                 "quality score in bps per table (exit 1 on violations)",
                 _score,
-                ("--table",),
+                c.spec("table"),
             ),
-            "seed": ("seed built-in rules for core tables", _seed, ()),
+            "seed": ("seed built-in rules for core tables", _seed, c.spec()),
         },
     )
     c.list_leaf(g, "list data-quality rules", _rules_list, "--table", "--status")
@@ -139,23 +132,23 @@ def _register_scd(groups: SubParsers) -> None:
             "capture": (
                 "snapshot tracked attributes into history",
                 _capture,
-                (dft("--kind", "all"), "--effective-on", dft("--source", "snapshot")),
+                c.spec("kind:default=all effective-on source:default=snapshot"),
             ),
             "as-of": (
                 "tracked value in force on a date (exit 1 when unknown)",
                 _as_of,
-                (req("--kind"), req("--code"), req("--attribute"), req("--on")),
+                c.spec("kind! code! attribute! on!"),
             ),
             "history": (
                 "attribute history for one entity",
                 _history,
-                (req("--kind"), req("--code"), "--attribute", LIMIT),
+                c.spec("kind! code! attribute @limit"),
             ),
-            "changes": ("intervals beginning in a period", _changes, (*PERIOD, "--kind")),
+            "changes": ("intervals beginning in a period", _changes, c.spec("@period kind")),
             "reconstruct": (
                 "all tracked attributes as of a date (exit 1 when partial)",
                 _reconstruct,
-                (req("--kind"), req("--code"), req("--on")),
+                c.spec("kind! code! on!"),
             ),
         },
     )
@@ -195,22 +188,22 @@ def _register_auditx(groups: SubParsers) -> None:
             "activity": (
                 "volume by actor, action or entity",
                 _activity,
-                (*PERIOD, dft("--group-by", "actor")),
+                c.spec("@period group-by:default=actor"),
             ),
             "volume": (
                 "daily or hourly volume, zero-filled",
                 _volume,
-                (*PERIOD, dft("--granularity", "daily")),
+                c.spec("@period granularity:default=daily"),
             ),
             "actors": (
                 "first/last seen and dormancy (exit 1 when any dormant)",
                 _actors,
-                ("--as-of", int_arg("--dormant-days", 90), LIMIT),
+                c.spec("as-of dormant-days:int=90 @limit"),
             ),
             "unusual": (
                 "off-hours, bursts and volume outliers (exit 1 on findings)",
                 _unusual,
-                (*PERIOD, int_arg("--burst-threshold", 20)),
+                c.spec("@period burst-threshold:int=20"),
             ),
             "timeline": (
                 "chronological entries for one entity",

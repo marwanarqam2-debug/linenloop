@@ -25,9 +25,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-PERIOD = c.PERIOD_ARGS
-
 
 def _plan_advance(db: Database, a: Args) -> Result:
     actor = c.actor_from(a)
@@ -68,14 +65,8 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--plant"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--starts-on"),
-                    req("--ends-on"),
-                    int_arg("--demand-multiplier-bps"),
+                c.spec(
+                    "=code plant! name! kind! starts-on! ends-on!", "demand-multiplier-bps:int!"
                 ),
             ),
             "season-role": (
@@ -95,15 +86,9 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--role"),
-                    int_arg("--pieces-per-hour"),
-                    int_arg("--share-bps"),
-                    int_arg("--min-staff"),
-                    int_arg("--max-staff"),
-                    int_arg("--shift-minutes"),
-                    req("--hourly-cost"),
+                c.spec(
+                    "=code role! pieces-per-hour:int! share-bps:int! min-staff:int!",
+                    "max-staff:int! shift-minutes:int! hourly-cost!",
                 ),
             ),
             "season-status": (
@@ -112,7 +97,7 @@ def register_into(group: SubParsers) -> None:
                     season_profiles.set_profile_status(db, c.actor_from(a), a.code, a.to),
                     0,
                 ),
-                ("code", req("--to")),
+                c.spec("=code to!"),
             ),
             "staffing-plan-create": (
                 "create a staffing plan on an active profile",
@@ -129,29 +114,29 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--profile"),
-                    *PERIOD,
-                    int_arg("--base-pieces-per-day"),
-                    int_arg("--base-grams-per-day"),
+                c.spec(
+                    "=code profile! @period base-pieces-per-day:int!", "base-grams-per-day:int!"
                 ),
             ),
             "staffing-plan-derive": (
                 "derive crew numbers from hospitality demand",
                 c.code_handler(staffing_derive.derive_plan),
-                ("code",),
+                c.spec("=code"),
             ),
             "staffing-plan-advance": (
                 "approve, publish or cancel a staffing plan",
                 _plan_advance,
-                ("code", req("--to")),
+                c.spec("=code to!"),
             ),
-            "staffing-gaps": ("crew gaps, unmet demand and capacity breaches", _gaps, ("code",)),
+            "staffing-gaps": (
+                "crew gaps, unmet demand and capacity breaches",
+                _gaps,
+                c.spec("=code"),
+            ),
             "digest": (
                 "hospitality operational digest",
                 _digest,
-                (req("--as-of"), int_arg("--horizon-days", 7), "--plant"),
+                c.spec("as-of! horizon-days:int=7 plant"),
             ),
         },
     )

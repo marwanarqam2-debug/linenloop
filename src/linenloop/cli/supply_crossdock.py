@@ -13,9 +13,6 @@ from linenloop.cli import common as c
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
-
 
 _lane_add = c.call_handler(
     crossdock.add_lane,
@@ -64,20 +61,15 @@ def register_crossdock(group: SubParsers) -> None:
             "lane-add": (
                 "add a cross-dock lane",
                 _lane_add,
-                (
-                    req("--code"),
-                    req("--plant"),
-                    req("--name"),
-                    req("--inbound-door"),
-                    req("--outbound-door"),
-                    int_arg("--max-pallets"),
-                    int_arg("--target-dwell-minutes"),
+                c.spec(
+                    "code! plant! name! inbound-door! outbound-door! max-pallets:int!",
+                    "target-dwell-minutes:int!",
                 ),
             ),
             "lane-list": (
                 "list cross-dock lanes",
                 lambda db, a: (crossdock.list_lanes(db, a.plant, a.status, a.limit), 0),
-                ("--plant", "--status", LIMIT),
+                c.spec("plant status @limit"),
             ),
             "lane-status": (
                 "move a cross-dock lane to a status",
@@ -85,26 +77,15 @@ def register_crossdock(group: SubParsers) -> None:
                     crossdock.set_lane_status(db, c.actor_from(a), a.code, a.status),
                     0,
                 ),
-                ("code", "status"),
+                c.spec("=code =status"),
             ),
             "shipment-create": (
                 "create an expected cross-dock shipment",
                 _shipment_create,
-                (
-                    req("--code"),
-                    req("--lane"),
-                    req("--source-kind"),
-                    req("--destination-kind"),
-                    req("--expected-at"),
-                    int_arg("--pallets"),
-                    int_arg("--weight-grams"),
-                    "--supplier",
-                    "--customer",
-                    "--transfer",
-                    "--appointment",
-                    "--destination-customer",
-                    "--destination-plant",
-                    "--route",
+                c.spec(
+                    "code! lane! source-kind! destination-kind! expected-at!",
+                    "pallets:int! weight-grams:int! supplier customer transfer",
+                    "appointment destination-customer destination-plant route",
                 ),
             ),
             "shipment-list": (
@@ -113,12 +94,12 @@ def register_crossdock(group: SubParsers) -> None:
                     crossdock.list_shipments(db, a.lane, a.status, a.limit),
                     0,
                 ),
-                ("--lane", "--status", LIMIT),
+                c.spec("lane status @limit"),
             ),
             "shipment-show": (
                 "show one cross-dock shipment",
                 lambda db, a: (crossdock.get_shipment(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "shipment-line": (
                 "declare an expected item line on a shipment",
@@ -126,7 +107,7 @@ def register_crossdock(group: SubParsers) -> None:
                     crossdock_sortation.add_line(db, c.actor_from(a), a.code, a.item, a.quantity),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--quantity")),
+                c.spec("=code item! quantity:int!"),
             ),
             "shipment-sort": (
                 "sort pieces into a bin, declaring damaged pieces",
@@ -143,14 +124,7 @@ def register_crossdock(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    req("--bin"),
-                    int_arg("--quantity"),
-                    int_arg("--damaged"),
-                    req("--at"),
-                ),
+                c.spec("=code item! bin! quantity:int! damaged:int! at!"),
             ),
             "shipment-load": (
                 "load sorted pieces outbound",
@@ -160,7 +134,7 @@ def register_crossdock(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--quantity"), req("--at")),
+                c.spec("=code item! quantity:int! at!"),
             ),
             "shipment-advance": (
                 "receive/stage/depart/hold/release/cancel a shipment",
@@ -170,12 +144,12 @@ def register_crossdock(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", "action", req("--at"), "--reason"),
+                c.spec("=code =action at! reason"),
             ),
             "crossdock-dwell": (
                 "open shipment ages and dwell breaches (exit 1 on breach)",
                 _dwell,
-                (req("--as-of"), "--lane"),
+                c.spec("as-of! lane"),
             ),
         },
     )

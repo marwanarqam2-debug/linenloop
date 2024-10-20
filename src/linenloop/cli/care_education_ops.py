@@ -27,8 +27,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 STATUS = "--status"
 call = c.call_handler
 
@@ -162,205 +160,150 @@ def register_ops(group: SubParsers) -> None:
             "term-add": (
                 "add a term, holiday, exam or sports-season period",
                 _term_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--kind"),
-                    req("--name"),
-                    req("--starts-on"),
-                    req("--ends-on"),
-                    int_arg("--demand-bps"),
-                    int_arg("--par-bps"),
+                c.spec(
+                    "code! institution! kind! name! starts-on! ends-on!",
+                    "demand-bps:int! par-bps:int!",
                 ),
             ),
             "term-list": (
                 "list calendar periods",
                 _term_list,
-                (req("--institution"), LIMIT),
+                c.spec("institution! @limit"),
             ),
             "par-set": (
                 "state base and minimum par for one item",
                 _par_set,
-                (
-                    req("--institution"),
-                    req("--item"),
-                    int_arg("--base-par"),
-                    int_arg("--min-par"),
-                ),
+                c.spec("institution! item! base-par:int! min-par:int!"),
             ),
             "par-report": (
                 "effective par against on-hand counts; exit 1 on shortage",
                 _par_report,
-                (req("--institution"), req("--on"), req("--on-hand")),
+                c.spec("institution! on! on-hand!"),
             ),
             "demand-profile-add": (
                 "state weekly pieces per person and sports kits",
                 _demand_profile_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--kind"),
-                    int_arg("--pieces-per-person-week"),
-                    int_arg("--sports-kits-per-week"),
+                c.spec(
+                    "code! institution! kind! pieces-per-person-week:int!",
+                    "sports-kits-per-week:int!",
                 ),
             ),
             "demand-forecast": (
                 "expected pieces over a stated horizon",
                 _demand_forecast,
-                (
-                    req("--institution"),
-                    req("--profile"),
-                    req("--on"),
-                    int_arg("--days"),
-                ),
+                c.spec("institution! profile! on! days:int!"),
             ),
             "plan-add": (
                 "add a student subscription plan",
                 _plan_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--name"),
-                    req("--price"),
-                    int_arg("--credits"),
-                    int_arg("--period-days"),
-                    int_arg("--rollover-cap"),
-                    req("--overage"),
+                c.spec(
+                    "code! institution! name! price! credits:int! period-days:int!",
+                    "rollover-cap:int! overage!",
                 ),
             ),
             "plan-list": (
                 "list subscription plans",
                 _plan_list,
-                ("--institution", LIMIT),
+                c.spec("institution @limit"),
             ),
             "subscription-add": (
                 "subscribe a student to a plan",
                 _subscription_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--plan"),
-                    req("--starts-on"),
-                    req("--ends-on"),
-                ),
+                c.spec("code! person! plan! starts-on! ends-on!"),
             ),
             "subscription-show": (
                 "show a subscription with its credit balance",
                 _subscription_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "subscription-status": (
                 "pause, reactivate, cancel or expire a subscription",
                 c.arg_status_handler(careedu_subscriptions.set_subscription_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "credit-grant": (
                 "grant a period's credits, expiring above the rollover cap",
                 _credit_grant,
-                ("code", int_arg("--credits"), req("--on"), dft("--reference", "")),
+                c.spec("=code credits:int! on! reference:default="),
             ),
             "credit-use": (
                 "spend credits; insufficient balance refuses",
                 _credit_use,
-                ("code", int_arg("--credits"), req("--on"), dft("--reference", "")),
+                c.spec("=code credits:int! on! reference:default="),
             ),
             "credit-balance": (
                 "credit balance and unused-credit liability",
                 _credit_balance,
-                ("code",),
+                c.spec("=code"),
             ),
             "locker-add": (
                 "add a student drop-off locker",
                 _locker_add,
-                (req("--code"), req("--institution"), req("--location")),
+                c.spec("code! institution! location!"),
             ),
             "locker-list": (
                 "list lockers",
                 _locker_list,
-                ("--institution", STATUS, LIMIT),
+                c.spec("institution status @limit"),
             ),
             "drop-add": (
                 "leave a bag in a locker, spending stated credits",
                 _drop_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--locker"),
-                    dft("--subscription", ""),
-                    int_arg("--credits"),
-                    req("--pickup-code"),
-                    req("--on"),
+                c.spec(
+                    "code! person! locker! subscription:default= credits:int!", "pickup-code! on!"
                 ),
             ),
             "drop-status": (
                 "advance a drop (pickup goes through drop-pickup)",
                 _drop_status,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "drop-pickup": (
                 "collect a ready drop by its pickup code",
                 _drop_pickup,
-                ("code", req("--pickup-code"), req("--on")),
+                c.spec("=code pickup-code! on!"),
             ),
             "drop-list": (
                 "list locker drops",
                 _drop_list,
-                ("--person", STATUS, LIMIT),
+                c.spec("person status @limit"),
             ),
             "lost-add": (
                 "log found property under the retention period",
                 _lost_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    dft("--person", ""),
-                    req("--category"),
-                    req("--description"),
-                    req("--found-on"),
-                ),
+                c.spec("code! institution! person:default= category! description!", "found-on!"),
             ),
             "lost-claim": (
                 "release held property to an authorised collector",
                 _lost_claim,
-                ("code", req("--collector"), req("--on")),
+                c.spec("=code collector! on!"),
             ),
             "lost-dispose": (
                 "dispose or donate after retention, witnessed",
                 _lost_dispose,
-                ("code", req("--method"), dft("--witness", ""), req("--on")),
+                c.spec("=code method! witness:default= on!"),
             ),
             "lost-list": (
                 "list lost property; --retention-due-as-of exits 1 when due",
                 _lost_list,
-                (
-                    "--institution",
-                    STATUS,
-                    "--retention-due-as-of",
-                    LIMIT,
-                ),
+                c.spec("institution status retention-due-as-of @limit"),
             ),
             "charge-add": (
                 "charge one person, split by their billing mode",
                 _charge_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--kind"),
-                    req("--amount"),
-                    req("--period-start"),
-                    req("--period-end"),
-                    dft("--reference", ""),
+                c.spec(
+                    "code! person! kind! amount! period-start! period-end!", "reference:default="
                 ),
             ),
             "charge-settle": (
                 "settle or waive a charge",
                 _charge_settle,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "billing-split": (
                 "per-person and institution totals for a period",
                 _billing_split,
-                (req("--institution"), req("--period-start"), req("--period-end")),
+                c.spec("institution! period-start! period-end!"),
             ),
         },
     )

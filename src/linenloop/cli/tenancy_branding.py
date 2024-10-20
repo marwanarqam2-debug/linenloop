@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
 
 
 def _changes(args: Args, fields: tuple[str, ...]) -> dict[str, Any]:
@@ -96,53 +95,45 @@ def _register_theme(groups: SubParsers) -> None:
                     "--footer-text",
                 ),
             ),
-            "list": ("list themes", _theme_list, ("--status", LIMIT)),
-            "show": ("show one theme", _theme_show, ("code",)),
+            "list": ("list themes", _theme_list, c.spec("status @limit")),
+            "show": ("show one theme", _theme_show, c.spec("=code")),
             "update": (
                 "update theme fields",
                 _theme_update,
-                (
-                    "code",
-                    "--name",
-                    "--primary-colour",
-                    "--accent-colour",
-                    "--background-colour",
-                    "--text-colour",
-                    "--font-family",
-                    "--logo-text",
-                    "--header-text",
-                    "--footer-text",
+                c.spec(
+                    "=code name primary-colour accent-colour background-colour",
+                    "text-colour font-family logo-text header-text footer-text",
                 ),
             ),
             "activate": (
                 "activate a theme",
                 c.status_handler(tenancy_themes.set_theme_status, "active"),
-                ("code",),
+                c.spec("=code"),
             ),
             "retire": (
                 "retire an unused theme",
                 c.status_handler(tenancy_themes.set_theme_status, "retired"),
-                ("code",),
+                c.spec("=code"),
             ),
             "assign": (
                 "brand a tenant with a theme",
                 _theme_assign,
-                (req("--tenant"), req("--code")),
+                c.spec("tenant! code!"),
             ),
             "unassign": (
                 "remove a tenant's theme",
                 _theme_unassign,
-                (req("--tenant"),),
+                c.spec("tenant!"),
             ),
             "usage": (
                 "themes and tenant counts (exit 1 when any unused)",
                 _theme_usage,
-                (),
+                c.spec(),
             ),
             "preview": (
                 "header/footer preview for a theme or tenant",
                 _theme_preview,
-                ("--code", "--tenant", "--title"),
+                c.spec("code tenant title"),
             ),
         },
     )
@@ -198,75 +189,58 @@ def _locale_preview(db: Database, a: Args) -> Result:
 
 def _register_locale(groups: SubParsers) -> None:
     g = c.add_group(groups, "locale", "locale formatting profiles")
-    dft = c.defaulted
     c.register_table(
         g,
         {
             "add": (
                 "register a locale profile",
                 _locale_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--date-pattern", "YYYY-MM-DD"),
-                    dft("--grouping-separator", ","),
-                    dft("--decimal-separator", "."),
-                    dft("--week-start", "mon"),
-                    dft("--timezone-name", "UTC"),
-                    dft("--time-format", "24h"),
+                c.spec(
+                    "code! name! date-pattern:default=YYYY-MM-DD",
+                    "grouping-separator:default=, decimal-separator:default=.",
+                    "week-start:default=mon timezone-name:default=UTC",
+                    "time-format:default=24h",
                 ),
             ),
-            "list": ("list locale profiles", _locale_list, ("--status", LIMIT)),
-            "show": ("show one locale profile", _locale_show, ("code",)),
+            "list": ("list locale profiles", _locale_list, c.spec("status @limit")),
+            "show": ("show one locale profile", _locale_show, c.spec("=code")),
             "update": (
                 "update locale profile fields",
                 _locale_update,
-                (
-                    "code",
-                    "--name",
-                    "--date-pattern",
-                    "--grouping-separator",
-                    "--decimal-separator",
-                    "--week-start",
-                    "--timezone-name",
-                    "--time-format",
+                c.spec(
+                    "=code name date-pattern grouping-separator decimal-separator",
+                    "week-start timezone-name time-format",
                 ),
             ),
             "activate": (
                 "activate a locale profile",
                 c.status_handler(tenancy_locales.set_locale_status, "active"),
-                ("code",),
+                c.spec("=code"),
             ),
             "retire": (
                 "retire an unused locale profile",
                 c.status_handler(tenancy_locales.set_locale_status, "retired"),
-                ("code",),
+                c.spec("=code"),
             ),
             "assign": (
                 "assign a locale profile to a tenant",
                 _locale_assign,
-                (req("--tenant"), req("--code")),
+                c.spec("tenant! code!"),
             ),
             "unassign": (
                 "remove a tenant's locale profile",
                 _locale_unassign,
-                (req("--tenant"),),
+                c.spec("tenant!"),
             ),
             "usage": (
                 "profiles and tenant counts (exit 1 when any unused)",
                 _locale_usage,
-                (),
+                c.spec(),
             ),
             "preview": (
                 "sample date/number/money renderings",
                 _locale_preview,
-                (
-                    "--code",
-                    "--tenant",
-                    "--on",
-                    int_arg("--cents", 123456),
-                    int_arg("--basis-points", 1234),
-                ),
+                c.spec("code tenant on cents:int=123456 basis-points:int=1234"),
             ),
         },
     )

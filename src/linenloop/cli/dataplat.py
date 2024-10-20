@@ -89,38 +89,32 @@ def _register_reportdef(groups: SubParsers) -> None:
     c.register_table(
         g,
         {
-            "catalogue": ("list reportable datasets and columns", _catalogue, ("--dataset",)),
+            "catalogue": ("list reportable datasets and columns", _catalogue, c.spec("dataset")),
             "add": (
                 "save a report definition (JSON)",
                 _definition_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--dataset"),
-                    req("--definition"),
-                    "--owner",
-                ),
+                c.spec("code! name! dataset! definition! owner"),
             ),
-            "show": ("show one report definition", _definition_show, ("code",)),
+            "show": ("show one report definition", _definition_show, c.spec("=code")),
             "update": (
                 "replace a definition and/or name (bumps version)",
                 _definition_update,
-                ("code", "--definition", "--name"),
+                c.spec("=code definition name"),
             ),
             "run": (
                 "run a saved report (exit 1 when truncated)",
                 _definition_run,
-                ("code", dft("--format", "csv"), "--output"),
+                c.spec("=code format:default=csv output"),
             ),
             "adhoc": (
                 "run an unsaved definition (exit 1 when truncated)",
                 _definition_adhoc,
-                (req("--dataset"), req("--definition")),
+                c.spec("dataset! definition!"),
             ),
             "clone": (
                 "clone a definition under a new code",
                 _definition_clone,
-                ("code", req("--new-code"), "--name"),
+                c.spec("=code new-code! name"),
             ),
         },
     )
@@ -197,14 +191,14 @@ def _register_reportsched(groups: SubParsers) -> None:
                     "--now",
                 ),
             ),
-            "due": ("schedules due now (exit 1 when any)", _schedules_due, ("--at",)),
+            "due": ("schedules due now (exit 1 when any)", _schedules_due, c.spec("at")),
             "run-due": (
                 "run due schedules into a directory (exit 1 on any failure)",
                 _schedules_run_due,
-                (req("--output-dir"), "--at"),
+                c.spec("output-dir! at"),
             ),
-            "pause": ("pause a schedule", _schedule_pause, ("code",)),
-            "resume": ("resume a schedule from now", _schedule_resume, ("code", "--now")),
+            "pause": ("pause a schedule", _schedule_pause, c.spec("=code")),
+            "resume": ("resume a schedule from now", _schedule_resume, c.spec("=code now")),
         },
     )
     c.list_leaf(g, "list report schedules", _schedules_list, "--status")

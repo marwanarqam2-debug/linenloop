@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 
 
 def _float_arg(name: str, default: float) -> c.ArgSpec:
@@ -71,7 +70,7 @@ def _register_predict(groups: SubParsers) -> None:
             "dataset": (
                 "labelled dataset summary for a target and as-of date",
                 _predict_dataset,
-                (req("--as-of"), dft("--target", "churn")),
+                c.spec("as-of! target:default=churn"),
             ),
             "train": (
                 "train and persist a model run",
@@ -90,22 +89,22 @@ def _register_predict(groups: SubParsers) -> None:
             "show": (
                 "show one model run with metrics and coefficients",
                 lambda db, a: (churn.get_model_run(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "score": (
                 "score all customers (exit 1 when any is high risk)",
                 _predict_score,
-                ("code", "--as-of"),
+                c.spec("=code as-of"),
             ),
             "scores": (
                 "persisted scores, highest risk first",
                 lambda db, a: (churn.list_scores(db, a.code, a.band, a.limit), 0),
-                ("code", "--band", LIMIT),
+                c.spec("=code band @limit"),
             ),
             "explain": (
                 "why one customer scores as they do",
                 lambda db, a: (churn.explain_customer(db, a.code, a.customer), 0),
-                ("code", req("--customer")),
+                c.spec("=code customer!"),
             ),
         },
     )
@@ -153,40 +152,35 @@ def _register_experiment(groups: SubParsers) -> None:
             "create": (
                 "register an experiment (draft)",
                 _experiment_create,
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--metric-kind"),
-                    req("--primary-metric"),
-                    "--hypothesis",
-                    int_arg("--allocation-bps", 5000),
-                    "--salt",
+                c.spec(
+                    "code! name! metric-kind! primary-metric! hypothesis",
+                    "allocation-bps:int=5000 salt",
                 ),
             ),
             "show": (
                 "show one experiment",
                 lambda db, a: (experiments.get_experiment(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "start": (
                 "start a draft experiment",
                 c.status_handler(experiments.set_experiment_status, "running"),
-                ("code",),
+                c.spec("=code"),
             ),
             "stop": (
                 "stop a running experiment",
                 c.status_handler(experiments.set_experiment_status, "stopped"),
-                ("code",),
+                c.spec("=code"),
             ),
             "assign": (
                 "assign subjects deterministically (comma-separated)",
                 _experiment_assign,
-                ("code", req("--subjects")),
+                c.spec("=code subjects!"),
             ),
             "assignments": (
                 "list assignments",
                 lambda db, a: (experiments.list_assignments(db, a.code, a.variant, a.limit), 0),
-                ("code", "--variant", LIMIT),
+                c.spec("=code variant @limit"),
             ),
             "observe": (
                 "record an observation for an assigned subject",
@@ -206,7 +200,7 @@ def _register_experiment(groups: SubParsers) -> None:
             "summary": (
                 "per-arm assignment and observation summary",
                 lambda db, a: (experiment_reports.observation_summary(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "analyse": (
                 "decision report (exit 1 when not significant)",
@@ -233,7 +227,7 @@ def _register_experiment(groups: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--decision"), "--note"),
+                c.spec("=code decision! note"),
             ),
         },
     )

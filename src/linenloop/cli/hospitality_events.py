@@ -17,9 +17,6 @@ from linenloop.money import parse_cents
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
-
 
 _event_create = c.call_handler(
     event_orders.create_event,
@@ -58,25 +55,11 @@ def register_into(group: SubParsers) -> None:
             "event-create": (
                 "create a draft banqueting event order",
                 _event_create,
-                (
-                    "code",
-                    req("--customer"),
-                    req("--site"),
-                    req("--plant"),
-                    req("--name"),
-                    req("--kind"),
-                    req("--venue"),
-                    req("--starts-at"),
-                    req("--ends-at"),
-                    req("--setup-at"),
-                    req("--teardown-at"),
-                    int_arg("--guests"),
-                    "--package",
-                    "--contract",
-                    dft("--setup-fee", "0.00"),
-                    dft("--teardown-fee", "0.00"),
-                    dft("--damage-fee", "0.00"),
-                    dft("--base-price", "0.00"),
+                c.spec(
+                    "=code customer! site! plant! name! kind! venue! starts-at!",
+                    "ends-at! setup-at! teardown-at! guests:int! package contract",
+                    "setup-fee:default=0.00 teardown-fee:default=0.00",
+                    "damage-fee:default=0.00 base-price:default=0.00",
                 ),
             ),
             "event-line": (
@@ -92,7 +75,7 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--quantity"), req("--unit-price")),
+                c.spec("=code item! quantity:int! unit-price!"),
             ),
             "event-list": (
                 "list event orders",
@@ -102,12 +85,12 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("--customer", "--site", "--status", "--event-date", LIMIT),
+                c.spec("customer site status event-date @limit"),
             ),
             "event-show": (
                 "show an event with lines and estimate",
                 lambda db, a: (event_orders.get_event(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "event-confirm": (
                 "confirm an event and create its tasks",
@@ -115,7 +98,7 @@ def register_into(group: SubParsers) -> None:
                     event_lifecycle.confirm_event(db, c.actor_from(a), a.code, a.crew_size),
                     0,
                 ),
-                ("code", int_arg("--crew-size", 2)),
+                c.spec("=code crew-size:int=2"),
             ),
             "event-cancel": (
                 "cancel a draft/confirmed event, pricing the fee",
@@ -123,7 +106,7 @@ def register_into(group: SubParsers) -> None:
                     event_lifecycle.cancel_event(db, c.actor_from(a), a.code, a.on, a.reason),
                     0,
                 ),
-                ("code", req("--on"), req("--reason")),
+                c.spec("=code on! reason!"),
             ),
             "event-advance": (
                 "advance setup/in-service/teardown/completed",
@@ -137,7 +120,7 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--to"), c.flag("--declare-unreturned-lost")),
+                c.spec("=code to! declare-unreturned-lost:flag"),
             ),
             "event-tasks": (
                 "list event setup/teardown tasks",
@@ -145,7 +128,7 @@ def register_into(group: SubParsers) -> None:
                     event_schedule.list_tasks(db, a.event, a.status, a.on_date, a.limit),
                     0,
                 ),
-                ("--event", "--status", "--on-date", LIMIT),
+                c.spec("event status on-date @limit"),
             ),
             "task-done": (
                 "complete an event task",
@@ -153,7 +136,7 @@ def register_into(group: SubParsers) -> None:
                     event_schedule.complete_task(db, c.actor_from(a), a.code, a.completed_at),
                     0,
                 ),
-                ("code", "--completed-at"),
+                c.spec("=code completed-at"),
             ),
             "task-reschedule": (
                 "reschedule a pending event task",
@@ -163,7 +146,7 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--scheduled-at"), req("--reason")),
+                c.spec("=code scheduled-at! reason!"),
             ),
             "event-deliver": (
                 "record linen delivered to an event",
@@ -173,7 +156,7 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--item"), int_arg("--quantity")),
+                c.spec("=code item! quantity:int!"),
             ),
             "event-return": (
                 "record returned/damaged/lost event linen",
@@ -183,18 +166,12 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    int_arg("--returned"),
-                    int_arg("--damaged"),
-                    int_arg("--lost"),
-                ),
+                c.spec("=code item! returned:int! damaged:int! lost:int!"),
             ),
             "event-outstanding": (
                 "event pieces delivered but not settled",
                 _outstanding,
-                ("--as-of",),
+                c.spec("as-of"),
             ),
             "event-bill": (
                 "bill a completed event",
@@ -204,18 +181,12 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    "code",
-                    req("--event"),
-                    req("--issued-on"),
-                    int_arg("--due-days"),
-                    int_arg("--tax-bps"),
-                ),
+                c.spec("=code event! issued-on! due-days:int! tax-bps:int!"),
             ),
             "bill-show": (
                 "show an event bill with its lines",
                 lambda db, a: (event_billing.get_bill(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
             "bill-pay": (
                 "pay an event bill exactly",
@@ -230,12 +201,12 @@ def register_into(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                ("code", req("--amount"), req("--paid-on"), req("--method")),
+                c.spec("=code amount! paid-on! method!"),
             ),
             "bill-void": (
                 "void an issued event bill (second person)",
                 lambda db, a: (event_billing.void_bill(db, c.actor_from(a), a.code, a.reason), 0),
-                ("code", req("--reason")),
+                c.spec("=code reason!"),
             ),
         },
     )

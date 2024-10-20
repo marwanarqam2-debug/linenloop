@@ -366,6 +366,58 @@ def defaulted(name: str, default: str) -> ArgSpec:
     return (name, {"default": default})
 
 
+def spec(*parts: str) -> tuple[ArgSpec, ...]:
+    """Parse a compact leaf argument spec into ``ArgSpec`` values.
+
+    Leaf tables used to spell every argument as a ``req("--code")``
+    call on its own line; a whole leaf's arguments now fit in one
+    string, which is the catalogue shape the tables want. Words are
+    space-separated: ``=code`` is a positional, ``code!`` a required
+    ``--code``, ``code`` an optional one, ``qty:int!`` / ``qty:int``
+    / ``qty:int=5`` an integer (required / optional / defaulted),
+    ``rate:float!`` a required float, ``active:flag`` a boolean
+    flag, ``status:default=open`` a defaulted string, ``@limit`` the
+    standard limit and ``@period`` the standard period pair. An
+    unknown word shape is a programming error, raised loudly at
+    registration time rather than silently mis-registering a leaf.
+    """
+    args: list[ArgSpec] = []
+    for word in " ".join(parts).split():
+        if word == "@limit":
+            args.append(LIMIT_ARG)
+        elif word == "@period":
+            args.extend(PERIOD_ARGS)
+        elif word.startswith("="):
+            args.append(word[1:])
+        elif ":int" in word:
+            name, _, rest = word.partition(":int")
+            if rest == "!":
+                args.append(integer(f"--{name}"))
+            elif rest == "":
+                args.append((f"--{name}", {"type": int}))
+            elif rest.startswith("="):
+                args.append(integer(f"--{name}", int(rest[1:])))
+            else:
+                raise ValueError(f"bad int spec word: {word!r}")
+        elif ":float" in word:
+            name, _, rest = word.partition(":float")
+            if rest not in ("", "!"):
+                raise ValueError(f"bad float spec word: {word!r}")
+            args.append(floating(f"--{name}", required=rest == "!"))
+        elif word.endswith(":flag"):
+            args.append(flag(f"--{word[: -len(':flag')]}"))
+        elif ":default=" in word:
+            name, _, default = word.partition(":default=")
+            args.append(defaulted(f"--{name}", default))
+        elif word.endswith("!"):
+            args.append(required(f"--{word[:-1]}"))
+        elif ":" in word or word.startswith("-"):
+            raise ValueError(f"bad spec word: {word!r}")
+        else:
+            args.append(f"--{word}")
+    return tuple(args)
+
+
 def show_leaf(
     group: SubParsers, noun: str, getter: Callable[[Database, str], Row]
 ) -> argparse.ArgumentParser:

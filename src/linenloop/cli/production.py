@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
 
 
 # --- tunnel ---------------------------------------------------------------
@@ -116,88 +115,65 @@ def _register_tunnel(groups: SubParsers) -> None:
             "add": (
                 "register a tunnel model on a tunnel machine",
                 _tunnel_add,
-                (
-                    req("--code"),
-                    req("--machine"),
-                    req("--name"),
-                    int_arg("--transfer-seconds"),
-                    int_arg("--batch-capacity-grams", 0),
-                ),
+                c.spec("code! machine! name! transfer-seconds:int!", "batch-capacity-grams:int=0"),
             ),
             "compartment-add": (
                 "add a compartment at a position",
                 _tunnel_compartment_add,
-                (
-                    "code",
-                    int_arg("--position"),
-                    req("--name"),
-                    dft("--kind", "mainwash"),
-                    int_arg("--min-dwell-seconds", 0),
-                    int_arg("--capacity-grams", 0),
+                c.spec(
+                    "=code position:int! name! kind:default=mainwash",
+                    "min-dwell-seconds:int=0 capacity-grams:int=0",
                 ),
             ),
             "compartments": (
                 "list compartments (exit 1 when one is blocked)",
                 _tunnel_compartments,
-                ("code",),
+                c.spec("=code"),
             ),
             "compartment-status": (
                 "set a compartment active/bypassed/blocked",
                 _tunnel_compartment_status,
-                ("code", int_arg("--position"), req("--status")),
+                c.spec("=code position:int! status!"),
             ),
             "capacity": (
                 "throughput and bottleneck (exit 1 when infeasible)",
                 _tunnel_capacity,
-                ("code", int_arg("--batch-grams", 0), int_arg("--shift-minutes", 480)),
+                c.spec("=code batch-grams:int=0 shift-minutes:int=480"),
             ),
             "progression": (
                 "per-batch entry/exit offsets through the compartments",
                 _tunnel_progression,
-                ("code", int_arg("--batches", 10), int_arg("--batch-grams", 0)),
+                c.spec("=code batches:int=10 batch-grams:int=0"),
             ),
             "occupancy": (
                 "which batch sits where at each transfer tick",
                 _tunnel_occupancy,
-                ("code", int_arg("--ticks", 10)),
+                c.spec("=code ticks:int=10"),
             ),
             "what-if": (
                 "throughput grid over transfer times and loads (exit 1 when no cell is feasible)",
                 _tunnel_what_if,
-                (
-                    "code",
-                    req("--transfers"),
-                    req("--loads"),
-                    int_arg("--shift-minutes", 480),
-                ),
+                c.spec("=code transfers! loads! shift-minutes:int=480"),
             ),
             "required-transfer": (
                 "slowest interval hitting a throughput target (exit 1 when the dwell forbids it)",
                 _tunnel_required,
-                (
-                    "code",
-                    int_arg("--target-grams-per-hour"),
-                    int_arg("--batch-grams", 0),
-                ),
+                c.spec("=code target-grams-per-hour:int! batch-grams:int=0"),
             ),
             "run-create": (
                 "plan a run of batches through the tunnel",
                 _tunnel_run_create,
-                (
-                    req("--code"),
-                    req("--tunnel"),
-                    dft("--program", "standard"),
-                    int_arg("--batch-grams"),
-                    "--batch-codes",
-                    int_arg("--batches", 0),
+                c.spec(
+                    "code! tunnel! program:default=standard batch-grams:int!",
+                    "batch-codes batches:int=0",
                 ),
             ),
             "run-advance": (
                 "record transfers, advancing every batch one compartment",
                 _tunnel_run_advance,
-                ("code", int_arg("--steps", 1), "--at"),
+                c.spec("=code steps:int=1 at"),
             ),
-            "runs": ("list tunnel runs", _tunnel_runs, ("--tunnel", "--status", LIMIT)),
+            "runs": ("list tunnel runs", _tunnel_runs, c.spec("tunnel status @limit")),
         },
     )
     c.show_leaf(g, "tunnel washer", tunnel_washers.get_tunnel)
@@ -303,59 +279,44 @@ def _register_sequence(groups: SubParsers) -> None:
             "rule-set": (
                 "store one changeover matrix cell",
                 _sequence_rule_set,
-                (
-                    req("--from-program"),
-                    req("--to-program"),
-                    dft("--from-soil", "medium"),
-                    dft("--to-soil", "medium"),
-                    int_arg("--setup-minutes"),
-                    "--plant",
-                    flag("--rinse-required"),
+                c.spec(
+                    "from-program! to-program! from-soil:default=medium",
+                    "to-soil:default=medium setup-minutes:int! plant",
+                    "rinse-required:flag",
                 ),
             ),
             "rules": (
                 "list stored changeover rules",
                 _sequence_rules,
-                ("--plant", LIMIT),
+                c.spec("plant @limit"),
             ),
             "matrix": (
                 "effective changeover matrix (rules over defaults)",
                 _sequence_matrix,
-                ("--plant", "--from-program"),
+                c.spec("plant from-program"),
             ),
             "plan": (
                 "optimise jobs CODE:program:soil:minutes[:due] (exit 1 if late)",
                 _sequence_plan,
-                (
-                    req("--code"),
-                    req("--jobs"),
-                    "--plant",
-                    "--machine",
-                    "--start-program",
-                    dft("--start-soil", "medium"),
-                    int_arg("--tardiness-weight", 1),
+                c.spec(
+                    "code! jobs! plant machine start-program",
+                    "start-soil:default=medium tardiness-weight:int=1",
                 ),
             ),
             "plan-queue": (
                 "optimise the queued wash batches (exit 1 when jobs run late)",
                 _sequence_plan_queue,
-                (
-                    req("--code"),
-                    "--plant",
-                    "--machine",
-                    dft("--soil", "medium"),
-                    int_arg("--tardiness-weight", 1),
-                ),
+                c.spec("code! plant machine soil:default=medium tardiness-weight:int=1"),
             ),
             "compare": (
                 "optimised totals against the FIFO baseline (exit 1 when jobs run late)",
                 _sequence_compare,
-                ("code",),
+                c.spec("=code"),
             ),
             "lines": (
                 "ordered lines of one plan",
                 lambda db, a: (sequence_plans.plan_lines(db, a.code), 0),
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )

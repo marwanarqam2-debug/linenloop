@@ -21,9 +21,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 # --- supplier handlers ------------------------------------------------------
 
@@ -78,33 +75,21 @@ def _register_suppliers(groups: SubParsers) -> None:
             "add": (
                 "add a supplier",
                 _supplier_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--email", ""),
-                    dft("--phone", ""),
-                    dft("--address", ""),
-                    int_arg("--payment-terms", 30),
-                    int_arg("--lead-time", 7),
+                c.spec(
+                    "code! name! email:default= phone:default= address:default=",
+                    "payment-terms:int=30 lead-time:int=7",
                 ),
             ),
             "product-add": (
                 "add a catalogue product to a supplier",
                 _product_add,
-                (
-                    req("--supplier"),
-                    req("--sku"),
-                    req("--name"),
-                    req("--price"),
-                    dft("--unit", "each"),
-                    "--consumable",
-                    "--item",
-                    int_arg("--pack-quantity", 1),
-                    int_arg("--min-order", 1),
+                c.spec(
+                    "supplier! sku! name! price! unit:default=each consumable item",
+                    "pack-quantity:int=1 min-order:int=1",
                 ),
             ),
-            "products": ("list a supplier catalogue", _products, (req("--supplier"),)),
-            "cheapest": ("cheapest sources for a consumable", _cheapest, (req("--consumable"),)),
+            "products": ("list a supplier catalogue", _products, c.spec("supplier!")),
+            "cheapest": ("cheapest sources for a consumable", _cheapest, c.spec("consumable!")),
         },
     )
     c.list_leaf(g, "list suppliers with payables", _suppliers_list, "--status")
@@ -161,31 +146,24 @@ def _register_orders(groups: SubParsers) -> None:
             "create": (
                 "draft a purchase order",
                 _order_create,
-                (
-                    req("--code"),
-                    req("--supplier"),
-                    "--plant",
-                    "--ordered",
-                    "--expected",
-                    dft("--notes", ""),
-                ),
+                c.spec("code! supplier! plant ordered expected notes:default="),
             ),
             "line": (
                 "add a catalogue line to a draft order",
                 _order_line,
-                ("code", req("--sku"), int_arg("--quantity")),
+                c.spec("=code sku! quantity:int!"),
             ),
-            "lines": ("list purchase order lines", _order_lines, ("code",)),
-            "send": ("send an approved order", _order_send, ("code", "--ordered")),
+            "lines": ("list purchase order lines", _order_lines, c.spec("=code")),
+            "send": ("send an approved order", _order_send, c.spec("=code ordered")),
             "cancel": (
                 "cancel an order with nothing received",
                 _order_cancel,
-                ("code", dft("--reason", "")),
+                c.spec("=code reason:default="),
             ),
             "overdue": (
                 "orders past expected delivery (exit 1 when any)",
                 _orders_overdue,
-                (req("--as-of"),),
+                c.spec("as-of!"),
             ),
         },
     )
@@ -227,17 +205,12 @@ def _register_receipts(groups: SubParsers) -> None:
             "record": (
                 "record goods received (accepted/rejected as SKU=qty)",
                 _receipt_record,
-                (
-                    req("--code"),
-                    req("--purchase-order"),
-                    req("--accepted"),
-                    req("--on"),
-                    dft("--rejected", ""),
-                    dft("--rejection-reason", ""),
-                    dft("--notes", ""),
+                c.spec(
+                    "code! purchase-order! accepted! on! rejected:default=",
+                    "rejection-reason:default= notes:default=",
                 ),
             ),
-            "lines": ("list receipt lines", _receipt_lines, ("code",)),
+            "lines": ("list receipt lines", _receipt_lines, c.spec("=code")),
         },
     )
     c.list_leaf(g, "list goods receipts", _receipts_list, "--purchase-order")

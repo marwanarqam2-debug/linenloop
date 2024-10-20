@@ -9,9 +9,8 @@ findings outstanding. Exit 2 is unusable input, as usual.
 Leaves are table-driven: ``_mut``/``_read`` adapt a domain call from
 its argument field names (``money:`` parses cents, ``opt:`` blanks a
 missing optional, ``money_opt:`` parses or passes None), and
-``_args`` builds argument specs from a compact string (``--code``
-required, ``--status?`` optional, ``--cure-days:int`` integer,
-``--score-bps:int?`` optional integer, bare words positional).
+argument specs use the shared compact form
+(:func:`linenloop.cli.common.spec`).
 """
 
 from __future__ import annotations
@@ -28,7 +27,7 @@ from linenloop import franchisees
 from linenloop.cli import common as c
 from linenloop.cli import franchise_ops
 from linenloop.cli.common import Args, Result
-from linenloop.cli.franchise_ops import _args, _mut, _read
+from linenloop.cli.franchise_ops import _mut, _read
 from linenloop.db import Database
 
 if TYPE_CHECKING:
@@ -62,24 +61,22 @@ def _register_parties(group: SubParsers) -> None:
                     "opt:contact_email",
                     "opt:registration_ref",
                 ),
-                _args(
-                    "--code --name --legal-name --entity-kind --contact-email? --registration-ref?"
-                ),
+                c.spec("code! name! legal-name! entity-kind! contact-email registration-ref"),
             ),
             "franchisee-list": (
                 "franchisees by status",
                 _read(franchisees.list_franchisees, "status", "limit"),
-                _args("--status? --limit"),
+                c.spec("status @limit"),
             ),
             "franchisee-show": (
                 "one franchisee with live counts",
                 _read(franchisees.get_franchisee, "code"),
-                _args("code"),
+                c.spec("=code"),
             ),
             "franchisee-status": (
                 "activate, suspend or exit a franchisee",
                 _mut(franchisees.set_franchisee_status, "code", "status"),
-                _args("code --status"),
+                c.spec("=code status!"),
             ),
             "agreement-add": (
                 "draft a franchise agreement (every term explicit)",
@@ -99,32 +96,32 @@ def _register_parties(group: SubParsers) -> None:
                     "cure_days",
                     "transfer_fee_bps",
                 ),
-                _args(
-                    "--code --franchisee --starts-on --ends-on "
-                    "--royalty-bps:int --marketing-bps:int --minimum-royalty "
-                    "--revenue-base --initial-fee --renewal-term-months:int "
-                    "--notice-days:int --cure-days:int --transfer-fee-bps:int"
+                c.spec(
+                    "code! franchisee! starts-on! ends-on! royalty-bps:int!",
+                    "marketing-bps:int! minimum-royalty! revenue-base!",
+                    "initial-fee! renewal-term-months:int! notice-days:int!",
+                    "cure-days:int! transfer-fee-bps:int!",
                 ),
             ),
             "agreement-list": (
                 "agreements by status/franchisee",
                 _read(agreements.list_agreements, "status", "franchisee", "limit"),
-                _args("--status? --franchisee? --limit"),
+                c.spec("status franchisee @limit"),
             ),
             "agreement-show": (
                 "one agreement with its terms",
                 _read(agreements.get_agreement, "code"),
-                _args("code"),
+                c.spec("=code"),
             ),
             "agreement-activate": (
                 "sign and activate a draft agreement",
                 _mut(agreements.activate_agreement, "code", "signed_on"),
-                _args("code --signed-on"),
+                c.spec("=code signed-on!"),
             ),
             "agreement-status": (
                 "suspend, resume or expire an agreement",
                 _mut(agreements.set_agreement_status, "code", "status", "on"),
-                _args("code --status --on"),
+                c.spec("=code status! on!"),
             ),
             "agreement-renew": (
                 "draft the renewal term inside the notice window",
@@ -137,10 +134,7 @@ def _register_parties(group: SubParsers) -> None:
                     "marketing_bps",
                     "money_opt:minimum_royalty",
                 ),
-                _args(
-                    "code --new-code --on --royalty-bps:int? "
-                    "--marketing-bps:int? --minimum-royalty?"
-                ),
+                c.spec("=code new-code! on! royalty-bps:int marketing-bps:int minimum-royalty"),
             ),
             "agreement-terminate": (
                 "terminate for cause, without cause or mutually",
@@ -152,7 +146,7 @@ def _register_parties(group: SubParsers) -> None:
                     "effective_on",
                     "reason",
                 ),
-                _args("code --kind --notice-given-on --effective-on --reason"),
+                c.spec("=code kind! notice-given-on! effective-on! reason!"),
             ),
         },
     )
@@ -173,22 +167,22 @@ def _register_grants(group: SubParsers) -> None:
                     "starts_on",
                     "ends_on",
                 ),
-                _args("--code --agreement --territory --exclusivity --starts-on --ends-on"),
+                c.spec("code! agreement! territory! exclusivity! starts-on! ends-on!"),
             ),
             "grant-list": (
                 "territory grants by status/territory/agreement",
                 _read(grants.list_grants, "status", "territory", "agreement", "limit"),
-                _args("--status? --territory? --agreement? --limit"),
+                c.spec("status territory agreement @limit"),
             ),
             "grant-end": (
                 "end a territory grant early",
                 _mut(grants.end_grant, "code", "ended_on", "reason"),
-                _args("code --ended-on --reason"),
+                c.spec("=code ended-on! reason!"),
             ),
             "grant-conflict-check": (
                 "dry-run a grant (exit 1 on conflict)",
                 _grant_conflicts,
-                _args("--territory --agreement --exclusivity --starts-on --ends-on"),
+                c.spec("territory! agreement! exclusivity! starts-on! ends-on!"),
             ),
             "plant-assign": (
                 "assign a plant to a franchise operator",
@@ -200,17 +194,17 @@ def _register_grants(group: SubParsers) -> None:
                     "starts_on",
                     "ends_on",
                 ),
-                _args("--code --agreement --plant --starts-on --ends-on"),
+                c.spec("code! agreement! plant! starts-on! ends-on!"),
             ),
             "plant-assignments": (
                 "plant assignments by status/plant/agreement",
                 _read(grants.list_assignments, "status", "plant", "agreement", "limit"),
-                _args("--status? --plant? --agreement? --limit"),
+                c.spec("status plant agreement @limit"),
             ),
             "plant-unassign": (
                 "end a plant assignment early",
                 _mut(grants.end_assignment, "code", "ended_on", "reason"),
-                _args("code --ended-on --reason"),
+                c.spec("=code ended-on! reason!"),
             ),
         },
     )
@@ -234,30 +228,30 @@ def _register_money(group: SubParsers) -> None:
                     "money:discounts",
                     "source_ref",
                 ),
-                _args(
-                    "--code --agreement --period-start --period-end --gross "
-                    "--tax --refunds --discounts --source-ref"
+                c.spec(
+                    "code! agreement! period-start! period-end! gross! tax!",
+                    "refunds! discounts! source-ref!",
                 ),
             ),
             "statement-show": (
                 "one royalty statement",
                 _read(royalties.get_statement, "code"),
-                _args("code"),
+                c.spec("=code"),
             ),
             "statement-list": (
                 "royalty statements by status/agreement",
                 _read(royalties.list_statements, "status", "agreement", "limit"),
-                _args("--status? --agreement? --limit"),
+                c.spec("status agreement @limit"),
             ),
             "statement-issue": (
                 "issue a statement (posts marketing contribution)",
                 _mut(royalties.issue_statement, "code", "issued_on", "due_on"),
-                _args("code --issued-on --due-on"),
+                c.spec("=code issued-on! due-on!"),
             ),
             "statement-void": (
                 "void an unpaid statement (reverses contribution)",
                 _mut(royalties.void_statement, "code", "on", "reason"),
-                _args("code --on --reason"),
+                c.spec("=code on! reason!"),
             ),
             "payment-add": (
                 "pay a statement or shared-service allocation",
@@ -271,22 +265,22 @@ def _register_money(group: SubParsers) -> None:
                     "method",
                     "reference",
                 ),
-                _args("--code --target-kind --target --amount --paid-on --method --reference"),
+                c.spec("code! target-kind! target! amount! paid-on! method! reference!"),
             ),
             "payment-list": (
                 "franchise payments by target",
                 _read(payments.list_payments, "target_kind", "target", "limit"),
-                _args("--target-kind? --target? --limit"),
+                c.spec("target-kind target @limit"),
             ),
             "arrears": (
                 "past-due statements and allocations (exit 1 if any)",
                 _arrears,
-                _args("--as-of"),
+                c.spec("as-of!"),
             ),
             "marketing-balance": (
                 "marketing fund report as of a date",
                 _read(fund.marketing_fund_report, "as_of"),
-                _args("--as-of"),
+                c.spec("as-of!"),
             ),
             "marketing-spend": (
                 "spend from the marketing fund",
@@ -297,7 +291,7 @@ def _register_money(group: SubParsers) -> None:
                     "occurred_on",
                     "description",
                 ),
-                _args("--code --amount --occurred-on --description"),
+                c.spec("code! amount! occurred-on! description!"),
             ),
             "marketing-adjust": (
                 "signed marketing fund correction",
@@ -308,7 +302,7 @@ def _register_money(group: SubParsers) -> None:
                     "occurred_on",
                     "description",
                 ),
-                _args("--code --amount --occurred-on --description"),
+                c.spec("code! amount! occurred-on! description!"),
             ),
         },
     )

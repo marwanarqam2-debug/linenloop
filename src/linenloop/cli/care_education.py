@@ -29,8 +29,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 STATUS = "--status"
 call = c.call_handler
 
@@ -180,218 +178,145 @@ def register(groups: SubParsers) -> None:
             "institution-add": (
                 "register a care home, school, university or student housing",
                 _institution_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--kind"),
-                    req("--name"),
-                    int_arg("--safeguarding"),
-                    int_arg("--retention-days"),
-                ),
+                c.spec("code! customer! kind! name! safeguarding:int!", "retention-days:int!"),
             ),
             "institution-list": (
                 "list institutions",
                 _institution_list,
-                (STATUS, "--kind", LIMIT),
+                c.spec("status kind @limit"),
             ),
             "institution-status": (
                 "suspend, reactivate or close an institution",
                 c.arg_status_handler(careedu_institutions.set_institution_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "house-add": (
                 "add a boarding house, ward, floor or block",
                 _house_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--kind"),
-                    req("--name"),
-                    int_arg("--capacity"),
-                ),
+                c.spec("code! institution! kind! name! capacity:int!"),
             ),
             "house-list": (
                 "list houses with occupancy",
                 _house_list,
-                ("--institution", LIMIT),
+                c.spec("institution @limit"),
             ),
             "segregation-rule-add": (
                 "state how one segregation stream is washed",
                 _segregation_rule_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--segregation"),
-                    req("--wash-program"),
-                    int_arg("--max-load-grams"),
-                    int_arg("--double-bag"),
+                c.spec(
+                    "code! institution! segregation! wash-program!",
+                    "max-load-grams:int! double-bag:int!",
                 ),
             ),
             "person-add": (
                 "register a resident, pupil or student code",
                 _person_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    req("--kind"),
-                    dft("--house", ""),
-                    dft("--room", ""),
-                    req("--billing-mode"),
-                    int_arg("--split-bps"),
-                    req("--joined-on"),
+                c.spec(
+                    "code! institution! kind! house:default= room:default=",
+                    "billing-mode! split-bps:int! joined-on!",
                 ),
             ),
             "person-list": (
                 "list people",
                 _person_list,
-                ("--institution", STATUS, LIMIT),
+                c.spec("institution status @limit"),
             ),
             "person-show": (
                 "show one person",
                 _person_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "person-status": (
                 "suspend, reactivate or record a person leaving",
                 _person_status,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "bag-add": (
                 "add a personal laundry bag",
                 _bag_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    req("--kind"),
-                    req("--segregation"),
-                    int_arg("--capacity-grams"),
-                ),
+                c.spec("code! person! kind! segregation! capacity-grams:int!"),
             ),
             "bag-list": (
                 "list bags",
                 _bag_list,
-                ("--person", STATUS, LIMIT),
+                c.spec("person status @limit"),
             ),
             "garment-add": (
                 "register a named, label-coded garment",
                 _garment_add,
-                (
-                    req("--code"),
-                    req("--person"),
-                    dft("--bag", ""),
-                    dft("--item", ""),
-                    req("--category"),
-                    req("--label"),
-                    req("--replacement"),
-                ),
+                c.spec("code! person! bag:default= item:default= category! label!", "replacement!"),
             ),
             "garment-list": (
                 "list named garments",
                 _garment_list,
-                ("--person", STATUS, LIMIT),
+                c.spec("person status @limit"),
             ),
             "garment-status": (
                 "move a garment through its states",
                 c.arg_status_handler(careedu_garments.set_garment_status),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "collection-add": (
                 "take in one collection under its segregation rule",
                 _collection_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    dft("--person", ""),
-                    dft("--bag", ""),
-                    req("--segregation"),
-                    int_arg("--pieces"),
-                    int_arg("--weight-grams"),
-                    int_arg("--double-bagged"),
-                    req("--collected-on"),
-                    req("--due-on"),
+                c.spec(
+                    "code! institution! person:default= bag:default= segregation!",
+                    "pieces:int! weight-grams:int! double-bagged:int! collected-on!",
+                    "due-on!",
                 ),
             ),
             "collection-show": (
                 "show one collection with pieces outstanding",
                 _collection_show,
-                ("code",),
+                c.spec("=code"),
             ),
             "collection-list": (
                 "list collections; --overdue-as-of exits 1 when any are overdue",
                 _collection_list,
-                (
-                    "--institution",
-                    STATUS,
-                    "--overdue-as-of",
-                    LIMIT,
-                ),
+                c.spec("institution status overdue-as-of @limit"),
             ),
             "collection-status": (
                 "move a collection through its states",
                 _collection_status,
-                ("code", req("--status"), req("--on")),
+                c.spec("=code status! on!"),
             ),
             "collection-item-add": (
                 "name a garment or category inside a collection",
                 _collection_item_add,
-                (
-                    req("--collection"),
-                    dft("--garment", ""),
-                    req("--category"),
-                    int_arg("--quantity"),
-                    req("--segregation"),
-                ),
+                c.spec("collection! garment:default= category! quantity:int!", "segregation!"),
             ),
             "collector-add": (
                 "authorise a collector for a person or institution",
                 _collector_add,
-                (
-                    req("--code"),
-                    req("--institution"),
-                    dft("--person", ""),
-                    req("--collector-ref"),
-                    req("--relationship"),
-                    req("--valid-from"),
-                    req("--valid-to"),
+                c.spec(
+                    "code! institution! person:default= collector-ref! relationship!",
+                    "valid-from! valid-to!",
                 ),
             ),
             "collector-list": (
                 "list authorised collectors",
                 _collector_list,
-                ("--institution", STATUS, LIMIT),
+                c.spec("institution status @limit"),
             ),
             "collector-revoke": (
                 "revoke a collector authorisation",
                 _collector_revoke,
-                ("code", req("--on"), req("--reason")),
+                c.spec("=code on! reason!"),
             ),
             "handover-add": (
                 "hand ready property to an authorised collector, witnessed",
                 _handover_add,
-                (
-                    req("--code"),
-                    req("--collection"),
-                    req("--collector"),
-                    dft("--witness", ""),
-                    int_arg("--pieces"),
-                    req("--on"),
-                ),
+                c.spec("code! collection! collector! witness:default= pieces:int! on!"),
             ),
             "access-record": (
                 "log access to a person's records with a reason",
                 _access_record,
-                (
-                    req("--institution"),
-                    dft("--person", ""),
-                    req("--action"),
-                    req("--reason"),
-                    req("--on"),
-                ),
+                c.spec("institution! person:default= action! reason! on!"),
             ),
             "access-list": (
                 "list the access log for an institution",
                 _access_list,
-                (req("--institution"), "--person", LIMIT),
+                c.spec("institution! person @limit"),
             ),
         },
     )
