@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import tenders
+from linenloop import tender_documents, tenders
 from linenloop.cli import common as c
 from linenloop.cli import tenders_commercial, tenders_pricing
 
@@ -132,7 +132,7 @@ def _register_documents(group: SubParsers) -> None:
             "doc-add",
             "add a checklist document",
             lambda db, a: (
-                tenders.add_document(
+                tender_documents.add_document(
                     db,
                     c.actor_from(a),
                     a.code,
@@ -159,7 +159,7 @@ def _register_documents(group: SubParsers) -> None:
             "doc-status",
             "move a checklist document",
             lambda db, a: (
-                tenders.set_document_status(
+                tender_documents.set_document_status(
                     db, c.actor_from(a), a.code, a.doc, a.status, a.on, a.note
                 ),
                 0,
@@ -169,20 +169,23 @@ def _register_documents(group: SubParsers) -> None:
         (
             "docs",
             "list checklist documents",
-            lambda db, a: (tenders.list_documents(db, a.code), 0),
+            lambda db, a: (tender_documents.list_documents(db, a.code), 0),
             ("code",),
         ),
         (
             "doc-standard",
             "seed the standard checklist documents",
-            lambda db, a: (tenders.add_standard_documents(db, c.actor_from(a), a.code, a.due), 0),
+            lambda db, a: (
+                tender_documents.add_standard_documents(db, c.actor_from(a), a.code, a.due),
+                0,
+            ),
             ("code", "--due"),
         ),
         (
             "checklist",
             "checklist readiness (exit 1 when not ready)",
             lambda db, a: (
-                (row := tenders.checklist_summary(db, a.code, a.as_of)),
+                (row := tender_documents.checklist_summary(db, a.code, a.as_of)),
                 0 if row["ready_to_submit"] else 1,
             ),
             ("code", "--as-of"),

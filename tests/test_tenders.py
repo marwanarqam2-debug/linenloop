@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_customer
-from linenloop import tender_intel, tenders
+from linenloop import tender_documents, tender_intel, tenders
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 
@@ -27,10 +27,10 @@ def _submitted(db: Database, code: str) -> None:
     _tender(db, code)
     _scored(db, code)
     tenders.decide_bid(db, ACTOR, code, "bid")
-    tenders.add_document(db, ACTOR, code, "FORM-1", "Tender form")
-    tenders.set_document_status(db, ACTOR, code, "FORM-1", "drafted")
-    tenders.set_document_status(db, ACTOR, code, "FORM-1", "reviewed")
-    tenders.set_document_status(db, ACTOR, code, "FORM-1", "submitted", on="2027-02-20")
+    tender_documents.add_document(db, ACTOR, code, "FORM-1", "Tender form")
+    tender_documents.set_document_status(db, ACTOR, code, "FORM-1", "drafted")
+    tender_documents.set_document_status(db, ACTOR, code, "FORM-1", "reviewed")
+    tender_documents.set_document_status(db, ACTOR, code, "FORM-1", "submitted", on="2027-02-20")
     tenders.set_tender_status(db, ACTOR, code, "submitted", on="2027-02-21")
 
 
@@ -117,19 +117,21 @@ def test_checklist_gates_submission(db: Database) -> None:
     _tender(db)
     _scored(db)
     tenders.decide_bid(db, ACTOR, "T-1", "bid")
-    tenders.add_document(
+    tender_documents.add_document(
         db, ACTOR, "T-1", "PRICE", "Pricing schedule", kind="pricing", due_on="2027-02-01"
     )
-    tenders.add_document(db, ACTOR, "T-1", "REFS", "References", kind="reference", required=False)
-    summary = tenders.checklist_summary(db, "T-1", as_of="2027-02-10")
+    tender_documents.add_document(
+        db, ACTOR, "T-1", "REFS", "References", kind="reference", required=False
+    )
+    summary = tender_documents.checklist_summary(db, "T-1", as_of="2027-02-10")
     assert summary["ready_to_submit"] is False and summary["overdue"] == ["PRICE"]
     assert summary["days_to_deadline"] == 19
     with pytest.raises(StateError, match="required documents outstanding: PRICE"):
         tenders.set_tender_status(db, ACTOR, "T-1", "submitted")
     with pytest.raises(StateError, match="cannot move from pending to submitted"):
-        tenders.set_document_status(db, ACTOR, "T-1", "PRICE", "submitted")
-    tenders.set_document_status(db, ACTOR, "T-1", "PRICE", "waived", on="2027-02-11")
-    assert tenders.checklist_summary(db, "T-1")["ready_to_submit"] is True
+        tender_documents.set_document_status(db, ACTOR, "T-1", "PRICE", "submitted")
+    tender_documents.set_document_status(db, ACTOR, "T-1", "PRICE", "waived", on="2027-02-11")
+    assert tender_documents.checklist_summary(db, "T-1")["ready_to_submit"] is True
     submitted = tenders.set_tender_status(db, ACTOR, "T-1", "submitted", on="2027-02-12")
     assert submitted["submitted_on"] == "2027-02-12"
 
@@ -243,16 +245,16 @@ def test_list_tenders_filters(db: Database) -> None:
 
 def test_document_duplicate_and_unknown(db: Database) -> None:
     _tender(db)
-    tenders.add_document(db, ACTOR, "T-1", "FORM", "Form")
+    tender_documents.add_document(db, ACTOR, "T-1", "FORM", "Form")
     with pytest.raises(ConflictError, match="already has document"):
-        tenders.add_document(db, ACTOR, "T-1", "FORM", "Form again")
+        tender_documents.add_document(db, ACTOR, "T-1", "FORM", "Form again")
     with pytest.raises(NotFoundError, match="no document"):
-        tenders.get_document(db, "T-1", "NOPE")
+        tender_documents.get_document(db, "T-1", "NOPE")
 
 
 def test_standard_documents_seed_once(db: Database) -> None:
     _tender(db)
-    documents = tenders.add_standard_documents(db, ACTOR, "T-1", due_on="2027-02-15")
+    documents = tender_documents.add_standard_documents(db, ACTOR, "T-1", due_on="2027-02-15")
     assert [d["doc_code"] for d in documents] == [
         "FINANCIALS",
         "FORM",
@@ -261,8 +263,8 @@ def test_standard_documents_seed_once(db: Database) -> None:
         "PRICING",
         "REFERENCES",
     ]
-    tenders.set_document_status(db, ACTOR, "T-1", "FORM", "drafted")
-    again = tenders.add_standard_documents(db, ACTOR, "T-1")
+    tender_documents.set_document_status(db, ACTOR, "T-1", "FORM", "drafted")
+    again = tender_documents.add_standard_documents(db, ACTOR, "T-1")
     assert len(again) == 6
     assert {d["doc_code"]: d["status"] for d in again}["FORM"] == "drafted"
     summary = tender_intel.intel_summary(db)
@@ -272,7 +274,7 @@ def test_standard_documents_seed_once(db: Database) -> None:
 def test_expiring_tenders_window(db: Database) -> None:
     _tender(db, "T-1")  # deadline 2027-03-01
     tenders.add_tender(db, ACTOR, "T-FAR", "Far", "2027-06-01", prospect_name="B")
-    rows = tenders.expiring_tenders(db, within_days=14, as_of="2027-02-20")
+    rows = tender_documents.expiring_tenders(db, within_days=14, as_of="2027-02-20")
     assert [row["code"] for row in rows] == ["T-1"]
     assert rows[0]["days_to_deadline"] == 9
     assert rows[0]["checklist"]["ready_to_submit"] is True
