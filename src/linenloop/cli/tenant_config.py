@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, flag = c.required, c.integer, c.flag
-LIMIT = c.LIMIT_ARG
 ROLLOUT = ("--rollout", {"type": int, "default": None})
 
 

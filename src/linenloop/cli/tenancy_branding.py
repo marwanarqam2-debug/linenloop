@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
 
 
 def _changes(args: Args, fields: tuple[str, ...]) -> dict[str, Any]:
@@ -190,22 +189,17 @@ def _locale_preview(db: Database, a: Args) -> Result:
 
 def _register_locale(groups: SubParsers) -> None:
     g = c.add_group(groups, "locale", "locale formatting profiles")
-    dft = c.defaulted
     c.register_table(
         g,
         {
             "add": (
                 "register a locale profile",
                 _locale_add,
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--date-pattern", "YYYY-MM-DD"),
-                    dft("--grouping-separator", ","),
-                    dft("--decimal-separator", "."),
-                    dft("--week-start", "mon"),
-                    dft("--timezone-name", "UTC"),
-                    dft("--time-format", "24h"),
+                c.spec(
+                    "code! name! date-pattern:default=YYYY-MM-DD",
+                    "grouping-separator:default=, decimal-separator:default=.",
+                    "week-start:default=mon timezone-name:default=UTC",
+                    "time-format:default=24h",
                 ),
             ),
             "list": ("list locale profiles", _locale_list, c.spec("status @limit")),

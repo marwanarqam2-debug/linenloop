@@ -68,12 +68,7 @@ def _register_skills(group: SubParsers) -> None:
                     skills.add_skill(db, actor(a), a.code, a.name, a.category, a.description),
                     0,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    dft("--category", "other"),
-                    dft("--description", ""),
-                ),
+                c.spec("code! name! category:default=other description:default="),
             ),
             "skills": (
                 "list workforce skills",
@@ -106,14 +101,8 @@ def _register_skills(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--staff"),
-                    req("--skill"),
-                    int_arg("--level"),
-                    req("--on"),
-                    "--expires",
-                    dft("--assessor", ""),
-                    dft("--evidence", ""),
+                c.spec(
+                    "staff! skill! level:int! on! expires assessor:default=", "evidence:default="
                 ),
             ),
             "assessments": (
@@ -214,20 +203,10 @@ def _register_bidding(group: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--code"),
-                    req("--role"),
-                    req("--starts"),
-                    req("--ends"),
-                    "--plant",
-                    int_arg("--break-minutes", 30),
-                    int_arg("--headcount", 1),
-                    "--skill",
-                    int_arg("--min-level", 1),
-                    dft("--policy", "fairness"),
-                    "--bidding-closes",
-                    "--absence",
-                    dft("--notes", ""),
+                c.spec(
+                    "code! role! starts! ends! plant break-minutes:int=30",
+                    "headcount:int=1 skill min-level:int=1 policy:default=fairness",
+                    "bidding-closes absence notes:default=",
                 ),
             ),
             "shifts": (

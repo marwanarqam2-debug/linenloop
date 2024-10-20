@@ -206,12 +206,9 @@ def register_leaves(g: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--replacement"),
-                    num("--age-washes"),
-                    num("--expected-life"),
-                    num("--discount-bps", 800),
-                    num("--washes-per-year", 52),
+                c.spec(
+                    "replacement! age-washes:int! expected-life:int!",
+                    "discount-bps:int=800 washes-per-year:int=52",
                 ),
             ),
             "fleet-economics": (
@@ -232,16 +229,9 @@ def register_leaves(g: SubParsers) -> None:
             "proposal-add": (
                 "propose a design change with baseline and target",
                 _proposal_add,
-                (
-                    req("--code"),
-                    req("--item"),
-                    req("--title"),
-                    req("--failure-mode"),
-                    num("--baseline-bps"),
-                    num("--target-bps"),
-                    "--spec",
-                    "--owner",
-                    "--notes",
+                c.spec(
+                    "code! item! title! failure-mode! baseline-bps:int!",
+                    "target-bps:int! spec owner notes",
                 ),
             ),
             "proposal-show": (
@@ -257,7 +247,7 @@ def register_leaves(g: SubParsers) -> None:
             "proposal-evidence": (
                 "attach inspection/repair/lab evidence to a proposal",
                 _evidence,
-                ("code", req("--source-kind"), req("--source-code"), num("--quantity", 1), "--on"),
+                c.spec("=code source-kind! source-code! quantity:int=1 on"),
             ),
             "digest": (
                 "headline textile state",
@@ -272,7 +262,7 @@ def register_leaves(g: SubParsers) -> None:
             "stale-specs": (
                 "approved specs older than the horizon (exit 1 when any)",
                 lambda db, a: c.negative(reports.stale_specs(db, a.as_of, a.older_than_days)),
-                ("--as-of", num("--older-than-days", 365)),
+                c.spec("as-of older-than-days:int=365"),
             ),
             "design-outcomes": (
                 "measured proposals, promised vs delivered",
@@ -287,7 +277,7 @@ def register_leaves(g: SubParsers) -> None:
             "retest-due": (
                 "approved specs missing recent lab evidence (exit 1 when any)",
                 lambda db, a: c.negative(lab.retest_due(db, a.as_of, a.within_days)),
-                ("--as-of", num("--within-days", 90)),
+                c.spec("as-of within-days:int=90"),
             ),
             "sensitivity": (
                 "recommendation across discount rates",
@@ -300,12 +290,7 @@ def register_leaves(g: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (
-                    req("--repair-cost"),
-                    req("--replacement"),
-                    num("--age-washes"),
-                    num("--expected-life"),
-                ),
+                c.spec("repair-cost! replacement! age-washes:int! expected-life:int!"),
             ),
             "assessment-summary": (
                 "assessment counts and identified saving",
@@ -372,7 +357,7 @@ def register_leaves(g: SubParsers) -> None:
             "proposal-impact": (
                 "defects avoided per year by a proposal",
                 lambda db, a: (design.proposal_impact(db, a.code, a.annual_sampled), 0),
-                ("code", num("--annual-sampled", 10000)),
+                c.spec("=code annual-sampled:int=10000"),
             ),
             "evidence-summary": (
                 "evidence records per proposal and source",

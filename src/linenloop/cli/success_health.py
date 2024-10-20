@@ -13,8 +13,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-PERIOD = c.PERIOD_ARGS
 
 
 _config_add = c.call_handler(
@@ -165,7 +163,7 @@ def _register_churn(groups: SubParsers) -> None:
             "watchlist": (
                 "latest assessment per customer at/above a band (exit 1 when any)",
                 lambda db, a: c.negative(churn_reports.watchlist(db, a.min_band)),
-                (dft("--min-band", "medium"),),
+                c.spec("min-band:default=medium"),
             ),
             "assess-all": (
                 "assess every customer, storing each (exit 1 on high/critical)",

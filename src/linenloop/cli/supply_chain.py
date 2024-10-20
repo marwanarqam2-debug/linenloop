@@ -27,9 +27,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
-
 
 _door_add = c.call_handler(
     dock_doors.add_door,

@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
 BASE = dft("--base", ".")
 
 
@@ -197,7 +196,7 @@ def register_ops(group: SubParsers) -> None:
             "settlement-exceptions": (
                 "settlement exceptions for a batch (exit 1 when open ones listed)",
                 _settlement_exceptions,
-                ("code", dft("--status", "open"), LIMIT),
+                c.spec("=code status:default=open @limit"),
             ),
             "settlement-resolve": (
                 "resolve or waive one settlement exception",

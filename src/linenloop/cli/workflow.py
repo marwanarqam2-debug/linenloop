@@ -14,9 +14,6 @@ from linenloop.errors import ValidationError
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
-
 
 def _context_arg(text: str | None) -> dict[str, Any]:
     if not text:
@@ -139,22 +136,17 @@ def _register_workflow(groups: SubParsers) -> None:
             "start": (
                 "start an instance for an entity",
                 _wf_start,
-                (
-                    req("--code"),
-                    req("--definition"),
-                    req("--entity"),
-                    "--context",
-                    dft("--priority", "normal"),
-                    "--due-at",
-                    int_arg("--sla-hours", 0),
+                c.spec(
+                    "code! definition! entity! context priority:default=normal due-at",
+                    "sla-hours:int=0",
                 ),
             ),
             "transition": (
                 "take a guarded transition",
                 _wf_transition,
-                ("code", req("--action"), dft("--note", ""), "--at", "--context"),
+                c.spec("=code action! note:default= at context"),
             ),
-            "cancel": ("cancel an active instance", _wf_cancel, ("code", dft("--reason", ""))),
+            "cancel": ("cancel an active instance", _wf_cancel, c.spec("=code reason:default=")),
             "history": ("instance event history", _wf_history, c.spec("=code")),
             "actions": (
                 "transitions available from the current state",
@@ -222,18 +214,12 @@ def _register_delegation(groups: SubParsers) -> None:
             "create": (
                 "delegate approval authority",
                 _del_create,
-                (
-                    req("--code"),
-                    req("--delegator"),
-                    req("--delegate"),
-                    req("--starts-on"),
-                    req("--ends-on"),
-                    dft("--scope", "all"),
-                    int_arg("--max-amount-cents", 0),
-                    dft("--reason", ""),
+                c.spec(
+                    "code! delegator! delegate! starts-on! ends-on! scope:default=all",
+                    "max-amount-cents:int=0 reason:default=",
                 ),
             ),
-            "revoke": ("revoke a delegation", _del_revoke, ("code", dft("--reason", ""))),
+            "revoke": ("revoke a delegation", _del_revoke, c.spec("=code reason:default=")),
             "active": (
                 "who may act for a person on a date",
                 _del_active,
@@ -298,14 +284,9 @@ def _register_policy(groups: SubParsers) -> None:
             "create": (
                 "create an approval policy band",
                 _pol_create,
-                (
-                    req("--code"),
-                    req("--kind"),
-                    int_arg("--min-amount-cents", 0),
-                    int_arg("--max-amount-cents", -1),
-                    int_arg("--required-approvals", 1),
-                    dft("--required-role", ""),
-                    int_arg("--sla-hours", 48),
+                c.spec(
+                    "code! kind! min-amount-cents:int=0 max-amount-cents:int=-1",
+                    "required-approvals:int=1 required-role:default= sla-hours:int=48",
                 ),
             ),
             "retire": ("retire a policy", _pol_retire, c.spec("=code")),

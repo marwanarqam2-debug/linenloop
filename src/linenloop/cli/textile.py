@@ -252,14 +252,8 @@ def register_leaves(g: SubParsers) -> None:
             "spec-clone": (
                 "draft next version from a spec with named changes",
                 _spec_clone,
-                (
-                    req("--code"),
-                    req("--source"),
-                    req("--effective-from"),
-                    "--blend",
-                    num("--gsm", 0),
-                    num("--max-temp-c", 0),
-                    "--finishes",
+                c.spec(
+                    "code! source! effective-from! blend gsm:int=0 max-temp-c:int=0", "finishes"
                 ),
             ),
             "spec-timeline": (
@@ -275,7 +269,7 @@ def register_leaves(g: SubParsers) -> None:
             "items-by-fibre": (
                 "approved specs containing a fibre",
                 lambda db, a: (spec_reports.items_by_fibre(db, a.fibre, a.minimum_bps), 0),
-                (req("--fibre"), num("--minimum-bps", 1)),
+                c.spec("fibre! minimum-bps:int=1"),
             ),
             "blend-exposure": (
                 "stock-weighted fibre exposure",

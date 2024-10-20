@@ -16,9 +16,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
-
 
 _compliance = c.call_handler(
     ppe_compliance.wearer_compliance, "wearer", "as_of", negative_unless_key="compliant"

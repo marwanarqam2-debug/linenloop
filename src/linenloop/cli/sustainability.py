@@ -13,7 +13,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
 LIMIT, PERIOD = c.LIMIT_ARG, c.PERIOD_ARGS
 
 
@@ -111,15 +110,9 @@ def _register_textile(groups: SubParsers) -> None:
             "dispose": (
                 "record an end-of-life disposal",
                 _dispose,
-                (
-                    req("--code"),
-                    req("--item"),
-                    int_arg("--quantity", 1),
-                    req("--route"),
-                    req("--disposed-on"),
-                    dft("--reason", ""),
-                    dft("--destination", ""),
-                    "--piece-tag",
+                c.spec(
+                    "code! item! quantity:int=1 route! disposed-on! reason:default=",
+                    "destination:default= piece-tag",
                 ),
             ),
             "summary": ("disposals by route with diversion rate", _disposal_summary, PERIOD),
@@ -181,39 +174,20 @@ def _register_wearers(groups: SubParsers) -> None:
             "add": (
                 "add a wearer",
                 _wearer_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    req("--name"),
-                    "--site",
-                    dft("--department", ""),
-                ),
+                c.spec("code! customer! name! site department:default="),
             ),
             "show": ("show a wearer with fitting profile", _wearer_show, c.spec("=code")),
             "left": ("mark a wearer as left", _wearer_left, c.spec("=code")),
             "fitting": (
                 "set a fitting profile entry",
                 _fitting_set,
-                (
-                    "code",
-                    req("--item"),
-                    req("--size"),
-                    int_arg("--sets", 1),
-                    "--measured-on",
-                    dft("--notes", ""),
-                ),
+                c.spec("=code item! size! sets:int=1 measured-on notes:default="),
             ),
             "exchange": (
                 "exchange a size",
                 _exchange,
-                (
-                    req("--code"),
-                    req("--wearer"),
-                    req("--item"),
-                    req("--to-size"),
-                    req("--exchanged-on"),
-                    int_arg("--quantity", 1),
-                    dft("--reason", ""),
+                c.spec(
+                    "code! wearer! item! to-size! exchanged-on! quantity:int=1", "reason:default="
                 ),
             ),
             "exchanges": ("size exchange history", _exchange_history, c.spec("=code")),

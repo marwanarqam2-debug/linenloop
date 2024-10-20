@@ -18,9 +18,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft, flag = c.required, c.integer, c.defaulted, c.flag
-LIMIT = c.LIMIT_ARG
-
 
 # --- whitespace ------------------------------------------------------------
 
@@ -72,7 +69,7 @@ def _register_qbr(groups: SubParsers) -> None:
             "preview": (
                 "assemble and render a pack without storing it",
                 lambda db, a: (qbr_packs.preview_qbr(db, a.customer, a.quarter, a.format), 0),
-                (req("--customer"), req("--quarter"), dft("--format", "text")),
+                c.spec("customer! quarter! format:default=text"),
             ),
             "generate": (
                 "generate and store a QBR pack",
@@ -82,7 +79,7 @@ def _register_qbr(groups: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (req("--code"), req("--customer"), req("--quarter"), dft("--format", "text")),
+                c.spec("code! customer! quarter! format:default=text"),
             ),
             "generate-all": (
                 "generate a quarter pack for every active customer",
@@ -92,7 +89,7 @@ def _register_qbr(groups: SubParsers) -> None:
                     ),
                     0,
                 ),
-                (req("--code-prefix"), req("--quarter"), dft("--format", "text"), "--kind"),
+                c.spec("code-prefix! quarter! format:default=text kind"),
             ),
             "show": (
                 "show a stored QBR pack with its content",
@@ -163,16 +160,10 @@ def _register_reference(groups: SubParsers) -> None:
             "add": (
                 "add a reference customer",
                 _reference_add,
-                (
-                    req("--code"),
-                    req("--customer"),
-                    dft("--consent", "pending"),
-                    "--consent-on",
-                    "--consent-expires",
-                    int_arg("--max-visits", 2),
-                    int_arg("--cooldown-days", 30),
-                    "--contact",
-                    "--notes",
+                c.spec(
+                    "code! customer! consent:default=pending consent-on",
+                    "consent-expires max-visits:int=2 cooldown-days:int=30 contact",
+                    "notes",
                 ),
             ),
             "show": (

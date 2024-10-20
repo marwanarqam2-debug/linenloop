@@ -33,7 +33,6 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
 
 
 def _category_add(db: Database, a: Args) -> Result:

@@ -17,9 +17,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
-
 
 _centre_add = c.call_handler(
     returns_centres.add_centre,

@@ -19,8 +19,6 @@ from linenloop.errors import ValidationError
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req = c.required
-
 
 def _model_create(db: Database, a: Args) -> Result:
     return cost_models.create_model(

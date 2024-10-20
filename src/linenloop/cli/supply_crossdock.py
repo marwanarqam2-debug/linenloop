@@ -13,9 +13,6 @@ from linenloop.cli import common as c
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg = c.required, c.integer
-LIMIT = c.LIMIT_ARG
-
 
 _lane_add = c.call_handler(
     crossdock.add_lane,

@@ -28,9 +28,6 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-LIMIT = c.LIMIT_ARG
-
 
 _bank_add = c.call_handler(
     treasury.add_bank_account,

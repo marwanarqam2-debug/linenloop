@@ -225,7 +225,7 @@ def _register_payroll(group: SubParsers) -> None:
             "payroll-export": (
                 "export a finalised run with its SHA-256",
                 _payroll_export,
-                ("code", dft("--format", "csv")),
+                c.spec("=code format:default=csv"),
             ),
             "payroll-verify": (
                 "verify an export hash (exit 1 on mismatch)",
