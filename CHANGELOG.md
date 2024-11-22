@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.48.0]
+
+### Added
+
+- Ports, vessels, routes, voyages and port calls; ship linen programmes and cruise turnarounds with capacity feasibility; airline blanket programmes and flight services; rail sleeper services, carriages and depot cycles; period billing with exact largest-remainder splits; 36 CLI leaves under `maritime`, schema v49, export v46.
+
 ## [0.47.0]
 
 ### Changed
