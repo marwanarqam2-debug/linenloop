@@ -208,7 +208,7 @@ def test_export_round_trip_includes_plants_and_machines(db: Database) -> None:
     add_machine(db, ACTOR, "W-1", "NORTH", "Washer", "washer", 60000)
     receive_stock(db, ACTOR, "SHT-Q", 25, plant_code="NORTH")
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == EXPORT_VERSION == 46
+    assert snapshot["version"] == EXPORT_VERSION == 47
     assert snapshot["plants"][0]["code"] == "NORTH"
     assert snapshot["stock_balances"][0]["plant_id"] == snapshot["plants"][0]["id"]
     fresh = Database(":memory:")
