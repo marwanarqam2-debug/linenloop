@@ -35,6 +35,7 @@ from linenloop.cli import (
     dataplat,
     energy,
     esg,
+    events,
     facilities,
     finance,
     fleet,
@@ -198,6 +199,7 @@ def _build_parser(defaults: tuple[str, str, str]) -> argparse.ArgumentParser:
     franchise.register(groups)
     esg.register(groups)
     maritime.register(groups)
+    events.register(groups)
     system.register_reports(groups)
     return parser
 
