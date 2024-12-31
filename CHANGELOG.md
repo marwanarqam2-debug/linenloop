@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.49.0]
+
+### Added
+
+- Venues and holds, per-attendee linen packages, event bookings with damage-deposit ledger, delivery/collection windows, graded counts, gym/spa towel depth profiles and post-event settlements reconciling exactly; 36 CLI leaves under `events`, schema v50, export v47.
+
 ## [0.48.0]
 
 ### Added

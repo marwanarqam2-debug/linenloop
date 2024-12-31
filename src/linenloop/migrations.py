@@ -18,6 +18,7 @@ from linenloop.migrations_customer import CUSTOMER_MIGRATIONS
 from linenloop.migrations_dataplat import DATAPLAT_MIGRATIONS
 from linenloop.migrations_energy import ENERGY_MIGRATIONS
 from linenloop.migrations_esg import ESG_MIGRATIONS
+from linenloop.migrations_events import EVENTS_MIGRATIONS
 from linenloop.migrations_finance import FINANCE_MIGRATIONS
 from linenloop.migrations_finance2 import FINANCE2_MIGRATIONS
 from linenloop.migrations_foodbev import FOODBEV_MIGRATIONS
@@ -374,4 +375,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + FRANCHISE_MIGRATIONS
     + ESG_MIGRATIONS
     + MARITIME_MIGRATIONS
+    + EVENTS_MIGRATIONS
 )

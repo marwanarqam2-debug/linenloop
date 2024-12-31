@@ -308,5 +308,13 @@ CODED_TABLES = frozenset(
         "maritime_depot_cycles",
         "maritime_billing_runs",
         "maritime_billing_lines",
+        "events_venues",
+        "events_venue_holds",
+        "events_packages",
+        "events_bookings",
+        "events_windows",
+        "events_counts",
+        "events_towel_profiles",
+        "events_settlements",
     }
 )
