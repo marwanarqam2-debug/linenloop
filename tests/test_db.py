@@ -83,3 +83,18 @@ def test_migration_upgrade_from_v1_preserves_data(tmp_path: Path) -> None:
         "incidents",
     } <= tables
     database.close()
+
+
+def test_schema_version_literal_matches_migrations() -> None:
+    from linenloop.db import SCHEMA_VERSION
+
+    assert SCHEMA_VERSION == MIGRATIONS[-1][0] == len(MIGRATIONS)
+
+
+def test_migrate_refuses_newer_schema(db: Database) -> None:
+    from linenloop.db import SCHEMA_VERSION
+    from linenloop.errors import EnvironmentError_
+
+    db.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION + 1,))
+    with pytest.raises(EnvironmentError_, match="newer than this build"):
+        db.migrate()

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from linenloop.db import Database
+from linenloop.db import SCHEMA_VERSION, Database
 from linenloop.health_access import access_checks
 from linenloop.health_analytics import analytics_health_checks
 from linenloop.health_careedu import careedu_checks
@@ -46,10 +46,9 @@ from linenloop.health_textile import textile_health_checks
 from linenloop.health_workflow import workflow_checks
 from linenloop.health_workforce import workforce_health_checks
 from linenloop.health_workwear import workwear_health_checks
-from linenloop.migrations import MIGRATIONS
 from linenloop.resilience_common import schema_version, user_tables
 
-LATEST_SCHEMA = MIGRATIONS[-1][0]
+LATEST_SCHEMA = SCHEMA_VERSION
 
 
 def _integrity(db: Database) -> dict[str, Any]:

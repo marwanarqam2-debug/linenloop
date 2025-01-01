@@ -26,10 +26,14 @@ from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
 from linenloop.errors import EnvironmentError_, ValidationError
-from linenloop.migrations import MIGRATIONS
 from linenloop.observability import get_logger, log_event
 
 logger = get_logger("db")
+
+# Latest schema version this build knows. Kept as a literal so an
+# up-to-date database never imports the migration scripts; guarded
+# against MIGRATIONS by tests/test_db.py.
+SCHEMA_VERSION = 50
 
 Row = dict[str, Any]
 
@@ -104,12 +108,21 @@ class Database:
 
     def migrate(self) -> int:
         """Apply pending migrations atomically; return the schema version."""
-        versions = [version for version, _ in MIGRATIONS]
-        if versions != list(range(1, len(versions) + 1)):
-            raise EnvironmentError_("migration versions are not contiguous from 1")
         self._conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
         row = self._conn.execute("SELECT version FROM schema_version").fetchone()
         current = int(row[0]) if row else 0
+        if current == SCHEMA_VERSION:
+            return current
+        if current > SCHEMA_VERSION:
+            raise EnvironmentError_(
+                f"database schema version {current} is newer than this build"
+                f" ({SCHEMA_VERSION}); refusing to run against it"
+            )
+        from linenloop.migrations import MIGRATIONS
+
+        versions = [version for version, _ in MIGRATIONS]
+        if versions != list(range(1, len(versions) + 1)):
+            raise EnvironmentError_("migration versions are not contiguous from 1")
         for version, script in MIGRATIONS:
             if version <= current:
                 continue
