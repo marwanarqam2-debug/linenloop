@@ -98,3 +98,18 @@ def test_migrate_refuses_newer_schema(db: Database) -> None:
     db.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION + 1,))
     with pytest.raises(EnvironmentError_, match="newer than this build"):
         db.migrate()
+
+
+def test_foreign_key_indexes_exist(db: Database) -> None:
+    names = {
+        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'index'")
+    }
+    assert {
+        "idx_invoice_lines_invoice",
+        "idx_payments_invoice",
+        "idx_deposit_applications_invoice",
+        "idx_event_bill_lines_bill",
+        "idx_esg_finding_responses_finding",
+    } <= names
+    plan = db.query("EXPLAIN QUERY PLAN SELECT * FROM invoice_lines WHERE invoice_id = 1")
+    assert any("USING INDEX" in str(row["detail"]) for row in plan)
