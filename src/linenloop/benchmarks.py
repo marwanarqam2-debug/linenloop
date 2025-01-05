@@ -102,6 +102,21 @@ def _customer_search(db: Database) -> int:
     return len(rows)
 
 
+def _invoice_lines(db: Database) -> int:
+    row = db.query_one("SELECT id FROM invoices ORDER BY id LIMIT 1")
+    if row is None:
+        return 0
+    lines = db.query(
+        "SELECT quantity, unit_cents FROM invoice_lines WHERE invoice_id = ?",
+        (row["id"],),
+    )
+    return sum(int(line["quantity"]) * int(line["unit_cents"]) for line in lines)
+
+
+def _schema_current(db: Database) -> int:
+    return db.migrate()
+
+
 # name -> (description, default budget milli-ms, callable)
 DEFINITIONS: dict[str, tuple[str, int, Callable[[Database], int]]] = {
     "customer_lookup": ("fetch one customer by code", 5000, _customer_lookup),
@@ -112,6 +127,8 @@ DEFINITIONS: dict[str, tuple[str, int, Callable[[Database], int]]] = {
     "audit_recent": ("audit entries grouped by action", 50000, _audit_recent),
     "piece_status": ("pieces grouped by status with wash counts", 50000, _piece_status),
     "customer_search": ("substring search over customer names", 50000, _customer_search),
+    "invoice_lines": ("lines of one invoice via foreign-key index", 5000, _invoice_lines),
+    "schema_current": ("migrate() no-op on a current database", 2000, _schema_current),
 }
 
 
