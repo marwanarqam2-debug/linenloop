@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
-from linenloop import leave, training
+from linenloop import leave, overtime_reports, training
 from linenloop import overtime_optimisation as overtime
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
@@ -136,13 +136,13 @@ def test_reoptimise_replaces_allocations(db: Database, seeded: None) -> None:
 def test_plan_summary_and_overview(db: Database, seeded: None) -> None:
     _plan(db, 3000)
     overtime.optimise_plan(db, ACTOR, "OT-1")
-    summary = overtime.plan_summary(db, "OT-1")
+    summary = overtime_reports.plan_summary(db, "OT-1")
     assert summary["covered_minutes"] == 3000 and summary["people"] == 2
     assert summary["overtime_minutes"] == 480 and summary["spread_minutes"] == 2760
     assert summary["premium_share_bps"] == 723  # 4800 / 66400
-    overview = overtime.overtime_overview(db, START, END)
+    overview = overtime_reports.overtime_overview(db, START, END)
     assert overview["plans"] == 1 and overview["premium_cost_cents"] == 4800
-    assert overtime.overtime_overview(db, "2027-04-01", "2027-04-30")["plans"] == 0
+    assert overtime_reports.overtime_overview(db, "2027-04-01", "2027-04-30")["plans"] == 0
 
 
 @pytest.mark.parametrize(
@@ -173,7 +173,7 @@ def test_premium_rate_changes_optimum(db: Database, seeded: None) -> None:
 
 def test_scenario_preview_rates(db: Database, seeded: None) -> None:
     _plan(db, 3000)
-    rows = overtime.scenario_preview(db, "OT-1", [0, 10000])
+    rows = overtime_reports.scenario_preview(db, "OT-1", [0, 10000])
     by_rate = {row["premium_bps"]: row for row in rows}
     assert set(by_rate) == {0, 5000, 10000}
     assert by_rate[5000]["is_plan_rate"] == 1

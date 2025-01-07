@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import absence_analytics as absence
 from linenloop import overtime_optimisation as overtime
-from linenloop import payroll_export
+from linenloop import overtime_reports, payroll_export
 from linenloop import payroll_prep as payroll
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
@@ -79,7 +79,7 @@ def _scenarios(db: Database, a: Args) -> Result:
         rates = [int(part.strip()) for part in a.rates.split(",") if part.strip()]
     except ValueError:
         raise ValidationError(f"rates are comma-separated basis points: {a.rates!r}") from None
-    return overtime.scenario_preview(db, a.code, rates), 0
+    return overtime_reports.scenario_preview(db, a.code, rates), 0
 
 
 def _triggers(db: Database, a: Args) -> Result:
@@ -151,7 +151,7 @@ def _register_overtime(group: SubParsers) -> None:
             ),
             "plan-summary": (
                 "plan economics and spread",
-                lambda db, a: (overtime.plan_summary(db, a.code), 0),
+                lambda db, a: (overtime_reports.plan_summary(db, a.code), 0),
                 c.spec("=code"),
             ),
             "plan-approve": (
@@ -176,7 +176,10 @@ def _register_overtime(group: SubParsers) -> None:
             ),
             "overtime-overview": (
                 "overtime demand and premium over a period",
-                lambda db, a: (overtime.overtime_overview(db, a.period_start, a.period_end), 0),
+                lambda db, a: (
+                    overtime_reports.overtime_overview(db, a.period_start, a.period_end),
+                    0,
+                ),
                 PERIOD,
             ),
         },

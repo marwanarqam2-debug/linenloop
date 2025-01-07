@@ -121,7 +121,7 @@ def list_plans(
     )
 
 
-def _rostered_minutes(db: Database, plan: Row) -> dict[int, int]:
+def rostered_minutes(db: Database, plan: Row) -> dict[int, int]:
     """Paid roster minutes per staff id in the plan's scope/period."""
     rows = db.query(
         "SELECT r.staff_id, r.starts_at, r.ends_at, r.break_minutes FROM roster_shifts r"
@@ -151,7 +151,7 @@ def _rostered_minutes(db: Database, plan: Row) -> dict[int, int]:
 def demand_gap(db: Database, code: str) -> Row:
     """Demand versus roster for a plan, without optimising anything."""
     plan = get_plan(db, code)
-    rostered = sum(_rostered_minutes(db, plan).values())
+    rostered = sum(rostered_minutes(db, plan).values())
     demand = int(plan["demand_minutes"])
     return {
         "plan_code": code,
@@ -167,7 +167,7 @@ def demand_gap(db: Database, code: str) -> Row:
     }
 
 
-def _candidates(
+def candidates_for_plan(
     db: Database, plan: Row, rostered: dict[int, int]
 ) -> tuple[list[CoverCandidate], list[Row]]:
     """Eligible cover candidates and the named reasons others are out."""
@@ -240,8 +240,8 @@ def optimise_plan(db: Database, actor: str, code: str) -> Row:
     if plan["status"] not in ("draft", "optimised"):
         raise StateError(f"overtime plan {code} is {plan['status']}; it cannot be optimised")
     gap = demand_gap(db, code)
-    rostered = _rostered_minutes(db, plan)
-    candidates, excluded = _candidates(db, plan, rostered)
+    rostered = rostered_minutes(db, plan)
+    candidates, excluded = candidates_for_plan(db, plan, rostered)
     allocated, unfilled = allocate_cheapest_cover(
         candidates, int(gap["shortfall_minutes"]), int(plan["premium_bps"])
     )
@@ -336,56 +336,6 @@ def set_plan_status(db: Database, actor: str, code: str, status: str) -> Row:
     return get_plan(db, code)
 
 
-def plan_summary(db: Database, code: str) -> Row:
-    """One plan's economics: cover bought, premium share, fairness."""
-    plan = get_plan(db, code)
-    allocations = list_allocations(db, code)
-    minutes = [int(row["minutes"]) for row in allocations]
-    return {
-        "plan_code": code,
-        "status": plan["status"],
-        "role": plan["role"],
-        "demand_minutes": int(plan["demand_minutes"]),
-        "rostered_minutes": int(plan["rostered_minutes"]),
-        "shortfall_minutes": int(plan["shortfall_minutes"]),
-        "covered_minutes": sum(minutes),
-        "unfilled_minutes": int(plan["unfilled_minutes"]),
-        "people": len(allocations),
-        "overtime_minutes": sum(int(r["overtime_minutes"]) for r in allocations),
-        "total_cost_cents": int(plan["total_cost_cents"]),
-        "premium_cost_cents": int(plan["premium_cost_cents"]),
-        "premium_share_bps": bps_of(int(plan["premium_cost_cents"]), int(plan["total_cost_cents"])),
-        "max_allocation_minutes": max(minutes) if minutes else 0,
-        "min_allocation_minutes": min(minutes) if minutes else 0,
-        "spread_minutes": (max(minutes) - min(minutes)) if minutes else 0,
-    }
-
-
-def overtime_overview(db: Database, period_start: str, period_end: str) -> Row:
-    """Plans overlapping a period: demand, unfilled, premium spend."""
-    start, end = v.parse_period(period_start, period_end)
-    row = db.query_one(
-        "SELECT COUNT(*) AS plans, COALESCE(SUM(demand_minutes), 0) AS demand,"
-        " COALESCE(SUM(shortfall_minutes), 0) AS shortfall,"
-        " COALESCE(SUM(unfilled_minutes), 0) AS unfilled,"
-        " COALESCE(SUM(total_cost_cents), 0) AS total_cost,"
-        " COALESCE(SUM(premium_cost_cents), 0) AS premium_cost FROM overtime_plans"
-        " WHERE status IN ('optimised', 'approved') AND period_start <= ? AND period_end >= ?",
-        (end.isoformat(), start.isoformat()),
-    )
-    row = row or {}
-    return {
-        "period_start": period_start,
-        "period_end": period_end,
-        "plans": int(row.get("plans", 0)),
-        "demand_minutes": int(row.get("demand", 0)),
-        "shortfall_minutes": int(row.get("shortfall", 0)),
-        "unfilled_minutes": int(row.get("unfilled", 0)),
-        "total_cost_cents": int(row.get("total_cost", 0)),
-        "premium_cost_cents": int(row.get("premium_cost", 0)),
-    }
-
-
 # Re-exported so callers need not know which module owns the cap rule.
 __all__ = [
     "PLAN_STATUSES",
@@ -396,49 +346,5 @@ __all__ = [
     "list_allocations",
     "list_plans",
     "optimise_plan",
-    "overtime_overview",
-    "plan_summary",
     "set_plan_status",
 ]
-
-
-def scenario_preview(db: Database, code: str, premium_rates: list[int]) -> list[Row]:
-    """What the same shortfall costs at other premium rates.
-
-    A negotiation aid: the allocation is recomputed per rate without
-    persisting, because the cheapest cover itself changes when the
-    premium crosses a colleague's straight-time rate. The plan's own
-    rate is always included so the comparison has its baseline.
-    """
-    plan = get_plan(db, code)
-    rates = sorted({int(plan["premium_bps"]), *premium_rates})
-    for rate in rates:
-        require_premium_bps(rate)
-    gap = demand_gap(db, code)
-    candidates, _ = _candidates(db, plan, _rostered_minutes(db, plan))
-    rate_by_code = {c.staff_code: c.hourly_rate_cents for c in candidates}
-    rows: list[Row] = []
-    for rate in rates:
-        allocated, unfilled = allocate_cheapest_cover(
-            candidates, int(gap["shortfall_minutes"]), rate
-        )
-        total = premium = 0
-        for staff_code, (minutes, overtime) in allocated.items():
-            _, premium_part, total_part = cover_cost_cents(
-                minutes, overtime, rate_by_code[staff_code], rate
-            )
-            total += total_part
-            premium += premium_part
-        rows.append(
-            {
-                "plan_code": code,
-                "premium_bps": rate,
-                "covered_minutes": sum(m for m, _ in allocated.values()),
-                "unfilled_minutes": unfilled,
-                "people": len(allocated),
-                "total_cost_cents": total,
-                "premium_cost_cents": premium,
-                "is_plan_rate": 1 if rate == int(plan["premium_bps"]) else 0,
-            }
-        )
-    return rows
