@@ -11,7 +11,7 @@ success rates and a Gini coefficient over award counts.
 from __future__ import annotations
 
 from linenloop import validation as v
-from linenloop.absence_analytics import absence_overview, trigger_reviews
+from linenloop.absence_reports import absence_overview, trigger_reviews
 from linenloop.db import Database, Row
 from linenloop.overtime_reports import overtime_overview
 from linenloop.payroll_prep import payroll_summary

@@ -13,8 +13,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from linenloop import absence_analytics as absence
+from linenloop import absence_reports, overtime_reports, payroll_export
 from linenloop import overtime_optimisation as overtime
-from linenloop import overtime_reports, payroll_export
 from linenloop import payroll_prep as payroll
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
@@ -69,7 +69,7 @@ def _payroll_verify(db: Database, a: Args) -> Result:
 
 
 def _bradford(db: Database, a: Args) -> Result:
-    rows = absence.bradford_report(db, a.period_start, a.period_end, a.min_factor)
+    rows = absence_reports.bradford_report(db, a.period_start, a.period_end, a.min_factor)
     high = any(row["band"] in ("high", "very_high") for row in rows)
     return rows, 1 if high else 0
 
@@ -83,7 +83,7 @@ def _scenarios(db: Database, a: Args) -> Result:
 
 
 def _triggers(db: Database, a: Args) -> Result:
-    rows = absence.trigger_reviews(db, a.period_start, a.period_end)
+    rows = absence_reports.trigger_reviews(db, a.period_start, a.period_end)
     return rows, 1 if rows else 0
 
 
@@ -319,28 +319,34 @@ def _register_absence(group: SubParsers) -> None:
             ),
             "patterns": (
                 "absence patterns by weekday, kind and month",
-                lambda db, a: (absence.absence_patterns(db, a.period_start, a.period_end), 0),
+                lambda db, a: (
+                    absence_reports.absence_patterns(db, a.period_start, a.period_end),
+                    0,
+                ),
                 PERIOD,
             ),
             "absence-costs": (
                 "cost of absence by plant and role",
-                lambda db, a: (absence.absence_costs(db, a.period_start, a.period_end), 0),
+                lambda db, a: (absence_reports.absence_costs(db, a.period_start, a.period_end), 0),
                 PERIOD,
             ),
             "cover-success": (
                 "absence cover success rates",
-                lambda db, a: (absence.cover_success(db, a.period_start, a.period_end), 0),
+                lambda db, a: (absence_reports.cover_success(db, a.period_start, a.period_end), 0),
                 PERIOD,
             ),
             "absence-rate": (
                 "lost minutes against contracted minutes",
-                lambda db, a: (absence.absence_rate(db, a.period_start, a.period_end), 0),
+                lambda db, a: (absence_reports.absence_rate(db, a.period_start, a.period_end), 0),
                 PERIOD,
             ),
             "triggers": ("absence review triggers (exit 1 when any)", _triggers, PERIOD),
             "absence-overview": (
                 "absence headline figures",
-                lambda db, a: (absence.absence_overview(db, a.period_start, a.period_end), 0),
+                lambda db, a: (
+                    absence_reports.absence_overview(db, a.period_start, a.period_end),
+                    0,
+                ),
                 PERIOD,
             ),
         },
