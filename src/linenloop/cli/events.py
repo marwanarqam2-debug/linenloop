@@ -49,30 +49,25 @@ def register(groups: SubParsers) -> None:
                     actor=True,
                     money=(("late_fee", "late fee per hour"),),
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--kind"),
-                    int_arg("--capacity"),
-                    int_arg("--loading-bays", 1),
-                    c.defaulted("--late-fee", "0"),
-                    c.defaulted("--address", ""),
+                c.spec(
+                    "code! name! kind! capacity:int! loading-bays:int=1",
+                    "late-fee:default=0 address:default=",
                 ),
             ),
             "venue-list": (
                 "event and leisure venues",
                 call_handler(vn.list_venues, "kind", "status", "limit"),
-                ("--kind", "--status", LIMIT),
+                c.spec("kind status @limit"),
             ),
             "venue-show": (
                 "one venue",
                 call_handler(vn.get_venue, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "venue-status": (
                 "suspend, reactivate or close a venue",
                 call_handler(vn.set_venue_status, "code", "status", actor=True),
-                ("code", req("--status")),
+                c.spec("=code status!"),
             ),
             "venue-hold-add": (
                 "block a venue span (maintenance, exclusive use, closure)",
@@ -86,14 +81,7 @@ def register(groups: SubParsers) -> None:
                     "reason",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--venue"),
-                    req("--kind"),
-                    req("--starts-at"),
-                    req("--ends-at"),
-                    req("--reason"),
-                ),
+                c.spec("code! venue! kind! starts-at! ends-at! reason!"),
             ),
             "venue-calendar": (
                 "venue bookings and holds in a period (exit 1 on conflicts)",
@@ -104,7 +92,7 @@ def register(groups: SubParsers) -> None:
                     "period_end",
                     negative_key="has_conflicts",
                 ),
-                (req("--venue"), req("--period-start"), req("--period-end")),
+                c.spec("venue! period-start! period-end!"),
             ),
             "package-add": (
                 "define a linen package for named venue kinds",
@@ -117,13 +105,7 @@ def register(groups: SubParsers) -> None:
                     "deposit_buffer_bps",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--venue-kinds"),
-                    int_arg("--min-attendance", 1),
-                    int_arg("--deposit-buffer-bps", 0),
-                ),
+                c.spec("code! name! venue-kinds! min-attendance:int=1", "deposit-buffer-bps:int=0"),
             ),
             "package-line-add": (
                 "add a per-100-attendees line to a package",
@@ -140,23 +122,17 @@ def register(groups: SubParsers) -> None:
                         ("unit_deposit", "unit deposit"),
                     ),
                 ),
-                (
-                    req("--package"),
-                    req("--item"),
-                    int_arg("--qty-per-100"),
-                    req("--unit-rental"),
-                    req("--unit-deposit"),
-                ),
+                c.spec("package! item! qty-per-100:int! unit-rental! unit-deposit!"),
             ),
             "package-show": (
                 "one package with its lines",
                 call_handler(pk.get_package, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "package-quote": (
                 "price a package at an attendance (exact cents)",
                 call_handler(pk.quote_package, "code", "attendance", "venue_kind"),
-                ("code", int_arg("--attendance"), c.defaulted("--venue-kind", "")),
+                c.spec("=code attendance:int! venue-kind:default="),
             ),
             "booking-add": (
                 "draft an event booking, snapshotting its package",
@@ -172,26 +148,19 @@ def register(groups: SubParsers) -> None:
                     "attendance",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--venue"),
-                    req("--customer"),
-                    req("--package"),
-                    req("--title"),
-                    req("--starts-at"),
-                    req("--ends-at"),
-                    int_arg("--attendance"),
+                c.spec(
+                    "code! venue! customer! package! title! starts-at! ends-at!", "attendance:int!"
                 ),
             ),
             "booking-list": (
                 "event bookings",
                 call_handler(bk.list_bookings, "venue", "status", "limit"),
-                ("--venue", "--status", LIMIT),
+                c.spec("venue status @limit"),
             ),
             "booking-show": (
                 "one booking with lines, totals and deposit shortfall",
                 call_handler(bk.get_booking, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "booking-status": (
                 "confirm, deliver, start, collect or cancel a booking",
@@ -203,17 +172,12 @@ def register(groups: SubParsers) -> None:
                     "reason",
                     actor=True,
                 ),
-                (
-                    "code",
-                    req("--status"),
-                    c.defaulted("--on", ""),
-                    c.defaulted("--reason", ""),
-                ),
+                c.spec("=code status! on:default= reason:default="),
             ),
             "booking-conflicts": (
                 "live bookings/holds overlapping a booking (exit 1 if any)",
                 call_handler(bk.schedule_conflicts, "code", negative_key="has_conflicts"),
-                ("code",),
+                c.spec("=code"),
             ),
         },
     )

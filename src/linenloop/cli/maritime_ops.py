@@ -46,13 +46,7 @@ def register_ops(group: SubParsers) -> None:
                     "daily_capacity_pieces",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--airport-code"),
-                    req("--country"),
-                    int_arg("--daily-capacity-pieces"),
-                ),
+                c.spec("code! name! airport-code! country! daily-capacity-pieces:int!"),
             ),
             "blanket-programme-add": (
                 "define an airline blanket programme at a station",
@@ -69,15 +63,9 @@ def register_ops(group: SubParsers) -> None:
                     actor=True,
                     money=("unit_price", "loss_charge"),
                 ),
-                (
-                    req("--code"),
-                    req("--airline"),
-                    req("--station"),
-                    req("--blanket-kind"),
-                    int_arg("--par-count"),
-                    int_arg("--uplift-per-flight"),
-                    req("--unit-price"),
-                    req("--loss-charge"),
+                c.spec(
+                    "code! airline! station! blanket-kind! par-count:int!",
+                    "uplift-per-flight:int! unit-price! loss-charge!",
                 ),
             ),
             "flight-add": (
@@ -121,12 +109,12 @@ def register_ops(group: SubParsers) -> None:
             "airline-list": (
                 "stations, programmes or flights (--kind, --code detail)",
                 call(fl.list_airline, "kind", "code", "status", "limit"),
-                ("--kind", "--code", "--status", LIMIT),
+                c.spec("kind code status @limit"),
             ),
             "airline-status": (
                 "close/reopen a station or retire a blanket programme",
                 call(ai.set_airline_status, "kind", "code", "status", actor=True),
-                (req("--kind"), "code", req("--status")),
+                c.spec("kind! =code status!"),
             ),
             "depot-add": (
                 "add a rail depot with daily set capacity",
@@ -138,12 +126,7 @@ def register_ops(group: SubParsers) -> None:
                     "capacity_sets_per_day",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--city"),
-                    int_arg("--capacity-sets-per-day"),
-                ),
+                c.spec("code! name! city! capacity-sets-per-day:int!"),
             ),
             "sleeper-add": (
                 "define a sleeper service exchanging sets at a depot",
@@ -160,15 +143,9 @@ def register_ops(group: SubParsers) -> None:
                     actor=True,
                     money=("unit_price", "replacement"),
                 ),
-                (
-                    req("--code"),
-                    req("--operator"),
-                    req("--depot"),
-                    req("--route-name"),
-                    int_arg("--sets-per-berth"),
-                    int_arg("--cycle-days"),
-                    req("--unit-price"),
-                    req("--replacement"),
+                c.spec(
+                    "code! operator! depot! route-name! sets-per-berth:int!",
+                    "cycle-days:int! unit-price! replacement!",
                 ),
             ),
             "carriage-add": (
@@ -181,12 +158,7 @@ def register_ops(group: SubParsers) -> None:
                     "berths",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--service"),
-                    req("--carriage-number"),
-                    int_arg("--berths"),
-                ),
+                c.spec("code! service! carriage-number! berths:int!"),
             ),
             "depot-cycle-plan": (
                 "plan a depot set exchange (reserves depot capacity)",
@@ -198,12 +170,7 @@ def register_ops(group: SubParsers) -> None:
                     "depot",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--service"),
-                    req("--cycle-date"),
-                    "--depot",
-                ),
+                c.spec("code! service! cycle-date! depot"),
             ),
             "depot-cycle-advance": (
                 "advance a depot cycle (delivered/collected/closed/cancelled)",
@@ -227,12 +194,12 @@ def register_ops(group: SubParsers) -> None:
             "rail-list": (
                 "depots, services, carriages or cycles (--kind, --code detail)",
                 call(cy.list_rail, "kind", "code", "status", "limit"),
-                ("--kind", "--code", "--status", LIMIT),
+                c.spec("kind code status @limit"),
             ),
             "rail-status": (
                 "close a depot, retire a service, or move a carriage",
                 call(ra.set_rail_status, "kind", "code", "status", actor=True),
-                (req("--kind"), "code", req("--status")),
+                c.spec("kind! =code status!"),
             ),
             "billing-run": (
                 "split period charges among payers, or finalise a run",
@@ -245,13 +212,7 @@ def register_ops(group: SubParsers) -> None:
                     "finalise_on",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    "--period-start",
-                    "--period-end",
-                    "--splits",
-                    "--finalise-on",
-                ),
+                c.spec("code! period-start period-end splits finalise-on"),
             ),
             "billing-list": (
                 "billing runs, or one run with split lines (--code)",
@@ -262,7 +223,7 @@ def register_ops(group: SubParsers) -> None:
                     "limit",
                     negative_key="negative",
                 ),
-                ("--code", "--status", LIMIT),
+                c.spec("code status @limit"),
             ),
             "report": (
                 "period report: overview/shortfalls/capacity/losses (exit 1 negative)",
@@ -273,7 +234,7 @@ def register_ops(group: SubParsers) -> None:
                     "period_end",
                     negative_key="negative",
                 ),
-                (req("--kind"), *PERIOD),
+                c.spec("kind! @period"),
             ),
         },
     )
