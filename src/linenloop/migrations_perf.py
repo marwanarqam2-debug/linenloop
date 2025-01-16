@@ -1,4 +1,4 @@
-"""Schema migration v51: foreign-key indexes found by query-plan review.
+"""Schema migrations v51-v52: indexes found by query-plan review.
 
 Eleven child tables carried ``*_id`` columns with no index at all, so
 every parent lookup (invoice lines for an invoice, payments against
@@ -35,6 +35,15 @@ PERF_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON careedu_collection_items (collection_id);
         CREATE INDEX idx_esg_finding_responses_finding
             ON esg_finding_responses (finding_id);
+        """,
+    ),
+    (
+        52,
+        """
+        CREATE INDEX idx_audit_action ON audit_log (action);
+        CREATE INDEX idx_deliveries_day_status ON deliveries (scheduled_on, status);
+        CREATE INDEX idx_contracts_status ON contracts (status);
+        CREATE INDEX idx_invoices_status ON invoices (status);
         """,
     ),
 )

@@ -113,3 +113,10 @@ def test_foreign_key_indexes_exist(db: Database) -> None:
     } <= names
     plan = db.query("EXPLAIN QUERY PLAN SELECT * FROM invoice_lines WHERE invoice_id = 1")
     assert any("USING INDEX" in str(row["detail"]) for row in plan)
+
+
+def test_report_indexes_exist(db: Database) -> None:
+    names = {
+        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'index'")
+    }
+    assert {"idx_audit_action", "idx_deliveries_day_status", "idx_contracts_status"} <= names
