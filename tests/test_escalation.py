@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_contract, make_customer, make_item
-from linenloop import contracts, escalation
+from linenloop import contracts, escalation, renewals
 from linenloop.db import Database
 from linenloop.errors import ConflictError
 
@@ -37,14 +37,14 @@ def test_escalation_applies_cap_once(db: Database, clause: None) -> None:
 
 
 def test_renewal_creates_successor(db: Database, clause: None) -> None:
-    proposed = escalation.propose_renewal(
+    proposed = renewals.propose_renewal(
         db, ACTOR, "REN-1", "C-1", "C-2", price_change_bps=300, term_months=12
     )
     assert proposed["proposed_starts_on"] == "2028-01-01"
-    decided = escalation.decide_renewal(db, "pat", "REN-1", "approved", new_contract_code="C-2")
+    decided = renewals.decide_renewal(db, "pat", "REN-1", "approved", new_contract_code="C-2")
     assert decided["successor_code"] == "C-2"
     successor = contracts.get_contract(db, "C-2")
     assert successor["minimum_charge_cents"] == 10300
     assert contracts.list_contract_lines(db, "C-2")[0]["par_level"] == 100
-    assert escalation.list_renewals(db, status="approved")
-    assert escalation.expiring_contracts(db, within_days=3650)
+    assert renewals.list_renewals(db, status="approved")
+    assert renewals.expiring_contracts(db, within_days=3650)

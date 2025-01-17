@@ -65,3 +65,8 @@ def bps_amount(amount: int, bps: int) -> int:
 def require_bps(value: int, field: str, maximum: int = BPS_WHOLE) -> int:
     """Validate a basis-point value within ``0..maximum``."""
     return require_int(value, field, 0, maximum)
+
+
+def reprice_cents(cents: int, applied_bps: int) -> int:
+    """Cents moved by a bps change, rounded half-up, never negative."""
+    return max(0, (cents * (10000 + applied_bps) + 5000) // 10000)
