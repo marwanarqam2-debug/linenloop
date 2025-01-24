@@ -83,3 +83,40 @@ def test_migration_upgrade_from_v1_preserves_data(tmp_path: Path) -> None:
         "incidents",
     } <= tables
     database.close()
+
+
+def test_schema_version_literal_matches_migrations() -> None:
+    from linenloop.db import SCHEMA_VERSION
+
+    assert SCHEMA_VERSION == MIGRATIONS[-1][0] == len(MIGRATIONS)
+
+
+def test_migrate_refuses_newer_schema(db: Database) -> None:
+    from linenloop.db import SCHEMA_VERSION
+    from linenloop.errors import EnvironmentError_
+
+    db.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION + 1,))
+    with pytest.raises(EnvironmentError_, match="newer than this build"):
+        db.migrate()
+
+
+def test_foreign_key_indexes_exist(db: Database) -> None:
+    names = {
+        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'index'")
+    }
+    assert {
+        "idx_invoice_lines_invoice",
+        "idx_payments_invoice",
+        "idx_deposit_applications_invoice",
+        "idx_event_bill_lines_bill",
+        "idx_esg_finding_responses_finding",
+    } <= names
+    plan = db.query("EXPLAIN QUERY PLAN SELECT * FROM invoice_lines WHERE invoice_id = 1")
+    assert any("USING INDEX" in str(row["detail"]) for row in plan)
+
+
+def test_report_indexes_exist(db: Database) -> None:
+    names = {
+        str(row["name"]) for row in db.query("SELECT name FROM sqlite_master WHERE type = 'index'")
+    }
+    assert {"idx_audit_action", "idx_deliveries_day_status", "idx_contracts_status"} <= names

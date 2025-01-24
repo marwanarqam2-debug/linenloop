@@ -10,10 +10,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from linenloop import validation as v
+from linenloop.arithmetic import reprice_cents
 from linenloop.contracts import add_contract, get_contract
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, StateError
-from linenloop.escalation import _reprice
 from linenloop.records import check_transition, ensure_new_code, fetch_by_code, optional_where
 
 RENEWAL_STATUSES = ("proposed", "approved", "rejected", "withdrawn")
@@ -108,7 +108,7 @@ def decide_renewal(
             str(renewal["proposed_starts_on"]),
             ends_on=str(renewal["proposed_ends_on"]),
             delivery_weekdays=str(original["delivery_weekdays"]),
-            minimum_charge_cents=_reprice(
+            minimum_charge_cents=reprice_cents(
                 int(original["minimum_charge_cents"]), int(renewal["price_change_bps"])
             ),
             site_code=original["site_code"],
@@ -127,7 +127,7 @@ def decide_renewal(
                     successor_id,
                     line["item_id"],
                     line["par_level"],
-                    _reprice(int(rental), int(renewal["price_change_bps"]))
+                    reprice_cents(int(rental), int(renewal["price_change_bps"]))
                     if rental is not None
                     else None,
                 ),

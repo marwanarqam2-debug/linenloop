@@ -9,6 +9,7 @@ and JSON with ``--json``. Exit codes follow the contract in
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import logging
 import os
@@ -17,65 +18,8 @@ import time
 from collections.abc import Sequence
 
 from linenloop import __version__
-from linenloop.cli import (
-    access,
-    accounts,
-    analytics,
-    api_admin,
-    approvals,
-    audit_mgmt,
-    bcp,
-    care_education,
-    catalogue,
-    catering,
-    commercial,
-    compliance,
-    compliance_cal,
-    customer_care,
-    dataplat,
-    energy,
-    esg,
-    events,
-    facilities,
-    finance,
-    fleet,
-    franchise,
-    healthcare,
-    hospitality,
-    insurance,
-    interchange,
-    logistics,
-    maritime,
-    operations,
-    people,
-    pieces,
-    planning,
-    platform,
-    production,
-    production_labour,
-    production_oee,
-    purchasing,
-    quality,
-    resilience,
-    risk,
-    simulation,
-    sourcing,
-    stores,
-    subcontract,
-    success,
-    supply_chain,
-    sustainability,
-    system,
-    telemetry,
-    tenancy,
-    tenders,
-    treasury,
-    workflow,
-    workforce,
-    workshop,
-    workwear,
-)
 from linenloop.cli.common import Handler, actor_from, render
+from linenloop.cli.registry import GROUPS
 from linenloop.db import Database
 from linenloop.errors import LinenloopError
 from linenloop.observability import (
@@ -89,7 +33,15 @@ from linenloop.observability import (
 # --- handlers ---------------------------------------------------------------
 
 
-_PARSER_CACHE: dict[tuple[str, str, str], argparse.ArgumentParser] = {}
+_PARSER_CACHE: dict[tuple[str, str, str, str], argparse.ArgumentParser] = {}
+
+
+def _defaults() -> tuple[str, str, str]:
+    return (
+        os.environ.get("LINENLOOP_DB", "linenloop.db"),
+        os.environ.get("LINENLOOP_LOG_LEVEL", "WARNING"),
+        os.environ.get("LINENLOOP_LOG_FORMAT", "text"),
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -101,20 +53,47 @@ def build_parser() -> argparse.ArgumentParser:
     parsing does not mutate the parser, so reuse is safe. Callers
     must not mutate the returned parser.
     """
-    key = (
-        os.environ.get("LINENLOOP_DB", "linenloop.db"),
-        os.environ.get("LINENLOOP_LOG_LEVEL", "WARNING"),
-        os.environ.get("LINENLOOP_LOG_FORMAT", "text"),
-    )
+    return _cached_parser("")
+
+
+def _cached_parser(group: str) -> argparse.ArgumentParser:
+    key = (*_defaults(), group)
     cached = _PARSER_CACHE.get(key)
     if cached is not None:
         return cached
-    parser = _build_parser(key)
+    parser = _build_parser(key[:3], group or None)
     _PARSER_CACHE[key] = parser
     return parser
 
 
-def _build_parser(defaults: tuple[str, str, str]) -> argparse.ArgumentParser:
+_VALUE_OPTIONS = ("--db", "--actor", "--log-level", "--log-format")
+
+
+def _peek_group(argv: Sequence[str]) -> str:
+    """The requested command group, or "" to build the full parser.
+
+    Only a plain known group word qualifies; help, version, unknown
+    options and unknown groups take the full parser so their output
+    and error messages are exactly the documented ones.
+    """
+    skip_next = False
+    for word in argv:
+        if skip_next:
+            skip_next = False
+        elif word in _VALUE_OPTIONS:
+            skip_next = True
+        elif word.startswith(tuple(f"{opt}=" for opt in _VALUE_OPTIONS)) or word == "--json":
+            continue
+        elif word.startswith("-"):
+            return ""
+        else:
+            return word if word in GROUPS else ""
+    return ""
+
+
+def _build_parser(
+    defaults: tuple[str, str, str], only_group: str | None = None
+) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="linenloop",
         description="Operations CLI for industrial linen rental and commercial laundry",
@@ -142,65 +121,24 @@ def _build_parser(defaults: tuple[str, str, str]) -> argparse.ArgumentParser:
         help="diagnostic log format: text or json (default: %(default)s)",
     )
     groups = parser.add_subparsers(dest="group", required=True)
-
-    system.register_top(groups)
-
-    catalogue.register(groups)
-    facilities.register(groups)
-    workshop.register(groups)
-    planning.register(groups)
-    operations.register(groups)
-    accounts.register(groups)
-    people.register(groups)
-    compliance.register(groups)
-    purchasing.register(groups)
-    commercial.register(groups)
-    telemetry.register(groups)
-    pieces.register(groups)
-    customer_care.register(groups)
-    finance.register(groups)
-    sustainability.register(groups)
-    access.register(groups)
-    api_admin.register(groups)
-    stores.register(groups)
-    interchange.register(groups)
-    workflow.register(groups)
-    approvals.register(groups)
-    simulation.register(groups)
-    dataplat.register(groups)
-    quality.register(groups)
-    logistics.register(groups)
-    fleet.register(groups)
-    resilience.register(groups)
-    subcontract.register(groups)
-    tenancy.register(groups)
-    sourcing.register(groups)
-    production.register(groups)
-    production_labour.register(groups)
-    production_oee.register(groups)
-    success.register(groups)
-    risk.register(groups)
-    bcp.register(groups)
-    insurance.register(groups)
-    audit_mgmt.register(groups)
-    compliance_cal.register(groups)
-    analytics.register(groups)
-    energy.register(groups)
-    workforce.register(groups)
-    tenders.register(groups)
-    platform.register(groups)
-    healthcare.register(groups)
-    hospitality.register(groups)
-    workwear.register(groups)
-    supply_chain.register(groups)
-    treasury.register(groups)
-    catering.register(groups)
-    care_education.register(groups)
-    franchise.register(groups)
-    esg.register(groups)
-    maritime.register(groups)
-    events.register(groups)
-    system.register_reports(groups)
+    if only_group is None:
+        seen: set[tuple[str, str]] = set()
+        for module_name, register_name, _help in GROUPS.values():
+            if (module_name, register_name) in seen:
+                continue
+            seen.add((module_name, register_name))
+            module = importlib.import_module(f"linenloop.cli.{module_name}")
+            getattr(module, register_name)(groups)
+    else:
+        owner = GROUPS[only_group][:2]
+        registered = False
+        for name, (module_name, register_name, help_text) in GROUPS.items():
+            if (module_name, register_name) != owner:
+                groups.add_parser(name, help=help_text)
+            elif not registered:
+                module = importlib.import_module(f"linenloop.cli.{module_name}")
+                getattr(module, register_name)(groups)
+                registered = True
     return parser
 
 
@@ -211,7 +149,8 @@ def _command_label(args: argparse.Namespace) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    parser = _cached_parser(_peek_group(argv))
     args = parser.parse_args(argv)
     handler: Handler = args.handler
     configure_logging(args.log_level, args.log_format)

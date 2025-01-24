@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 
 from linenloop import validation as v
+from linenloop.arithmetic import reprice_cents
 from linenloop.contracts import get_contract
 from linenloop.db import Database, Row, mutation, utc_now
 from linenloop.errors import ConflictError, NotFoundError
@@ -165,10 +166,6 @@ def get_escalation_clause(db: Database, contract_code: str) -> Row:
     return {"contract_code": contract_code, **row}
 
 
-def _reprice(cents: int, applied_bps: int) -> int:
-    return max(0, (cents * (10000 + applied_bps) + 5000) // 10000)
-
-
 @mutation
 def apply_escalation(db: Database, actor: str, contract_code: str, period: str) -> Row:
     clause = get_escalation_clause(db, contract_code)
@@ -193,10 +190,14 @@ def apply_escalation(db: Database, actor: str, contract_code: str, period: str) 
     for line in lines:
         db.execute(
             "UPDATE contract_lines SET rental_cents = ? WHERE contract_id = ? AND item_id = ?",
-            (_reprice(int(line["rental_cents"]), applied), clause["contract_id"], line["item_id"]),
+            (
+                reprice_cents(int(line["rental_cents"]), applied),
+                clause["contract_id"],
+                line["item_id"],
+            ),
         )
     contract = get_contract(db, contract_code)
-    minimum = _reprice(int(contract["minimum_charge_cents"]), applied)
+    minimum = reprice_cents(int(contract["minimum_charge_cents"]), applied)
     db.execute(
         "UPDATE contracts SET minimum_charge_cents = ? WHERE id = ?",
         (minimum, clause["contract_id"]),
@@ -237,31 +238,15 @@ def escalation_history(db: Database, contract_code: str) -> list[Row]:
     )
 
 
-# Renewals live in their own module; re-exported for existing callers.
-from linenloop.renewals import (  # noqa: E402
-    RENEWAL_STATUSES,
-    decide_renewal,
-    expiring_contracts,
-    get_renewal,
-    list_renewals,
-    propose_renewal,
-)
-
 __all__ = [
-    "RENEWAL_STATUSES",
     "add_index",
     "apply_escalation",
     "clamp_bps",
-    "decide_renewal",
     "escalation_history",
-    "expiring_contracts",
     "get_escalation_clause",
     "get_index",
-    "get_renewal",
     "index_change_bps",
     "index_value",
-    "list_renewals",
-    "propose_renewal",
     "record_index_value",
     "require_period",
     "set_escalation_clause",

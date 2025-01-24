@@ -7,6 +7,7 @@ import random
 import pytest
 
 from conftest import ACTOR
+from linenloop import load_shift_analysis as lsa
 from linenloop import load_shifting as ls
 from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
@@ -176,24 +177,24 @@ def test_plan_shift_retired_tariff(db: Database) -> None:
 
 def test_shift_sensitivity_and_flexibility() -> None:
     jobs = ls.parse_jobs("W1=00:00,12:00,60,100000,08:00;W2=00:00,12:00,45,50000,09:00")
-    rows = ls.shift_sensitivity(jobs, PRICES, 0)
+    rows = lsa.shift_sensitivity(jobs, PRICES, 0)
     assert [row["feasible"] for row in rows] == [False, False, True]
     assert rows[2]["savings_cents"] == 1650
-    flex = ls.flexibility(jobs)
+    flex = lsa.flexibility(jobs)
     assert flex["total_slack_minutes"] == 1335 and flex["movable_bps"] == 10000
     assert flex["total_energy_milli_kwh"] == 137500
 
 
 def test_carbon_adjusted_prices() -> None:
-    assert ls.carbon_adjusted_prices([8000, 20000], [400, 100], 5000) == [10000, 20500]
+    assert lsa.carbon_adjusted_prices([8000, 20000], [400, 100], 5000) == [10000, 20500]
     with pytest.raises(ValidationError):
-        ls.carbon_adjusted_prices([8000], [400, 100], 5000)
+        lsa.carbon_adjusted_prices([8000], [400, 100], 5000)
 
 
 def test_plan_week() -> None:
     jobs = ls.parse_jobs("W1=00:00,12:00,60,100000,08:00")
-    week = ls.plan_week(jobs, [PRICES] * 7, 0)
+    week = lsa.plan_week(jobs, [PRICES] * 7, 0)
     assert week["savings_cents"] == 7 * 1200
     assert len(week["days"]) == 7 and week["days"][0]["weekday"] == "mon"
     with pytest.raises(ValidationError):
-        ls.plan_week(jobs, [PRICES] * 6, 0)
+        lsa.plan_week(jobs, [PRICES] * 6, 0)

@@ -6,7 +6,7 @@ import pytest
 
 from conftest import ACTOR
 from linenloop import absence_analytics as absence
-from linenloop import leave
+from linenloop import absence_reports, leave
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.workforce_common import bradford_band, bradford_factor
@@ -104,24 +104,26 @@ def _five_mondays(db: Database) -> None:
 def test_bradford_report(db: Database, seeded: None) -> None:
     _five_mondays(db)
     absence.report_absence(db, ACTOR, "ABS-LONG", "WSH-2", "sick", "2027-03-01", "2027-03-10")
-    rows = absence.bradford_report(db, START, END)
+    rows = absence_reports.bradford_report(db, START, END)
     # Five 1-day spells: 25 x 5 = 125 (high) beats one 10-day spell: 10.
     assert [
         (r["staff_code"], r["spells"], r["days"], r["bradford_factor"], r["band"]) for r in rows
     ] == [("WSH-1", 5, 5, 125, "high"), ("WSH-2", 1, 10, 10, "low")]
-    assert [r["staff_code"] for r in absence.bradford_report(db, START, END, 100)] == ["WSH-1"]
+    assert [r["staff_code"] for r in absence_reports.bradford_report(db, START, END, 100)] == [
+        "WSH-1"
+    ]
 
 
 def test_bradford_clips_to_period(db: Database, seeded: None) -> None:
     absence.report_absence(db, ACTOR, "ABS-1", "WSH-1", "sick", "2027-02-25", "2027-03-03")
-    rows = absence.bradford_report(db, START, END)
+    rows = absence_reports.bradford_report(db, START, END)
     assert rows[0]["days"] == 3 and rows[0]["bradford_factor"] == 3
 
 
 def test_patterns(db: Database, seeded: None) -> None:
     _five_mondays(db)
     absence.report_absence(db, ACTOR, "ABS-FRI", "WSH-2", "unpaid", "2027-03-05", "2027-03-05")
-    patterns = absence.absence_patterns(db, START, END)
+    patterns = absence_reports.absence_patterns(db, START, END)
     assert patterns["cases"] == 6
     assert patterns["by_weekday"]["mon"] == 5 and patterns["by_weekday"]["fri"] == 1
     assert patterns["monday_friday_cases"] == 6 and patterns["monday_friday_bps"] == 10000
@@ -135,15 +137,15 @@ def test_cover_success_and_costs(db: Database, seeded: None) -> None:
     absence.report_absence(db, ACTOR, "ABS-2", "WSH-1", "sick", "2027-03-08", "2027-03-08")
     absence.set_absence_status(db, ACTOR, "ABS-2", "uncovered")
     absence.report_absence(db, ACTOR, "ABS-3", "WSH-2", "sick", "2027-03-09", "2027-03-09")
-    success = absence.cover_success(db, START, END)
+    success = absence_reports.cover_success(db, START, END)
     assert success["cases"] == 3 and success["pending"] == 1 and success["resolved"] == 2
     assert success["case_success_bps"] == 5000
     assert success["scheduled_minutes"] == 960 and success["cover_minutes"] == 480
     assert success["minute_success_bps"] == 5000
-    costs = absence.absence_costs(db, START, END)
+    costs = absence_reports.absence_costs(db, START, END)
     washer = [row for row in costs if row["role"] == "washer_operator"]
     assert len(washer) == 1 and washer[0]["cases"] == 3
-    overview = absence.absence_overview(db, START, END)
+    overview = absence_reports.absence_overview(db, START, END)
     assert overview["cases"] == 3 and overview["case_success_bps"] == 5000
 
 
@@ -169,12 +171,12 @@ def test_linked_leave_must_belong_to_member(db: Database, seeded: None) -> None:
 
 def test_absence_rate_and_triggers(db: Database, seeded: None) -> None:
     _five_mondays(db)
-    rate = absence.absence_rate(db, START, END)
+    rate = absence_reports.absence_rate(db, START, END)
     # Lost 5 x 480; contracted 2 staff x 2400 x 31/7 floored each.
     assert rate["lost_minutes"] == 2400
     assert rate["contracted_minutes"] == 2 * (2400 * 31 // 7)
     assert rate["absence_rate_bps"] == 1129
-    triggers = absence.trigger_reviews(db, START, END)
+    triggers = absence_reports.trigger_reviews(db, START, END)
     assert len(triggers) == 1 and triggers[0]["staff_code"] == "WSH-1"
     assert "bradford 125 (high)" in triggers[0]["triggers"]
     assert "5 spells" in triggers[0]["triggers"]

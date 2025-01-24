@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.50.0]
+
+### Changed
+
+- Consolidation IV and performance: lazy command-group loading via a guarded registry, migrate() no-op on current schema (newer schemas refused), foreign-key and report-shaped indexes (schema v51-v52), doctor counts in chunked UNION ALL, tighter benchmark budgets, maritime/events leaves on the shared compact spec, and reporting splits for overtime, absence, water reuse, load shifting and textile design. See `docs/performance.md`.
+
 ## [0.49.0]
 
 ### Added

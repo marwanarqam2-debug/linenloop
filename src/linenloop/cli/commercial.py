@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import commercial_reports, escalation, tax
+from linenloop import commercial_reports, escalation, renewals, tax
 from linenloop.cli import commercial_money
 from linenloop.cli import common as c
 
@@ -128,7 +128,7 @@ def _register_escalation(groups: SubParsers) -> None:
             "propose-renewal",
             "propose a contract renewal",
             lambda db, a: (
-                escalation.propose_renewal(
+                renewals.propose_renewal(
                     db,
                     c.actor_from(a),
                     a.code,
@@ -151,7 +151,7 @@ def _register_escalation(groups: SubParsers) -> None:
             "decide-renewal",
             "approve, reject or withdraw a renewal",
             lambda db, a: (
-                escalation.decide_renewal(db, c.actor_from(a), a.code, a.decision, a.new_contract),
+                renewals.decide_renewal(db, c.actor_from(a), a.code, a.decision, a.new_contract),
                 0,
             ),
             ("code", req("--decision"), "--new-contract"),
@@ -166,7 +166,7 @@ def _register_escalation(groups: SubParsers) -> None:
             "expiring",
             "contracts expiring soon (exit 1 when any lack a renewal)",
             lambda db, a: (
-                (rows := escalation.expiring_contracts(db, a.within_days)),
+                (rows := renewals.expiring_contracts(db, a.within_days)),
                 1 if any(not row["proposed_renewals"] for row in rows) else 0,
             ),
             (int_arg("--within-days", 90),),
@@ -175,7 +175,7 @@ def _register_escalation(groups: SubParsers) -> None:
     c.list_leaf(
         group,
         "list renewals",
-        lambda db, a: (escalation.list_renewals(db, a.status), 0),
+        lambda db, a: (renewals.list_renewals(db, a.status), 0),
         "--status",
     )
 

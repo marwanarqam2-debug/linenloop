@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from linenloop import textile_design as design
+from linenloop import textile_design_reports as design_reports
 from linenloop import textile_economics as econ
 from linenloop import textile_lab as lab
 from linenloop import textile_reports as reports
@@ -299,12 +300,12 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "pipeline": (
                 "open proposals by stage and age",
-                lambda db, a: (design.proposal_pipeline(db, a.as_of), 0),
+                lambda db, a: (design_reports.proposal_pipeline(db, a.as_of), 0),
                 c.spec("as-of"),
             ),
             "top-failures": (
                 "dominant failure mode per item",
-                lambda db, a: (design.top_failure_by_item(db), 0),
+                lambda db, a: (design_reports.top_failure_by_item(db), 0),
                 c.spec(),
             ),
             "review": (
@@ -356,12 +357,12 @@ def register_leaves(g: SubParsers) -> None:
             ),
             "proposal-impact": (
                 "defects avoided per year by a proposal",
-                lambda db, a: (design.proposal_impact(db, a.code, a.annual_sampled), 0),
+                lambda db, a: (design_reports.proposal_impact(db, a.code, a.annual_sampled), 0),
                 c.spec("=code annual-sampled:int=10000"),
             ),
             "evidence-summary": (
                 "evidence records per proposal and source",
-                lambda db, a: (design.evidence_summary(db), 0),
+                lambda db, a: (design_reports.evidence_summary(db), 0),
                 c.spec(),
             ),
             "temperature-sweep": (

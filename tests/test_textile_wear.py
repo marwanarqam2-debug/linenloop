@@ -7,6 +7,7 @@ import pytest
 from conftest import ACTOR, Cli, make_item
 from linenloop import textile_compatibility as compat
 from linenloop import textile_design as design
+from linenloop import textile_design_reports as design_reports
 from linenloop import textile_economics as econ
 from linenloop import textile_lab as lab
 from linenloop import textile_programmes as prog
@@ -221,11 +222,11 @@ def test_pipeline_top_failures_review_risks(db: Database) -> None:
     seed_hot_programme(db)
     make_item(db, code="TWL-B", name="Towel", category="towel")
     design.add_proposal(db, ACTOR, "PROP-1", "SHT-Q", "Reinforce hems", "tear", 400, 150)
-    pipeline = design.proposal_pipeline(db, "2027-03-01")
+    pipeline = design_reports.proposal_pipeline(db, "2027-03-01")
     assert pipeline[0]["status"] == "proposed"
     assert pipeline[0]["count"] == 1
     assert pipeline[0]["codes"] == ["PROP-1"]
-    top = design.top_failure_by_item(db)
+    top = design_reports.top_failure_by_item(db)
     assert top[0]["item_code"] == "SHT-Q"
     assert top[0]["failure_mode"] == "tear"
     assert top[0]["share_bps"] == 5000
@@ -409,12 +410,12 @@ def test_proposal_impact_and_evidence_summary(db: Database) -> None:
     seed_inspection(db, defects={"TEAR-EDGE": 6})
     design.add_proposal(db, ACTOR, "PROP-1", "SHT-Q", "Reinforce hems", "tear", 400, 150)
     design.add_evidence(db, ACTOR, "PROP-1", "inspection", "INSP-1", quantity=6)
-    impact = design.proposal_impact(db, "PROP-1", 20000)
+    impact = design_reports.proposal_impact(db, "PROP-1", 20000)
     assert impact["baseline_defects_per_year"] == 800.0
     assert impact["target_defects_per_year"] == 300.0
     assert impact["avoided_at_target_per_year"] == 500.0
     assert impact["avoided_measured_per_year"] is None
-    summary = design.evidence_summary(db)
+    summary = design_reports.evidence_summary(db)
     assert summary[0]["records"] == 1
     assert summary[0]["quantity"] == 6
 

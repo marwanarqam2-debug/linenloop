@@ -115,3 +115,11 @@ def test_run_all_suite(db: Database) -> None:
     assert suite["failed"] == []
     assert suite["passed"] == len(benchmarks.DEFINITIONS)
     assert len(benchmarks.history(db)) == len(benchmarks.DEFINITIONS)
+
+
+def test_index_and_schema_benchmarks_registered(db: Database) -> None:
+    listed = {row["name"]: row for row in benchmarks.list_benchmarks(db)}
+    assert listed["invoice_lines"]["budget_ms_milli"] == 5000
+    assert listed["schema_current"]["budget_ms_milli"] == 2000
+    run = benchmarks.run_benchmark(db, ACTOR, "B-SCHEMA", "schema_current", iterations=5)
+    assert run["checksum"] > 0

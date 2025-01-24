@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from linenloop.db import Database
+from linenloop.db import SCHEMA_VERSION, Database
 from linenloop.health_access import access_checks
 from linenloop.health_analytics import analytics_health_checks
 from linenloop.health_careedu import careedu_checks
@@ -46,10 +46,9 @@ from linenloop.health_textile import textile_health_checks
 from linenloop.health_workflow import workflow_checks
 from linenloop.health_workforce import workforce_health_checks
 from linenloop.health_workwear import workwear_health_checks
-from linenloop.migrations import MIGRATIONS
 from linenloop.resilience_common import schema_version, user_tables
 
-LATEST_SCHEMA = MIGRATIONS[-1][0]
+LATEST_SCHEMA = SCHEMA_VERSION
 
 
 def _integrity(db: Database) -> dict[str, Any]:
@@ -127,11 +126,17 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(maritime_checks(db, table_set))
     checks.extend(events_checks(db, table_set))
 
+    # One UNION ALL instead of a query per table (500+ round trips).
+    # Table names come from sqlite_master, never from user input, and
+    # are quoted as identifiers regardless.
     counts: dict[str, int] = {}
-    for table in tables:
-        # Table names come from sqlite_master, never from user input.
-        row = db.query_one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
-        counts[table] = int(row["n"]) if row else 0
+    # Chunked: SQLite caps compound SELECT terms (500 by default).
+    for start in range(0, len(tables), 100):
+        union = " UNION ALL ".join(
+            f"SELECT '{table}' AS name, COUNT(*) AS n FROM \"{table}\""  # noqa: S608
+            for table in tables[start : start + 100]
+        )
+        counts.update({str(row["name"]): int(row["n"]) for row in db.query(union)})
 
     if any(check["status"] == "fail" for check in checks):
         status = "fail"

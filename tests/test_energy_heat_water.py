@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ACTOR, make_plant
 from linenloop import heat_recovery as hr
+from linenloop import water_economics as we
 from linenloop import water_reuse as wr
 from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
@@ -226,13 +227,13 @@ def test_recovery_sensitivity_and_required_effectiveness() -> None:
 
 
 def test_water_economics_sensitivity_and_sizing() -> None:
-    assert wr.loop_economics(15000, 2, 1)["saving_cents"] == 45
-    rows = wr.reclaim_sensitivity(5000, 5000, 200000, 5, 4000, 3000, 100000, (5000, 8000, 10000))
+    assert we.loop_economics(15000, 2, 1)["saving_cents"] == 45
+    rows = we.reclaim_sensitivity(5000, 5000, 200000, 5, 4000, 3000, 100000, (5000, 8000, 10000))
     assert [row["freshwater_saved_litres"] for row in rows] == [10000, 15000, 15000]
     assert rows[2]["overflow_litres"] == 3000
-    assert wr.days_until_ceiling(100000, 10000, 0, 50000, 1000, 500, 100000) == 1
-    assert wr.days_until_ceiling(5000, 8000, 5000, 200000, 4000, 3000, 100000) is None
-    sizing = wr.recommend_capacity(
+    assert we.days_until_ceiling(100000, 10000, 0, 50000, 1000, 500, 100000) == 1
+    assert we.days_until_ceiling(5000, 8000, 5000, 200000, 4000, 3000, 100000) is None
+    sizing = we.recommend_capacity(
         8000, 5000, 200000, 5, 4000, 3000, 100000, (1000, 2000, 5000, 10000)
     )
     assert sizing["recommended_capacity_litres"] == 5000
@@ -250,6 +251,6 @@ def test_heat_pump_upgrade() -> None:
 
 def test_reuse_fraction_and_contaminant_load() -> None:
     result = wr.simulate_loop(5000, 8000, 5000, 200000, 5, 4000, 3000, 100000)
-    assert wr.achieved_reuse_bps(result) == 10000
-    assert wr.contaminant_load_kg(100000, 50000) == 5000  # grams
-    assert wr.achieved_reuse_bps({"reused_litres": 0, "baseline_freshwater_litres": 0}) == 0
+    assert we.achieved_reuse_bps(result) == 10000
+    assert we.contaminant_load_kg(100000, 50000) == 5000  # grams
+    assert we.achieved_reuse_bps({"reused_litres": 0, "baseline_freshwater_litres": 0}) == 0
