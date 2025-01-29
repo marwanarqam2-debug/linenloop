@@ -208,6 +208,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "events and leisure: venues, packages, bookings, deposits, windows, settlement",
     ),
+    "intl": (
+        "intl",
+        "register",
+        "International operations: countries, tariffs, transfers, customs, languages",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
