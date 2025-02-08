@@ -52,17 +52,12 @@ def register_ops(group: SubParsers) -> None:
                     "direction",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--native-name"),
-                    c.defaulted("--direction", "ltr"),
-                ),
+                c.spec("code! name! native-name! direction:default=ltr"),
             ),
             "template-add": (
                 "add a document template with English source strings",
                 call(lg.add_template, "code", "name", "document_kind", actor=True),
-                (req("--code"), req("--name"), req("--document-kind")),
+                c.spec("code! name! document-kind!"),
             ),
             "template-string-add": (
                 "add an English source string to a template",
@@ -73,7 +68,7 @@ def register_ops(group: SubParsers) -> None:
                     "text",
                     actor=True,
                 ),
-                (req("--template"), req("--key"), req("--text")),
+                c.spec("template! key! text!"),
             ),
             "translation-set": (
                 "set one translated string (approval resets to draft)",
@@ -85,12 +80,7 @@ def register_ops(group: SubParsers) -> None:
                     "text",
                     actor=True,
                 ),
-                (
-                    req("--template"),
-                    req("--language"),
-                    req("--key"),
-                    req("--text"),
-                ),
+                c.spec("template! language! key! text!"),
             ),
             "translation-approve": (
                 "approve a translation (not its translator)",
@@ -102,12 +92,7 @@ def register_ops(group: SubParsers) -> None:
                     "on",
                     actor=True,
                 ),
-                (
-                    req("--template"),
-                    req("--language"),
-                    req("--key"),
-                    req("--on"),
-                ),
+                c.spec("template! language! key! on!"),
             ),
             "completeness": (
                 "approved language coverage (exit 1 while incomplete)",
@@ -117,16 +102,12 @@ def register_ops(group: SubParsers) -> None:
                     "language",
                     negative_unless_key="complete",
                 ),
-                (req("--template"), req("--language")),
+                c.spec("template! language!"),
             ),
             "template-render": (
                 "render a template in a language (exit 1 on English fallback)",
                 _render,
-                (
-                    req("--template"),
-                    req("--language"),
-                    c.defaulted("--values", ""),
-                ),
+                c.spec("template! language! values:default="),
             ),
             "window-add": (
                 "add a plant-local delivery window",
@@ -141,20 +122,12 @@ def register_ops(group: SubParsers) -> None:
                     "timezone",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--plant"),
-                    req("--country"),
-                    req("--weekdays"),
-                    req("--local-start"),
-                    req("--local-end"),
-                    req("--timezone"),
-                ),
+                c.spec("code! plant! country! weekdays! local-start! local-end!", "timezone!"),
             ),
             "window-list": (
                 "delivery windows, optionally for one plant",
                 call(intl_windows.list_windows, "plant", "limit"),
-                ("--plant", LIMIT),
+                c.spec("plant @limit"),
             ),
             "window-convert": (
                 "convert a window on a date to UTC (exit 1 unscheduled)",
@@ -164,7 +137,7 @@ def register_ops(group: SubParsers) -> None:
                     "on",
                     negative_unless_key="scheduled",
                 ),
-                ("code", req("--on")),
+                c.spec("=code on!"),
             ),
             "window-conflicts": (
                 "UTC window overlaps for a plant on a date (exit 1 on any)",
@@ -174,7 +147,7 @@ def register_ops(group: SubParsers) -> None:
                     "on",
                     negative_unless_key="clear",
                 ),
-                (req("--plant"), req("--on")),
+                c.spec("plant! on!"),
             ),
             "exception-add": (
                 "close or override a window for one date",
@@ -189,14 +162,8 @@ def register_ops(group: SubParsers) -> None:
                     "reason",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--window"),
-                    req("--on"),
-                    req("--kind"),
-                    c.defaulted("--local-start", ""),
-                    c.defaulted("--local-end", ""),
-                    req("--reason"),
+                c.spec(
+                    "code! window! on! kind! local-start:default= local-end:default=", "reason!"
                 ),
             ),
             "report-generate": (
@@ -210,17 +177,17 @@ def register_ops(group: SubParsers) -> None:
                     actor=True,
                     negative_unless_key="complete",
                 ),
-                (req("--code"), *PERIOD, req("--country")),
+                c.spec("code! @period country!"),
             ),
             "report-show": (
                 "one compliance report (exit 1 while it carries gaps)",
                 call(rp.get_report, "code", negative_unless_key="complete"),
-                ("code",),
+                c.spec("=code"),
             ),
             "report-finalise": (
                 "finalise a compliance report (not its generator)",
                 call(rp.finalise_report, "code", "on", actor=True),
-                ("code", req("--on")),
+                c.spec("=code on!"),
             ),
             "overview": (
                 "live compliance overview (exit 1 on gaps)",
@@ -231,7 +198,7 @@ def register_ops(group: SubParsers) -> None:
                     "country",
                     negative_unless_key="complete",
                 ),
-                (*PERIOD, req("--country")),
+                c.spec("@period country!"),
             ),
         },
     )

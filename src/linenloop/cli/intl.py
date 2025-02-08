@@ -44,7 +44,7 @@ def register(groups: SubParsers) -> None:
             "region-add": (
                 "add a reporting region",
                 call(ct.add_region, "code", "name", actor=True),
-                (req("--code"), req("--name")),
+                c.spec("code! name!"),
             ),
             "country-add": (
                 "add a country (ISO, currency, language, timezone as data)",
@@ -59,25 +59,17 @@ def register(groups: SubParsers) -> None:
                     "timezone",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--name"),
-                    req("--region"),
-                    req("--iso2"),
-                    req("--currency"),
-                    req("--default-language"),
-                    req("--timezone"),
-                ),
+                c.spec("code! name! region! iso2! currency! default-language! timezone!"),
             ),
             "country-list": (
                 "countries, optionally by region or status",
                 call(ct.list_countries, "region", "status", "limit"),
-                ("--region", "--status", LIMIT),
+                c.spec("region status @limit"),
             ),
             "country-show": (
                 "one country with assignment and transfer counts",
                 call(ct.country_summary, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "assignment-add": (
                 "assign a plant to a country in a role from a date",
@@ -92,30 +84,24 @@ def register(groups: SubParsers) -> None:
                     "effective_to",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--plant"),
-                    req("--country"),
-                    req("--role"),
-                    req("--timezone"),
-                    req("--effective-from"),
-                    c.defaulted("--effective-to", ""),
+                c.spec(
+                    "code! plant! country! role! timezone! effective-from!", "effective-to:default="
                 ),
             ),
             "assignment-list": (
                 "plant assignments by plant, country or status",
                 call(ct.list_assignments, "plant", "country", "status", "limit"),
-                ("--plant", "--country", "--status", LIMIT),
+                c.spec("plant country status @limit"),
             ),
             "assignment-end": (
                 "end a plant assignment on its last effective day",
                 call(ct.end_assignment, "code", "on", "reason", actor=True),
-                ("code", req("--on"), req("--reason")),
+                c.spec("=code on! reason!"),
             ),
             "commodity-add": (
                 "add a commodity code with its duty unit",
                 call(tf.add_commodity, "code", "description", "unit", actor=True),
-                (req("--code"), req("--description"), req("--unit")),
+                c.spec("code! description! unit!"),
             ),
             "tariff-add": (
                 "price a lane from a date (bps + specific + minimum duty)",
@@ -137,17 +123,9 @@ def register(groups: SubParsers) -> None:
                         ("minimum", "minimum duty"),
                     ),
                 ),
-                (
-                    req("--code"),
-                    req("--origin-country"),
-                    req("--dest-country"),
-                    req("--commodity"),
-                    int_arg("--rate-bps"),
-                    req("--specific"),
-                    req("--minimum"),
-                    req("--effective-from"),
-                    c.defaulted("--effective-to", ""),
-                    req("--source"),
+                c.spec(
+                    "code! origin-country! dest-country! commodity! rate-bps:int!",
+                    "specific! minimum! effective-from! effective-to:default= source!",
                 ),
             ),
             "tariff-list": (
@@ -159,7 +137,7 @@ def register(groups: SubParsers) -> None:
                     "commodity",
                     "limit",
                 ),
-                ("--origin-country", "--dest-country", "--commodity", LIMIT),
+                c.spec("origin-country dest-country commodity @limit"),
             ),
             "duty-quote": (
                 "quote duty for one line (exit 1 when no rate is in force)",
@@ -174,14 +152,7 @@ def register(groups: SubParsers) -> None:
                     money=(("unit_value", "unit value"),),
                     negative_unless_key="found",
                 ),
-                (
-                    req("--origin-country"),
-                    req("--dest-country"),
-                    req("--commodity"),
-                    int_arg("--quantity"),
-                    req("--unit-value"),
-                    req("--on"),
-                ),
+                c.spec("origin-country! dest-country! commodity! quantity:int!", "unit-value! on!"),
             ),
             "transfer-create": (
                 "create a cross-border transfer in draft",
@@ -196,14 +167,9 @@ def register(groups: SubParsers) -> None:
                     "expected_on",
                     actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--origin-plant"),
-                    req("--dest-plant"),
-                    req("--origin-country"),
-                    req("--dest-country"),
-                    req("--ship-on"),
-                    req("--expected-on"),
+                c.spec(
+                    "code! origin-plant! dest-plant! origin-country! dest-country!",
+                    "ship-on! expected-on!",
                 ),
             ),
             "transfer-line-add": (
@@ -218,43 +184,37 @@ def register(groups: SubParsers) -> None:
                     actor=True,
                     money=(("unit_value", "unit value"),),
                 ),
-                (
-                    "code",
-                    req("--item"),
-                    req("--commodity"),
-                    int_arg("--quantity"),
-                    req("--unit-value"),
-                ),
+                c.spec("=code item! commodity! quantity:int! unit-value!"),
             ),
             "transfer-show": (
                 "one transfer with lines, duty snapshots and events",
                 call(tr.get_transfer, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "transfer-list": (
                 "transfers by status or destination country",
                 call(tr.list_transfers, "status", "dest_country", "limit"),
-                ("--status", "--dest-country", LIMIT),
+                c.spec("status dest-country @limit"),
             ),
             "transfer-declare": (
                 "price lines at the ship-date tariff and declare",
                 call(intl_transfer_flow.declare_transfer, "code", "on", actor=True),
-                ("code", req("--on")),
+                c.spec("=code on!"),
             ),
             "transfer-advance": (
                 "move a transfer along its state machine",
                 call(intl_transfer_flow.advance_transfer, "code", "to", "on", "note", actor=True),
-                ("code", req("--to"), req("--on"), c.defaulted("--note", "")),
+                c.spec("=code to! on! note:default="),
             ),
             "declaration-create": (
                 "create a customs declaration snapshotting a transfer",
                 call(dc.create_declaration, "code", "transfer", actor=True),
-                (req("--code"), req("--transfer")),
+                c.spec("code! transfer!"),
             ),
             "declaration-show": (
                 "one customs declaration with its events",
                 call(dc.get_declaration, "code"),
-                ("code",),
+                c.spec("=code"),
             ),
             "declaration-decide": (
                 "file, accept, hold, release or reject a declaration",
@@ -267,13 +227,7 @@ def register(groups: SubParsers) -> None:
                     "note",
                     actor=True,
                 ),
-                (
-                    "code",
-                    req("--outcome"),
-                    req("--on"),
-                    c.defaulted("--broker-ref", ""),
-                    c.defaulted("--note", ""),
-                ),
+                c.spec("=code outcome! on! broker-ref:default= note:default="),
             ),
         },
     )
