@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.51.0]
+
+### Added
+
+- Countries/regions and plant assignments, effective-dated tariff lanes with exact duty, cross-border transfers and customs declarations, document language packs with completeness, timezone/DST-aware delivery windows and compliance reports; 36 CLI leaves under `intl`, schema v53, export v48.
+
 ## [0.50.0]
 
 ### Changed

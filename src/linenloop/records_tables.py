@@ -316,5 +316,17 @@ CODED_TABLES = frozenset(
         "events_counts",
         "events_towel_profiles",
         "events_settlements",
+        "intl_regions",
+        "intl_countries",
+        "intl_plant_assignments",
+        "intl_commodity_codes",
+        "intl_tariff_rates",
+        "intl_transfers",
+        "intl_customs_declarations",
+        "intl_languages",
+        "intl_templates",
+        "intl_delivery_windows",
+        "intl_schedule_exceptions",
+        "intl_compliance_reports",
     }
 )
