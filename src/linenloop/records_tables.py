@@ -328,5 +328,14 @@ CODED_TABLES = frozenset(
         "intl_delivery_windows",
         "intl_schedule_exceptions",
         "intl_compliance_reports",
+        "portal_accounts",
+        "portal_order_rules",
+        "portal_stock_counts",
+        "portal_orders",
+        "portal_approval_policies",
+        "portal_delegations",
+        "portal_usage_snapshots",
+        "portal_sla_packs",
+        "portal_notifications",
     }
 )
