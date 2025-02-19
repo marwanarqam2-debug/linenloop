@@ -213,6 +213,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "International operations: countries, tariffs, transfers, customs, languages",
     ),
+    "portal": (
+        "portal",
+        "register",
+        "customer portal: accounts, ordering rules, orders, approvals, usage, SLA",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
