@@ -125,3 +125,26 @@ def test_child_row_helpers_allowlist(db: Database) -> None:
         records.update_child(db, "customers", row_id, {"name; DROP": "x"}, allowed)
     with pytest.raises(StateError):
         records.upsert_child(db, "audit_log", {"id": 1}, {"code": "X"}, allowed)
+
+
+def test_audit_row_and_stamp(db: Database) -> None:
+    detail = {"code": "HTL-20"}
+    records.audit_row(db, "ops", "customer.note", "customer", None, detail)
+    detail["code"] = "CHANGED"
+    audit = db.query_one("SELECT detail FROM audit_log ORDER BY id DESC")
+    assert audit is not None and "HTL-20" in str(audit["detail"])
+    assert records.stamp().endswith("Z") or "T" in records.stamp()
+
+
+def test_child_inserter_binds_allowlist(db: Database) -> None:
+    insert = records.child_inserter(frozenset({"customers"}))
+    row_id = insert(db, "customers", _customer_values("HTL-21"))
+    assert row_id > 0
+    with pytest.raises(StateError):
+        insert(db, "audit_log", {"code": "X"})
+
+
+def test_fetch_coded_row(db: Database) -> None:
+    records.insert_coded(db, "ops", "customers", "customer", _customer_values("HTL-22"))
+    row = records.fetch_coded_row(db, "SELECT * FROM customers x", "HTL-22", "customer")
+    assert row["code"] == "HTL-22"

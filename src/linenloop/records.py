@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Mapping
 
-from linenloop.db import Database, Row
+from linenloop.db import Database, Row, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.records_tables import CODED_TABLES as _CODED_TABLES
 from linenloop.validation import check_listing, require_code, require_int
@@ -382,3 +383,49 @@ def upsert_child(
         f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
         tuple(merged[column] for column in columns),
     )
+
+
+def audit_row(
+    db: Database,
+    actor: str,
+    action: str,
+    entity: str,
+    row_id: int | None,
+    detail: Mapping[str, object],
+) -> None:
+    """Audit one mutation; the vertical commons each wrapped this.
+
+    The detail mapping is copied so later caller mutation cannot
+    rewrite the trail entry being written.
+    """
+    db.audit(actor, action, entity, row_id, dict(detail))
+
+
+def stamp() -> str:
+    """Current UTC timestamp in stored form (see ``db.utc_now``)."""
+    return utc_now()
+
+
+def fetch_coded_row(db: Database, select: str, code: str, label: str) -> Row:
+    """Fetch one coded row from a joined ``_SELECT`` aliased ``x``.
+
+    ``select`` is a code literal from the owning module, exactly as
+    with :func:`fetch_by_code`; the code value is always bound.
+    """
+    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
+
+
+def child_inserter(
+    allowed: frozenset[str],
+) -> Callable[[Database, str, Mapping[str, object]], int]:
+    """Bind a vertical's child-table allowlist into its inserter.
+
+    Child rows carry no audit of their own; the parent mutation is
+    audited. Each vertical previously re-declared this two-line
+    wrapper around :func:`insert_child`.
+    """
+
+    def insert_child_row(db: Database, table: str, values: Mapping[str, object]) -> int:
+        return insert_child(db, table, dict(values), allowed)
+
+    return insert_child_row
