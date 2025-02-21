@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.0]
+
+### Added
+
+- Portal accounts and site grants, self-service ordering rules with par suggestions, approval chains with delegation and escalation, usage dashboard snapshots, SLA reporting packs and notification preferences; 36 CLI leaves under `portal`, schema v54, export v49.
+
 ## [0.51.0]
 
 ### Added

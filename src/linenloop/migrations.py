@@ -33,6 +33,7 @@ from linenloop.migrations_people import PEOPLE_MIGRATIONS
 from linenloop.migrations_perf import PERF_MIGRATIONS
 from linenloop.migrations_pieces import PIECE_MIGRATIONS
 from linenloop.migrations_platform import PLATFORM_MIGRATIONS
+from linenloop.migrations_portal import PORTAL_MIGRATIONS
 from linenloop.migrations_production import PRODUCTION_MIGRATIONS
 from linenloop.migrations_purchasing import PURCHASING_MIGRATIONS
 from linenloop.migrations_resilience import RESILIENCE_MIGRATIONS
@@ -380,4 +381,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + EVENTS_MIGRATIONS
     + PERF_MIGRATIONS
     + INTL_MIGRATIONS
+    + PORTAL_MIGRATIONS
 )
