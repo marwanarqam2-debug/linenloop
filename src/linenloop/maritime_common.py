@@ -21,17 +21,22 @@ from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div
-from linenloop.db import Database, Row, utc_now
+from linenloop.db import Database, Row
 from linenloop.energy_common import largest_remainder
 from linenloop.errors import ValidationError
+from linenloop.records import audit_row as audit
 from linenloop.records import (
     check_transition,
-    create_coded,
-    fetch_by_code,
-    list_select,
+    child_inserter,
     record_status_change,
+    stamp,
 )
-from linenloop.records import insert_child as _insert_child
+from linenloop.records import create_coded as create_row
+from linenloop.records import fetch_coded_row as get_row
+from linenloop.records import list_select as list_rows
+from linenloop.validation import (
+    moment_text,
+)
 
 __all__ = [
     "BLANKET_KINDS",
@@ -76,6 +81,8 @@ _CHILD_TABLES = frozenset(
     }
 )
 
+insert_child = child_inserter(_CHILD_TABLES)
+
 
 def require_count(value: int, field: str, minimum: int = 0, maximum: int = MAX_COUNT) -> int:
     """An exact integer count; bools and floats are not pieces or sets."""
@@ -87,11 +94,6 @@ def require_count(value: int, field: str, minimum: int = 0, maximum: int = MAX_C
 def require_cents(value: int, field: str, minimum: int = 0) -> int:
     """Exact integer USD cents; fractional cents never enter a charge."""
     return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
-
-
-def moment_text(moment: datetime) -> str:
-    """Stored form of an operator-entered moment: ISO to the minute."""
-    return moment.isoformat(timespec="minutes")
 
 
 def parse_window(
@@ -184,49 +186,6 @@ def parse_legs(text: str) -> list[tuple[str, int]]:
     if len(legs) < 2:
         raise ValidationError("legs must name at least the origin and destination ports")
     return legs
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    """Insert one coded maritime row with duplicate check and audit."""
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def insert_child(db: Database, table: str, values: dict[str, object]) -> int:
-    """Insert a child/line row; the parent mutation carries the audit."""
-    return _insert_child(db, table, values, _CHILD_TABLES)
-
-
-def get_row(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, object],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
 
 
 def change_status(

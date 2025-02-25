@@ -193,6 +193,11 @@ def parse_moment(value: str, field: str = "datetime") -> datetime:
         ) from None
 
 
+def moment_text(moment: datetime) -> str:
+    """Stored form of an operator-entered moment: ISO to the minute."""
+    return moment.isoformat(timespec="minutes")
+
+
 def naive_utc(moment: datetime) -> datetime:
     """UTC-naive form of a moment.
 

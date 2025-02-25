@@ -28,11 +28,18 @@ from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div
-from linenloop.db import Database, Row, utc_now
+from linenloop.db import Database
 from linenloop.energy_common import largest_remainder
 from linenloop.errors import ValidationError
 from linenloop.plants import get_plant
-from linenloop.records import create_coded, ensure_new_code, fetch_by_code, list_select
+from linenloop.records import audit_row as audit
+from linenloop.records import create_coded as create_row
+from linenloop.records import (
+    ensure_new_code,
+    stamp,
+)
+from linenloop.records import fetch_coded_row as get_row
+from linenloop.records import list_select as list_rows
 from linenloop.telemetry import METER_KINDS
 
 __all__ = [
@@ -219,19 +226,6 @@ def compound_rate_bps(base_grams_milli: int, target_grams_milli: int, years: int
     return low
 
 
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    """Insert one coded ESG row with duplicate check and audit (records helper)."""
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
 def insert_child(db: Database, table: str, values: Mapping[str, Any]) -> int:
     """Insert a child row; column names are caller code literals, values bound."""
     columns = ", ".join(values)
@@ -241,31 +235,6 @@ def insert_child(db: Database, table: str, values: Mapping[str, Any]) -> int:
         tuple(values.values()),
     )
     return int(cursor.lastrowid or 0)
-
-
-def get_row(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, object],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
 
 
 def ensure_code(db: Database, table: str, code: str, label: str) -> None:
