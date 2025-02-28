@@ -20,9 +20,14 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 
+from linenloop.arithmetic import (
+    round_fraction,
+)
 from linenloop.errors import ValidationError
 from linenloop.money import MAX_CENTS
 from linenloop.validation import require_cents_amount, require_int
+
+round_half_up = round_fraction
 
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _RATE_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
@@ -86,13 +91,6 @@ def rate_text(rate: Fraction) -> str:
         return digits
     whole, fraction = digits[:-places], digits[-places:].rstrip("0")
     return f"{whole}.{fraction}" if fraction else whole
-
-
-def round_half_up(value: Fraction) -> int:
-    """Round a fraction to an integer, halves away from zero."""
-    if value >= 0:
-        return (value.numerator * 2 + value.denominator) // (2 * value.denominator)
-    return -round_half_up(-value)
 
 
 def usd_cents_to_minor(usd_cents: int, rate: Fraction, minor_exponent: int) -> int:

@@ -15,8 +15,16 @@ from linenloop import validation as v
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row, utc_now
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import check_transition, insert_child, update_child, upsert_child
+from linenloop.records import (
+    check_transition,
+    child_inserter,
+    update_child,
+    upsert_child,
+)
 from linenloop.sites import get_site
+from linenloop.validation import moment_text as _moment_text
+
+moment_text = _moment_text
 
 WARD_TYPES = (
     "general",
@@ -74,6 +82,8 @@ _TABLES = frozenset(
     }
 )
 
+insert_row = child_inserter(_TABLES)
+
 
 def require_count(value: int, field: str, minimum: int, maximum: int) -> int:
     """A strict integer: bools and floats are refused, not coerced."""
@@ -98,10 +108,6 @@ def parse_moment_text(value: str, field: str) -> datetime:
     return moment.replace(second=0, microsecond=0)
 
 
-def moment_text(moment: datetime) -> str:
-    return moment.isoformat(timespec="minutes")
-
-
 def checked_moment(value: str, field: str) -> str:
     return moment_text(parse_moment_text(value, field))
 
@@ -119,11 +125,6 @@ def expiry_date(finished_at: str, shelf_life_days: int) -> str:
 
 def date_of(moment: str, field: str) -> date:
     return parse_moment_text(moment, field).date()
-
-
-def insert_row(db: Database, table: str, values: dict[str, Any]) -> int:
-    """Insert one healthcare row; table checked against the allowlist."""
-    return insert_child(db, table, values, _TABLES)
 
 
 def update_row(db: Database, table: str, row_id: int, values: dict[str, Any]) -> None:

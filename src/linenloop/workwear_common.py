@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from linenloop import validation as v
+from linenloop.arithmetic import round_fraction
 from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
@@ -23,6 +24,8 @@ from linenloop.errors import StateError, ValidationError
 from linenloop.sites import get_site
 from linenloop.staff import get_staff
 from linenloop.uniforms import get_wearer
+
+round_half_up = round_fraction
 
 # Basis points are the round's ratio unit: 10000 bps is the whole.
 BPS_WHOLE = 10000
@@ -121,18 +124,6 @@ def optional_day(value: str | None, field: str) -> date | None:
 def day_plus(day: date, days: int) -> str:
     """ISO date ``days`` after ``day``; the round's only date arithmetic."""
     return (day + timedelta(days=days)).isoformat()
-
-
-def round_half_up(value: Fraction) -> int:
-    """Round an exact fraction to integer cents, halves away from zero.
-
-    Applied once, at presentation of a computed total; intermediate
-    economics values stay as fractions so components always sum to
-    the total they were derived from.
-    """
-    if value >= 0:
-        return (value.numerator * 2 + value.denominator) // (2 * value.denominator)
-    return -round_half_up(-value)
 
 
 def bps_of(part: int, whole: int) -> int:

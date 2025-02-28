@@ -16,6 +16,9 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from linenloop import validation as v
+from linenloop.arithmetic import (
+    round_fraction,
+)
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
 from linenloop.errors import NotFoundError, StateError, ValidationError
@@ -23,6 +26,8 @@ from linenloop.items import get_item
 from linenloop.plants import require_active_plant
 from linenloop.records import check_transition
 from linenloop.sites import get_site
+
+round_half_up = round_fraction
 
 # Tables whose status column this module may move; identifiers cannot
 # be bound parameters, so the set is closed and checked.
@@ -64,13 +69,6 @@ def bps_of(part: int, whole: int) -> int | None:
         raise ValidationError("basis-point denominator must not be negative")
     scaled = Fraction(part * 10000, whole)
     return round_half_up(scaled)
-
-
-def round_half_up(value: Fraction) -> int:
-    """Round a fraction to an integer, halves away from zero."""
-    if value >= 0:
-        return (value.numerator * 2 + value.denominator) // (2 * value.denominator)
-    return -round_half_up(-value)
 
 
 def require_count(value: int, field: str, minimum: int = 0, maximum: int = 1000000) -> int:
