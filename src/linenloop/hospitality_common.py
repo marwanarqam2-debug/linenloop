@@ -27,6 +27,8 @@ from linenloop.plants import require_active_plant
 from linenloop.records import check_transition
 from linenloop.sites import get_site
 
+require_cents = v.cents_checker(None, 0)
+
 round_half_up = round_fraction
 
 # Tables whose status column this module may move; identifiers cannot
@@ -74,11 +76,6 @@ def bps_of(part: int, whole: int) -> int | None:
 def require_count(value: int, field: str, minimum: int = 0, maximum: int = 1000000) -> int:
     """An integer count; floats and bools are refused, never truncated."""
     return v.require_strict_int(value, field, minimum, maximum)
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Integer USD cents; a float amount is unusable input, not rounded."""
-    return v.require_cents_amount(value, field, minimum)
 
 
 def require_bps(value: int, field: str, maximum: int = 10000) -> int:

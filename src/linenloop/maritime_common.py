@@ -70,6 +70,8 @@ BLANKET_KINDS = ("blanket", "pillow", "headrest_cover", "duvet")
 CALL_PURPOSES = ("turnaround", "transit", "provisioning", "layover")
 MAX_COUNT = 10_000_000
 MAX_CENTS = 10**15
+
+require_cents = v.cents_checker(MAX_CENTS, 0)
 MINUTES_PER_DAY = 1440
 
 _CHILD_TABLES = frozenset(
@@ -89,11 +91,6 @@ def require_count(value: int, field: str, minimum: int = 0, maximum: int = MAX_C
     if type(value) is not int:
         raise ValidationError(f"{field} must be a whole count, not {type(value).__name__}")
     return v.require_int(value, field, minimum, maximum)
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Exact integer USD cents; fractional cents never enter a charge."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
 
 
 def parse_window(

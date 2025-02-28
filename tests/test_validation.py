@@ -68,3 +68,16 @@ def test_require_cents_amount_bounds() -> None:
         validation.require_cents_amount(1.5, "amount")  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
         validation.require_cents_amount(10**15, "amount", ledger_bound=10**12)
+
+
+def test_cents_checker_binds_bound_and_default() -> None:
+    from linenloop.validation import cents_checker
+
+    check = cents_checker(1000, 0)
+    assert check(500, "amount", None) == 500
+    with pytest.raises(ValidationError):
+        check(-1, "amount", 0)
+    with pytest.raises(ValidationError):
+        check(1001, "amount", 0)
+    unbounded = cents_checker(None)
+    assert unbounded(-5, "amount", None) == -5

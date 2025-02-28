@@ -25,17 +25,14 @@ from linenloop.arithmetic import (
 )
 from linenloop.errors import ValidationError
 from linenloop.money import MAX_CENTS
-from linenloop.validation import require_cents_amount, require_int
+from linenloop.validation import cents_checker, require_int
 
 round_half_up = round_fraction
 
+require_cents = cents_checker(MAX_CENTS)
+
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _RATE_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
-
-
-def require_cents(value: int, field: str, minimum: int | None = None) -> int:
-    """An integer cent amount; bools and floats are not money."""
-    return require_cents_amount(value, field, minimum, ledger_bound=MAX_CENTS)
 
 
 def require_currency_code(value: str, field: str = "currency") -> str:

@@ -67,15 +67,12 @@ CHILD_TABLES = frozenset(
 # value stays '' so exports show "no end stated", never a fake date.
 OPEN_END = date(9999, 12, 31)
 MAX_CENTS = 10**15
+
+require_cents = v.cents_checker(MAX_CENTS, 0)
 _ISO2_RE = re.compile(r"^[A-Z]{2}$")
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _LANGUAGE_RE = re.compile(r"^[a-z]{2,3}(-[A-Z]{2})?$")
 _PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Strict integer USD cents; bools and floats are not money."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
 
 
 def require_quantity(value: int, field: str = "quantity") -> int:

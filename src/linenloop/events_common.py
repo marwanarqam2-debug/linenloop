@@ -104,12 +104,9 @@ CHILD_TABLES = frozenset(
 insert_child_row = child_inserter(CHILD_TABLES)
 
 MAX_CENTS = 10**15
+
+require_cents = v.cents_checker(MAX_CENTS)
 MAX_COUNT = 10_000_000
-
-
-def require_cents(value: int, field: str, minimum: int | None = None) -> int:
-    """Integer USD cents; bools and floats are not money."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
 
 
 def require_count(value: int, field: str, minimum: int = 0) -> int:

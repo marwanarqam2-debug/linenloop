@@ -26,6 +26,8 @@ from linenloop.records import fetch_by_code
 from linenloop.sites import get_site
 from linenloop.uniforms import get_wearer
 
+require_cents = v.cents_checker(MAX_CENTS, 0)
+
 __all__ = [
     "active_customer",
     "active_item",
@@ -70,11 +72,6 @@ AUDIT_SELECT = (
 def require_count(value: int, field: str, minimum: int = 0, maximum: int = 1000000) -> int:
     """An integer count; floats and bools are refused, never truncated."""
     return v.require_strict_int(value, field, minimum, maximum)
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Integer USD cents within the ledger bound; floats are unusable."""
-    return v.require_cents_amount(value, field, minimum, ledger_bound=MAX_CENTS)
 
 
 def require_bps(value: int, field: str, maximum: int = 10000) -> int:

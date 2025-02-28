@@ -11,6 +11,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
+from typing import Protocol
 
 from linenloop.errors import ValidationError
 
@@ -115,6 +116,26 @@ def require_cents_amount(
     if ledger_bound is not None and abs(value) > ledger_bound:
         raise ValidationError(f"{field} is unreasonably large: {value}")
     return require_int(value, field, minimum, maximum)
+
+
+class CentsChecker(Protocol):
+    """A vertical's bound ``require_cents`` (see :func:`cents_checker`)."""
+
+    def __call__(self, value: int, field: str, minimum: int | None = ...) -> int: ...
+
+
+def cents_checker(ledger_bound: int | None, default_minimum: int | None = None) -> CentsChecker:
+    """Bind a vertical's ledger bound into its ``require_cents``.
+
+    Each vertical re-declared the same delegation to
+    :func:`require_cents_amount` with its own bound and default
+    minimum; the bound is the only real input.
+    """
+
+    def require_cents(value: int, field: str, minimum: int | None = default_minimum) -> int:
+        return require_cents_amount(value, field, minimum, ledger_bound=ledger_bound)
+
+    return require_cents
 
 
 def parse_date(value: str, field: str = "date") -> date:
