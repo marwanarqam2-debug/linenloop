@@ -138,6 +138,29 @@ def cents_checker(ledger_bound: int | None, default_minimum: int | None = None) 
     return require_cents
 
 
+class CountChecker(Protocol):
+    """A vertical's bound ``require_count`` (see :func:`count_checker`)."""
+
+    def __call__(self, value: int, field: str, minimum: int = ..., maximum: int = ...) -> int: ...
+
+
+def count_checker(
+    default_minimum: int = 0, default_maximum: int = 1_000_000, noun: str = "whole number"
+) -> CountChecker:
+    """Bind a vertical's count bounds into its ``require_count``.
+
+    The bounds and the error noun are the only real inputs; the
+    strict-int boundary itself lives in :func:`require_strict_int`.
+    """
+
+    def require_count(
+        value: int, field: str, minimum: int = default_minimum, maximum: int = default_maximum
+    ) -> int:
+        return require_strict_int(value, field, minimum, maximum, noun=noun)
+
+    return require_count
+
+
 def parse_date(value: str, field: str = "date") -> date:
     try:
         return date.fromisoformat(value.strip())

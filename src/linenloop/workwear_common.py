@@ -25,6 +25,8 @@ from linenloop.sites import get_site
 from linenloop.staff import get_staff
 from linenloop.uniforms import get_wearer
 
+require_count = v.count_checker(noun="integer")
+
 round_half_up = round_fraction
 
 # Basis points are the round's ratio unit: 10000 bps is the whole.
@@ -106,11 +108,6 @@ def contract_of_customer(db: Database, contract_code: str, customer_code: str) -
 def require_cents(value: int, field: str, maximum: int = 10**12) -> int:
     """Integer cents, never negative, never a bool or a float in disguise."""
     return v.require_cents_amount(value, field, 0, maximum)
-
-
-def require_count(value: int, field: str, minimum: int, maximum: int) -> int:
-    """A bounded plain integer count, with bool refused as above."""
-    return v.require_strict_int(value, field, minimum, maximum, noun="integer")
 
 
 def parse_day(value: str, field: str) -> date:

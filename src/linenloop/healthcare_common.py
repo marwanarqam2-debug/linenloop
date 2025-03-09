@@ -24,6 +24,8 @@ from linenloop.records import (
 from linenloop.sites import get_site
 from linenloop.validation import moment_text as _moment_text
 
+require_count = v.count_checker()
+
 moment_text = _moment_text
 
 WARD_TYPES = (
@@ -83,11 +85,6 @@ _TABLES = frozenset(
 )
 
 insert_row = child_inserter(_TABLES)
-
-
-def require_count(value: int, field: str, minimum: int, maximum: int) -> int:
-    """A strict integer: bools and floats are refused, not coerced."""
-    return v.require_strict_int(value, field, minimum, maximum)
 
 
 def require_cents(value: int, field: str, maximum: int = 100_000_000) -> int:

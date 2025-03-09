@@ -27,6 +27,8 @@ from linenloop.plants import require_active_plant
 from linenloop.records import check_transition
 from linenloop.sites import get_site
 
+require_count = v.count_checker()
+
 require_cents = v.cents_checker(None, 0)
 
 round_half_up = round_fraction
@@ -71,11 +73,6 @@ def bps_of(part: int, whole: int) -> int | None:
         raise ValidationError("basis-point denominator must not be negative")
     scaled = Fraction(part * 10000, whole)
     return round_half_up(scaled)
-
-
-def require_count(value: int, field: str, minimum: int = 0, maximum: int = 1000000) -> int:
-    """An integer count; floats and bools are refused, never truncated."""
-    return v.require_strict_int(value, field, minimum, maximum)
 
 
 def require_bps(value: int, field: str, maximum: int = 10000) -> int:

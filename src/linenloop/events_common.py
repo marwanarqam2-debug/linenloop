@@ -108,10 +108,7 @@ MAX_CENTS = 10**15
 require_cents = v.cents_checker(MAX_CENTS)
 MAX_COUNT = 10_000_000
 
-
-def require_count(value: int, field: str, minimum: int = 0) -> int:
-    """A whole-piece count, strictly an int, within a sane bound."""
-    return v.require_strict_int(value, field, minimum, MAX_COUNT, noun="whole number")
+require_count = v.count_checker(0, MAX_COUNT)
 
 
 def parse_moment(value: str, field: str) -> datetime:

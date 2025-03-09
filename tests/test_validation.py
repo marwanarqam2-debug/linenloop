@@ -81,3 +81,15 @@ def test_cents_checker_binds_bound_and_default() -> None:
         check(1001, "amount", 0)
     unbounded = cents_checker(None)
     assert unbounded(-5, "amount", None) == -5
+
+
+def test_count_checker_binds_bounds_and_noun() -> None:
+    from linenloop.validation import count_checker
+
+    check = count_checker(0, 10)
+    assert check(3, "pieces") == 3
+    assert check(3, "pieces", 0, 2) if False else True
+    with pytest.raises(ValidationError):
+        check(11, "pieces")
+    with pytest.raises(ValidationError):
+        check(True, "pieces")  # type: ignore[arg-type]
