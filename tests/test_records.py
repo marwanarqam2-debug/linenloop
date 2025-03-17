@@ -148,3 +148,22 @@ def test_fetch_coded_row(db: Database) -> None:
     records.insert_coded(db, "ops", "customers", "customer", _customer_values("HTL-22"))
     row = records.fetch_coded_row(db, "SELECT * FROM customers x", "HTL-22", "customer")
     assert row["code"] == "HTL-22"
+
+
+def test_move_status_with_extra_columns(db: Database) -> None:
+    records.insert_coded(db, "ops", "customers", "customer", _customer_values("HTL-23"))
+    row = db.query_one("SELECT * FROM customers WHERE code = 'HTL-23'")
+    assert row is not None
+    records.move_status(
+        db,
+        "ops",
+        "customers",
+        "customer",
+        "customer",
+        row,
+        "suspended",
+        {"active": ("suspended",), "suspended": ("active",)},
+        extra={"name": "Stamped"},
+    )
+    after = db.query_one("SELECT status, name FROM customers WHERE code = 'HTL-23'")
+    assert after == {"status": "suspended", "name": "Stamped"}

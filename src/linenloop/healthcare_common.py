@@ -16,11 +16,11 @@ from linenloop.customers import get_customer
 from linenloop.db import Database, Row, utc_now
 from linenloop.errors import StateError, ValidationError
 from linenloop.records import (
-    check_transition,
     child_inserter,
     update_child,
     upsert_child,
 )
+from linenloop.records import move_status as records_move_status
 from linenloop.sites import get_site
 from linenloop.validation import moment_text as _moment_text
 
@@ -147,15 +147,19 @@ def move_status(
     detail: dict[str, Any] | None = None,
 ) -> None:
     """Validate and apply a status move, audited as ``<entity>.status``."""
-    current = str(row["status"])
-    check_transition(current, target, transitions, label, str(row["code"]))
-    update_row(db, table, int(row["id"]), {"status": target, **(extra or {})})
-    db.audit(
+    records_move_status(
+        db,
         actor,
-        f"{entity}.status",
+        table,
         entity,
-        int(row["id"]),
-        detail or {"code": row["code"], "from": current, "to": target},
+        label,
+        row,
+        target,
+        transitions,
+        detail,
+        extra=extra,
+        allowed=_TABLES,
+        validate_choice=False,
     )
 
 

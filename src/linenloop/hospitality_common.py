@@ -24,7 +24,7 @@ from linenloop.db import Database, Row
 from linenloop.errors import NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import require_active_plant
-from linenloop.records import check_transition
+from linenloop.records import move_status as records_move_status
 from linenloop.sites import get_site
 
 require_count = v.count_checker()
@@ -184,31 +184,22 @@ def move_status(
     extra: dict[str, object] | None = None,
     detail: dict[str, object] | None = None,
 ) -> None:
-    """Validate and apply a status move, with optional stamp columns.
-
-    ``extra`` keys are column names from code literals, validated as
-    plain identifiers; every value is bound. The audit action is
-    ``<entity>.status`` unless the caller names a richer detail.
-    """
+    """Validate and apply a status move, with optional stamp columns."""
     if table not in _STATUS_TABLES:
         raise StateError(f"table {table} is not a hospitality status table")
-    current = str(row["status"])
-    check_transition(current, target, transitions, entity.replace("_", " "), code)
-    assignments = ["status = ?"]
-    params: list[object] = [target]
-    for column, value in (extra or {}).items():
-        if not column.isidentifier():
-            raise StateError(f"status stamp column {column!r} is not a plain identifier")
-        assignments.append(f"{column} = ?")
-        params.append(value)
-    params.append(row["id"])
-    db.execute(f"UPDATE {table} SET {', '.join(assignments)} WHERE id = ?", tuple(params))  # noqa: S608
-    db.audit(
+    records_move_status(
+        db,
         actor,
-        f"{entity}.status",
+        table,
         entity,
-        int(row["id"]),
-        detail if detail is not None else {"code": code, "from": current, "to": target},
+        entity.replace("_", " "),
+        row,
+        target,
+        transitions,
+        detail if detail is not None else {"code": code, "from": str(row["status"]), "to": target},
+        extra=extra,
+        allowed=_STATUS_TABLES,
+        validate_choice=False,
     )
 
 

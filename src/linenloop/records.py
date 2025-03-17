@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping
 from linenloop.db import Database, Row, utc_now
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.records_tables import CODED_TABLES as _CODED_TABLES
-from linenloop.validation import check_listing, require_code, require_int
+from linenloop.validation import check_listing, require_choice, require_code, require_int
 
 
 def ensure_new_code(db: Database, table: str, code: str, label: str) -> None:
@@ -59,6 +59,8 @@ def record_status_change(
     row: Row,
     status: str,
     detail: dict[str, object] | None = None,
+    extra: Mapping[str, object] | None = None,
+    allowed: frozenset[str] | None = None,
 ) -> None:
     """Apply a coded entity's status move and audit it.
 
@@ -69,16 +71,53 @@ def record_status_change(
     code/from/to; entities whose trail historically carries a
     different shape pass it explicitly.
     """
-    if table not in _CODED_TABLES:
+    if table not in (_CODED_TABLES if allowed is None else allowed):
         raise StateError(f"table {table} is not a coded entity table")
     current = str(row["status"])
-    db.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (status, row["id"]))  # noqa: S608
+    assignments = ["status = ?"]
+    params: list[object] = [status]
+    for column, value in (extra or {}).items():
+        if not column.isidentifier():
+            raise StateError(f"status stamp column {column!r} is not a plain identifier")
+        assignments.append(f"{column} = ?")
+        params.append(value)
+    params.append(row["id"])
+    db.execute(f"UPDATE {table} SET {', '.join(assignments)} WHERE id = ?", tuple(params))  # noqa: S608
     db.audit(
         actor,
         f"{entity}.status",
         entity,
         int(row["id"]),
         detail if detail is not None else {"code": code, "from": current, "to": status},
+    )
+
+
+def move_status(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    label: str,
+    row: Row,
+    status: str,
+    transitions: dict[str, tuple[str, ...]],
+    detail: dict[str, object] | None = None,
+    extra: Mapping[str, object] | None = None,
+    allowed: frozenset[str] | None = None,
+    validate_choice: bool = True,
+) -> None:
+    """Validate and apply a coded entity's status move, audited.
+
+    The vertical commons each wrapped this sequence -- choice check,
+    transition check, update plus ``<entity>.status`` audit -- with
+    only the label, stamp columns, and table allowlist differing.
+    Entity-specific guards still run in the caller, before this.
+    """
+    target = require_choice(status, tuple(transitions), "status") if validate_choice else status
+    code = str(row["code"])
+    check_transition(str(row["status"]), target, transitions, label, code)
+    record_status_change(
+        db, actor, table, entity, code, row, target, detail, extra=extra, allowed=allowed
     )
 
 

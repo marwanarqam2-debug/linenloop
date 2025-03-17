@@ -22,12 +22,11 @@ from linenloop.errors import ValidationError
 from linenloop.plants import get_plant
 from linenloop.records import (
     audit_row,
-    check_transition,
     ensure_new_code,
     fetch_by_code,
     list_coded,
-    record_status_change,
 )
+from linenloop.records import move_status as records_move_status
 from linenloop.records import stamp as _stamp
 
 audit = audit_row
@@ -151,9 +150,7 @@ def move_status(
     transitions: dict[str, tuple[str, ...]],
 ) -> None:
     """Validate and apply a status move with its audit entry."""
-    target = v.require_choice(status, tuple(transitions), "status")
-    check_transition(str(row["status"]), target, transitions, label, str(row["code"]))
-    record_status_change(db, actor, table, entity, str(row["code"]), row, target)
+    records_move_status(db, actor, table, entity, label, row, status, transitions)
 
 
 def params_json(params: Mapping[str, object]) -> str:

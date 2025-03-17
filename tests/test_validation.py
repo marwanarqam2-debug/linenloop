@@ -88,7 +88,8 @@ def test_count_checker_binds_bounds_and_noun() -> None:
 
     check = count_checker(0, 10)
     assert check(3, "pieces") == 3
-    assert check(3, "pieces", 0, 2) if False else True
+    with pytest.raises(ValidationError):
+        check(3, "pieces", 0, 2)
     with pytest.raises(ValidationError):
         check(11, "pieces")
     with pytest.raises(ValidationError):
