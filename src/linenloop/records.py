@@ -33,7 +33,6 @@ from linenloop.records_write import (
 from linenloop.validation import check_listing, require_choice, require_code, require_int
 
 __all__ = [
-    "_check_order_by",
     "audit_row",
     "check_transition",
     "child_inserter",
