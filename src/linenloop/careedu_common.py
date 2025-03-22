@@ -23,15 +23,16 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.arithmetic import bps_amount, ceil_div, ratio_bps, require_bps
 from linenloop.db import Database, Row, utc_now
-from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.errors import ValidationError
 from linenloop.money import MAX_CENTS
 from linenloop.records import (
-    check_transition,
-    ensure_new_code,
+    create_coded,
     fetch_by_code,
     insert_audited,
-    record_status_change,
+    row_by_id,
 )
+from linenloop.records import move_status as records_move_status
+from linenloop.records import require_active_row as require_active
 
 __all__ = [
     "SEGREGATIONS",
@@ -151,9 +152,18 @@ def insert_coded(
     values: dict[str, Any],
 ) -> int:
     """Insert a coded entity: refuse a duplicate code, stamp, audit ``<entity>.add``."""
-    ensure_new_code(db, table, code, entity.replace("_", " "))
     row = {"code": code, **values, "created_by": actor, "created_at": utc_now()}
-    return insert_row(db, actor, table, entity, f"{entity}.add", row, {"code": code})
+    return create_coded(
+        db,
+        actor,
+        table,
+        entity,
+        entity.replace("_", " "),
+        row,
+        {"code": code},
+        f"{entity}.add",
+        _CAREEDU_TABLES,
+    )
 
 
 def fetch_coded(db: Database, table: str, code: str, label: str, select: str = "") -> Row:
@@ -168,11 +178,6 @@ def fetch_institution(db: Database, code: str) -> Row:
 
 def fetch_person(db: Database, code: str) -> Row:
     return fetch_coded(db, "careedu_people", code, "person")
-
-
-def require_active(row: Row, label: str, code: str) -> None:
-    if str(row["status"]) != "active":
-        raise ConflictError(f"{label} {code} is {row['status']}, not active")
 
 
 def set_coded_status(
@@ -191,20 +196,23 @@ def set_coded_status(
 
     Entity-specific guards run in the caller before this, in that
     order; ``extra`` carries dated stamps (``left_on`` and friends)
-    applied in the same transaction as the status update.
+    applied in the same update as the status change.
     """
     status = v.require_choice(status, statuses, "status")
     row = fetch_coded(db, table, code, entity.replace("_", " "))
-    check_transition(str(row["status"]), status, transitions, entity.replace("_", " "), code)
-    if extra:
-        assignments = ", ".join(f"{name} = ?" for name in extra)
-        if not all(name.isidentifier() for name in extra):
-            raise StateError("status extra columns are not plain identifiers")
-        db.execute(
-            f"UPDATE {table} SET {assignments} WHERE id = ?",  # noqa: S608
-            (*extra.values(), row["id"]),
-        )
-    record_status_change(db, actor, table, entity, code, row, status)
+    records_move_status(
+        db,
+        actor,
+        table,
+        entity,
+        entity.replace("_", " "),
+        row,
+        status,
+        transitions,
+        extra=extra,
+        allowed=_CAREEDU_TABLES,
+        validate_choice=False,
+    )
     return fetch_coded(db, table, code, entity.replace("_", " "))
 
 
@@ -214,13 +222,3 @@ def date_range(starts_on: str, ends_on: str, label: str = "period") -> tuple[dat
     if end < start:
         raise ValidationError(f"{label} end must not be before its start")
     return start, end
-
-
-def row_by_id(db: Database, table: str, row_id: int) -> Row:
-    """Fetch a just-inserted row by id; absence is a broken invariant."""
-    if not table.isidentifier():
-        raise StateError(f"table {table!r} is not a plain identifier")
-    row = db.query_one(f"SELECT * FROM {table} WHERE id = ?", (row_id,))  # noqa: S608
-    if row is None:
-        raise StateError(f"{table} row {row_id} vanished after insert")
-    return row

@@ -69,13 +69,16 @@ def insert_coded(
     values: dict[str, object],
     detail: dict[str, object] | None = None,
     action: str | None = None,
+    allowed: frozenset[str] | None = None,
 ) -> int:
     """Insert one coded row and audit its creation; return the row id.
 
     Entity-specific validation runs before this call, in the owning
     module, exactly as with :func:`record_status_change`.
     """
-    return insert_audited(db, actor, table, entity, action or f"{entity}.create", values, detail)
+    return insert_audited(
+        db, actor, table, entity, action or f"{entity}.create", values, detail, allowed
+    )
 
 
 def create_coded(
@@ -87,6 +90,7 @@ def create_coded(
     values: dict[str, object],
     detail: dict[str, object] | None = None,
     action: str | None = None,
+    allowed: frozenset[str] | None = None,
 ) -> int:
     """Refuse a duplicate code, then insert and audit the new row.
 
@@ -99,7 +103,7 @@ def create_coded(
     if not isinstance(code, str) or not code:
         raise StateError(f"create_coded for {table} needs a non-blank code value")
     ensure_new_code(db, table, code, label)
-    return insert_coded(db, actor, table, entity, values, detail, action)
+    return insert_coded(db, actor, table, entity, values, detail, action, allowed)
 
 
 def column_tuple(names: str) -> tuple[str, ...]:

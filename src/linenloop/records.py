@@ -15,7 +15,7 @@ import re
 from collections.abc import Mapping
 
 from linenloop.db import Database, Row
-from linenloop.errors import NotFoundError, StateError
+from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.records_tables import CODED_TABLES as _CODED_TABLES
 from linenloop.records_write import (
     audit_row,
@@ -54,6 +54,8 @@ __all__ = [
     "move_status",
     "optional_where",
     "record_status_change",
+    "require_active_row",
+    "row_by_id",
     "stamp",
     "sum_query",
     "update_child",
@@ -318,3 +320,19 @@ def fetch_coded_row(db: Database, select: str, code: str, label: str) -> Row:
     with :func:`fetch_by_code`; the code value is always bound.
     """
     return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
+
+
+def row_by_id(db: Database, table: str, row_id: int) -> Row:
+    """Fetch a just-inserted row by id; absence is a broken invariant."""
+    if not table.isidentifier():
+        raise StateError(f"table {table!r} is not a plain identifier")
+    row = db.query_one(f"SELECT * FROM {table} WHERE id = ?", (row_id,))  # noqa: S608
+    if row is None:
+        raise StateError(f"{table} row {row_id} vanished after insert")
+    return row
+
+
+def require_active_row(row: Row, label: str, code: str) -> None:
+    """Refuse work against a coded row that is not active."""
+    if str(row["status"]) != "active":
+        raise ConflictError(f"{label} {code} is {row['status']}, not active")
