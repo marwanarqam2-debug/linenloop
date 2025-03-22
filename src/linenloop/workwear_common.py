@@ -21,9 +21,11 @@ from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
 from linenloop.errors import StateError, ValidationError
-from linenloop.sites import get_site
+from linenloop.sites import require_active_site
 from linenloop.staff import get_staff
 from linenloop.uniforms import get_wearer
+
+active_site = require_active_site
 
 require_count = v.count_checker(noun="integer")
 
@@ -39,14 +41,6 @@ def active_customer(db: Database, customer_code: str) -> Row:
     if customer["status"] != "active":
         raise StateError(f"customer {customer_code} is {customer['status']}")
     return customer
-
-
-def active_site(db: Database, customer_code: str, site_code: str) -> Row:
-    """Resolve a site under its customer; closed sites take no new work."""
-    site = get_site(db, customer_code, site_code)
-    if site["status"] != "active":
-        raise StateError(f"site {customer_code}/{site_code} is {site['status']}")
-    return site
 
 
 def optional_site(db: Database, customer_code: str, site_code: str | None) -> Row | None:

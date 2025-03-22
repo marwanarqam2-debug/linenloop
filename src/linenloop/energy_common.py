@@ -19,7 +19,7 @@ from linenloop import validation as v
 from linenloop.arithmetic import bps_amount, round_div
 from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
-from linenloop.plants import get_plant
+from linenloop.plants import optional_plant_id as _optional_plant_id
 from linenloop.records import (
     audit_row,
     ensure_new_code,
@@ -28,6 +28,8 @@ from linenloop.records import (
 )
 from linenloop.records import move_status as records_move_status
 from linenloop.records import stamp as _stamp
+
+plant_id_for = _optional_plant_id
 
 audit = audit_row
 stamp = _stamp
@@ -102,10 +104,6 @@ def parse_int_spec(text: str, field: str) -> dict[str, int]:
     if not result:
         raise ValidationError(f"{field} must not be empty")
     return result
-
-
-def plant_id_for(db: Database, plant_code: str | None) -> int | None:
-    return int(get_plant(db, plant_code)["id"]) if plant_code else None
 
 
 def insert_coded(db: Database, table: str, label: str, values: Mapping[str, Any]) -> int:

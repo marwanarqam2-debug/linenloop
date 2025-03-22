@@ -25,7 +25,9 @@ from linenloop.errors import NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import require_active_plant
 from linenloop.records import move_status as records_move_status
-from linenloop.sites import get_site
+from linenloop.sites import require_active_site as _require_active_site
+
+require_active_site = _require_active_site
 
 require_count = v.count_checker()
 
@@ -109,13 +111,6 @@ def require_active_customer(db: Database, code: str) -> Row:
     if customer["status"] != "active":
         raise StateError(f"customer {code} is {customer['status']}; hospitality work needs active")
     return customer
-
-
-def require_active_site(db: Database, customer_code: str, site_code: str) -> Row:
-    site = get_site(db, customer_code, site_code)
-    if site["status"] != "active":
-        raise StateError(f"site {customer_code}/{site_code} is {site['status']}")
-    return site
 
 
 def require_customer_site_plant(
