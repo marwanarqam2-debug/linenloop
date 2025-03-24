@@ -26,6 +26,8 @@ from linenloop.records import fetch_by_code
 from linenloop.sites import get_site
 from linenloop.uniforms import get_wearer
 
+require_bps = v.bps_checker()
+
 require_count = v.count_checker()
 
 require_cents = v.cents_checker(MAX_CENTS, 0)
@@ -69,10 +71,6 @@ AUDIT_SELECT = (
     " JOIN customer_sites s ON s.id = a.site_id"
     " LEFT JOIN fb_programmes p ON p.id = a.programme_id"
 )
-
-
-def require_bps(value: int, field: str, maximum: int = 10000) -> int:
-    return require_count(value, field, 0, maximum)
 
 
 def active_customer(db: Database, code: str) -> Row:

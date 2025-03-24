@@ -27,6 +27,8 @@ from linenloop.plants import require_active_plant
 from linenloop.records import move_status as records_move_status
 from linenloop.sites import require_active_site as _require_active_site
 
+require_bps = v.bps_checker()
+
 require_active_site = _require_active_site
 
 require_count = v.count_checker()
@@ -75,10 +77,6 @@ def bps_of(part: int, whole: int) -> int | None:
         raise ValidationError("basis-point denominator must not be negative")
     scaled = Fraction(part * 10000, whole)
     return round_half_up(scaled)
-
-
-def require_bps(value: int, field: str, maximum: int = 10000) -> int:
-    return require_count(value, field, 0, maximum)
 
 
 def date_range(start: date, end: date, max_days: int, field: str = "period") -> list[date]:
