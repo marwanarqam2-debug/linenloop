@@ -59,3 +59,14 @@ def test_ceil_div_and_require_bps() -> None:
     assert arithmetic.require_bps(10000, "rate") == 10000
     with pytest.raises(ValidationError):
         arithmetic.require_bps(10001, "rate")
+
+
+def test_round_fraction_half_away_from_zero() -> None:
+    from fractions import Fraction
+
+    from linenloop.arithmetic import round_fraction
+
+    assert round_fraction(Fraction(5, 2)) == 3
+    assert round_fraction(Fraction(-5, 2)) == -3
+    assert round_fraction(Fraction(7, 3)) == 2
+    assert round_fraction(Fraction(0, 1)) == 0

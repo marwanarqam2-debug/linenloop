@@ -24,9 +24,16 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from linenloop import validation as v
 from linenloop.arithmetic import bps_amount, ratio_bps
-from linenloop.db import Database, Row, utc_now
+from linenloop.db import Database
 from linenloop.errors import ValidationError
-from linenloop.records import create_coded, fetch_by_code, insert_child, list_select
+from linenloop.records import audit_row as audit
+from linenloop.records import create_coded as create_row
+from linenloop.records import fetch_coded_row as get_row
+from linenloop.records import (
+    insert_child,
+    stamp,
+)
+from linenloop.records import list_select as list_rows
 
 __all__ = [
     "CHILD_TABLES",
@@ -60,15 +67,12 @@ CHILD_TABLES = frozenset(
 # value stays '' so exports show "no end stated", never a fake date.
 OPEN_END = date(9999, 12, 31)
 MAX_CENTS = 10**15
+
+require_cents = v.cents_checker(MAX_CENTS, 0)
 _ISO2_RE = re.compile(r"^[A-Z]{2}$")
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _LANGUAGE_RE = re.compile(r"^[a-z]{2,3}(-[A-Z]{2})?$")
 _PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Strict integer USD cents; bools and floats are not money."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
 
 
 def require_quantity(value: int, field: str = "quantity") -> int:
@@ -156,42 +160,5 @@ def effective_range(effective_from: str, effective_to: str) -> tuple[date, date 
     return start, end
 
 
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
 def insert_line(db: Database, table: str, values: Mapping[str, Any]) -> int:
     return insert_child(db, table, dict(values), CHILD_TABLES)
-
-
-def get_row(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, object],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()

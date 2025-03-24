@@ -17,8 +17,10 @@ from datetime import date, timedelta
 from linenloop import validation as v
 from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.plants import get_plant
+from linenloop.plants import optional_plant_id as _optional_plant_id
 from linenloop.staff import get_staff
+
+optional_plant_id = _optional_plant_id
 
 # Likelihood and impact are each scored 1..5; the product is the score.
 SCORE_MIN, SCORE_MAX = 1, 25
@@ -96,10 +98,6 @@ def require_sha256(value: str, field: str = "sha256") -> str:
 
 def optional_staff_id(db: Database, staff_code: str | None) -> int | None:
     return int(get_staff(db, staff_code)["id"]) if staff_code else None
-
-
-def optional_plant_id(db: Database, plant_code: str | None) -> int | None:
-    return int(get_plant(db, plant_code)["id"]) if plant_code else None
 
 
 def linked_id(db: Database, table: str, code: str | None, label: str) -> int | None:

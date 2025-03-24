@@ -20,9 +20,11 @@ from __future__ import annotations
 from linenloop import arithmetic
 from linenloop import validation as v
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row
+from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, ValidationError
 from linenloop.records import ensure_new_code, fetch_by_code
+
+fetch_coded = fetch_by_code
 
 ROLES = ("rep", "manager", "director", "finance")
 ROLE_RANK = {role: rank for rank, role in enumerate(ROLES)}
@@ -132,10 +134,6 @@ def new_coded(db: Database, table: str, code: str, label: str, field: str) -> st
     cleaned = v.require_code(code, field)
     ensure_new_code(db, table, cleaned, label)
     return cleaned
-
-
-def fetch_coded(db: Database, sql: str, code: str, label: str, field: str) -> Row:
-    return fetch_by_code(db, sql, code, label, field)
 
 
 def require_distinct_person(actor: str, other: str, what: str) -> None:

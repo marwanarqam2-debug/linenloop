@@ -20,17 +20,19 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 
+from linenloop.arithmetic import (
+    round_fraction,
+)
 from linenloop.errors import ValidationError
 from linenloop.money import MAX_CENTS
-from linenloop.validation import require_cents_amount, require_int
+from linenloop.validation import cents_checker, require_int
+
+round_half_up = round_fraction
+
+require_cents = cents_checker(MAX_CENTS)
 
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _RATE_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
-
-
-def require_cents(value: int, field: str, minimum: int | None = None) -> int:
-    """An integer cent amount; bools and floats are not money."""
-    return require_cents_amount(value, field, minimum, ledger_bound=MAX_CENTS)
 
 
 def require_currency_code(value: str, field: str = "currency") -> str:
@@ -86,13 +88,6 @@ def rate_text(rate: Fraction) -> str:
         return digits
     whole, fraction = digits[:-places], digits[-places:].rstrip("0")
     return f"{whole}.{fraction}" if fraction else whole
-
-
-def round_half_up(value: Fraction) -> int:
-    """Round a fraction to an integer, halves away from zero."""
-    if value >= 0:
-        return (value.numerator * 2 + value.denominator) // (2 * value.denominator)
-    return -round_half_up(-value)
 
 
 def usd_cents_to_minor(usd_cents: int, rate: Fraction, minor_exponent: int) -> int:

@@ -17,16 +17,22 @@ from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import bps_amount, round_div
-from linenloop.db import Database, Row, utc_now
+from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
-from linenloop.plants import get_plant
+from linenloop.plants import optional_plant_id as _optional_plant_id
 from linenloop.records import (
-    check_transition,
+    audit_row,
     ensure_new_code,
     fetch_by_code,
     list_coded,
-    record_status_change,
 )
+from linenloop.records import move_status as records_move_status
+from linenloop.records import stamp as _stamp
+
+plant_id_for = _optional_plant_id
+
+audit = audit_row
+stamp = _stamp
 
 MINUTES_PER_DAY = 1440
 WEEKDAY_NAMES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -100,10 +106,6 @@ def parse_int_spec(text: str, field: str) -> dict[str, int]:
     return result
 
 
-def plant_id_for(db: Database, plant_code: str | None) -> int | None:
-    return int(get_plant(db, plant_code)["id"]) if plant_code else None
-
-
 def insert_coded(db: Database, table: str, label: str, values: Mapping[str, Any]) -> int:
     """Insert a coded row after the duplicate check; returns its id.
 
@@ -146,24 +148,7 @@ def move_status(
     transitions: dict[str, tuple[str, ...]],
 ) -> None:
     """Validate and apply a status move with its audit entry."""
-    target = v.require_choice(status, tuple(transitions), "status")
-    check_transition(str(row["status"]), target, transitions, label, str(row["code"]))
-    record_status_change(db, actor, table, entity, str(row["code"]), row, target)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, object],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
+    records_move_status(db, actor, table, entity, label, row, status, transitions)
 
 
 def params_json(params: Mapping[str, object]) -> str:

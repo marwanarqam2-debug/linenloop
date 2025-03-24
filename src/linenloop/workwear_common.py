@@ -16,13 +16,20 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from linenloop import validation as v
+from linenloop.arithmetic import round_fraction
 from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
 from linenloop.errors import StateError, ValidationError
-from linenloop.sites import get_site
+from linenloop.sites import require_active_site
 from linenloop.staff import get_staff
 from linenloop.uniforms import get_wearer
+
+active_site = require_active_site
+
+require_count = v.count_checker(noun="integer")
+
+round_half_up = round_fraction
 
 # Basis points are the round's ratio unit: 10000 bps is the whole.
 BPS_WHOLE = 10000
@@ -34,14 +41,6 @@ def active_customer(db: Database, customer_code: str) -> Row:
     if customer["status"] != "active":
         raise StateError(f"customer {customer_code} is {customer['status']}")
     return customer
-
-
-def active_site(db: Database, customer_code: str, site_code: str) -> Row:
-    """Resolve a site under its customer; closed sites take no new work."""
-    site = get_site(db, customer_code, site_code)
-    if site["status"] != "active":
-        raise StateError(f"site {customer_code}/{site_code} is {site['status']}")
-    return site
 
 
 def optional_site(db: Database, customer_code: str, site_code: str | None) -> Row | None:
@@ -105,11 +104,6 @@ def require_cents(value: int, field: str, maximum: int = 10**12) -> int:
     return v.require_cents_amount(value, field, 0, maximum)
 
 
-def require_count(value: int, field: str, minimum: int, maximum: int) -> int:
-    """A bounded plain integer count, with bool refused as above."""
-    return v.require_strict_int(value, field, minimum, maximum, noun="integer")
-
-
 def parse_day(value: str, field: str) -> date:
     return v.parse_date(value, field)
 
@@ -121,18 +115,6 @@ def optional_day(value: str | None, field: str) -> date | None:
 def day_plus(day: date, days: int) -> str:
     """ISO date ``days`` after ``day``; the round's only date arithmetic."""
     return (day + timedelta(days=days)).isoformat()
-
-
-def round_half_up(value: Fraction) -> int:
-    """Round an exact fraction to integer cents, halves away from zero.
-
-    Applied once, at presentation of a computed total; intermediate
-    economics values stay as fractions so components always sum to
-    the total they were derived from.
-    """
-    if value >= 0:
-        return (value.numerator * 2 + value.denominator) // (2 * value.denominator)
-    return -round_half_up(-value)
 
 
 def bps_of(part: int, whole: int) -> int:

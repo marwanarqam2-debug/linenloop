@@ -11,6 +11,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
+from typing import Protocol
 
 from linenloop.errors import ValidationError
 
@@ -117,6 +118,64 @@ def require_cents_amount(
     return require_int(value, field, minimum, maximum)
 
 
+class CentsChecker(Protocol):
+    """A vertical's bound ``require_cents`` (see :func:`cents_checker`)."""
+
+    def __call__(self, value: int, field: str, minimum: int | None = ...) -> int: ...
+
+
+def cents_checker(ledger_bound: int | None, default_minimum: int | None = None) -> CentsChecker:
+    """Bind a vertical's ledger bound into its ``require_cents``.
+
+    Each vertical re-declared the same delegation to
+    :func:`require_cents_amount` with its own bound and default
+    minimum; the bound is the only real input.
+    """
+
+    def require_cents(value: int, field: str, minimum: int | None = default_minimum) -> int:
+        return require_cents_amount(value, field, minimum, ledger_bound=ledger_bound)
+
+    return require_cents
+
+
+class CountChecker(Protocol):
+    """A vertical's bound ``require_count`` (see :func:`count_checker`)."""
+
+    def __call__(self, value: int, field: str, minimum: int = ..., maximum: int = ...) -> int: ...
+
+
+def count_checker(
+    default_minimum: int = 0, default_maximum: int = 1_000_000, noun: str = "whole number"
+) -> CountChecker:
+    """Bind a vertical's count bounds into its ``require_count``.
+
+    The bounds and the error noun are the only real inputs; the
+    strict-int boundary itself lives in :func:`require_strict_int`.
+    """
+
+    def require_count(
+        value: int, field: str, minimum: int = default_minimum, maximum: int = default_maximum
+    ) -> int:
+        return require_strict_int(value, field, minimum, maximum, noun=noun)
+
+    return require_count
+
+
+class BpsChecker(Protocol):
+    """A vertical's bound ``require_bps`` (see :func:`bps_checker`)."""
+
+    def __call__(self, value: int, field: str, maximum: int = ...) -> int: ...
+
+
+def bps_checker(default_maximum: int = 10_000) -> BpsChecker:
+    """Bind a vertical's basis-point cap into its ``require_bps``."""
+
+    def require_bps(value: int, field: str, maximum: int = default_maximum) -> int:
+        return require_strict_int(value, field, 0, maximum)
+
+    return require_bps
+
+
 def parse_date(value: str, field: str = "date") -> date:
     try:
         return date.fromisoformat(value.strip())
@@ -191,6 +250,11 @@ def parse_moment(value: str, field: str = "datetime") -> datetime:
         raise ValidationError(
             f"{field} must be an ISO datetime (YYYY-MM-DDTHH:MM): {value!r}"
         ) from None
+
+
+def moment_text(moment: datetime) -> str:
+    """Stored form of an operator-entered moment: ISO to the minute."""
+    return moment.isoformat(timespec="minutes")
 
 
 def naive_utc(moment: datetime) -> datetime:

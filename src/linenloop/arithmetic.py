@@ -11,6 +11,8 @@ lives in exactly one place.
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 from linenloop.errors import ValidationError
 from linenloop.validation import require_int
 
@@ -70,3 +72,13 @@ def require_bps(value: int, field: str, maximum: int = BPS_WHOLE) -> int:
 def reprice_cents(cents: int, applied_bps: int) -> int:
     """Cents moved by a bps change, rounded half-up, never negative."""
     return max(0, (cents * (10000 + applied_bps) + 5000) // 10000)
+
+
+def round_fraction(value: Fraction) -> int:
+    """Round an exact fraction to an integer, halves away from zero.
+
+    Intermediate economics stay as fractions so components sum to
+    the total they were derived from; this is the one presentation
+    rounding, shared instead of re-derived per vertical.
+    """
+    return round_div(value.numerator, value.denominator)

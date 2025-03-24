@@ -77,6 +77,11 @@ def get_plant(db: Database, code: str) -> Row:
     return fetch_by_code(db, "SELECT * FROM plants WHERE code = ?", code, "plant", "plant code")
 
 
+def optional_plant_id(db: Database, plant_code: str | None) -> int | None:
+    """Resolve an optional plant code to its id (``None`` stays ``None``)."""
+    return int(get_plant(db, plant_code)["id"]) if plant_code else None
+
+
 def plant_by_id(db: Database, plant_id: int) -> Row | None:
     if plant_id == 0:
         return None

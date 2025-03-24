@@ -12,19 +12,55 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 
 from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, NotFoundError, StateError
 from linenloop.records_tables import CODED_TABLES as _CODED_TABLES
-from linenloop.validation import check_listing, require_code, require_int
+from linenloop.records_write import (
+    audit_row,
+    child_inserter,
+    column_tuple,
+    create_coded,
+    ensure_new_code,
+    insert_audited,
+    insert_child,
+    insert_coded,
+    stamp,
+    update_child,
+    upsert_child,
+)
+from linenloop.validation import check_listing, require_choice, require_code, require_int
 
-
-def ensure_new_code(db: Database, table: str, code: str, label: str) -> None:
-    """Refuse ``code`` if a row in ``table`` already carries it."""
-    if table not in _CODED_TABLES:
-        raise StateError(f"table {table} is not a coded entity table")
-    if db.query_one(f"SELECT id FROM {table} WHERE code = ?", (code,)):  # noqa: S608
-        raise ConflictError(f"{label} code already exists: {code}")
+__all__ = [
+    "audit_row",
+    "check_transition",
+    "child_inserter",
+    "column_tuple",
+    "create_coded",
+    "ensure_new_code",
+    "fetch_by_code",
+    "fetch_coded_row",
+    "fetch_customer_assessment",
+    "insert_audited",
+    "insert_child",
+    "insert_coded",
+    "list_by_status",
+    "list_child_rows",
+    "list_coded",
+    "list_coded_by_status",
+    "list_coded_columns",
+    "list_select",
+    "move_status",
+    "optional_where",
+    "record_status_change",
+    "require_active_row",
+    "row_by_id",
+    "stamp",
+    "sum_query",
+    "update_child",
+    "upsert_child",
+]
 
 
 def fetch_by_code(db: Database, sql: str, code: str, label: str, field: str = "code") -> Row:
@@ -58,6 +94,8 @@ def record_status_change(
     row: Row,
     status: str,
     detail: dict[str, object] | None = None,
+    extra: Mapping[str, object] | None = None,
+    allowed: frozenset[str] | None = None,
 ) -> None:
     """Apply a coded entity's status move and audit it.
 
@@ -68,16 +106,53 @@ def record_status_change(
     code/from/to; entities whose trail historically carries a
     different shape pass it explicitly.
     """
-    if table not in _CODED_TABLES:
+    if table not in (_CODED_TABLES if allowed is None else allowed):
         raise StateError(f"table {table} is not a coded entity table")
     current = str(row["status"])
-    db.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (status, row["id"]))  # noqa: S608
+    assignments = ["status = ?"]
+    params: list[object] = [status]
+    for column, value in (extra or {}).items():
+        if not column.isidentifier():
+            raise StateError(f"status stamp column {column!r} is not a plain identifier")
+        assignments.append(f"{column} = ?")
+        params.append(value)
+    params.append(row["id"])
+    db.execute(f"UPDATE {table} SET {', '.join(assignments)} WHERE id = ?", tuple(params))  # noqa: S608
     db.audit(
         actor,
         f"{entity}.status",
         entity,
         int(row["id"]),
         detail if detail is not None else {"code": code, "from": current, "to": status},
+    )
+
+
+def move_status(
+    db: Database,
+    actor: str,
+    table: str,
+    entity: str,
+    label: str,
+    row: Row,
+    status: str,
+    transitions: dict[str, tuple[str, ...]],
+    detail: dict[str, object] | None = None,
+    extra: Mapping[str, object] | None = None,
+    allowed: frozenset[str] | None = None,
+    validate_choice: bool = True,
+) -> None:
+    """Validate and apply a coded entity's status move, audited.
+
+    The vertical commons each wrapped this sequence -- choice check,
+    transition check, update plus ``<entity>.status`` audit -- with
+    only the label, stamp columns, and table allowlist differing.
+    Entity-specific guards still run in the caller, before this.
+    """
+    target = require_choice(status, tuple(transitions), "status") if validate_choice else status
+    code = str(row["code"])
+    check_transition(str(row["status"]), target, transitions, label, code)
+    record_status_change(
+        db, actor, table, entity, code, row, target, detail, extra=extra, allowed=allowed
     )
 
 
@@ -238,147 +313,26 @@ def fetch_customer_assessment(db: Database, table: str, label: str, code: str) -
     return row
 
 
-def insert_audited(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    action: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-    allowed: frozenset[str] | None = None,
-) -> int:
-    """Insert one row and audit it; the one audited write shape.
+def fetch_coded_row(db: Database, select: str, code: str, label: str) -> Row:
+    """Fetch one coded row from a joined ``_SELECT`` aliased ``x``.
 
-    ``allowed`` is the caller's closed table allowlist (identifiers
-    cannot be bound parameters); it defaults to the coded-entity
-    tables. Column names are validated plain identifiers; values
-    always are bound. The audit detail defaults to the row's code
-    when it carries one.
+    ``select`` is a code literal from the owning module, exactly as
+    with :func:`fetch_by_code`; the code value is always bound.
     """
-    if table not in (_CODED_TABLES if allowed is None else allowed):
-        raise StateError(f"table {table} is not an allowed audited table")
-    columns = tuple(values)
-    if not columns or not all(name.isidentifier() for name in columns):
-        raise StateError(f"insert columns {columns!r} are not plain identifiers")
-    marks = ", ".join("?" for _ in columns)
-    cursor = db.execute(
-        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
-        tuple(values[name] for name in columns),
-    )
-    row_id = int(cursor.lastrowid or 0)
-    if detail is None:
-        code = values.get("code")
-        detail = {"code": code} if isinstance(code, str) else {}
-    db.audit(actor, action, entity, row_id, detail)
-    return row_id
+    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
 
 
-def insert_coded(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-    action: str | None = None,
-) -> int:
-    """Insert one coded row and audit its creation; return the row id.
-
-    Entity-specific validation runs before this call, in the owning
-    module, exactly as with :func:`record_status_change`.
-    """
-    return insert_audited(db, actor, table, entity, action or f"{entity}.create", values, detail)
+def row_by_id(db: Database, table: str, row_id: int) -> Row:
+    """Fetch a just-inserted row by id; absence is a broken invariant."""
+    if not table.isidentifier():
+        raise StateError(f"table {table!r} is not a plain identifier")
+    row = db.query_one(f"SELECT * FROM {table} WHERE id = ?", (row_id,))  # noqa: S608
+    if row is None:
+        raise StateError(f"{table} row {row_id} vanished after insert")
+    return row
 
 
-def create_coded(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-    action: str | None = None,
-) -> int:
-    """Refuse a duplicate code, then insert and audit the new row.
-
-    The full creator tail for coded entities: uniqueness check against
-    ``values["code"]``, insert, ``<entity>.create`` audit. Returns the
-    new row id; the caller re-fetches through its own getter so joined
-    or derived fields are shaped in exactly one place.
-    """
-    code = values.get("code")
-    if not isinstance(code, str) or not code:
-        raise StateError(f"create_coded for {table} needs a non-blank code value")
-    ensure_new_code(db, table, code, label)
-    return insert_coded(db, actor, table, entity, values, detail, action)
-
-
-def column_tuple(names: str) -> tuple[str, ...]:
-    """Column names from a space-separated declaration.
-
-    Export specs declare hundreds of columns; one string per table
-    keeps the declaration readable without a line per column.
-    """
-    columns = tuple(names.split())
-    if not columns or not all(name.isidentifier() for name in columns):
-        raise StateError(f"column list {names!r} is not plain identifiers")
-    return columns
-
-
-def _checked_child(table: str, values: dict[str, object], allowed: frozenset[str]) -> list[str]:
-    if table not in allowed:
-        raise StateError(f"table {table} is not an allowed child table")
-    columns = list(values)
-    if not columns or not all(column.isidentifier() for column in columns):
-        raise StateError(f"column list {columns!r} is not plain identifiers")
-    return columns
-
-
-def insert_child(
-    db: Database, table: str, values: dict[str, object], allowed: frozenset[str]
-) -> int:
-    """Insert one child/line row from a column mapping; return its id.
-
-    Child rows carry no code and no audit entry of their own -- the
-    parent mutation is audited -- but the insert shape repeats in
-    every vertical. The caller passes its closed table allowlist
-    because identifiers cannot be bound parameters; values always are.
-    """
-    columns = _checked_child(table, values, allowed)
-    marks = ", ".join("?" for _ in columns)
-    cursor = db.execute(
-        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
-        tuple(values[column] for column in columns),
-    )
-    return int(cursor.lastrowid or 0)
-
-
-def update_child(
-    db: Database, table: str, row_id: int, values: dict[str, object], allowed: frozenset[str]
-) -> None:
-    """Update named columns of one child row by id (allowlisted table)."""
-    columns = _checked_child(table, values, allowed)
-    sets = ", ".join(f"{column} = ?" for column in columns)
-    db.execute(
-        f"UPDATE {table} SET {sets} WHERE id = ?",  # noqa: S608
-        (*[values[column] for column in columns], row_id),
-    )
-
-
-def upsert_child(
-    db: Database,
-    table: str,
-    keys: dict[str, object],
-    values: dict[str, object],
-    allowed: frozenset[str],
-) -> None:
-    """Insert or replace a line row keyed by its natural key columns."""
-    merged = {**keys, **values}
-    columns = _checked_child(table, merged, allowed)
-    marks = ", ".join("?" for _ in columns)
-    db.execute(
-        f"INSERT OR REPLACE INTO {table} ({', '.join(columns)}) VALUES ({marks})",  # noqa: S608
-        tuple(merged[column] for column in columns),
-    )
+def require_active_row(row: Row, label: str, code: str) -> None:
+    """Refuse work against a coded row that is not active."""
+    if str(row["status"]) != "active":
+        raise ConflictError(f"{label} {code} is {row['status']}, not active")

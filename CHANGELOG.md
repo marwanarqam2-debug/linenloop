@@ -4,6 +4,19 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.53.0]
+
+### Changed
+
+- Consolidation V: shared domain shapes extracted from the vertical
+  commons -- `records.audit_row`/`stamp`/`fetch_coded_row`/
+  `child_inserter`/`move_status`, `validation.cents_checker`/
+  `count_checker`/`moment_text`, `arithmetic.round_fraction` -- and
+  the esg/events/intl/maritime/portal/energy/healthcare/hospitality/
+  finance2/workwear/foodbev commons retrofitted onto them; write
+  shapes split into `records_write` (re-exported from `records`).
+  Behaviour preserved; no schema or export change.
+
 ## [0.52.0]
 
 ### Added

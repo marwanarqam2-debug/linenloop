@@ -14,18 +14,24 @@ Nothing here verifies identity; see :mod:`linenloop.migrations_portal`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import date, timedelta
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import ceil_div, ratio_bps
 from linenloop.contracts import get_contract
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, utc_now
+from linenloop.db import Database, Row
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.items import get_item
-from linenloop.records import create_coded, fetch_by_code, insert_child, list_select
+from linenloop.records import audit_row as audit
+from linenloop.records import (
+    child_inserter,
+    fetch_by_code,
+    stamp,
+)
+from linenloop.records import create_coded as create_row
+from linenloop.records import fetch_coded_row as fetch_coded
+from linenloop.records import list_select as list_rows
 from linenloop.sites import get_site
 
 __all__ = [
@@ -82,6 +88,8 @@ CHILD_TABLES = frozenset(
         "portal_notification_prefs",
     }
 )
+
+insert_child_row = child_inserter(CHILD_TABLES)
 MAX_PIECES = 1_000_000
 MAX_CENTS = 10**12
 
@@ -127,10 +135,6 @@ _ACCOUNT_SELECT = (
 
 def fetch_account(db: Database, code: str) -> Row:
     return fetch_by_code(db, _ACCOUNT_SELECT + " WHERE a.code = ?", code, "portal account")
-
-
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
 
 
 def require_active_account(db: Database, code: str) -> Row:
@@ -227,43 +231,6 @@ def parse_moment_text(value: str, field: str = "placed at") -> tuple[date, str]:
 
 def add_days(day: date, days: int) -> date:
     return day + timedelta(days=days)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def insert_child_row(db: Database, table: str, values: Mapping[str, Any]) -> int:
-    return insert_child(db, table, dict(values), CHILD_TABLES)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, object],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
 
 
 def refuse_duplicate_email(db: Database, customer_id: int, email: str) -> None:

@@ -16,13 +16,26 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from linenloop import validation as v
+from linenloop.arithmetic import (
+    round_fraction,
+)
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
 from linenloop.errors import NotFoundError, StateError, ValidationError
 from linenloop.items import get_item
 from linenloop.plants import require_active_plant
-from linenloop.records import check_transition
-from linenloop.sites import get_site
+from linenloop.records import move_status as records_move_status
+from linenloop.sites import require_active_site as _require_active_site
+
+require_bps = v.bps_checker()
+
+require_active_site = _require_active_site
+
+require_count = v.count_checker()
+
+require_cents = v.cents_checker(None, 0)
+
+round_half_up = round_fraction
 
 # Tables whose status column this module may move; identifiers cannot
 # be bound parameters, so the set is closed and checked.
@@ -66,27 +79,6 @@ def bps_of(part: int, whole: int) -> int | None:
     return round_half_up(scaled)
 
 
-def round_half_up(value: Fraction) -> int:
-    """Round a fraction to an integer, halves away from zero."""
-    if value >= 0:
-        return (value.numerator * 2 + value.denominator) // (2 * value.denominator)
-    return -round_half_up(-value)
-
-
-def require_count(value: int, field: str, minimum: int = 0, maximum: int = 1000000) -> int:
-    """An integer count; floats and bools are refused, never truncated."""
-    return v.require_strict_int(value, field, minimum, maximum)
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Integer USD cents; a float amount is unusable input, not rounded."""
-    return v.require_cents_amount(value, field, minimum)
-
-
-def require_bps(value: int, field: str, maximum: int = 10000) -> int:
-    return require_count(value, field, 0, maximum)
-
-
 def date_range(start: date, end: date, max_days: int, field: str = "period") -> list[date]:
     """Inclusive dates in a period, bounded so a typo cannot fan out."""
     if end < start:
@@ -117,13 +109,6 @@ def require_active_customer(db: Database, code: str) -> Row:
     if customer["status"] != "active":
         raise StateError(f"customer {code} is {customer['status']}; hospitality work needs active")
     return customer
-
-
-def require_active_site(db: Database, customer_code: str, site_code: str) -> Row:
-    site = get_site(db, customer_code, site_code)
-    if site["status"] != "active":
-        raise StateError(f"site {customer_code}/{site_code} is {site['status']}")
-    return site
 
 
 def require_customer_site_plant(
@@ -192,31 +177,22 @@ def move_status(
     extra: dict[str, object] | None = None,
     detail: dict[str, object] | None = None,
 ) -> None:
-    """Validate and apply a status move, with optional stamp columns.
-
-    ``extra`` keys are column names from code literals, validated as
-    plain identifiers; every value is bound. The audit action is
-    ``<entity>.status`` unless the caller names a richer detail.
-    """
+    """Validate and apply a status move, with optional stamp columns."""
     if table not in _STATUS_TABLES:
         raise StateError(f"table {table} is not a hospitality status table")
-    current = str(row["status"])
-    check_transition(current, target, transitions, entity.replace("_", " "), code)
-    assignments = ["status = ?"]
-    params: list[object] = [target]
-    for column, value in (extra or {}).items():
-        if not column.isidentifier():
-            raise StateError(f"status stamp column {column!r} is not a plain identifier")
-        assignments.append(f"{column} = ?")
-        params.append(value)
-    params.append(row["id"])
-    db.execute(f"UPDATE {table} SET {', '.join(assignments)} WHERE id = ?", tuple(params))  # noqa: S608
-    db.audit(
+    records_move_status(
+        db,
         actor,
-        f"{entity}.status",
+        table,
         entity,
-        int(row["id"]),
-        detail if detail is not None else {"code": code, "from": current, "to": target},
+        entity.replace("_", " "),
+        row,
+        target,
+        transitions,
+        detail if detail is not None else {"code": code, "from": str(row["status"]), "to": target},
+        extra=extra,
+        allowed=_STATUS_TABLES,
+        validate_choice=False,
     )
 
 
