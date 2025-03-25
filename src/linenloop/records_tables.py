@@ -337,5 +337,16 @@ CODED_TABLES = frozenset(
         "portal_usage_snapshots",
         "portal_sla_packs",
         "portal_notifications",
+        "defence_units",
+        "defence_contracts",
+        "defence_kits",
+        "defence_deployments",
+        "defence_uniform_programmes",
+        "defence_issues",
+        "defence_decon_batches",
+        "defence_stockpiles",
+        "defence_relief_ops",
+        "defence_allocations",
+        "defence_readiness",
     }
 )

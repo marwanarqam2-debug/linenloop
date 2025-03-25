@@ -16,6 +16,7 @@ from linenloop.migrations_careedu import CAREEDU_MIGRATIONS
 from linenloop.migrations_commercial import COMMERCIAL_MIGRATIONS
 from linenloop.migrations_customer import CUSTOMER_MIGRATIONS
 from linenloop.migrations_dataplat import DATAPLAT_MIGRATIONS
+from linenloop.migrations_defence import DEFENCE_MIGRATIONS
 from linenloop.migrations_energy import ENERGY_MIGRATIONS
 from linenloop.migrations_esg import ESG_MIGRATIONS
 from linenloop.migrations_events import EVENTS_MIGRATIONS
@@ -382,4 +383,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + PERF_MIGRATIONS
     + INTL_MIGRATIONS
     + PORTAL_MIGRATIONS
+    + DEFENCE_MIGRATIONS
 )
