@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.54.0]
+
+### Added
+
+- Military units and laundry contracts, deployment kits and deployments, fire/police uniform programmes with issue/return and contamination/decontamination batches, disaster-relief stockpiles, relief operations and shortage allocation with exact splits, readiness reporting; 36 CLI leaves under `defence`, schema v55, export v50.
+
 ## [0.53.0]
 
 ### Changed
