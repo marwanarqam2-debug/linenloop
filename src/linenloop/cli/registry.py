@@ -223,6 +223,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "defence and emergency services: units, kits, uniforms, decon, relief",
     ),
+    "retail": (
+        "retail",
+        "register",
+        "retail and consumer: laundrette POS, subscriptions, loyalty, orders, refunds",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),

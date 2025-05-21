@@ -348,5 +348,13 @@ CODED_TABLES = frozenset(
         "defence_relief_ops",
         "defence_allocations",
         "defence_readiness",
+        "retail_stores",
+        "retail_machines",
+        "retail_till_sessions",
+        "retail_members",
+        "retail_plans",
+        "retail_subscriptions",
+        "retail_orders",
+        "retail_refunds",
     }
 )

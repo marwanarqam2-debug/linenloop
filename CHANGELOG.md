@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.55.0]
+
+### Added
+
+- Laundrette stores and machines with cycles, till sessions and cash reconciliation, wash-and-fold subscription plans with credits/rollover/expiry, loyalty points ledger and tiers, consumer orders, refunds and chargebacks; 36 CLI leaves under `retail`, schema v56, export v51.
+
 ## [0.54.0]
 
 ### Added
