@@ -12,15 +12,19 @@ order subtotal so points discount a bill, never erase it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import date, timedelta
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, bps_amount, ratio_bps, round_div
-from linenloop.db import Database, Row, utc_now
 from linenloop.errors import ValidationError
-from linenloop.records import create_coded, fetch_by_code, insert_child, list_select
+from linenloop.records import audit_row as audit
+from linenloop.records import (
+    child_inserter,
+    stamp,
+)
+from linenloop.records import create_coded as create_row
+from linenloop.records import fetch_coded_row as get_row
+from linenloop.records import list_select as list_rows
 
 __all__ = [
     "CHILD_TABLES",
@@ -93,18 +97,13 @@ CHILD_TABLES = frozenset(
     }
 )
 
+insert_child_row = child_inserter(CHILD_TABLES)
+
 MAX_CENTS = 10**15
 MAX_COUNT = 10_000_000
 
-
-def require_cents(value: int, field: str, minimum: int | None = None) -> int:
-    """Integer USD cents; bools and floats are not money."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
-
-
-def require_count(value: int, field: str, minimum: int = 0) -> int:
-    """A whole-unit count (credits, points, cycles), strictly an int."""
-    return v.require_strict_int(value, field, minimum, MAX_COUNT, noun="whole number")
+require_cents = v.cents_checker(MAX_CENTS)
+require_count = v.count_checker(0, MAX_COUNT)
 
 
 def require_signed(value: int, field: str) -> int:
@@ -144,48 +143,6 @@ def earn_points(amount_cents: int, lifetime_points: int) -> int:
     """Points minted for a spend: 1 per 100c, tier-scaled, floored."""
     _name, multiplier, _next, _to_next = tier_for(lifetime_points)
     return (amount_cents * multiplier) // (100 * BPS_WHOLE)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    """Insert one coded retail row with duplicate check and audit."""
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def insert_child_row(db: Database, table: str, values: dict[str, object]) -> int:
-    return insert_child(db, table, values, CHILD_TABLES)
-
-
-def get_row(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
 
 
 def bps_of(amount_cents: int, bps: int) -> int:
