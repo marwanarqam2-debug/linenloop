@@ -16,7 +16,7 @@ attribution, not authentication; see
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from linenloop import validation as v
 from linenloop.arithmetic import bps_amount, ceil_div, ratio_bps, round_div
@@ -32,6 +32,10 @@ from linenloop.records import (
 from linenloop.records import create_coded as create_row
 from linenloop.records import fetch_coded_row as fetch_coded
 from linenloop.records import list_select as list_rows
+
+parse_day = v.parse_date
+date_text = v.date_text
+add_days = v.add_days
 
 __all__ = [
     "CHILD_TABLES",
@@ -106,18 +110,6 @@ MAX_CENTS = 10**15
 require_pieces = v.count_checker(0, MAX_PIECES, noun="whole pieces")
 require_cents = v.cents_checker(MAX_CENTS, 0)
 require_bps = v.bps_checker(noun="basis points")
-
-
-def parse_day(value: str, field: str) -> date:
-    return v.parse_date(value, field)
-
-
-def date_text(day: date) -> str:
-    return day.isoformat()
-
-
-def add_days(day: date, days: int) -> date:
-    return day + timedelta(days=days)
 
 
 def require_span(starts_on: str, ends_on: str, label: str) -> tuple[date, date]:

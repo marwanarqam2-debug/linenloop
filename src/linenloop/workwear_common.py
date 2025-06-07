@@ -25,6 +25,8 @@ from linenloop.sites import require_active_site
 from linenloop.staff import get_staff
 from linenloop.uniforms import get_wearer
 
+parse_day = v.parse_date
+
 active_site = require_active_site
 
 require_count = v.count_checker(noun="integer")
@@ -102,10 +104,6 @@ def contract_of_customer(db: Database, contract_code: str, customer_code: str) -
 def require_cents(value: int, field: str, maximum: int = 10**12) -> int:
     """Integer cents, never negative, never a bool or a float in disguise."""
     return v.require_cents_amount(value, field, 0, maximum)
-
-
-def parse_day(value: str, field: str) -> date:
-    return v.parse_date(value, field)
 
 
 def optional_day(value: str | None, field: str) -> date | None:

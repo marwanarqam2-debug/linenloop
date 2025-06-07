@@ -14,7 +14,7 @@ Nothing here verifies identity; see :mod:`linenloop.migrations_portal`.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from linenloop import validation as v
 from linenloop.arithmetic import ceil_div, ratio_bps
@@ -33,6 +33,8 @@ from linenloop.records import create_coded as create_row
 from linenloop.records import fetch_coded_row as fetch_coded
 from linenloop.records import list_select as list_rows
 from linenloop.sites import get_site
+
+add_days = v.add_days
 
 __all__ = [
     "ACCESS_LEVELS",
@@ -227,10 +229,6 @@ def parse_moment_text(value: str, field: str = "placed at") -> tuple[date, str]:
     if moment.second or moment.microsecond:
         raise ValidationError(f"{field} must be whole minutes: {value!r}")
     return moment.date(), moment.strftime("%H:%M")
-
-
-def add_days(day: date, days: int) -> date:
-    return day + timedelta(days=days)
 
 
 def refuse_duplicate_email(db: Database, customer_id: int, email: str) -> None:

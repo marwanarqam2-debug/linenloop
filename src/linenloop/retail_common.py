@@ -12,8 +12,6 @@ order subtotal so points discount a bill, never erase it.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, bps_amount, ratio_bps, round_div
 from linenloop.errors import ValidationError
@@ -25,6 +23,10 @@ from linenloop.records import (
 from linenloop.records import create_coded as create_row
 from linenloop.records import fetch_coded_row as get_row
 from linenloop.records import list_select as list_rows
+
+parse_day = v.parse_date
+date_text = v.date_text
+add_days = v.add_days
 
 __all__ = [
     "CHILD_TABLES",
@@ -112,18 +114,6 @@ def require_signed(value: int, field: str) -> int:
     if checked == 0:
         raise ValidationError(f"{field} must not be zero")
     return checked
-
-
-def parse_day(value: str, field: str = "date") -> date:
-    return v.parse_date(value, field)
-
-
-def date_text(day: date) -> str:
-    return day.isoformat()
-
-
-def add_days(day: date, days: int) -> date:
-    return day + timedelta(days=days)
 
 
 def tier_for(lifetime_points: int) -> tuple[str, int, str | None, int]:

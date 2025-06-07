@@ -176,6 +176,16 @@ def bps_checker(default_maximum: int = 10_000, noun: str = "whole number") -> Bp
     return require_bps
 
 
+def add_days(day: date, days: int) -> date:
+    """Shift a calendar day; the one day-arithmetic shape."""
+    return day + timedelta(days=days)
+
+
+def date_text(day: date) -> str:
+    """ISO text for a calendar day (the stored form)."""
+    return day.isoformat()
+
+
 def parse_date(value: str, field: str = "date") -> date:
     try:
         return date.fromisoformat(value.strip())
