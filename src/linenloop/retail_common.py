@@ -13,7 +13,7 @@ order subtotal so points discount a bill, never erase it.
 from __future__ import annotations
 
 from linenloop import validation as v
-from linenloop.arithmetic import BPS_WHOLE, bps_amount, ratio_bps, round_div
+from linenloop.arithmetic import BPS_WHOLE, bps_share, ratio_bps, round_div
 from linenloop.errors import ValidationError
 from linenloop.records import audit_row as audit
 from linenloop.records import (
@@ -23,6 +23,8 @@ from linenloop.records import (
 from linenloop.records import create_coded as create_row
 from linenloop.records import fetch_coded_row as get_row
 from linenloop.records import list_select as list_rows
+
+bps_of = bps_share
 
 parse_day = v.parse_date
 date_text = v.date_text
@@ -133,9 +135,3 @@ def earn_points(amount_cents: int, lifetime_points: int) -> int:
     """Points minted for a spend: 1 per 100c, tier-scaled, floored."""
     _name, multiplier, _next, _to_next = tier_for(lifetime_points)
     return (amount_cents * multiplier) // (100 * BPS_WHOLE)
-
-
-def bps_of(amount_cents: int, bps: int) -> int:
-    """Basis-point share of cents, rounded once, half away from zero."""
-    v.require_int(bps, "basis points", 0, BPS_WHOLE)
-    return bps_amount(amount_cents, bps)

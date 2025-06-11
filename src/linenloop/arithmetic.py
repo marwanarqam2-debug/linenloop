@@ -64,6 +64,16 @@ def bps_amount(amount: int, bps: int) -> int:
     return round_div(amount * bps, BPS_WHOLE)
 
 
+def bps_share(amount_cents: int, bps: int) -> int:
+    """Basis-point share of cents, rounded once, half away from zero.
+
+    The bps value itself is range-checked first, so a share above
+    100% is refused rather than silently computed.
+    """
+    require_int(bps, "basis points", 0, BPS_WHOLE)
+    return bps_amount(amount_cents, bps)
+
+
 def require_bps(value: int, field: str, maximum: int = BPS_WHOLE) -> int:
     """Validate a basis-point value within ``0..maximum``."""
     return require_int(value, field, 0, maximum)

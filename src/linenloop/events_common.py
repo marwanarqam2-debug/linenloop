@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from linenloop import validation as v
-from linenloop.arithmetic import BPS_WHOLE, bps_amount, ceil_div, ratio_bps, round_div
+from linenloop.arithmetic import bps_amount, bps_share, ceil_div, ratio_bps, round_div
 from linenloop.errors import ValidationError
 from linenloop.records import audit_row as audit
 from linenloop.records import (
@@ -31,6 +31,8 @@ from linenloop.records import (
 from linenloop.records import create_coded as create_row
 from linenloop.records import fetch_coded_row as get_row
 from linenloop.records import list_select as list_rows
+
+bps_of = bps_share
 
 __all__ = [
     "BOOKING_STATUSES",
@@ -158,9 +160,3 @@ def kinds_text(kinds: Sequence[str]) -> str:
 
 def add_hours(moment: datetime, hours: int) -> datetime:
     return moment + timedelta(hours=hours)
-
-
-def bps_of(amount_cents: int, bps: int) -> int:
-    """Basis-point share of cents, rounded once, half away from zero."""
-    v.require_int(bps, "basis points", 0, BPS_WHOLE)
-    return bps_amount(amount_cents, bps)
