@@ -167,13 +167,23 @@ class BpsChecker(Protocol):
     def __call__(self, value: int, field: str, maximum: int = ...) -> int: ...
 
 
-def bps_checker(default_maximum: int = 10_000) -> BpsChecker:
+def bps_checker(default_maximum: int = 10_000, noun: str = "whole number") -> BpsChecker:
     """Bind a vertical's basis-point cap into its ``require_bps``."""
 
     def require_bps(value: int, field: str, maximum: int = default_maximum) -> int:
-        return require_strict_int(value, field, 0, maximum)
+        return require_strict_int(value, field, 0, maximum, noun=noun)
 
     return require_bps
+
+
+def add_days(day: date, days: int) -> date:
+    """Shift a calendar day; the one day-arithmetic shape."""
+    return day + timedelta(days=days)
+
+
+def date_text(day: date) -> str:
+    """ISO text for a calendar day (the stored form)."""
+    return day.isoformat()
 
 
 def parse_date(value: str, field: str = "date") -> date:

@@ -4,6 +4,17 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.56.0]
+
+### Changed
+
+- Consolidation VI: defence/retail commons retrofitted onto the AZ
+  shared shapes (record aliases, child inserter, cents/count/bps
+  checkers), shared day helpers in `validation`, `arithmetic.bps_share`,
+  CLI leaf-spec DSL split into `cli.spec`, and fleet textile
+  economics reporting split from per-repair assessment. Behaviour
+  preserved; no schema or export change.
+
 ## [0.55.0]
 
 ### Added

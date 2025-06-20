@@ -16,17 +16,26 @@ attribution, not authentication; see
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from datetime import date, timedelta
-from typing import Any
+from datetime import date
 
 from linenloop import validation as v
 from linenloop.arithmetic import bps_amount, ceil_div, ratio_bps, round_div
 from linenloop.customers import get_customer
-from linenloop.db import Database, Row, utc_now
+from linenloop.db import Database, Row
 from linenloop.errors import StateError, ValidationError
 from linenloop.items import get_item
-from linenloop.records import create_coded, fetch_by_code, insert_child, list_select
+from linenloop.records import audit_row as audit
+from linenloop.records import (
+    child_inserter,
+    stamp,
+)
+from linenloop.records import create_coded as create_row
+from linenloop.records import fetch_coded_row as fetch_coded
+from linenloop.records import list_select as list_rows
+
+parse_day = v.parse_date
+date_text = v.date_text
+add_days = v.add_days
 
 __all__ = [
     "CHILD_TABLES",
@@ -93,35 +102,14 @@ CHILD_TABLES = frozenset(
     }
 )
 
+insert_child_row = child_inserter(CHILD_TABLES)
+
 MAX_PIECES = 10_000_000
 MAX_CENTS = 10**15
 
-
-def require_pieces(value: int, field: str, minimum: int = 0) -> int:
-    """Whole pieces; bools and floats are not quantities."""
-    return v.require_strict_int(value, field, minimum, MAX_PIECES, noun="whole pieces")
-
-
-def require_cents(value: int, field: str, minimum: int = 0) -> int:
-    """Integer USD cents; fractional cents never enter a charge."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
-
-
-def require_bps(value: int, field: str, maximum: int = 10_000) -> int:
-    """Strict basis points within an explicit ceiling."""
-    return v.require_strict_int(value, field, 0, maximum, noun="basis points")
-
-
-def parse_day(value: str, field: str) -> date:
-    return v.parse_date(value, field)
-
-
-def date_text(day: date) -> str:
-    return day.isoformat()
-
-
-def add_days(day: date, days: int) -> date:
-    return day + timedelta(days=days)
+require_pieces = v.count_checker(0, MAX_PIECES, noun="whole pieces")
+require_cents = v.cents_checker(MAX_CENTS, 0)
+require_bps = v.bps_checker(noun="basis points")
 
 
 def require_span(starts_on: str, ends_on: str, label: str) -> tuple[date, date]:
@@ -139,48 +127,6 @@ def customer_row(db: Database, code: str) -> Row:
 
 def item_row(db: Database, code: str) -> Row:
     return get_item(db, code)
-
-
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    """Fetch one coded defence row through its module's joined select."""
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def insert_child_row(db: Database, table: str, values: Mapping[str, Any]) -> int:
-    return insert_child(db, table, dict(values), CHILD_TABLES)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, object],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
 
 
 def refuse_duplicate_line(db: Database, table: str, fk: str, fk_id: int, item_id: int) -> None:
