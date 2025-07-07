@@ -30,6 +30,7 @@ from linenloop.migrations_intl import INTL_MIGRATIONS
 from linenloop.migrations_late import LATER_MIGRATIONS
 from linenloop.migrations_logistics import LOGISTICS_MIGRATIONS
 from linenloop.migrations_maritime import MARITIME_MIGRATIONS
+from linenloop.migrations_market import MARKET_MIGRATIONS
 from linenloop.migrations_people import PEOPLE_MIGRATIONS
 from linenloop.migrations_perf import PERF_MIGRATIONS
 from linenloop.migrations_pieces import PIECE_MIGRATIONS
@@ -388,4 +389,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + DEFENCE_MIGRATIONS
     + RETAIL_MIGRATIONS
     + SMARTPLANT_MIGRATIONS
+    + MARKET_MIGRATIONS
 )

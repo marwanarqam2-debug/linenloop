@@ -365,5 +365,13 @@ CODED_TABLES = frozenset(
         "smartplant_work_orders",
         "smartplant_twin_nodes",
         "smartplant_twin_snapshots",
+        "market_price_rules",
+        "market_demand_signals",
+        "market_price_simulations",
+        "market_auction_lots",
+        "market_auction_bids",
+        "market_auction_settlements",
+        "market_portfolio_snapshots",
+        "market_scenarios",
     }
 )
