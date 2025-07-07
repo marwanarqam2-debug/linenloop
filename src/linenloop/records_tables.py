@@ -356,5 +356,14 @@ CODED_TABLES = frozenset(
         "retail_subscriptions",
         "retail_orders",
         "retail_refunds",
+        "smartplant_sensors",
+        "smartplant_import_batches",
+        "smartplant_alert_rules",
+        "smartplant_alerts",
+        "smartplant_maintenance_models",
+        "smartplant_assessments",
+        "smartplant_work_orders",
+        "smartplant_twin_nodes",
+        "smartplant_twin_snapshots",
     }
 )

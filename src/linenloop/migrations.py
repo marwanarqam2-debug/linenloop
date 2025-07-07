@@ -41,6 +41,7 @@ from linenloop.migrations_resilience import RESILIENCE_MIGRATIONS
 from linenloop.migrations_retail import RETAIL_MIGRATIONS
 from linenloop.migrations_risk import RISK_MIGRATIONS
 from linenloop.migrations_simulation import SIMULATION_MIGRATIONS
+from linenloop.migrations_smartplant import SMARTPLANT_MIGRATIONS
 from linenloop.migrations_sourcing import SOURCING_MIGRATIONS
 from linenloop.migrations_success import SUCCESS_MIGRATIONS
 from linenloop.migrations_supply import SUPPLY_MIGRATIONS
@@ -386,4 +387,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + PORTAL_MIGRATIONS
     + DEFENCE_MIGRATIONS
     + RETAIL_MIGRATIONS
+    + SMARTPLANT_MIGRATIONS
 )

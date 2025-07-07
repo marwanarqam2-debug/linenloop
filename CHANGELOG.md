@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.57.0]
+
+### Added
+
+- Sensor registry and calibration, file-based telemetry ingestion with per-row typed failures, dedupe and out-of-order handling, rollups and alert rules, predictive maintenance with remaining-life assessments and work orders, digital twin flow with bottleneck and what-if analysis; 36 CLI leaves under `smart-plant`, schema v57, export v52.
+
 ## [0.56.0]
 
 ### Changed
