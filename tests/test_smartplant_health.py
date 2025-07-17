@@ -14,7 +14,7 @@ from linenloop import (
     smartplant_twin_flow,
     smartplant_workorders,
 )
-from linenloop.db import Database
+from linenloop.db import SCHEMA_VERSION, Database
 from linenloop.health import health_report
 from linenloop.migrations_smartplant import SMARTPLANT_MIGRATIONS
 from smartplant_seed import ACTOR, seeded, twin
@@ -86,7 +86,7 @@ def test_health_checks_pass_on_clean_smartplant(db: Database) -> None:
     report = health_report(db)
     names = {check["name"] for check in report["checks"]}
     assert "smartplant_import_counter_mirror" in names
-    assert report["schema_version"] == 57
+    assert report["schema_version"] == SCHEMA_VERSION
 
 
 def test_health_fails_on_rollup_corruption(db: Database) -> None:
