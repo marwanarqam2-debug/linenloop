@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.58.0]
+
+### Added
+
+- Dynamic pricing rules with basis-point multipliers, guardrails, effective dating and simulation over existing rate resolution; capacity auctions with lots, bids, uniform-price clearing and exact settlement; contract portfolio snapshots, optimisation analysis, renewal candidates and scenarios; 36 CLI leaves under `market`, schema v58, export v53.
+
 ## [0.57.0]
 
 ### Added
