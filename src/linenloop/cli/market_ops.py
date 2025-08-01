@@ -14,6 +14,7 @@ from linenloop import (
     market_bids,
     market_overview,
     market_portfolio,
+    market_portfolio_analysis,
     market_scenarios,
     market_settlement,
 )
@@ -25,10 +26,11 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 call = c.call_handler
-bd, st, pf, sc, ov = (
+bd, st, pf, pfa, sc, ov = (
     market_bids,
     market_settlement,
     market_portfolio,
+    market_portfolio_analysis,
     market_scenarios,
     market_overview,
 )
@@ -40,7 +42,7 @@ def _clear(db: Database, a: Args) -> Result:
 
 
 def _candidates(db: Database, a: Args) -> Result:
-    rows = pf.renewal_candidates(db, a.code)
+    rows = pfa.renewal_candidates(db, a.code)
     negative = any(row["recommendation"] in ("renegotiate", "exit") for row in rows)
     return rows, 1 if negative else 0
 
@@ -140,7 +142,7 @@ def register_ops(group: SubParsers) -> None:
             ),
             "portfolio-analyse": (
                 "margin bands and concentration (exit 1 when concentrated)",
-                call(pf.analyse_portfolio, "code", negative_key="concentrated"),
+                call(pfa.analyse_portfolio, "code", negative_key="concentrated"),
                 c.spec("=code"),
             ),
             "renewal-candidates": (
