@@ -13,7 +13,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import smartplant_ingest, smartplant_rollups, smartplant_sensors
+from linenloop import (
+    smartplant_calibrations,
+    smartplant_ingest,
+    smartplant_rollups,
+    smartplant_sensors,
+)
 from linenloop.cli import common as c
 from linenloop.cli import smart_plant_ops
 from linenloop.cli.common import call_handler
@@ -21,7 +26,12 @@ from linenloop.cli.common import call_handler
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-ing, rol, sen = smartplant_ingest, smartplant_rollups, smartplant_sensors
+cal, ing, rol, sen = (
+    smartplant_calibrations,
+    smartplant_ingest,
+    smartplant_rollups,
+    smartplant_sensors,
+)
 
 
 def register(groups: SubParsers) -> None:
@@ -77,7 +87,7 @@ def register(groups: SubParsers) -> None:
             "calibration-record": (
                 "calibrate a sensor against a reference value",
                 call_handler(
-                    sen.record_calibration,
+                    cal.record_calibration,
                     "sensor",
                     "on",
                     "reference_milli",
@@ -94,12 +104,12 @@ def register(groups: SubParsers) -> None:
             ),
             "calibration-list": (
                 "calibration history for one sensor",
-                call_handler(sen.list_calibrations, "sensor", "limit"),
+                call_handler(cal.list_calibrations, "sensor", "limit"),
                 c.spec("sensor! @limit"),
             ),
             "calibration-due": (
                 "sensors due calibration (exit 1 if any overdue)",
-                call_handler(sen.calibration_due, "as_of", "limit", negative_key="has_overdue"),
+                call_handler(cal.calibration_due, "as_of", "limit", negative_key="has_overdue"),
                 c.spec("as-of! @limit"),
             ),
             "import-file": (

@@ -16,6 +16,7 @@ from fractions import Fraction
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ValidationError
+from linenloop.smartplant_calibrations import calibration_due
 from linenloop.smartplant_common import (
     ceil_div,
     create_row,
@@ -26,7 +27,7 @@ from linenloop.smartplant_common import (
     stamp,
 )
 from linenloop.smartplant_maintenance import get_model, list_models
-from linenloop.smartplant_sensors import calibration_due, get_sensor
+from linenloop.smartplant_sensors import get_sensor
 
 _ASSESSMENT_SELECT = (
     "SELECT x.*, mo.code AS model_code, m.code AS machine_code"
