@@ -20,7 +20,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ValidationError
-from linenloop.records import check_transition, record_status_change
+from linenloop.records import check_transition, move_status
 from linenloop.smartplant_common import (
     ALERT_STATUSES,
     COMPARATORS,
@@ -111,11 +111,16 @@ def list_rules(
 
 @mutation
 def set_rule_status(db: Database, actor: str, code: str, status: str) -> Row:
-    status = v.require_choice(status, ("active", "disabled"), "status")
     row = get_row(db, _RULE_SELECT, code, "alert rule")
-    check_transition(str(row["status"]), status, _RULE_TRANSITIONS, "alert rule", code)
-    record_status_change(
-        db, actor, "smartplant_alert_rules", "smartplant_alert_rule", code, row, status
+    move_status(
+        db,
+        actor,
+        "smartplant_alert_rules",
+        "smartplant_alert_rule",
+        "alert rule",
+        row,
+        status,
+        _RULE_TRANSITIONS,
     )
     return get_row(db, _RULE_SELECT, code, "alert rule")
 

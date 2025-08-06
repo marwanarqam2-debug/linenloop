@@ -9,6 +9,7 @@ from linenloop import (
     health_smartplant,
     smartplant_alerts,
     smartplant_maintenance,
+    smartplant_overview,
     smartplant_predict,
     smartplant_rollups,
     smartplant_twin_flow,
@@ -128,7 +129,7 @@ def test_health_fails_on_import_counter_corruption(db: Database, tmp_path) -> No
 
 def test_overview_digest_exact(db: Database) -> None:
     full_seed(db)
-    overview = smartplant_predict.overview(db, "2027-03-10T00:00:00")
+    overview = smartplant_overview.overview(db, "2027-03-10T00:00:00")
     assert overview["sensor_count"] == 3 and overview["readings"] == 11
     assert overview["models_by_risk_band"] == {
         "ok": 0,

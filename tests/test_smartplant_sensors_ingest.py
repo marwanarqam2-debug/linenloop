@@ -7,7 +7,7 @@ import pathlib
 
 import pytest
 
-from linenloop import smartplant_ingest, smartplant_sensors
+from linenloop import smartplant_calibrations, smartplant_ingest, smartplant_sensors
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from smartplant_seed import ACTOR, seeded, sensors, temp_series
@@ -62,7 +62,7 @@ def test_sensor_status_transitions_and_retire_guard(db: Database) -> None:
 def test_calibration_shifts_offset_exactly(db: Database) -> None:
     sensors(db)
     # Reference 60.000 degC, sensor raw reads 61.500: drift +1500.
-    result = smartplant_sensors.record_calibration(
+    result = smartplant_calibrations.record_calibration(
         db, ACTOR, "TEMP-1", "2027-03-01", 60_000, 61_500, 2_000, interval_days=180
     )
     assert result["drift_milli"] == 1_500 and result["result"] == "pass"
@@ -78,18 +78,18 @@ def test_calibration_shifts_offset_exactly(db: Database) -> None:
 
 def test_failed_calibration_degrades_then_recovers(db: Database) -> None:
     sensors(db)
-    result = smartplant_sensors.record_calibration(
+    result = smartplant_calibrations.record_calibration(
         db, ACTOR, "VIB-1", "2027-03-01", 5_000, 9_000, 1_000
     )
     assert result["drift_milli"] == 4_000 and result["result"] == "fail"
     assert smartplant_sensors.get_sensor(db, "VIB-1")["status"] == "degraded"
     # Offset moved by -4000, so raw 9000 now corrects to the 5000 reference.
-    result = smartplant_sensors.record_calibration(
+    result = smartplant_calibrations.record_calibration(
         db, ACTOR, "VIB-1", "2027-03-02", 5_000, 9_000, 1_000
     )
     assert result["drift_milli"] == 0 and result["result"] == "pass"
     assert smartplant_sensors.get_sensor(db, "VIB-1")["status"] == "active"
-    history = smartplant_sensors.list_calibrations(db, "VIB-1")
+    history = smartplant_calibrations.list_calibrations(db, "VIB-1")
     assert [row["result"] for row in history] == ["fail", "pass"]
 
 
@@ -116,12 +116,12 @@ def test_calibration_gain_applies_before_offset(db: Database) -> None:
 def test_calibration_due_report(db: Database) -> None:
     sensors(db)
     smartplant_sensors.add_sensor(db, ACTOR, "PH-1", "NORTH", "Effluent pH", "ph", 0, 14_000)
-    report = smartplant_sensors.calibration_due(db, "2027-06-01")
+    report = smartplant_calibrations.calibration_due(db, "2027-06-01")
     assert report["due_count"] == 3 and report["has_overdue"] is True
     due = report["due"]
     assert isinstance(due, list) and due[0]["days_overdue"] == 0
     assert report["unknown_count"] == 1
-    early = smartplant_sensors.calibration_due(db, "2027-05-01")
+    early = smartplant_calibrations.calibration_due(db, "2027-05-01")
     assert early["due_count"] == 0 and early["has_overdue"] is False
 
 

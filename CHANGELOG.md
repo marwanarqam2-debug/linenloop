@@ -4,6 +4,18 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.59.0]
+
+### Changed
+
+- Consolidation VII: smart-plant and market commons retrofitted onto
+  the AZ shared shapes (cents/count/bps checkers, record aliases,
+  child inserter, audit/stamp), status moves via `move_status`,
+  calibrations split from sensors, portfolio analysis split from
+  portfolio snapshots, and the condition-monitoring overview split
+  from model prediction. Behaviour preserved; no schema or export
+  change.
+
 ## [0.58.0]
 
 ### Added

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from linenloop import (
     smartplant_alerts,
     smartplant_maintenance,
+    smartplant_overview,
     smartplant_predict,
     smartplant_twin,
     smartplant_twin_flow,
@@ -25,7 +26,12 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-al, mn, pr = smartplant_alerts, smartplant_maintenance, smartplant_predict
+al, mn, pr, ov = (
+    smartplant_alerts,
+    smartplant_maintenance,
+    smartplant_predict,
+    smartplant_overview,
+)
 tw, tf, wo = smartplant_twin, smartplant_twin_flow, smartplant_workorders
 
 
@@ -266,7 +272,7 @@ def register_ops(group: SubParsers) -> None:
             ),
             "overview": (
                 "smart-plant digest (exit 1 if issues)",
-                call_handler(pr.overview, "as_of", negative_key="has_issues"),
+                call_handler(ov.overview, "as_of", negative_key="has_issues"),
                 c.spec("as-of!"),
             ),
         },

@@ -25,8 +25,8 @@ from linenloop.smartplant_common import (
     round_div,
     stamp,
 )
-from linenloop.smartplant_maintenance import get_model, list_models
-from linenloop.smartplant_sensors import calibration_due, get_sensor
+from linenloop.smartplant_maintenance import get_model
+from linenloop.smartplant_sensors import get_sensor
 
 _ASSESSMENT_SELECT = (
     "SELECT x.*, mo.code AS model_code, m.code AS machine_code"
@@ -244,68 +244,3 @@ def list_assessments(db: Database, model_code: str, limit: int = 500) -> list[Ro
         f"{_ASSESSMENT_SELECT} WHERE x.model_id = ? ORDER BY x.assessed_at, x.code LIMIT ?",
         (model["id"], limit),
     )
-
-
-def _count(db: Database, sql: str, params: tuple[object, ...] = ()) -> int:
-    row = db.query_one(sql, params)
-    return int(row["n"]) if row else 0
-
-
-def _grouped(db: Database, sql: str) -> dict[str, int]:
-    return {str(row["k"]): int(row["n"]) for row in db.query(sql)}
-
-
-def overview(db: Database, as_of: str) -> dict[str, object]:
-    """Condition-monitoring digest as of a stated moment.
-
-    ``has_issues`` (open critical alert, overdue work order or
-    calibration, due/overdue model) is the CLI's negative answer.
-    Models with no data count as ``unknown``, never assumed ok.
-    """
-    moment = parse_moment(as_of, "as of")
-    as_of_date = moment.date().isoformat()
-    sensors_by_status = _grouped(
-        db, "SELECT status AS k, COUNT(*) AS n FROM smartplant_sensors GROUP BY status"
-    )
-    alerts_by_severity = _grouped(
-        db,
-        "SELECT severity AS k, COUNT(*) AS n FROM smartplant_alerts"
-        " WHERE status IN ('open', 'acknowledged') GROUP BY severity",
-    )
-    due = calibration_due(db, as_of_date)
-    bands = {"ok": 0, "watch": 0, "due": 0, "overdue": 0, "unknown": 0}
-    for model in list_models(db, status="active", limit=10_000):
-        try:
-            band = str(remaining_life(db, str(model["code"]))["risk_band"])
-        except ValidationError:
-            band = "unknown"
-        bands[band] += 1
-    wo = "SELECT COUNT(*) AS n FROM smartplant_work_orders WHERE status IN ('open', 'in_progress')"
-    open_work_orders = _count(db, wo)
-    overdue_work_orders = _count(db, wo + " AND due_on <> '' AND due_on < ?", (as_of_date,))
-    return {
-        "as_of": moment_text(moment),
-        "sensors_by_status": sensors_by_status,
-        "sensor_count": sum(sensors_by_status.values()),
-        "readings": _count(db, "SELECT COUNT(*) AS n FROM smartplant_readings"),
-        "suspect_readings": _count(
-            db, "SELECT COUNT(*) AS n FROM smartplant_readings WHERE quality = 'suspect'"
-        ),
-        "calibration_due_count": due["due_count"],
-        "calibration_unknown_count": due["unknown_count"],
-        "open_alerts_by_severity": alerts_by_severity,
-        "models_by_risk_band": bands,
-        "open_work_orders": open_work_orders,
-        "overdue_work_orders": overdue_work_orders,
-        "latest_import": db.query_one(
-            "SELECT code, status, rows_imported, rows_failed, created_at"
-            " FROM smartplant_import_batches ORDER BY id DESC LIMIT 1"
-        ),
-        "has_issues": bool(
-            alerts_by_severity.get("critical", 0)
-            or overdue_work_orders
-            or due["due_count"]
-            or bands["due"]
-            or bands["overdue"]
-        ),
-    }

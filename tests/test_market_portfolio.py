@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
-from linenloop import market_overview, market_portfolio, market_scenarios
+from linenloop import market_overview, market_portfolio, market_portfolio_analysis, market_scenarios
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from market_seed import finalised_snapshot, market_world
@@ -98,7 +98,7 @@ def test_line_guards(db: Database) -> None:
 def test_analyse_bands_and_concentration(db: Database) -> None:
     market_world(db)
     finalised_snapshot(db)
-    analysis = market_portfolio.analyse_portfolio(db, "PF-1")
+    analysis = market_portfolio_analysis.analyse_portfolio(db, "PF-1")
     assert analysis["contracts"] == 3
     assert analysis["top_customer_code"] == "HTL-01"
     # 1,200,000 of 2,100,000 revenue is 5714 bps: concentrated.
@@ -115,7 +115,7 @@ def test_analyse_bands_and_concentration(db: Database) -> None:
 def test_renewal_candidates_sorted_by_margin(db: Database) -> None:
     market_world(db)
     finalised_snapshot(db)
-    candidates = market_portfolio.renewal_candidates(db, "PF-1")
+    candidates = market_portfolio_analysis.renewal_candidates(db, "PF-1")
     assert [row["contract_code"] for row in candidates] == ["C-3", "C-2"]
     assert [row["recommendation"] for row in candidates] == ["exit", "renegotiate"]
 

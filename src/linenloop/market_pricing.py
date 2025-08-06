@@ -83,7 +83,7 @@ def _matching_rule(
 
 def _utilisation(db: Database, contract: Row, on_date: str, supplied: int | None) -> int:
     if supplied is not None:
-        return require_utilisation(supplied)
+        return require_utilisation(supplied, "utilisation bps")
     if contract["plant_id"] is not None:
         signal = db.query_one(
             "SELECT utilisation_bps FROM market_demand_signals WHERE plant_id = ? AND on_date = ?",

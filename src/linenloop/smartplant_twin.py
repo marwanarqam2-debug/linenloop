@@ -22,7 +22,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.plants import get_plant
-from linenloop.records import check_transition, record_status_change
+from linenloop.records import move_status
 from linenloop.smartplant_common import (
     STAGES,
     audit,
@@ -134,11 +134,16 @@ def plant_nodes(db: Database, plant_code: str) -> list[Row]:
 
 @mutation
 def set_node_status(db: Database, actor: str, code: str, status: str) -> Row:
-    status = v.require_choice(status, _NODE_STATUSES, "status")
     row = get_node(db, code)
-    check_transition(str(row["status"]), status, _TRANSITIONS, "twin node", code)
-    record_status_change(
-        db, actor, "smartplant_twin_nodes", "smartplant_twin_node", code, row, status
+    move_status(
+        db,
+        actor,
+        "smartplant_twin_nodes",
+        "smartplant_twin_node",
+        "twin node",
+        row,
+        status,
+        _TRANSITIONS,
     )
     return get_node(db, code)
 

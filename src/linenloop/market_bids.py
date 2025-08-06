@@ -34,7 +34,7 @@ from linenloop.market_common import (
     resolve_contract,
     stamp,
 )
-from linenloop.records import check_transition, record_status_change
+from linenloop.records import move_status
 
 BID_STATUSES = ("submitted", "withdrawn", "allocated", "partial", "rejected", "settled")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -152,9 +152,16 @@ def list_bids(
 @mutation
 def withdraw_bid(db: Database, actor: str, code: str) -> Row:
     bid = get_bid(db, code)
-    check_transition(str(bid["status"]), "withdrawn", _TRANSITIONS, "auction bid", code)
-    record_status_change(
-        db, actor, "market_auction_bids", "market_auction_bid", code, bid, "withdrawn"
+    move_status(
+        db,
+        actor,
+        "market_auction_bids",
+        "market_auction_bid",
+        "auction bid",
+        bid,
+        "withdrawn",
+        _TRANSITIONS,
+        validate_choice=False,
     )
     return get_bid(db, code)
 

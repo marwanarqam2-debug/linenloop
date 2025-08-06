@@ -20,15 +20,16 @@ a minute; offsets are refused rather than silently converted.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
 from datetime import datetime, timedelta
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ceil_div, ratio_bps, round_div
-from linenloop.db import Database, Row, utc_now
 from linenloop.errors import ValidationError
-from linenloop.records import create_coded, fetch_by_code, insert_child, list_select
+from linenloop.records import audit_row as audit
+from linenloop.records import child_inserter, stamp
+from linenloop.records import create_coded as create_row
+from linenloop.records import fetch_coded_row as get_row
+from linenloop.records import list_select as list_rows
 
 __all__ = [
     "ALERT_STATUSES",
@@ -113,18 +114,11 @@ CHILD_TABLES = frozenset(
 
 MAX_CENTS = 10**15
 MAX_COUNT = 10_000_000
+require_cents = v.cents_checker(MAX_CENTS)
+require_count = v.count_checker(0, MAX_COUNT)
+insert_child_row = child_inserter(CHILD_TABLES)
 MAX_MILLI = 10**12
 _MOMENT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
-
-
-def require_cents(value: int, field: str, minimum: int | None = None) -> int:
-    """Integer USD cents; bools and floats are not money."""
-    return v.require_cents_amount(value, field, minimum=minimum, ledger_bound=MAX_CENTS)
-
-
-def require_count(value: int, field: str, minimum: int = 0) -> int:
-    """A whole-piece count, strictly an int, within a sane bound."""
-    return v.require_strict_int(value, field, minimum, MAX_COUNT, noun="whole number")
 
 
 def require_milli(value: int, field: str) -> int:
@@ -156,45 +150,3 @@ def add_seconds(moment: datetime, seconds: int) -> datetime:
 def calibrated(raw_milli: int, gain_bps: int, offset_milli: int) -> int:
     """Linear calibration: ``round(raw * gain_bps / 10000) + offset``, once."""
     return round_div(raw_milli * gain_bps, BPS_WHOLE) + offset_milli
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    """Insert one coded smart-plant row with duplicate check and audit."""
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def insert_child_row(db: Database, table: str, values: dict[str, object]) -> int:
-    return insert_child(db, table, values, CHILD_TABLES)
-
-
-def get_row(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_by_code(db, f"{select} WHERE x.code = ?", code, label, f"{label} code")
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    db.audit(actor, action, entity, row_id, dict(detail))
-
-
-def stamp() -> str:
-    return utc_now()
