@@ -205,7 +205,7 @@ def test_snapshot_round_trip_preserves_intl(db: Database) -> None:
     received_transfer(db)
     intl_reports.generate_report(db, ACTOR, "RPT-2027-02", *PERIOD, "ALL")
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == 53
+    assert snapshot["version"] == 54
     other = Database(":memory:")
     other.migrate()
     import_snapshot(other, ACTOR, snapshot)
