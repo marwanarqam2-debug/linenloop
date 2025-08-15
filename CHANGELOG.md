@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.60.0]
+
+### Added
+
+- Construction sites, crews and worker-coded garment issues with soil/contamination pricing, PPE-for-trades checks, tool and plant hire with off-hire inspections and damage/loss charges, subcontracted laundry batches with quality-checked settlement, welfare-unit servicing and site charges apportioned across trades; CLI leaves under `construction`, schema v59, export v54.
+
 ## [0.59.0]
 
 ### Changed
