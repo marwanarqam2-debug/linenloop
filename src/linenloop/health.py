@@ -16,6 +16,7 @@ from linenloop.health_access import access_checks
 from linenloop.health_analytics import analytics_health_checks
 from linenloop.health_careedu import careedu_checks
 from linenloop.health_common import check as _check
+from linenloop.health_construction import construction_checks
 from linenloop.health_core import core_checks
 from linenloop.health_customer import customer_checks
 from linenloop.health_dataplat import dataplat_checks
@@ -137,6 +138,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(retail_checks(db, table_set))
     checks.extend(smartplant_checks(db, table_set))
     checks.extend(market_checks(db, table_set))
+    checks.extend(construction_checks(db, table_set))
 
     # One UNION ALL instead of a query per table (500+ round trips).
     # Table names come from sqlite_master, never from user input, and
