@@ -387,5 +387,14 @@ CODED_TABLES = frozenset(
         "construction_welfare_units",
         "construction_welfare_services",
         "construction_site_charges",
+        "pharma_cleanroom_grades",
+        "pharma_programmes",
+        "pharma_gowning_qualifications",
+        "pharma_sterilisation_batches",
+        "pharma_test_results",
+        "pharma_capa_actions",
+        "pharma_oos_investigations",
+        "pharma_validation_protocols",
+        "pharma_deviations",
     }
 )

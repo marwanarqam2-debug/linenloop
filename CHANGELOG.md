@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.61.0]
+
+### Added
+
+- Cleanroom grades and GMP garment programmes, gowning qualification, sterilisation batches with second-person release, bioburden/endotoxin results with OOS investigation and CAPA, IQ/OQ/PQ validation protocols and deviations; CLI leaves under `pharma`, schema v60, export v55.
+
 ## [0.60.0]
 
 ### Added
