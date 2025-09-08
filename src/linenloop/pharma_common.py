@@ -102,38 +102,23 @@ def require_dose(value: int, field: str, minimum: int = 0) -> int:
     return v.require_strict_int(value, field, minimum, MAX_DOSE_DECI_KGY, noun="deci-kGy")
 
 
-def customer_row(db: Database, customer_code: str) -> Row:
-    return get_customer(db, customer_code)
+customer_row = get_customer
 
 
-def item_row(db: Database, item_code: str) -> Row:
-    return get_item(db, item_code)
+item_row = get_item
 
 
 def resolve_plant(db: Database, plant_code: str, *, active: bool = False) -> Row:
     return require_active_plant(db, plant_code) if active else get_plant(db, plant_code)
 
 
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
+fetch_coded = fetch_coded_row
 
 
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
+list_rows = list_select
 
 
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
+create_row = create_coded
 
 
 insert_child_row = child_inserter(CHILD_TABLES)
