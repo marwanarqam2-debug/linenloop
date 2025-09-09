@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import construction_garments, construction_sites
+from linenloop import construction_garments, construction_ppe, construction_sites
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.cli.construction_ops import register_ops
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
 call = c.call_handler
-si, ga = construction_sites, construction_garments
+si, ga, pp = construction_sites, construction_garments, construction_ppe
 
 
 def _site_add(db: Database, a: Args) -> Result:
@@ -43,7 +43,7 @@ def _site_add(db: Database, a: Args) -> Result:
 
 
 def _compliance(db: Database, a: Args) -> Result:
-    result = ga.ppe_compliance(db, a.as_of, a.site or None)
+    result = pp.ppe_compliance(db, a.as_of, a.site or None)
     return result, 1 if result["noncompliant_count"] else 0
 
 
@@ -154,7 +154,7 @@ def register(groups: SubParsers) -> None:
             "ppe-check": (
                 "record a PPE-for-trades compliance check",
                 call(
-                    ga.record_ppe_check,
+                    pp.record_ppe_check,
                     "code",
                     "worker",
                     "ppe_kind",

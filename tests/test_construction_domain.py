@@ -18,6 +18,7 @@ from linenloop import (
     construction_garments,
     construction_hire,
     construction_offhire,
+    construction_ppe,
     construction_reports,
     construction_sites,
     construction_sub_settle,
@@ -92,22 +93,22 @@ def test_garment_issue_exchange_and_partial_return(db: Database) -> None:
 
 def test_ppe_compliance_latest_check_wins(db: Database) -> None:
     construction_world(db)
-    report = construction_garments.ppe_compliance(db, "2027-02-01")
+    report = construction_ppe.ppe_compliance(db, "2027-02-01")
     assert report["workers"] == 3
     assert report["noncompliant_count"] == 3  # never checked is not compliant
-    construction_garments.record_ppe_check(
+    construction_ppe.record_ppe_check(
         db, ACTOR, "PPE-1", "W-001", "respirator", "2027-01-15", "2027-07-15", "pass"
     )
-    construction_garments.record_ppe_check(
+    construction_ppe.record_ppe_check(
         db, ACTOR, "PPE-2", "W-002", "helmet", "2027-01-15", "2027-07-15", "pass"
     )
-    construction_garments.record_ppe_check(
+    construction_ppe.record_ppe_check(
         db, ACTOR, "PPE-3", "W-002", "helmet", "2027-01-20", "2027-07-20", "fail"
     )
-    construction_garments.record_ppe_check(
+    construction_ppe.record_ppe_check(
         db, ACTOR, "PPE-4", "W-003", "hi_vis", "2026-06-01", "2026-12-01", "pass"
     )
-    report = construction_garments.ppe_compliance(db, "2027-02-01", "SITE-1")
+    report = construction_ppe.ppe_compliance(db, "2027-02-01", "SITE-1")
     assert report["compliant"] == 1
     reasons = {row["worker_code"]: row["reason"] for row in report["noncompliant"]}
     assert reasons == {"W-002": "failed", "W-003": "expired"}
