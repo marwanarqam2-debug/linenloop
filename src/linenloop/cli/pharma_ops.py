@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import (
     pharma_batches,
+    pharma_oos,
     pharma_quality,
     pharma_release,
     pharma_reports,
@@ -105,7 +106,7 @@ def register_ops(group: SubParsers) -> None:
             "oos-open": (
                 "open an out-of-spec investigation on a failing result",
                 call(
-                    te.open_oos,
+                    pharma_oos.open_oos,
                     "code",
                     "test",
                     "on",
@@ -117,7 +118,7 @@ def register_ops(group: SubParsers) -> None:
             "oos-close": (
                 "close an investigation (second person; lab error invalidates)",
                 call(
-                    te.close_oos,
+                    pharma_oos.close_oos,
                     "code",
                     "on",
                     "outcome",

@@ -7,6 +7,7 @@ import pytest
 from conftest import ACTOR
 from linenloop import (
     pharma_batches,
+    pharma_oos,
     pharma_programmes,
     pharma_quality,
     pharma_release,
@@ -107,12 +108,12 @@ def test_failing_result_oos_and_invalidation_path(db: Database) -> None:
     pharma_batches.submit_batch(db, SUBMITTER, "BAT-1", "2027-02-04")
     with pytest.raises(ConflictError, match="failing result"):
         pharma_release.release_batch(db, RELEASER, "BAT-1", "2027-02-05")
-    pharma_tests.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
+    pharma_oos.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
     with pytest.raises(ConflictError, match="open out-of-spec"):
         pharma_release.release_batch(db, RELEASER, "BAT-1", "2027-02-05")
     # The opener cannot close their own investigation.
     with pytest.raises(ConflictError, match="segregation of duties"):
-        pharma_tests.close_oos(
+        pharma_oos.close_oos(
             db,
             ACTOR,
             "OOS-1",
@@ -123,7 +124,7 @@ def test_failing_result_oos_and_invalidation_path(db: Database) -> None:
         )
     # Invalidation needs a laboratory error, not a process cause.
     with pytest.raises(ConflictError, match="laboratory error"):
-        pharma_tests.close_oos(
+        pharma_oos.close_oos(
             db,
             QA,
             "OOS-1",
@@ -132,7 +133,7 @@ def test_failing_result_oos_and_invalidation_path(db: Database) -> None:
             "process",
             "Process drift",
         )
-    pharma_tests.close_oos(
+    pharma_oos.close_oos(
         db,
         QA,
         "OOS-1",
@@ -192,8 +193,8 @@ def test_confirmed_oos_keeps_batch_blocked(db: Database) -> None:
     assert passing["outcome"] == "pass"
     assert passing["alert"] == 1
     pharma_batches.submit_batch(db, SUBMITTER, "BAT-1", "2027-02-04")
-    pharma_tests.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
-    pharma_tests.close_oos(
+    pharma_oos.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
+    pharma_oos.close_oos(
         db,
         QA,
         "OOS-1",

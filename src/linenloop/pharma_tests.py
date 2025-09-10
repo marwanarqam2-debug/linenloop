@@ -20,37 +20,19 @@ from linenloop.errors import ConflictError
 from linenloop.pharma_batches import get_batch
 from linenloop.pharma_common import (
     TEST_KINDS,
-    audit_row,
     bps_share,
     create_row,
     fetch_coded,
     list_rows,
-    move_row_status,
     require_bps,
     require_count,
-    require_second_person,
     stamp,
 )
 
 TEST_STATUSES = ("recorded", "invalidated")
-ROOT_CAUSES = ("lab_error", "process", "equipment", "material", "environment", "unknown")
-OOS_STATUSES = ("open", "investigating", "closed_confirmed", "closed_invalidated")
-_OOS_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("investigating", "closed_confirmed", "closed_invalidated"),
-    "investigating": ("closed_confirmed", "closed_invalidated"),
-    "closed_confirmed": (),
-    "closed_invalidated": (),
-}
 _SELECT = (
     "SELECT x.*, b.code AS batch_code FROM pharma_test_results x"
     " JOIN pharma_sterilisation_batches b ON b.id = x.batch_id"
-)
-_OOS_SELECT = (
-    "SELECT x.*, t.code AS test_code, b.code AS batch_code,"
-    " c.code AS capa_code FROM pharma_oos_investigations x"
-    " JOIN pharma_test_results t ON t.id = x.test_result_id"
-    " JOIN pharma_sterilisation_batches b ON b.id = x.batch_id"
-    " LEFT JOIN pharma_capa_actions c ON c.id = x.capa_id"
 )
 
 
@@ -150,137 +132,3 @@ def list_tests(
         ("x.outcome", cleaned_outcome),
         ("x.status", cleaned),
     )
-
-
-@mutation
-def open_oos(
-    db: Database,
-    actor: str,
-    code: str,
-    test_code: str,
-    opened_on: str,
-    root_cause: str = "unknown",
-) -> Row:
-    code = v.require_code(code, "investigation code")
-    day = v.parse_date(opened_on, "opened on")
-    cause = v.require_choice(root_cause, ROOT_CAUSES, "root cause")
-    test = get_test(db, test_code)
-    if str(test["outcome"]) != "fail" or str(test["status"]) != "recorded":
-        raise ConflictError(
-            f"test {test_code} is a {test['status']} {test['outcome']};"
-            " only a recorded failure opens an investigation"
-        )
-    live = db.query_one(
-        "SELECT code FROM pharma_oos_investigations WHERE test_result_id = ?"
-        " AND status IN ('open', 'investigating')",
-        (test["id"],),
-    )
-    if live:
-        raise ConflictError(f"test {test_code} already has open investigation {live['code']}")
-    create_row(
-        db,
-        actor,
-        "pharma_oos_investigations",
-        "pharma_oos",
-        "investigation",
-        {
-            "code": code,
-            "test_result_id": int(test["id"]),
-            "batch_id": int(test["batch_id"]),
-            "opened_on": day.isoformat(),
-            "opened_by": actor,
-            "root_cause": cause,
-            "created_by": actor,
-            "created_at": stamp(),
-        },
-        {"code": code, "test_code": test_code, "batch_code": test["batch_code"]},
-    )
-    return get_oos(db, code)
-
-
-def get_oos(db: Database, code: str) -> Row:
-    return fetch_coded(db, _OOS_SELECT, code, "investigation")
-
-
-def list_oos(
-    db: Database,
-    status: str | None = None,
-    batch_code: str | None = None,
-    limit: int = 500,
-) -> list[Row]:
-    cleaned = v.check_listing(limit, status, OOS_STATUSES)
-    return list_rows(
-        db,
-        _OOS_SELECT,
-        "x.opened_on, x.code",
-        limit,
-        ("x.status", cleaned),
-        ("b.code", batch_code or None),
-    )
-
-
-@mutation
-def close_oos(
-    db: Database,
-    actor: str,
-    code: str,
-    closed_on: str,
-    outcome_status: str,
-    root_cause: str,
-    disposition: str,
-    capa_code: str = "",
-) -> Row:
-    """Close by a second person; invalidation is the only way past a fail."""
-    investigation = get_oos(db, code)
-    day = v.parse_date(closed_on, "closed on")
-    if day.isoformat() < str(investigation["opened_on"]):
-        raise ConflictError("closed on is before opened on")
-    cause = v.require_choice(root_cause, ROOT_CAUSES, "root cause")
-    disposition = v.require_text(disposition, "disposition", 500)
-    require_second_person(actor, str(investigation["opened_by"]), "investigation closure")
-    target = v.require_choice(
-        outcome_status, ("closed_confirmed", "closed_invalidated"), "closure outcome"
-    )
-    if target == "closed_invalidated" and cause != "lab_error":
-        raise ConflictError(
-            "a result is invalidated only for a laboratory error;"
-            f" root cause {cause} confirms the failure instead"
-        )
-    capa_id: int | None = None
-    if capa_code:
-        from linenloop.pharma_quality import get_capa
-
-        capa_id = int(get_capa(db, capa_code)["id"])
-    move_row_status(
-        db,
-        actor,
-        "pharma_oos_investigations",
-        "pharma_oos",
-        "investigation",
-        investigation,
-        target,
-        _OOS_TRANSITIONS,
-        extra={
-            "closed_on": day.isoformat(),
-            "closed_by": actor,
-            "root_cause": cause,
-            "disposition": disposition,
-            "capa_id": capa_id,
-        },
-    )
-    if target == "closed_invalidated":
-        db.execute(
-            "UPDATE pharma_test_results SET status = 'invalidated',"
-            " invalidated_by = ?, invalidated_on = ?, invalidate_reason = ?"
-            " WHERE id = ?",
-            (actor, day.isoformat(), disposition, investigation["test_result_id"]),
-        )
-        audit_row(
-            db,
-            actor,
-            "pharma_test_result.invalidate",
-            "pharma_test_result",
-            int(investigation["test_result_id"]),
-            {"code": investigation["test_code"], "investigation": code, "reason": disposition},
-        )
-    return get_oos(db, code)
