@@ -4,6 +4,16 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.62.0]
+
+### Changed
+
+- Consolidation VIII: construction and pharma commons reduced to
+  aliases onto the shared record shapes, PPE checks split from
+  garment issues, out-of-spec investigations split from test
+  results, and dosimeter dose evidence split from sterilisation
+  batches. Behaviour preserved; no schema or export change.
+
 ## [0.61.0]
 
 ### Added
