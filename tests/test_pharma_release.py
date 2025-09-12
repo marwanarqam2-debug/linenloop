@@ -7,6 +7,7 @@ import pytest
 from conftest import ACTOR
 from linenloop import (
     pharma_batches,
+    pharma_dose,
     pharma_oos,
     pharma_programmes,
     pharma_quality,
@@ -216,15 +217,15 @@ def test_dose_window_and_dosimeter_count_gates(db: Database) -> None:
     pharma_world(db)
     pharma_batches.plan_batch(db, ACTOR, "BAT-9", "PRG-B", "e_beam", 10, 250, 400, "2027-02-01")
     pharma_batches.process_batch(db, PROCESSOR, "BAT-9", "2027-02-02")
-    pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 260)
+    pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 260)
     with pytest.raises(ConflictError, match="dosimeter reading"):
         pharma_batches.submit_batch(db, SUBMITTER, "BAT-9", "2027-02-03")
-    pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-2", "middle", 240)
-    pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-3", "back", 300)
+    pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-2", "middle", 240)
+    pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-3", "back", 300)
     with pytest.raises(ConflictError, match="outside its window"):
         pharma_batches.submit_batch(db, SUBMITTER, "BAT-9", "2027-02-03")
     with pytest.raises(ConflictError, match="already has a reading"):
-        pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 270)
+        pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 270)
     with pytest.raises(ValidationError, match="dose window"):
         pharma_batches.plan_batch(db, ACTOR, "BAT-10", "PRG-B", "gamma", 10, 400, 250, "2027-02-01")
 

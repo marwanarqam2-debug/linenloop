@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from linenloop import (
     pharma_batches,
+    pharma_dose,
     pharma_oos,
     pharma_quality,
     pharma_release,
@@ -49,7 +50,7 @@ def register_ops(group: SubParsers) -> None:
             "dose-record": (
                 "record one dosimeter reading in deci-kGy",
                 call(
-                    ba.record_dose,
+                    pharma_dose.record_dose,
                     "batch",
                     "dosimeter",
                     "position",
