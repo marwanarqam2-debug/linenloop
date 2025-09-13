@@ -10,6 +10,7 @@ from __future__ import annotations
 from conftest import ACTOR, make_customer, make_item, make_plant
 from linenloop import (
     pharma_batches,
+    pharma_dose,
     pharma_gowning,
     pharma_grades,
     pharma_programmes,
@@ -76,7 +77,7 @@ def processed_batch(db: Database, code: str = "BAT-1", quantity: int = 100) -> N
     pharma_batches.plan_batch(db, ACTOR, code, "PRG-B", "gamma", quantity, 250, 400, "2027-02-01")
     pharma_batches.process_batch(db, PROCESSOR, code, "2027-02-02")
     for index, dose in enumerate((260, 300, 340), start=1):
-        pharma_batches.record_dose(db, PROCESSOR, code, f"DOS-{index}", f"position-{index}", dose)
+        pharma_dose.record_dose(db, PROCESSOR, code, f"DOS-{index}", f"position-{index}", dose)
 
 
 def passing_tests(db: Database, code: str = "BAT-1", prefix: str = "T") -> None:

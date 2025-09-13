@@ -7,6 +7,8 @@ import pytest
 from conftest import ACTOR
 from linenloop import (
     pharma_batches,
+    pharma_dose,
+    pharma_oos,
     pharma_programmes,
     pharma_quality,
     pharma_release,
@@ -107,12 +109,12 @@ def test_failing_result_oos_and_invalidation_path(db: Database) -> None:
     pharma_batches.submit_batch(db, SUBMITTER, "BAT-1", "2027-02-04")
     with pytest.raises(ConflictError, match="failing result"):
         pharma_release.release_batch(db, RELEASER, "BAT-1", "2027-02-05")
-    pharma_tests.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
+    pharma_oos.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
     with pytest.raises(ConflictError, match="open out-of-spec"):
         pharma_release.release_batch(db, RELEASER, "BAT-1", "2027-02-05")
     # The opener cannot close their own investigation.
     with pytest.raises(ConflictError, match="segregation of duties"):
-        pharma_tests.close_oos(
+        pharma_oos.close_oos(
             db,
             ACTOR,
             "OOS-1",
@@ -123,7 +125,7 @@ def test_failing_result_oos_and_invalidation_path(db: Database) -> None:
         )
     # Invalidation needs a laboratory error, not a process cause.
     with pytest.raises(ConflictError, match="laboratory error"):
-        pharma_tests.close_oos(
+        pharma_oos.close_oos(
             db,
             QA,
             "OOS-1",
@@ -132,7 +134,7 @@ def test_failing_result_oos_and_invalidation_path(db: Database) -> None:
             "process",
             "Process drift",
         )
-    pharma_tests.close_oos(
+    pharma_oos.close_oos(
         db,
         QA,
         "OOS-1",
@@ -192,8 +194,8 @@ def test_confirmed_oos_keeps_batch_blocked(db: Database) -> None:
     assert passing["outcome"] == "pass"
     assert passing["alert"] == 1
     pharma_batches.submit_batch(db, SUBMITTER, "BAT-1", "2027-02-04")
-    pharma_tests.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
-    pharma_tests.close_oos(
+    pharma_oos.open_oos(db, ACTOR, "OOS-1", "T-BIO", "2027-02-04")
+    pharma_oos.close_oos(
         db,
         QA,
         "OOS-1",
@@ -215,15 +217,15 @@ def test_dose_window_and_dosimeter_count_gates(db: Database) -> None:
     pharma_world(db)
     pharma_batches.plan_batch(db, ACTOR, "BAT-9", "PRG-B", "e_beam", 10, 250, 400, "2027-02-01")
     pharma_batches.process_batch(db, PROCESSOR, "BAT-9", "2027-02-02")
-    pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 260)
+    pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 260)
     with pytest.raises(ConflictError, match="dosimeter reading"):
         pharma_batches.submit_batch(db, SUBMITTER, "BAT-9", "2027-02-03")
-    pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-2", "middle", 240)
-    pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-3", "back", 300)
+    pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-2", "middle", 240)
+    pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-3", "back", 300)
     with pytest.raises(ConflictError, match="outside its window"):
         pharma_batches.submit_batch(db, SUBMITTER, "BAT-9", "2027-02-03")
     with pytest.raises(ConflictError, match="already has a reading"):
-        pharma_batches.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 270)
+        pharma_dose.record_dose(db, PROCESSOR, "BAT-9", "DOS-1", "front", 270)
     with pytest.raises(ValidationError, match="dose window"):
         pharma_batches.plan_batch(db, ACTOR, "BAT-10", "PRG-B", "gamma", 10, 400, 250, "2027-02-01")
 
