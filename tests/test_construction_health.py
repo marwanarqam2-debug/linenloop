@@ -15,6 +15,7 @@ from construction_seed import (
 from linenloop import (
     construction_garments,
     construction_offhire,
+    construction_ppe,
     construction_reports,
     construction_sub_settle,
     construction_subs,
@@ -52,7 +53,7 @@ def _full_world(db: Database) -> None:
         db, ACTOR, "ISS-1", "W-001", "OVR-1", 5, "2027-02-01", soil_class="heavy"
     )
     construction_garments.return_garments(db, ACTOR, "ISS-1", "2027-02-08", 4, lost_quantity=1)
-    construction_garments.record_ppe_check(
+    construction_ppe.record_ppe_check(
         db, ACTOR, "PPE-1", "W-001", "respirator", "2027-01-15", "2027-07-15", "pass"
     )
     construction_offhire.inspect_hire(
