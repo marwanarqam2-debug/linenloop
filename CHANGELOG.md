@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.63.0]
+
+### Added
+
+- Electric vehicle and depot charger registry in exact watt-hours, time-of-use tariffs, metered charging sessions, charge planning against departure and peak caps, battery state-of-health, route carbon optimisation in exact grams and driver wellbeing checks; 39 CLI leaves under `efleet`, schema v61, export v56.
+
 ## [0.62.0]
 
 ### Changed

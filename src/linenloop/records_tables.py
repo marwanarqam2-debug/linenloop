@@ -396,5 +396,13 @@ CODED_TABLES = frozenset(
         "pharma_oos_investigations",
         "pharma_validation_protocols",
         "pharma_deviations",
+        "efleet_evs",
+        "efleet_chargers",
+        "efleet_tariffs",
+        "efleet_sessions",
+        "efleet_charge_plans",
+        "efleet_battery_checks",
+        "efleet_route_plans",
+        "efleet_assignments",
     }
 )

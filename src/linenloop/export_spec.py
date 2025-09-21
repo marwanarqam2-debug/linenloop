@@ -16,6 +16,7 @@ from linenloop import (
     export_spec_customer,
     export_spec_dataplat,
     export_spec_defence,
+    export_spec_efleet,
     export_spec_energy,
     export_spec_esg,
     export_spec_events,
@@ -240,10 +241,11 @@ TABLES.update(export_spec_smartplant.TABLES)
 TABLES.update(export_spec_market.TABLES)
 TABLES.update(export_spec_construction.TABLES)
 TABLES.update(export_spec_pharma.TABLES)
+TABLES.update(export_spec_efleet.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 55
+EXPORT_VERSION = 56
