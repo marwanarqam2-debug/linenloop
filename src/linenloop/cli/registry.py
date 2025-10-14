@@ -253,6 +253,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "electric fleet: ev registry, charging, battery health, route carbon",
     ),
+    "capital": (
+        "capital",
+        "register",
+        "credit insurance, factoring, covenants and investor reporting",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
