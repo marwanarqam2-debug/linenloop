@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.64.0]
+
+### Added
+
+- Credit insurance policies with per-customer insured limits and claims, factoring batch preparation, facilities with covenant tracking and second-person waivers, investor reporting packs; CLI leaves under `capital`, schema v62, export v57.
+
 ## [0.63.0]
 
 ### Added
