@@ -404,5 +404,14 @@ CODED_TABLES = frozenset(
         "efleet_battery_checks",
         "efleet_route_plans",
         "efleet_assignments",
+        "capital_policies",
+        "capital_insured_limits",
+        "capital_claims",
+        "capital_factor_batches",
+        "capital_facilities",
+        "capital_covenants",
+        "capital_covenant_tests",
+        "capital_waivers",
+        "capital_packs",
     }
 )
