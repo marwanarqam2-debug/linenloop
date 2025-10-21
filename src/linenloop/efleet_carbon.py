@@ -20,12 +20,8 @@ from linenloop import validation as v
 from linenloop.arithmetic import round_fraction
 from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
-    audit,
     carbon_grams,
-    create_row,
     energy_cost_cents,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
     require_metres,
@@ -35,7 +31,7 @@ from linenloop.efleet_common import (
 from linenloop.efleet_registry import require_active_ev
 from linenloop.efleet_tariffs import get_tariff
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 
 PLAN_STATUSES = ("draft", "selected", "rejected")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -87,7 +83,7 @@ def add_route_plan(
         if existing:
             raise ConflictError(f"plan group {group} already has baseline {existing['code']}")
     energy = route_energy_wh(distance, int(ev["consumption_wh_per_km"]))
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_route_plans",
@@ -117,7 +113,7 @@ def add_route_plan(
 
 
 def get_route_plan(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "route plan")
+    return fetch_coded_row(db, _SELECT, code, "route plan")
 
 
 def list_route_plans(
@@ -127,7 +123,7 @@ def list_route_plans(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PLAN_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.plan_group, x.carbon_g, x.code",
@@ -164,7 +160,7 @@ def select_route_plan(db: Database, actor: str, code: str) -> Row:
             "UPDATE efleet_route_plans SET status = 'rejected' WHERE id = ?",
             (int(other["id"]),),
         )
-        audit(
+        audit_row(
             db,
             actor,
             "efleet_route_plan.status",

@@ -18,9 +18,6 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
     CONNECTORS,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_count,
     require_metres,
     require_power_w,
@@ -30,7 +27,13 @@ from linenloop.efleet_common import (
     stamp,
 )
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import move_status, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 EV_STATUSES = ("draft", "active", "maintenance", "retired")
 CHARGER_STATUSES = ("draft", "active", "maintenance", "retired")
@@ -72,7 +75,7 @@ def add_ev(
     )
     if live:
         raise ConflictError(f"vehicle {vehicle['code']} already has live ev record {live['code']}")
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_evs",
@@ -102,7 +105,7 @@ def add_ev(
 
 
 def get_ev(db: Database, code: str) -> Row:
-    return fetch_coded(db, _EV_SELECT, code, "ev")
+    return fetch_coded_row(db, _EV_SELECT, code, "ev")
 
 
 def list_evs(
@@ -112,7 +115,7 @@ def list_evs(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, EV_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _EV_SELECT,
         "x.code",
@@ -158,7 +161,7 @@ def add_charger(
     plant = resolve_plant_code(db, plant_code)
     power = require_power_w(max_power_w, "max power w", 1)
     cap = require_power_w(peak_cap_w, "peak cap w")
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_chargers",
@@ -181,7 +184,7 @@ def add_charger(
 
 
 def get_charger(db: Database, code: str) -> Row:
-    return fetch_coded(db, _CHARGER_SELECT, code, "charger")
+    return fetch_coded_row(db, _CHARGER_SELECT, code, "charger")
 
 
 def list_chargers(
@@ -191,7 +194,7 @@ def list_chargers(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CHARGER_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _CHARGER_SELECT,
         "x.code",

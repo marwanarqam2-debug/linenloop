@@ -18,10 +18,7 @@ from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
     carbon_grams,
     charge_minutes,
-    create_row,
     energy_cost_cents,
-    fetch_coded,
-    list_rows,
     minutes_between,
     moment,
     moment_out,
@@ -37,7 +34,7 @@ from linenloop.efleet_registry import (
 )
 from linenloop.efleet_tariffs import get_tariff, tariff_at, tariff_window
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 SESSION_STATUSES = ("completed", "void")
 _SESSION_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -114,7 +111,7 @@ def record_session(
     if end_soc < start_soc:
         raise ValidationError("end soc bps must not be below start soc bps")
     tariff = _resolve_tariff(db, tariff_code, started)
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_sessions",
@@ -147,7 +144,7 @@ def record_session(
 
 
 def get_session(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SESSION_SELECT, code, "session")
+    return fetch_coded_row(db, _SESSION_SELECT, code, "session")
 
 
 def list_sessions(
@@ -158,7 +155,7 @@ def list_sessions(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SESSION_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SESSION_SELECT,
         "x.started_at, x.code",

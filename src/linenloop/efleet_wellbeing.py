@@ -18,9 +18,6 @@ from itertools import pairwise
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     minutes_between,
     moment,
     moment_out,
@@ -31,7 +28,7 @@ from linenloop.efleet_common import (
 )
 from linenloop.efleet_registry import get_ev
 from linenloop.errors import ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 ASSIGNMENT_STATUSES = ("recorded", "void")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {"recorded": ("void",), "void": ()}
@@ -87,7 +84,7 @@ def record_assignment(
         get_ev(db, ev_code)
     night = night_minutes(start, end)
     violations = shift_violations(shift, breaks, driving, night)
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_assignments",
@@ -115,7 +112,7 @@ def record_assignment(
 
 
 def get_assignment(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "assignment")
+    return fetch_coded_row(db, _SELECT, code, "assignment")
 
 
 def list_assignments(
@@ -125,7 +122,7 @@ def list_assignments(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, ASSIGNMENT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.shift_start, x.code",
