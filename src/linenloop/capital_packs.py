@@ -22,19 +22,23 @@ from datetime import date
 from linenloop import validation as v
 from linenloop.capital_common import (
     allocate_exact,
-    audit,
-    create_row,
     customer_code,
-    fetch_coded,
     insert_child_row,
     invoice_code,
-    list_rows,
     require_cents,
     stamp,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError
-from linenloop.records import list_child_rows, move_status, sum_query
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+    sum_query,
+)
 
 PACK_STATUSES = ("draft", "finalised")
 LINE_KINDS = ("revenue", "receivable")
@@ -63,7 +67,7 @@ def create_pack(
     code = v.require_code(code, "investor pack code")
     start, end = v.parse_period(period_start, period_end)
     asof = v.parse_date(as_of, "as of date")
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_packs",
@@ -83,7 +87,7 @@ def create_pack(
 
 
 def _pack_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "investor pack")
+    return fetch_coded_row(db, _SELECT, code, "investor pack")
 
 
 def get_pack(db: Database, code: str) -> Row:
@@ -99,7 +103,7 @@ def get_pack(db: Database, code: str) -> Row:
 
 def list_packs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, PACK_STATUSES)
-    return list_rows(db, _SELECT, "x.period_end, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.period_end, x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -142,7 +146,7 @@ def add_pack_line(
             "due_on": due,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "capital_pack.line_add",

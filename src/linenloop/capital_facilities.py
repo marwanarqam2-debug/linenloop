@@ -14,10 +14,6 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.capital_common import (
-    audit,
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_bps,
     require_cents,
@@ -26,7 +22,7 @@ from linenloop.capital_common import (
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 
 FACILITY_KINDS = ("revolving", "term", "overdraft")
 FACILITY_STATUSES = ("draft", "active", "cancelled")
@@ -80,7 +76,7 @@ def add_facility(
     code = v.require_code(code, "facility code")
     kind = v.require_choice(facility_kind, FACILITY_KINDS, "facility kind")
     start, matures = v.parse_period(starts_on, matures_on)
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_facilities",
@@ -103,12 +99,12 @@ def add_facility(
 
 
 def get_facility(db: Database, code: str) -> Row:
-    return _decorate(fetch_coded(db, _FACILITY_SELECT, code, "facility"))
+    return _decorate(fetch_coded_row(db, _FACILITY_SELECT, code, "facility"))
 
 
 def list_facilities(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, FACILITY_STATUSES)
-    rows = list_rows(db, _FACILITY_SELECT, "x.code", limit, ("x.status", cleaned))
+    rows = list_select(db, _FACILITY_SELECT, "x.code", limit, ("x.status", cleaned))
     return [_decorate(row) for row in rows]
 
 
@@ -158,7 +154,7 @@ def move_facility(
     db.execute(
         "UPDATE capital_facilities SET drawn_cents = ? WHERE id = ?", (drawn, facility["id"])
     )
-    audit(
+    audit_row(
         db,
         actor,
         f"capital_facility.{move}",
@@ -189,7 +185,7 @@ def add_covenant(
     facility = get_facility(db, facility_code)
     if facility["status"] == "cancelled":
         raise StateError(f"facility {facility_code} is cancelled; covenants need a live facility")
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_covenants",
@@ -210,9 +206,9 @@ def add_covenant(
 
 
 def get_covenant(db: Database, code: str) -> Row:
-    return fetch_coded(db, _COVENANT_SELECT, code, "covenant")
+    return fetch_coded_row(db, _COVENANT_SELECT, code, "covenant")
 
 
 def list_covenants(db: Database, facility_code: str | None = None, limit: int = 500) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
-    return list_rows(db, _COVENANT_SELECT, "x.code", limit, ("f.code", facility_code or None))
+    return list_select(db, _COVENANT_SELECT, "x.code", limit, ("f.code", facility_code or None))
