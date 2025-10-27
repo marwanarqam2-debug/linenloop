@@ -24,13 +24,6 @@ from linenloop.tenders_common import (
     require_role,
 )
 
-SUBJECT_KINDS = ("tender", "contract", "rate_card", "quote")
-QUOTE_STATUSES = ("pending", "awaiting_second", "approved", "rejected")
-_SELECT = (
-    "SELECT q.*, cu.code AS customer_code FROM quote_approvals q"
-    " LEFT JOIN customers cu ON cu.id = q.customer_id WHERE q.code = ?"
-)
-
 
 @mutation
 def add_margin_band(
