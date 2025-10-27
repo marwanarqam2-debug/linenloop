@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from linenloop import margin_guardrails as guard
+from linenloop import margin_quotes as quotes
 from linenloop import price_experiment_results as pxr
 from linenloop import price_experiments as px
 from linenloop.cli import common as c
@@ -257,7 +258,7 @@ def _register_margin(groups: SubParsers) -> None:
             "evaluate a quote against the guardrails (exit 1 if exception)",
             lambda db, a: (
                 (
-                    row := guard.evaluate_quote(
+                    row := quotes.evaluate_quote(
                         db,
                         _money(a.revenue, "revenue"),
                         _money(a.cost, "cost"),
@@ -279,7 +280,7 @@ def _register_margin(groups: SubParsers) -> None:
             "request quote approval",
             lambda db, a: (
                 (
-                    row := guard.request_quote_approval(
+                    row := quotes.request_quote_approval(
                         db,
                         c.actor_from(a),
                         a.code,
@@ -308,32 +309,32 @@ def _register_margin(groups: SubParsers) -> None:
         (
             "quote-show",
             "show one quote approval",
-            lambda db, a: (guard.get_quote_approval(db, a.code), 0),
+            lambda db, a: (quotes.get_quote_approval(db, a.code), 0),
             ("code",),
         ),
         (
             "quotes",
             "list quote approvals",
-            lambda db, a: (guard.list_quote_approvals(db, a.status, a.limit), 0),
+            lambda db, a: (quotes.list_quote_approvals(db, a.status, a.limit), 0),
             ("--status", c.LIMIT_ARG),
         ),
         (
             "quote-approve",
             "approve a quote (exceptions need a second approver)",
-            lambda db, a: (guard.approve_quote(db, c.actor_from(a), a.code, a.role, a.note), 0),
+            lambda db, a: (quotes.approve_quote(db, c.actor_from(a), a.code, a.role, a.note), 0),
             ("code", req("--role"), dft("--note", "")),
         ),
         (
             "quote-reject",
             "reject a quote",
-            lambda db, a: (guard.reject_quote(db, c.actor_from(a), a.code, a.note), 0),
+            lambda db, a: (quotes.reject_quote(db, c.actor_from(a), a.code, a.note), 0),
             ("code", dft("--note", "")),
         ),
         (
             "queue",
             "approval queue (exit 1 when exceptions wait)",
             lambda db, a: (
-                (rows := guard.approval_queue(db)),
+                (rows := quotes.approval_queue(db)),
                 1 if any(r["exception_required"] for r in rows) else 0,
             ),
             (),
@@ -341,19 +342,19 @@ def _register_margin(groups: SubParsers) -> None:
         (
             "stale",
             "pending quotes older than N days (exit 1 when any)",
-            lambda db, a: c.negative(guard.stale_quotes(db, a.older_than_days)),
+            lambda db, a: c.negative(quotes.stale_quotes(db, a.older_than_days)),
             (int_arg("--older-than-days", 14),),
         ),
         (
             "band-gaps",
             "margin ranges no active band covers (exit 1 when any)",
-            lambda db, a: c.negative(guard.band_coverage_gaps(db)),
+            lambda db, a: c.negative(quotes.band_coverage_gaps(db)),
             (),
         ),
         (
             "summary",
             "guardrail coverage and quote outcomes",
-            lambda db, a: (guard.guardrail_summary(db), 0),
+            lambda db, a: (quotes.guardrail_summary(db), 0),
             (),
         ),
     )
