@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_plant
+from linenloop import heat_math
 from linenloop import heat_recovery as hr
 from linenloop import water_economics as we
 from linenloop import water_reuse as wr
@@ -14,13 +15,13 @@ from linenloop.errors import ConflictError, ValidationError
 
 def test_heat_milli_kwh_exact() -> None:
     # 10,000 L across 30.0 C: 10000*300*4186/36000 = 348,833.3 milli-kWh.
-    assert hr.heat_milli_kwh(10000, 300) == 348833
-    assert hr.heat_milli_kwh(1000, 10) == 1163  # 1 m3 by 1 C ~ 1.163 kWh
-    assert hr.heat_milli_kwh(0, 300) == 0
+    assert heat_math.heat_milli_kwh(10000, 300) == 348833
+    assert heat_math.heat_milli_kwh(1000, 10) == 1163  # 1 m3 by 1 C ~ 1.163 kWh
+    assert heat_math.heat_milli_kwh(0, 300) == 0
 
 
 def test_heat_balance_limiting_side() -> None:
-    balance = hr.heat_balance(10000, 8000, 600, 150, 7000)
+    balance = heat_math.heat_balance(10000, 8000, 600, 150, 7000)
     assert balance["max_milli_kwh"] == 418600  # cold side limits: 8000L x 45C
     assert balance["recovered_milli_kwh"] == 293020
     assert balance["hot_out_deci_c"] == 348 and balance["cold_out_deci_c"] == 465
@@ -28,8 +29,8 @@ def test_heat_balance_limiting_side() -> None:
 
 
 def test_heat_balance_fouling_derate() -> None:
-    clean = hr.heat_balance(8000, 8000, 600, 150, 8000, 0)
-    fouled = hr.heat_balance(8000, 8000, 600, 150, 8000, 2500)
+    clean = heat_math.heat_balance(8000, 8000, 600, 150, 8000, 0)
+    fouled = heat_math.heat_balance(8000, 8000, 600, 150, 8000, 2500)
     assert fouled["effective_bps"] == 6000
     assert fouled["recovered_milli_kwh"] == clean["recovered_milli_kwh"] * 3 // 4
 
@@ -45,26 +46,26 @@ def test_heat_balance_fouling_derate() -> None:
 )
 def test_heat_balance_rejects(args: tuple[int, ...]) -> None:
     with pytest.raises(ValidationError):
-        hr.heat_balance(*args)  # type: ignore[arg-type]
+        heat_math.heat_balance(*args)  # type: ignore[arg-type]
 
 
 def test_effectiveness_from_ntu() -> None:
-    assert hr.effectiveness_from_ntu(0, 5000) == 0
-    assert hr.effectiveness_from_ntu(1000, 5000) == 5647
-    assert hr.effectiveness_from_ntu(2000, 10000) == 6667  # balanced: NTU/(1+NTU)
-    assert hr.effectiveness_from_ntu(5000, 0) > 9900
+    assert heat_math.effectiveness_from_ntu(0, 5000) == 0
+    assert heat_math.effectiveness_from_ntu(1000, 5000) == 5647
+    assert heat_math.effectiveness_from_ntu(2000, 10000) == 6667  # balanced: NTU/(1+NTU)
+    assert heat_math.effectiveness_from_ntu(5000, 0) > 9900
     with pytest.raises(ValidationError):
-        hr.effectiveness_from_ntu(-1, 0)
+        heat_math.effectiveness_from_ntu(-1, 0)
 
 
 def test_payback_and_npv() -> None:
-    assert hr.payback_months(1200000, 600513) == 24
-    assert hr.payback_months(100000, 0) is None
-    assert hr.payback_months(100000, -5) is None
-    assert hr.payback_months(0, 1000) == 0
-    assert hr.npv_cents(0, 100000, 1, 0) == 100000
-    assert hr.npv_cents(100000, 100000, 2, 1000) == 73554  # 90909+82645-100000
-    assert hr.npv_cents(1200000, 600513, 15, 800) == 3940078
+    assert heat_math.payback_months(1200000, 600513) == 24
+    assert heat_math.payback_months(100000, 0) is None
+    assert heat_math.payback_months(100000, -5) is None
+    assert heat_math.payback_months(0, 1000) == 0
+    assert heat_math.npv_cents(0, 100000, 1, 0) == 100000
+    assert heat_math.npv_cents(100000, 100000, 2, 1000) == 73554  # 90909+82645-100000
+    assert heat_math.npv_cents(1200000, 600513, 15, 800) == 3940078
 
 
 def make_exchanger(db: Database) -> None:
