@@ -11,7 +11,7 @@ from conftest import (
     seed_chart_of_accounts,
     seed_contract_stock,
 )
-from linenloop import assets, budgets, cashflow, gl, journal_sources, periods
+from linenloop import asset_disposal, assets, budgets, cashflow, gl, journal_sources, periods
 from linenloop.billing import generate_invoice
 from linenloop.db import Database
 from linenloop.deposits import receive_deposit
@@ -187,10 +187,10 @@ def test_depreciation_straight_line_and_disposal(db: Database, chart: None) -> N
     assert again["charged"] == []
     schedule = assets.depreciation_schedule(db, "FA-1")
     assert schedule[0]["book_value_cents"] == 111000
-    disposed = assets.dispose_asset(db, ACTOR, "FA-1", "2027-03-01", 100000)
+    disposed = asset_disposal.dispose_asset(db, ACTOR, "FA-1", "2027-03-01", 100000)
     assert disposed["gain_cents"] == -11000
     assert disposed["status"] == "disposed"
-    summary = assets.asset_register_summary(db, "2027-03-31")
+    summary = asset_disposal.asset_register_summary(db, "2027-03-31")
     assert summary["total_cost_cents"] == 120000
 
 
