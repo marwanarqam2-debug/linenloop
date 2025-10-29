@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from linenloop import backup_drills, backup_retention, benchmarks
+from linenloop import backup_drill_runs, backup_retention, benchmarks
 from linenloop.db import Database
 from linenloop.export_spec import TABLES
 from linenloop.health_common import check
@@ -107,7 +107,7 @@ def backup_freshness_check(db: Database, max_age_days: int = 2) -> dict[str, Any
 def drill_recency_check(db: Database, max_age_days: int = 30) -> dict[str, Any]:
     if "drill_runs" not in user_tables(db):
         return check("drill_recency", "warn", "drill registry not present yet")
-    status = backup_drills.drill_status(db, max_age_days)
+    status = backup_drill_runs.drill_status(db, max_age_days)
     if not status["last_successful_drill"]:
         return check("drill_recency", "fail", "no restore drill has ever passed")
     if status["overdue"]:

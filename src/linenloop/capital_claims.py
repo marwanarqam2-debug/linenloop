@@ -18,13 +18,9 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.capital_common import (
-    audit,
     bps_share,
-    create_row,
     customer_code,
-    fetch_coded,
     invoice_code,
-    list_rows,
     require_cents,
     require_second_person,
     stamp,
@@ -32,7 +28,15 @@ from linenloop.capital_common import (
 from linenloop.capital_policies import covered_amount, get_policy, require_live_limit
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, move_status, sum_query
+from linenloop.records import (
+    audit_row,
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    sum_query,
+)
 
 CLAIM_STATUSES = ("notified", "assessed", "approved", "rejected", "paid", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -72,7 +76,7 @@ def file_claim(
     eligible, covered = covered_amount(
         loss, int(limit_row["limit_cents"]), excess, int(policy["indemnity_bps"])
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_claims",
@@ -99,7 +103,7 @@ def file_claim(
 
 
 def get_claim(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "credit claim")
+    return fetch_coded_row(db, _SELECT, code, "credit claim")
 
 
 def list_claims(
@@ -110,7 +114,7 @@ def list_claims(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CLAIM_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.filed_on, x.code",
@@ -229,7 +233,7 @@ def record_recovery(db: Database, actor: str, code: str, amount_cents: int, on: 
         " retained_recovery_cents = ? WHERE id = ?",
         (recovered, insurer, retained, claim["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "capital_claim.recovery",

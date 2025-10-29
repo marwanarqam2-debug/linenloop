@@ -19,11 +19,7 @@ from datetime import timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
-    audit,
     charge_minutes,
-    create_row,
-    fetch_coded,
-    list_rows,
     minutes_between,
     moment,
     moment_out,
@@ -39,7 +35,7 @@ from linenloop.efleet_registry import (
     require_active_ev,
 )
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 
 PLAN_STATUSES = ("draft", "confirmed", "completed", "cancelled")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -94,7 +90,7 @@ def plan_charge(
         power = min(power, cap)
     needed = soc_needed_wh(int(ev["usable_wh"]), current, target)
     minutes = charge_minutes(needed, power)
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_charge_plans",
@@ -125,7 +121,7 @@ def plan_charge(
 
 
 def get_plan(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "charge plan")
+    return fetch_coded_row(db, _SELECT, code, "charge plan")
 
 
 def list_plans(
@@ -135,7 +131,7 @@ def list_plans(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PLAN_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.departure_at, x.code",
@@ -231,7 +227,7 @@ def complete_plan(db: Database, actor: str, code: str) -> Row:
         "UPDATE efleet_evs SET current_soc_bps = ? WHERE id = ?",
         (int(plan["target_soc_bps"]), int(plan["ev_id"])),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "efleet_charge_plan.soc",

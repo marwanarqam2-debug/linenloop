@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from linenloop import (
+    backup_drill_runs,
     backup_drills,
     backup_retention,
     db_maintenance,
@@ -41,13 +42,13 @@ _backup_verify = c.call_handler(
 
 
 def _backup_drill(db: Database, a: Args) -> Result:
-    result = backup_drills.run_drill(db, c.actor_from(a), a.code, a.backup, a.work_dir)
+    result = backup_drill_runs.run_drill(db, c.actor_from(a), a.code, a.backup, a.work_dir)
     return result, 0 if result["result"] == "pass" else 1
 
 
 def _backup_drills(db: Database, a: Args) -> Result:
-    rows = backup_drills.list_drills(db, a.backup, a.limit)
-    status = backup_drills.drill_status(db, a.max_age_days)
+    rows = backup_drill_runs.list_drills(db, a.backup, a.limit)
+    status = backup_drill_runs.drill_status(db, a.max_age_days)
     return {"drills": rows, "status": status}, 1 if status["overdue"] else 0
 
 

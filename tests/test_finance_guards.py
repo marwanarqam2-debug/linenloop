@@ -12,6 +12,7 @@ from conftest import (
     seed_contract_stock,
 )
 from linenloop import (
+    asset_disposal,
     assets,
     budgets,
     cashflow,
@@ -124,11 +125,11 @@ def test_asset_guards_and_full_depreciation(db: Database, chart: None) -> None:
     assets.run_depreciation(db, ACTOR, "2027-02")
     third = assets.run_depreciation(db, ACTOR, "2027-03")
     assert third["charged"] == []
-    summary = assets.asset_register_summary(db, "2027-03-31")
+    summary = asset_disposal.asset_register_summary(db, "2027-03-31")
     assert summary["fully_depreciated"] == ["FA-S"]
     assert assets.list_assets(db, kind="other", status="active")
     with pytest.raises(ValidationError, match="precede"):
-        assets.dispose_asset(db, ACTOR, "FA-S", "2026-12-01", 0)
+        asset_disposal.dispose_asset(db, ACTOR, "FA-S", "2026-12-01", 0)
 
 
 def test_cashflow_payables_deposits_negative(db: Database, chart: None) -> None:

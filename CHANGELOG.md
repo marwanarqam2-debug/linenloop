@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.65.0]
+
+### Changed
+
+- Consolidation IX: efleet/capital common wrapper aliases retired in favour of the shared records shapes; scan classification split from piece lifecycle writes; drill runs split from the backup registry; quote approvals split from margin guardrails; heat arithmetic split from exchanger records; asset disposal split from the register. Behaviour preserved.
+
 ## [0.64.0]
 
 ### Added

@@ -14,9 +14,6 @@ from datetime import datetime
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     moment_out,
     require_count,
     stamp,
@@ -25,7 +22,7 @@ from linenloop.efleet_common import (
     windows_overlap,
 )
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 TARIFF_STATUSES = ("draft", "active", "retired")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -63,7 +60,7 @@ def add_tariff(
     if start_min == end_min:
         raise ValidationError("tariff window must not start and end at the same time")
     start, end = v.parse_period(effective_from, effective_to or effective_from)
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_tariffs",
@@ -87,12 +84,12 @@ def add_tariff(
 
 
 def get_tariff(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "tariff")
+    return fetch_coded_row(db, _SELECT, code, "tariff")
 
 
 def list_tariffs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, TARIFF_STATUSES)
-    return list_rows(db, _SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation

@@ -17,21 +17,25 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.capital_common import (
     allocate_exact,
-    audit,
     bps_share,
-    create_row,
     customer_code,
-    fetch_coded,
     insert_child_row,
     invoice_code,
-    list_rows,
     require_bps,
     require_cents,
     stamp,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, list_child_rows, move_status
+from linenloop.records import (
+    audit_row,
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 RECOURSE_KINDS = ("recourse", "non_recourse")
 BATCH_STATUSES = ("draft", "funded", "settled", "cancelled")
@@ -67,7 +71,7 @@ def add_batch(
             f"advance bps {advance} plus fee bps {fee} exceeds 10000;"
             " the reserve could never cover the fee"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_factor_batches",
@@ -87,7 +91,7 @@ def add_batch(
 
 
 def _batch_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "factor batch")
+    return fetch_coded_row(db, _SELECT, code, "factor batch")
 
 
 def batch_lines(db: Database, batch_id: int, limit: int = 10000) -> list[Row]:
@@ -102,7 +106,7 @@ def get_batch(db: Database, code: str) -> Row:
 
 def list_batches(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, BATCH_STATUSES)
-    return list_rows(db, _SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 def _require_draft(batch: Row, code: str, what: str) -> None:
@@ -152,7 +156,7 @@ def add_line(
         "UPDATE capital_factor_batches SET gross_cents = gross_cents + ? WHERE id = ?",
         (face, batch["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "capital_factor_batch.line_add",
@@ -244,7 +248,7 @@ def record_collection(
         "UPDATE capital_factor_batches SET collected_cents = collected_cents + ? WHERE id = ?",
         (amount, batch["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "capital_factor_batch.collect",

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from conftest import ACTOR
-from linenloop import backup_drills, backup_retention
+from linenloop import backup_drill_runs, backup_drills, backup_retention
 from linenloop.db import Database
 from linenloop.errors import ConflictError, EnvironmentError_, ValidationError
 from linenloop.portability import backup_database, write_export
@@ -70,7 +70,7 @@ def test_verify_detects_tampering_and_missing(file_db: Database, tmp_path: Path)
 def test_drill_restores_backup_and_export(file_db: Database, tmp_path: Path) -> None:
     path = _backup(file_db, tmp_path)
     backup_drills.register_backup(file_db, ACTOR, "BK-1", "backup", str(path))
-    drill = backup_drills.run_drill(file_db, ACTOR, "DR-1", "BK-1", work_dir=str(tmp_path))
+    drill = backup_drill_runs.run_drill(file_db, ACTOR, "DR-1", "BK-1", work_dir=str(tmp_path))
     assert drill["result"] == "pass"
     checks = json.loads(str(drill["checks"]))
     assert checks["verify_ok"] is True
@@ -80,9 +80,11 @@ def test_drill_restores_backup_and_export(file_db: Database, tmp_path: Path) -> 
 
     export_path = write_export(file_db, tmp_path / "export.json")
     backup_drills.register_backup(file_db, ACTOR, "EX-1", "export", str(export_path))
-    export_drill = backup_drills.run_drill(file_db, ACTOR, "DR-2", "EX-1", work_dir=str(tmp_path))
+    export_drill = backup_drill_runs.run_drill(
+        file_db, ACTOR, "DR-2", "EX-1", work_dir=str(tmp_path)
+    )
     assert export_drill["result"] == "pass"
-    assert [row["code"] for row in backup_drills.list_drills(file_db, "BK-1")] == ["DR-1"]
+    assert [row["code"] for row in backup_drill_runs.list_drills(file_db, "BK-1")] == ["DR-1"]
 
 
 def test_drill_fails_on_tampered_backup(file_db: Database, tmp_path: Path) -> None:
@@ -90,10 +92,10 @@ def test_drill_fails_on_tampered_backup(file_db: Database, tmp_path: Path) -> No
     backup_drills.register_backup(file_db, ACTOR, "BK-1", "backup", str(path))
     with path.open("ab") as handle:
         handle.write(b"x")
-    drill = backup_drills.run_drill(file_db, ACTOR, "DR-1", "BK-1", work_dir=str(tmp_path))
+    drill = backup_drill_runs.run_drill(file_db, ACTOR, "DR-1", "BK-1", work_dir=str(tmp_path))
     assert drill["result"] == "fail"
     assert json.loads(str(drill["checks"]))["verify_ok"] is False
-    status = backup_drills.drill_status(file_db, max_age_days=30)
+    status = backup_drill_runs.drill_status(file_db, max_age_days=30)
     assert status["overdue"] is True
     assert status["last_successful_drill"] == ""
 
@@ -101,8 +103,8 @@ def test_drill_fails_on_tampered_backup(file_db: Database, tmp_path: Path) -> No
 def test_drill_status_fresh_after_pass(file_db: Database, tmp_path: Path) -> None:
     path = _backup(file_db, tmp_path)
     backup_drills.register_backup(file_db, ACTOR, "BK-1", "backup", str(path))
-    backup_drills.run_drill(file_db, ACTOR, "DR-1", "BK-1", work_dir=str(tmp_path))
-    status = backup_drills.drill_status(file_db, max_age_days=30)
+    backup_drill_runs.run_drill(file_db, ACTOR, "DR-1", "BK-1", work_dir=str(tmp_path))
+    status = backup_drill_runs.drill_status(file_db, max_age_days=30)
     assert status["overdue"] is False
     assert status["age_days"] == 0
     assert status["last_successful_backup"] == "BK-1"

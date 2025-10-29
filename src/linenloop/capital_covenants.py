@@ -18,9 +18,6 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.capital_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     require_cents,
     require_second_person,
     round_div,
@@ -29,7 +26,7 @@ from linenloop.capital_common import (
 from linenloop.capital_facilities import get_covenant
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 TEST_RESULTS = ("pass", "fail")
 WAIVER_STATUSES = ("requested", "approved", "rejected")
@@ -84,7 +81,7 @@ def record_test(
     threshold = int(covenant["threshold_bps"])
     comparator = str(covenant["comparator"])
     headroom = threshold - ratio if comparator == "max" else ratio - threshold
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_covenant_tests",
@@ -117,7 +114,7 @@ def record_test(
 
 
 def get_test(db: Database, code: str) -> Row:
-    return fetch_coded(db, _TEST_SELECT, code, "covenant test")
+    return fetch_coded_row(db, _TEST_SELECT, code, "covenant test")
 
 
 def list_tests(
@@ -127,7 +124,7 @@ def list_tests(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, result, TEST_RESULTS)
-    return list_rows(
+    return list_select(
         db,
         _TEST_SELECT,
         "x.period_end, x.code",
@@ -165,7 +162,7 @@ def request_waiver(
     )
     if live:
         raise ConflictError(f"covenant test {test_code} already has waiver {live['code']}")
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_waivers",
@@ -186,12 +183,12 @@ def request_waiver(
 
 
 def get_waiver(db: Database, code: str) -> Row:
-    return fetch_coded(db, _WAIVER_SELECT, code, "covenant waiver")
+    return fetch_coded_row(db, _WAIVER_SELECT, code, "covenant waiver")
 
 
 def list_waivers(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, WAIVER_STATUSES)
-    return list_rows(db, _WAIVER_SELECT, "x.requested_on, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _WAIVER_SELECT, "x.requested_on, x.code", limit, ("x.status", cleaned))
 
 
 @mutation

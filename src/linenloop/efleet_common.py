@@ -16,32 +16,21 @@ from __future__ import annotations
 
 from datetime import datetime, time, timedelta
 from fractions import Fraction
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ceil_div, ratio_bps, round_fraction
 from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
 from linenloop.plants import get_plant
-from linenloop.records import (
-    audit_row,
-    create_coded,
-    fetch_coded_row,
-    list_select,
-    stamp,
-)
+from linenloop.records import stamp
 from linenloop.routes import get_route
 from linenloop.vehicles import get_vehicle
 
 __all__ = [
     "CONNECTORS",
-    "audit",
     "carbon_grams",
     "charge_minutes",
-    "create_row",
     "energy_cost_cents",
-    "fetch_coded",
-    "list_rows",
     "minutes_between",
     "moment",
     "moment_out",
@@ -173,36 +162,3 @@ def resolve_route_code(db: Database, route_code: str) -> str:
     if not route_code.strip():
         return ""
     return str(get_route(db, route_code)["code"])
-
-
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, Any]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: dict[str, object],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)

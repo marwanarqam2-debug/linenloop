@@ -17,17 +17,20 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.capital_common import (
     bps_share,
-    create_row,
     customer_code,
-    fetch_coded,
-    list_rows,
     require_bps,
     require_cents,
     stamp,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 POLICY_STATUSES = ("draft", "active", "expired", "cancelled")
 _POLICY_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -70,7 +73,7 @@ def add_policy(
     indemnity = require_bps(indemnity_bps, "indemnity bps")
     if indemnity == 0:
         raise ValidationError("indemnity bps must be at least 1: a 0% policy insures nothing")
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_policies",
@@ -96,12 +99,12 @@ def add_policy(
 
 
 def get_policy(db: Database, code: str) -> Row:
-    return fetch_coded(db, _POLICY_SELECT, code, "credit policy")
+    return fetch_coded_row(db, _POLICY_SELECT, code, "credit policy")
 
 
 def list_policies(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, POLICY_STATUSES)
-    return list_rows(db, _POLICY_SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _POLICY_SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -157,7 +160,7 @@ def add_limit(
             f"customer {customer} already has live insured limit {live['code']}"
             f" under policy {policy_code}; withdraw it first"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "capital_insured_limits",
@@ -178,7 +181,7 @@ def add_limit(
 
 
 def get_limit(db: Database, code: str) -> Row:
-    return fetch_coded(db, _LIMIT_SELECT, code, "insured limit")
+    return fetch_coded_row(db, _LIMIT_SELECT, code, "insured limit")
 
 
 def list_limits(
@@ -189,7 +192,7 @@ def list_limits(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, LIMIT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _LIMIT_SELECT,
         "x.customer_code, x.code",

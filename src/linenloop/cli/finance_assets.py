@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import assets, cashflow, periods
+from linenloop import asset_disposal, assets, cashflow, periods
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -46,7 +46,7 @@ _depreciate = c.call_handler(assets.run_depreciation, "period", actor=True)
 
 
 _asset_dispose = c.call_handler(
-    assets.dispose_asset,
+    asset_disposal.dispose_asset,
     "code",
     "disposed_on",
     "proceeds",
@@ -55,7 +55,7 @@ _asset_dispose = c.call_handler(
 )
 
 
-_asset_summary = c.call_handler(assets.asset_register_summary, "as_of")
+_asset_summary = c.call_handler(asset_disposal.asset_register_summary, "as_of")
 
 
 def _register_assets(groups: SubParsers) -> None:

@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ACTOR
 from linenloop import margin_guardrails as guard
+from linenloop import margin_quotes as quotes
 from linenloop import tender_pricing, tenders
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
@@ -178,7 +179,7 @@ def test_evaluate_quote(
     db: Database, revenue: int, cost: int, discount: int, role: str, band: str, exception: bool
 ) -> None:
     _guardrails(db)
-    verdict = guard.evaluate_quote(db, revenue, cost, discount, role)
+    verdict = quotes.evaluate_quote(db, revenue, cost, discount, role)
     assert verdict["band_code"] == band
     assert verdict["exception_required"] is exception
     assert verdict["approvals_needed"] == (2 if exception else 1)
@@ -186,52 +187,52 @@ def test_evaluate_quote(
 
 def test_standard_quote_one_second_person(db: Database) -> None:
     _guardrails(db)
-    quote = guard.request_quote_approval(
+    quote = quotes.request_quote_approval(
         db, "sam", "Q-1", "tender", "T-1", 1000000, 800000, discount_bps=300, requester_role="rep"
     )
     assert quote["status"] == "pending" and quote["exception_required"] == 0
     assert quote["band_code"] == "MID" and quote["required_role"] == "manager"
     with pytest.raises(ConflictError, match="second person"):
-        guard.approve_quote(db, "sam", "Q-1", "manager")
+        quotes.approve_quote(db, "sam", "Q-1", "manager")
     with pytest.raises(StateError, match="needs a manager approver"):
-        guard.approve_quote(db, "pat", "Q-1", "rep")
-    approved = guard.approve_quote(db, "pat", "Q-1", "manager")
+        quotes.approve_quote(db, "pat", "Q-1", "rep")
+    approved = quotes.approve_quote(db, "pat", "Q-1", "manager")
     assert approved["status"] == "approved" and approved["first_approver"] == "pat"
 
 
 def test_exception_quote_needs_two_distinct_approvers(db: Database) -> None:
     _guardrails(db)
-    quote = guard.request_quote_approval(
+    quote = quotes.request_quote_approval(
         db, "sam", "Q-2", "tender", "T-1", 2000000, 1900000, requester_role="rep"
     )
     assert quote["exception_required"] == 1 and quote["required_role"] == "director"
     assert "second approver" in quote["exception_reason"]
-    first = guard.approve_quote(db, "pat", "Q-2", "director")
+    first = quotes.approve_quote(db, "pat", "Q-2", "director")
     assert first["status"] == "awaiting_second"
     with pytest.raises(ConflictError, match="second person"):
-        guard.approve_quote(db, "pat", "Q-2", "finance")
+        quotes.approve_quote(db, "pat", "Q-2", "finance")
     with pytest.raises(ConflictError, match="second person"):
-        guard.approve_quote(db, "sam", "Q-2", "finance")
-    approved = guard.approve_quote(db, "jo", "Q-2", "finance")
+        quotes.approve_quote(db, "sam", "Q-2", "finance")
+    approved = quotes.approve_quote(db, "jo", "Q-2", "finance")
     assert approved["status"] == "approved"
     assert approved["first_approver"] == "pat" and approved["second_approver"] == "jo"
-    assert guard.approval_queue(db) == []
+    assert quotes.approval_queue(db) == []
 
 
 def test_quote_rejection_and_summary(db: Database) -> None:
     _guardrails(db)
-    guard.request_quote_approval(db, "sam", "Q-1", "contract", "C-1", 1000000, 800000)
-    rejected = guard.reject_quote(db, "pat", "Q-1", note="margin too thin for risk")
+    quotes.request_quote_approval(db, "sam", "Q-1", "contract", "C-1", 1000000, 800000)
+    rejected = quotes.reject_quote(db, "pat", "Q-1", note="margin too thin for risk")
     assert rejected["status"] == "rejected"
     with pytest.raises(StateError, match="cannot be approved"):
-        guard.approve_quote(db, "jo", "Q-1", "manager")
-    summary = guard.guardrail_summary(db)
+        quotes.approve_quote(db, "jo", "Q-1", "manager")
+    summary = quotes.guardrail_summary(db)
     assert summary["active_bands"] == 3 and summary["quotes_by_status"] == {"rejected": 1}
     assert len(summary["authorities"]) == 2
 
 
 def test_unbanded_margin_is_exception_requiring_finance(db: Database) -> None:
-    verdict = guard.evaluate_quote(db, 1000000, 800000, 0, "rep")
+    verdict = quotes.evaluate_quote(db, 1000000, 800000, 0, "rep")
     assert verdict["band_code"] is None and verdict["required_role"] == "finance"
     assert verdict["exception_required"] is True
     assert any("no active band" in reason for reason in verdict["exception_reasons"])
@@ -249,11 +250,11 @@ def test_buildup_line_replace_and_remove(db: Database) -> None:
 
 
 def test_band_coverage_gaps(db: Database) -> None:
-    assert guard.band_coverage_gaps(db) == [{"gap_from_bps": -10000, "gap_to_bps": 10000}]
+    assert quotes.band_coverage_gaps(db) == [{"gap_from_bps": -10000, "gap_to_bps": 10000}]
     _guardrails(db)
-    assert guard.band_coverage_gaps(db) == []
+    assert quotes.band_coverage_gaps(db) == []
     guard.retire_margin_band(db, ACTOR, "MID")
-    assert guard.band_coverage_gaps(db) == [{"gap_from_bps": 1500, "gap_to_bps": 2499}]
+    assert quotes.band_coverage_gaps(db) == [{"gap_from_bps": 1500, "gap_to_bps": 2499}]
 
 
 def test_compare_buildups_and_stale_quotes(db: Database) -> None:
@@ -267,6 +268,6 @@ def test_compare_buildups_and_stale_quotes(db: Database) -> None:
     deltas = {row["driver"]: row["delta_cents"] for row in comparison["driver_deltas"]}
     assert deltas == {"chemicals": -600000, "labour": 500000, "transport": -1000000}
     _guardrails(db)
-    guard.request_quote_approval(db, "sam", "Q-OLD", "tender", "T-1", 1000000, 800000)
-    assert guard.stale_quotes(db, older_than_days=0) == []  # created today
-    assert [row["code"] for row in guard.stale_quotes(db, older_than_days=-0)] == []
+    quotes.request_quote_approval(db, "sam", "Q-OLD", "tender", "T-1", 1000000, 800000)
+    assert quotes.stale_quotes(db, older_than_days=0) == []  # created today
+    assert [row["code"] for row in quotes.stale_quotes(db, older_than_days=-0)] == []

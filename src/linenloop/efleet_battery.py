@@ -16,9 +16,6 @@ from linenloop import validation as v
 from linenloop.arithmetic import round_div
 from linenloop.db import Database, Row, mutation
 from linenloop.efleet_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
     require_metres,
@@ -27,6 +24,7 @@ from linenloop.efleet_common import (
 )
 from linenloop.efleet_registry import get_ev
 from linenloop.errors import ConflictError, ValidationError
+from linenloop.records import create_coded, fetch_coded_row, list_select
 
 CHECK_STATUSES = ("recorded", "flagged")
 REPLACE_SOH_BPS = 8000
@@ -72,7 +70,7 @@ def record_check(
     if existing:
         raise ConflictError(f"ev {ev_code} already has battery check {existing['code']} on {day}")
     soh = ratio_bps(capacity, int(ev["battery_wh"]))
-    create_row(
+    create_coded(
         db,
         actor,
         "efleet_battery_checks",
@@ -96,7 +94,7 @@ def record_check(
 
 
 def get_check(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "battery check")
+    return fetch_coded_row(db, _SELECT, code, "battery check")
 
 
 def list_checks(
@@ -106,7 +104,7 @@ def list_checks(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CHECK_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.checked_on, x.code",
