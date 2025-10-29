@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from linenloop import (
     export_spec_access,
+    export_spec_agri,
     export_spec_analytics,
     export_spec_capital,
     export_spec_careedu,
@@ -244,10 +245,11 @@ TABLES.update(export_spec_construction.TABLES)
 TABLES.update(export_spec_pharma.TABLES)
 TABLES.update(export_spec_efleet.TABLES)
 TABLES.update(export_spec_capital.TABLES)
+TABLES.update(export_spec_agri.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 57
+EXPORT_VERSION = 58

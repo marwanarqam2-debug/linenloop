@@ -413,5 +413,14 @@ CODED_TABLES = frozenset(
         "capital_covenant_tests",
         "capital_waivers",
         "capital_packs",
+        "agri_holdings",
+        "agri_sites",
+        "agri_cohorts",
+        "agri_garment_issues",
+        "agri_hygiene_programmes",
+        "agri_hygiene_audits",
+        "agri_peak_plans",
+        "agri_soil_charges",
+        "agri_accommodation_blocks",
     }
 )

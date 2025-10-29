@@ -13,6 +13,7 @@ from typing import Any
 
 from linenloop.db import SCHEMA_VERSION, Database
 from linenloop.health_access import access_checks
+from linenloop.health_agri import agri_checks
 from linenloop.health_analytics import analytics_health_checks
 from linenloop.health_capital import capital_checks
 from linenloop.health_careedu import careedu_checks
@@ -145,6 +146,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(pharma_checks(db, table_set))
     checks.extend(efleet_checks(db, table_set))
     checks.extend(capital_checks(db, table_set))
+    checks.extend(agri_checks(db, table_set))
 
     # One UNION ALL instead of a query per table (500+ round trips).
     # Table names come from sqlite_master, never from user input, and
