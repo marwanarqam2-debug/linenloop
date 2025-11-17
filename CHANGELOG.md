@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.66.0]
+
+### Added
+
+- Farm holdings and sites, seasonal worker cohorts with garment issues, food-factory hygiene programmes and audits, harvest peak plans, soil and contamination charges apportioned exactly, and accommodation linen blocks and weeks; CLI leaves under `agri`, schema v63, export v58.
+
 ## [0.65.0]
 
 ### Changed
