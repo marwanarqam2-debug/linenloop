@@ -422,5 +422,18 @@ CODED_TABLES = frozenset(
         "agri_peak_plans",
         "agri_soil_charges",
         "agri_accommodation_blocks",
+        "depot_sites",
+        "depot_shift_patterns",
+        "depot_uniform_programmes",
+        "depot_uniform_issues",
+        "depot_cold_programmes",
+        "depot_cold_rotations",
+        "depot_cold_inspections",
+        "depot_agency_kits",
+        "depot_agency_issues",
+        "depot_welfare_services",
+        "depot_welfare_counts",
+        "depot_peak_plans",
+        "depot_charge_runs",
     }
 )
