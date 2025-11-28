@@ -263,6 +263,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "farm and food-production laundry: holdings, cohorts, hygiene, harvest peaks",
     ),
+    "depot": (
+        "depot",
+        "register",
+        "transport and warehousing: depots, uniforms, cold chain, agency kits",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
