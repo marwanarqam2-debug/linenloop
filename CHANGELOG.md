@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.67.0]
+
+### Added
+
+- Depots and shift patterns, driver and warehouse uniform programmes and issues, cold-chain garment programmes with clo-rated ensembles, rotation allowances and inspections, agency kits with deposit and loss-charge identity, locker and shower towel welfare counts, peak agency demand plans and exact charge runs; 36 CLI leaves under `depot`, schema v64, export v59.
+
 ## [0.66.0]
 
 ### Added
