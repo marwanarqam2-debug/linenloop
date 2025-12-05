@@ -16,16 +16,19 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.agri_common import (
-    create_row,
     customer_code,
-    fetch_coded,
-    list_rows,
     require_count,
     stamp,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import move_status, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 HOLDING_KINDS = ("arable", "dairy", "livestock", "horticulture", "food_factory", "mixed")
 SITE_KINDS = (
@@ -69,7 +72,7 @@ def add_holding(
     holding_kind: str,
 ) -> Row:
     code = v.require_code(code, "holding code")
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_holdings",
@@ -89,7 +92,7 @@ def add_holding(
 
 
 def get_holding(db: Database, code: str) -> Row:
-    return fetch_coded(db, _HOLDING_SELECT, code, "holding")
+    return fetch_coded_row(db, _HOLDING_SELECT, code, "holding")
 
 
 def list_holdings(
@@ -99,7 +102,7 @@ def list_holdings(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, HOLDING_STATUSES)
-    return list_rows(
+    return list_select(
         db, _HOLDING_SELECT, "x.code", limit, ("x.status", cleaned), ("x.customer_code", customer)
     )
 
@@ -143,7 +146,7 @@ def add_site(
     code = v.require_code(code, "site code")
     holding = get_holding(db, holding_code)
     require_active_row(holding, "holding", holding_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_sites",
@@ -166,7 +169,7 @@ def add_site(
 
 
 def get_site(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SITE_SELECT, code, "site")
+    return fetch_coded_row(db, _SITE_SELECT, code, "site")
 
 
 def list_sites(
@@ -176,7 +179,7 @@ def list_sites(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SITE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SITE_SELECT,
         "h.code, x.code",
