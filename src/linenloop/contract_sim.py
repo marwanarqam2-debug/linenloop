@@ -25,7 +25,7 @@ from linenloop import validation as v
 from linenloop.contracts import get_contract
 from linenloop.db import Database
 from linenloop.errors import ValidationError
-from linenloop.sim_core import bps_of
+from linenloop.sim_stats import bps_of
 
 MAX_HORIZON_MONTHS = 120
 

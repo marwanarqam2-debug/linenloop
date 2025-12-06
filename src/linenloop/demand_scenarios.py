@@ -24,7 +24,8 @@ from linenloop import validation as v
 from linenloop.db import Database
 from linenloop.demand import delivered_quantities
 from linenloop.errors import ValidationError
-from linenloop.sim_core import RngStreams, bps_of, percentile
+from linenloop.sim_core import RngStreams
+from linenloop.sim_stats import bps_of, percentile
 
 MIN_WEEKS = 4
 MAX_PATHS = 10000

@@ -18,7 +18,7 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.capacity_variants import capacity_for_plant
 from linenloop.db import Database
-from linenloop.sim_core import bps_of
+from linenloop.sim_stats import bps_of
 
 # Utilisation at or above this is "tight": no room for a breakdown day.
 TIGHT_BPS = 9000

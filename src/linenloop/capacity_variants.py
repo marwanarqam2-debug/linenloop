@@ -18,7 +18,7 @@ from linenloop.errors import ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plant_arrivals import load_plant_machines
 from linenloop.plant_sim import DEFAULT_CYCLE_MINUTES
-from linenloop.sim_core import bps_of, ceil_div
+from linenloop.sim_stats import bps_of, ceil_div
 
 # Sensitivity factors: -30% .. +50% in 10-point steps, in bps of base.
 SENSITIVITY_BPS: tuple[int, ...] = (7000, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000)
