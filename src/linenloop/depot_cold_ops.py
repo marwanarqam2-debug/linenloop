@@ -25,9 +25,6 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.depot_coldchain import programme_row
 from linenloop.depot_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
     require_second_person,
@@ -35,7 +32,7 @@ from linenloop.depot_common import (
     worker_code,
 )
 from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import require_active_row
+from linenloop.records import create_coded, fetch_coded_row, list_select, require_active_row
 
 _ROTATION_SELECT = (
     "SELECT x.*, p.code AS programme_code, p.zone_kind AS zone_kind"
@@ -79,7 +76,7 @@ def record_rotation(
     required_rest = (cycle_count - 1) * int(programme["rest_minutes"])
     excess = max(0, exposure - allowed)
     shortfall = max(0, required_rest - rest)
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_cold_rotations",
@@ -107,7 +104,7 @@ def record_rotation(
 
 
 def get_rotation(db: Database, code: str) -> Row:
-    return fetch_coded(db, _ROTATION_SELECT, code, "cold rotation")
+    return fetch_coded_row(db, _ROTATION_SELECT, code, "cold rotation")
 
 
 def list_rotations(
@@ -117,7 +114,7 @@ def list_rotations(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, result, ("compliant", "breach"))
-    return list_rows(
+    return list_select(
         db,
         _ROTATION_SELECT,
         "x.shift_on, x.code",
@@ -151,7 +148,7 @@ def record_inspection(
         actor, str(programme["created_by"]), f"inspecting programme {programme_code}"
     )
     fail_bps = ratio_bps(failed, sample)
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_cold_inspections",
@@ -177,7 +174,7 @@ def record_inspection(
 
 
 def get_inspection(db: Database, code: str) -> Row:
-    return fetch_coded(db, _INSPECTION_SELECT, code, "cold inspection")
+    return fetch_coded_row(db, _INSPECTION_SELECT, code, "cold inspection")
 
 
 def list_inspections(
@@ -187,7 +184,7 @@ def list_inspections(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, result, ("pass", "fail"))
-    return list_rows(
+    return list_select(
         db,
         _INSPECTION_SELECT,
         "x.inspected_on, x.code",

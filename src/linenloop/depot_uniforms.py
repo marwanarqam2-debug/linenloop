@@ -15,20 +15,22 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.depot_common import (
     ROLE_KINDS,
-    audit,
-    create_row,
-    fetch_coded,
     garment_code,
     insert_child_row,
-    list_rows,
-    move_row_status,
     require_cents,
     require_count,
     stamp,
 )
 from linenloop.depot_sites import require_active_depot
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import list_child_rows
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 PROGRAMME_STATUSES = ("draft", "active", "suspended", "retired")
 _PROGRAMME_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -55,7 +57,7 @@ def add_programme(
     wash_cycle_days: int,
 ) -> Row:
     depot = require_active_depot(db, depot_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_uniform_programmes",
@@ -76,7 +78,7 @@ def add_programme(
 
 
 def programme_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _PROGRAMME_SELECT, code, "uniform programme")
+    return fetch_coded_row(db, _PROGRAMME_SELECT, code, "uniform programme")
 
 
 def get_programme(db: Database, code: str) -> Row:
@@ -91,7 +93,7 @@ def list_programmes(
     db: Database, depot_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PROGRAMME_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _PROGRAMME_SELECT,
         "d.code, x.role_kind, x.code",
@@ -145,7 +147,7 @@ def add_line(
         " replacement_set_cents = replacement_set_cents + ? WHERE id = ?",
         (qty, qty * weekly, qty * replacement, programme["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_uniform_programme.line_add",
@@ -175,7 +177,7 @@ def set_programme_status(db: Database, actor: str, code: str, status: str) -> Ro
                 f"uniform programme {code} still has {open_issues['n']} open"
                 " issue(s); account for those sets before retiring it"
             )
-    move_row_status(
+    move_status(
         db,
         actor,
         "depot_uniform_programmes",

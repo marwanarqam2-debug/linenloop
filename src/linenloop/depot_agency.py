@@ -18,13 +18,8 @@ from linenloop.db import Database, Row, mutation
 from linenloop.depot_common import (
     ROLE_KINDS,
     agency_code,
-    audit,
-    create_row,
-    fetch_coded,
     garment_code,
     insert_child_row,
-    list_rows,
-    move_row_status,
     require_cents,
     require_count,
     require_second_person,
@@ -34,7 +29,15 @@ from linenloop.depot_common import (
 )
 from linenloop.depot_sites import require_active_depot
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows, require_active_row
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 KIT_STATUSES = ("draft", "active", "suspended", "retired")
 _KIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -70,7 +73,7 @@ def add_kit(
     deposit_cents: int = 0,
 ) -> Row:
     depot = require_active_depot(db, depot_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_agency_kits",
@@ -92,7 +95,7 @@ def add_kit(
 
 
 def kit_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _KIT_SELECT, code, "agency kit")
+    return fetch_coded_row(db, _KIT_SELECT, code, "agency kit")
 
 
 def kits_out(db: Database, kit_id: int) -> int:
@@ -152,7 +155,7 @@ def add_kit_line(
         " replacement_total_cents = replacement_total_cents + ? WHERE id = ?",
         (quantity, quantity * unit_charge, quantity * replacement, kit["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_agency_kit.line_add",
@@ -174,7 +177,7 @@ def set_kit_status(db: Database, actor: str, code: str, status: str) -> Row:
             raise StateError(f"agency kit {code} holds no stock; activation needs a kit on hand")
     if target == "retired" and kits_out(db, int(kit["id"])):
         raise ConflictError(f"agency kit {code} still has kits out; retire it when they return")
-    move_row_status(
+    move_status(
         db,
         actor,
         "depot_agency_kits",
@@ -219,7 +222,7 @@ def issue_kit(
         raise ConflictError(
             f"worker {worker} already holds live agency issue {live['code']} from kit {kit_code}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_agency_issues",
@@ -244,7 +247,7 @@ def issue_kit(
 
 
 def get_issue(db: Database, code: str) -> Row:
-    return fetch_coded(db, _ISSUE_SELECT, code, "agency issue")
+    return fetch_coded_row(db, _ISSUE_SELECT, code, "agency issue")
 
 
 def list_issues(
@@ -255,7 +258,7 @@ def list_issues(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, AGENCY_ISSUE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _ISSUE_SELECT,
         "x.ends_on, x.code",
@@ -302,7 +305,7 @@ def return_kit(db: Database, actor: str, code: str, returned_garments: int, on: 
             issue["id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_agency_issue.return",
@@ -336,7 +339,7 @@ def close_issue(db: Database, actor: str, code: str, on: str, waive_cents: int =
         " status = 'closed', closed_by = ?, closed_on = ? WHERE id = ?",
         (waive, actor, day, issue["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_agency_issue.close",

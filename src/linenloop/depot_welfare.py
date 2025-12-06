@@ -18,17 +18,19 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.depot_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
-    move_row_status,
     require_cents,
     require_count,
     stamp,
 )
 from linenloop.depot_sites import require_active_depot
 from linenloop.errors import ValidationError
-from linenloop.records import require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 SERVICE_KINDS = ("locker_towel", "shower_towel", "locker_shower")
 WELFARE_STATUSES = ("draft", "active", "suspended", "retired")
@@ -75,7 +77,7 @@ def add_service(
         raise ValidationError(f"depot {depot_code} has no lockers for a {kind} service")
     if "shower" in kind and int(depot["shower_count"]) == 0:
         raise ValidationError(f"depot {depot_code} has no showers for a {kind} service")
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_welfare_services",
@@ -99,7 +101,7 @@ def add_service(
 
 
 def service_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "welfare service")
+    return fetch_coded_row(db, _SELECT, code, "welfare service")
 
 
 def get_service(db: Database, code: str) -> Row:
@@ -122,7 +124,7 @@ def list_services(
     db: Database, depot_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, WELFARE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "d.code, x.service_kind, x.code",
@@ -135,7 +137,7 @@ def list_services(
 @mutation
 def set_service_status(db: Database, actor: str, code: str, status: str) -> Row:
     service = service_row(db, code)
-    move_row_status(
+    move_status(
         db,
         actor,
         "depot_welfare_services",
@@ -172,7 +174,7 @@ def record_count(
             f" {service['towel_stock']} on service {service_code}; recount"
         )
     missing = int(service["towel_stock"]) - accounted
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_welfare_counts",
@@ -199,7 +201,7 @@ def record_count(
 
 
 def get_count(db: Database, code: str) -> Row:
-    return fetch_coded(db, _COUNT_SELECT, code, "towel count")
+    return fetch_coded_row(db, _COUNT_SELECT, code, "towel count")
 
 
 def list_counts(
@@ -209,7 +211,7 @@ def list_counts(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, result, ("ok", "shortage"))
-    return list_rows(
+    return list_select(
         db,
         _COUNT_SELECT,
         "x.counted_on, x.code",

@@ -17,11 +17,7 @@ from linenloop.db import Database, Row, mutation
 from linenloop.depot_agency import kit_row
 from linenloop.depot_common import (
     allocate_exact,
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    move_row_status,
     ratio_bps,
     require_cents,
     require_count,
@@ -30,7 +26,14 @@ from linenloop.depot_common import (
 )
 from linenloop.depot_sites import depot_row, require_active_depot
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows, require_active_row
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    move_status,
+    require_active_row,
+)
 
 PEAK_STATUSES = ("draft", "confirmed", "completed", "cancelled")
 # Confirmation goes through confirm_plan (second-person); the generic
@@ -82,7 +85,7 @@ def add_plan(
             f"agency kit {kit_code} belongs to depot {kit['depot_code']},"
             f" not {depot_code}; a peak plan draws on its own depot's kits"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_peak_plans",
@@ -107,7 +110,7 @@ def add_plan(
 
 
 def plan_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _PLAN_SELECT, code, "peak plan")
+    return fetch_coded_row(db, _PLAN_SELECT, code, "peak plan")
 
 
 def get_plan(db: Database, code: str) -> Row:
@@ -159,7 +162,7 @@ def add_plan_line(
         " total_charge_cents = total_charge_cents + ? WHERE id = ?",
         (workers, workers, sets, charge, plan["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_peak_plan.line_add",
@@ -184,7 +187,7 @@ def confirm_plan(db: Database, actor: str, code: str, on: str) -> Row:
         " confirmed_on = ? WHERE id = ?",
         (actor, day, plan["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_peak_plan.confirm",
@@ -198,7 +201,7 @@ def confirm_plan(db: Database, actor: str, code: str, on: str) -> Row:
 @mutation
 def set_plan_status(db: Database, actor: str, code: str, status: str) -> Row:
     plan = plan_row(db, code)
-    move_row_status(
+    move_status(
         db,
         actor,
         "depot_peak_plans",
@@ -242,7 +245,7 @@ def add_charge_run(
     total_cents: int,
 ) -> Row:
     start, end = v.parse_period(period_start, period_end)
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_charge_runs",
@@ -262,7 +265,7 @@ def add_charge_run(
 
 
 def charge_run_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _RUN_SELECT, code, "depot charge run")
+    return fetch_coded_row(db, _RUN_SELECT, code, "depot charge run")
 
 
 def get_charge_run(db: Database, code: str) -> Row:
@@ -293,7 +296,7 @@ def add_charge_line(db: Database, actor: str, run_code: str, depot_code: str, we
             "weight": weight_clean,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_charge_run.line_add",
@@ -329,7 +332,7 @@ def finalise_charge_run(db: Database, actor: str, code: str, on: str) -> Row:
         " finalised_on = ? WHERE id = ?",
         (actor, day, run["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_charge_run.finalise",

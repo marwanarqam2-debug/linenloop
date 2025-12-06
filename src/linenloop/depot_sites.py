@@ -19,15 +19,18 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.depot_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
-    move_row_status,
     require_count,
     stamp,
 )
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 DEPOT_KINDS = ("road_freight", "parcel", "warehouse", "cold_store", "cross_dock")
 DEPOT_STATUSES = ("draft", "active", "suspended", "closed")
@@ -66,7 +69,7 @@ def add_depot(
     locker_count: int = 0,
     shower_count: int = 0,
 ) -> Row:
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_sites",
@@ -89,7 +92,7 @@ def add_depot(
 
 
 def depot_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _DEPOT_SELECT, code, "depot")
+    return fetch_coded_row(db, _DEPOT_SELECT, code, "depot")
 
 
 def require_active_depot(db: Database, code: str) -> Row:
@@ -117,7 +120,7 @@ def list_depots(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, DEPOT_STATUSES)
     kind_clean = v.require_choice(kind, DEPOT_KINDS, "depot kind") if kind else None
-    return list_rows(
+    return list_select(
         db, _DEPOT_SELECT, "x.code", limit, ("x.status", cleaned), ("x.kind", kind_clean)
     )
 
@@ -144,9 +147,7 @@ def set_depot_status(db: Database, actor: str, code: str, status: str) -> Row:
                 f"depot {code} still has {live['n']} live shift(s), programme(s),"
                 " kit(s) or service(s); retire them before closing"
             )
-    move_row_status(
-        db, actor, "depot_sites", "depot_site", "depot", depot, status, _DEPOT_TRANSITIONS
-    )
+    move_status(db, actor, "depot_sites", "depot_site", "depot", depot, status, _DEPOT_TRANSITIONS)
     return get_depot(db, code)
 
 
@@ -196,7 +197,7 @@ def add_shift(
             f"depot {depot_code} already runs live {kind_clean} pattern {live['code']}"
             f" from {starts_at} on {days}; retire it first"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_shift_patterns",
@@ -221,14 +222,14 @@ def add_shift(
 
 
 def get_shift(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SHIFT_SELECT, code, "shift pattern")
+    return fetch_coded_row(db, _SHIFT_SELECT, code, "shift pattern")
 
 
 def list_shifts(
     db: Database, depot_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SHIFT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SHIFT_SELECT,
         "d.code, x.starts_at, x.code",
@@ -248,7 +249,7 @@ def set_shift_status(db: Database, actor: str, code: str, status: str) -> Row:
                 f"shift pattern {code} cannot run while depot"
                 f" {shift['depot_code']} is {depot['status']}"
             )
-    move_row_status(
+    move_status(
         db,
         actor,
         "depot_shift_patterns",

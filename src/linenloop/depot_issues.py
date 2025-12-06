@@ -14,10 +14,6 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.depot_common import (
-    audit,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_cents,
     require_count,
     require_second_person,
@@ -26,7 +22,13 @@ from linenloop.depot_common import (
 )
 from linenloop.depot_uniforms import programme_row
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import require_active_row
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    require_active_row,
+)
 
 ISSUE_STATUSES = ("issued", "part_returned", "returned", "closed")
 
@@ -74,7 +76,7 @@ def add_issue(
             f"worker {worker} already holds live uniform issue {live['code']}"
             f" under programme {programme_code}; account for it first"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_uniform_issues",
@@ -99,7 +101,7 @@ def add_issue(
 
 
 def get_issue(db: Database, code: str) -> Row:
-    return fetch_coded(db, _ISSUE_SELECT, code, "uniform issue")
+    return fetch_coded_row(db, _ISSUE_SELECT, code, "uniform issue")
 
 
 def list_issues(
@@ -110,7 +112,7 @@ def list_issues(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, ISSUE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _ISSUE_SELECT,
         "x.due_back_on, x.code",
@@ -162,7 +164,7 @@ def record_return(
             issue["id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_uniform_issue.return",
@@ -194,7 +196,7 @@ def close_issue(db: Database, actor: str, code: str, on: str, waive_cents: int =
         " status = 'closed', closed_by = ?, closed_on = ? WHERE id = ?",
         (waive, int(issue["loss_charge_cents"]) - waive, actor, day, issue["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_uniform_issue.close",
