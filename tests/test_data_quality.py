@@ -6,6 +6,7 @@ import pytest
 
 from conftest import ACTOR
 from linenloop import data_quality as dq
+from linenloop import data_quality_runs as dqruns
 from linenloop import dq_reports as dqr
 from linenloop.contracts import add_contract
 from linenloop.customers import add_customer
@@ -54,13 +55,13 @@ def test_create_rule_validation(db: Database) -> None:
 def test_not_null_and_unique_runs_quarantine(db: Database) -> None:
     _seed(db)
     dq.create_rule(db, ACTOR, "NAMES", "Names present", "not_null", "customers", "name")
-    passed = dq.run_rule(db, ACTOR, "NAMES")
+    passed = dqruns.run_rule(db, ACTOR, "NAMES")
     assert passed["status"] == "pass"
     assert passed["checked"] == 2
     assert passed["violations"] == 0
     # Both customers share a name: unique quarantines both rows.
     dq.create_rule(db, ACTOR, "UNIQUE-NAME", "Names unique", "unique", "customers", "name")
-    failed = dq.run_rule(db, ACTOR, "UNIQUE-NAME")
+    failed = dqruns.run_rule(db, ACTOR, "UNIQUE-NAME")
     assert failed["status"] == "fail"
     assert failed["checked"] == 2
     assert failed["violations"] == 2
@@ -80,7 +81,7 @@ def test_range_orphan_stale_kinds(db: Database) -> None:
     with db.write():
         db.execute("UPDATE items SET rental_cents = -5 WHERE code = 'SHT-Q'")
     dq.create_rule(db, ACTOR, "RENTAL", "Rental sane", "range", "items", "rental_cents", {"min": 0})
-    result = dq.run_rule(db, ACTOR, "RENTAL")
+    result = dqruns.run_rule(db, ACTOR, "RENTAL")
     assert (result["checked"], result["violations"], result["status"]) == (1, 1, "fail")
     add_contract(db, ACTOR, "C-1", "HTL-01", "2027-01-01")
     dq.create_rule(
@@ -93,7 +94,7 @@ def test_range_orphan_stale_kinds(db: Database) -> None:
         "customer_id",
         {"parent_table": "customers"},
     )
-    assert dq.run_rule(db, ACTOR, "CONTRACT-CUST")["status"] == "pass"
+    assert dqruns.run_rule(db, ACTOR, "CONTRACT-CUST")["status"] == "pass"
     # An orphan the foreign key would refuse, inserted with FKs off to
     # simulate the manual edit the rule exists to catch.
     # The pragma must be set outside a transaction to take effect.
@@ -104,7 +105,7 @@ def test_range_orphan_stale_kinds(db: Database) -> None:
             " VALUES ('C-ORPHAN', 999, '2027-01-01', 'draft', '2027-01-01T00:00:00')"
         )
     db.execute("PRAGMA foreign_keys = ON")
-    orphan = dq.run_rule(db, ACTOR, "CONTRACT-CUST")
+    orphan = dqruns.run_rule(db, ACTOR, "CONTRACT-CUST")
     assert (orphan["checked"], orphan["violations"]) == (2, 1)
     dq.create_rule(
         db,
@@ -116,16 +117,16 @@ def test_range_orphan_stale_kinds(db: Database) -> None:
         "starts_on",
         {"max_age_days": 30},
     )
-    stale = dq.run_rule(db, ACTOR, "CONTRACT-FRESH", as_of="2027-03-01")
+    stale = dqruns.run_rule(db, ACTOR, "CONTRACT-FRESH", as_of="2027-03-01")
     assert stale["violations"] == 2  # both started 2027-01-01, cutoff 2027-01-30
-    fresh = dq.run_rule(db, ACTOR, "CONTRACT-FRESH", as_of="2027-01-15")
+    fresh = dqruns.run_rule(db, ACTOR, "CONTRACT-FRESH", as_of="2027-01-15")
     assert fresh["status"] == "pass"
 
 
 def test_quarantine_decide_lifecycle(db: Database) -> None:
     _seed(db)
     dq.create_rule(db, ACTOR, "UNIQUE-NAME", "Names unique", "unique", "customers", "name")
-    dq.run_rule(db, ACTOR, "UNIQUE-NAME")
+    dqruns.run_rule(db, ACTOR, "UNIQUE-NAME")
     entry = dqr.list_quarantine(db)[0]
     decided = dqr.decide_quarantine(db, "pat", int(entry["id"]), "accepted")
     assert decided["status"] == "accepted"
@@ -145,7 +146,7 @@ def test_quarantine_decide_lifecycle(db: Database) -> None:
 def test_quality_score_uses_latest_run(db: Database) -> None:
     _seed(db)
     dq.create_rule(db, ACTOR, "UNIQUE-NAME", "Names unique", "unique", "customers", "name")
-    dq.run_rule(db, ACTOR, "UNIQUE-NAME")
+    dqruns.run_rule(db, ACTOR, "UNIQUE-NAME")
     scores = dqr.quality_score(db, "customers")
     assert scores == [
         {"table": "customers", "rules": 1, "checked": 2, "violations": 2, "score_bps": 0}
@@ -153,7 +154,7 @@ def test_quality_score_uses_latest_run(db: Database) -> None:
     # Fix the data, re-run: the score recovers instead of averaging.
     with db.write():
         db.execute("UPDATE customers SET name = 'Airport' WHERE code = 'HTL-02'")
-    dq.run_rule(db, ACTOR, "UNIQUE-NAME")
+    dqruns.run_rule(db, ACTOR, "UNIQUE-NAME")
     assert dqr.quality_score(db, "customers")[0]["score_bps"] == 10000
     assert dqr.quality_score(db, "items") == [
         {"table": "items", "rules": 0, "checked": 0, "violations": 0, "score_bps": None}
@@ -170,7 +171,7 @@ def test_seed_builtin_rules_idempotent_and_run_all(db: Database) -> None:
     second = dqr.seed_builtin_rules(db, ACTOR)
     assert second["created"] == []
     assert len(second["existing"]) == len(dqr.BUILTIN_RULES)
-    results = dq.run_all(db, ACTOR)
+    results = dqruns.run_all(db, ACTOR)
     assert len(results) == len(dqr.BUILTIN_RULES)
     assert all(row["status"] == "pass" for row in results)
     runs = dqr.list_runs(db, rule_code="DQ-CUST-DUP")
@@ -180,5 +181,5 @@ def test_seed_builtin_rules_idempotent_and_run_all(db: Database) -> None:
     with pytest.raises(StateError, match="already retired"):
         dq.retire_rule(db, ACTOR, "DQ-CUST-DUP")
     with pytest.raises(StateError, match="retired and cannot run"):
-        dq.run_rule(db, ACTOR, "DQ-CUST-DUP")
-    assert len(dq.run_all(db, ACTOR)) == len(dqr.BUILTIN_RULES) - 1
+        dqruns.run_rule(db, ACTOR, "DQ-CUST-DUP")
+    assert len(dqruns.run_all(db, ACTOR)) == len(dqr.BUILTIN_RULES) - 1
