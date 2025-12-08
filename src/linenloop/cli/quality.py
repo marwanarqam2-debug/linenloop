@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import audit_analytics, data_quality, dq_reports, scd
+from linenloop import audit_analytics, data_quality, data_quality_runs, dq_reports, scd
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -34,12 +34,12 @@ _rules_list = c.call_handler(data_quality.list_rules, "table", "status", "limit"
 
 
 def _rule_run(db: Database, a: Args) -> Result:
-    result = data_quality.run_rule(db, c.actor_from(a), a.code, a.as_of)
+    result = data_quality_runs.run_rule(db, c.actor_from(a), a.code, a.as_of)
     return result, 0 if result["status"] == "pass" else 1
 
 
 def _rules_run_all(db: Database, a: Args) -> Result:
-    rows = data_quality.run_all(db, c.actor_from(a), a.as_of)
+    rows = data_quality_runs.run_all(db, c.actor_from(a), a.as_of)
     return rows, 1 if any(row["status"] != "pass" for row in rows) else 0
 
 

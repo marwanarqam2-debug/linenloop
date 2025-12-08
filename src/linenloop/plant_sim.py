@@ -31,9 +31,8 @@ from linenloop.sim_core import (
     Event,
     Resource,
     Simulation,
-    bps_of,
-    summary_stats,
 )
+from linenloop.sim_stats import bps_of, summary_stats
 
 # Default cycle minutes per programme when a scenario does not override
 # them: thermal disinfection is the long pole, delicates the shortest.

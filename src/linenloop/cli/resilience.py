@@ -10,6 +10,7 @@ from linenloop import (
     backup_drill_runs,
     backup_drills,
     backup_retention,
+    db_inventory,
     db_maintenance,
     pitr,
 )
@@ -191,20 +192,20 @@ def _maint_integrity(db: Database, a: Args) -> Result:
 
 def _maint_sizes(db: Database, a: Args) -> Result:
     return {
-        "summary": db_maintenance.maintenance_summary(db),
-        "tables": db_maintenance.table_sizes(db)[: a.limit],
+        "summary": db_inventory.maintenance_summary(db),
+        "tables": db_inventory.table_sizes(db)[: a.limit],
     }, 0
 
 
 def _maint_indexes(db: Database, a: Args) -> Result:
-    redundant = db_maintenance.redundant_indexes(db)
-    return {"indexes": db_maintenance.index_inventory(db), "redundant": redundant}, (
+    redundant = db_inventory.redundant_indexes(db)
+    return {"indexes": db_inventory.index_inventory(db), "redundant": redundant}, (
         1 if redundant else 0
     )
 
 
 def _maint_recommend(db: Database, a: Args) -> Result:
-    advice = db_maintenance.recommendations(db)
+    advice = db_inventory.recommendations(db)
     return advice, 1 if any(entry["severity"] == "warn" for entry in advice) else 0
 
 

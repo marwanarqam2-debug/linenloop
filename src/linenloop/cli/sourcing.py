@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import purchase_plans, rebate_claims, sourcing_reports, supplier_rebates
+from linenloop import (
+    purchase_plan_lines,
+    purchase_plans,
+    rebate_claims,
+    sourcing_reports,
+    supplier_rebates,
+)
 from linenloop.cli import common as c
 from linenloop.cli import sourcing_stock
 from linenloop.cli.common import Args, Result
@@ -42,12 +48,12 @@ _plan_lines = c.call_handler(purchase_plans.plan_lines, "code", "status")
 
 
 _plan_adjust = c.call_handler(
-    purchase_plans.adjust_plan_line, "code", "consumable", "packs", actor=True
+    purchase_plan_lines.adjust_plan_line, "code", "consumable", "packs", actor=True
 )
 
 
 _plan_add_line = c.call_handler(
-    purchase_plans.add_plan_line,
+    purchase_plan_lines.add_plan_line,
     "code",
     "consumable",
     "packs",
@@ -116,7 +122,7 @@ def _register_purchplan(groups: SubParsers) -> None:
         },
     )
     c.show_leaf(g, "purchase plan", purchase_plans.get_plan)
-    c.code_leaf(g, "approve", "approve a plan (second person)", purchase_plans.approve_plan)
+    c.code_leaf(g, "approve", "approve a plan (second person)", purchase_plan_lines.approve_plan)
     c.list_leaf(g, "list purchase plans", _plan_list, "--status")
 
 

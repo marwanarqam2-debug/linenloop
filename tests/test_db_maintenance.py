@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from conftest import ACTOR, make_customer
-from linenloop import db_maintenance
+from linenloop import db_inventory, db_maintenance
 from linenloop.db import Database
 from linenloop.errors import ConflictError, EnvironmentError_, ValidationError
 
@@ -69,7 +69,7 @@ def test_checkpoint(file_db: Database) -> None:
 
 
 def test_index_inventory_and_redundancy(db: Database) -> None:
-    inventory = db_maintenance.index_inventory(db)
+    inventory = db_inventory.index_inventory(db)
     names = {entry["name"] for entry in inventory}
     assert "idx_backup_records_created" in names
     backup_index = next(e for e in inventory if e["name"] == "idx_backup_records_created")
@@ -80,7 +80,7 @@ def test_index_inventory_and_redundancy(db: Database) -> None:
     with db.write():
         db.execute("CREATE INDEX idx_test_prefix ON backup_records(created_at)")
         db.execute("CREATE UNIQUE INDEX idx_test_unique ON backup_records(path)")
-    redundant = db_maintenance.redundant_indexes(db)
+    redundant = db_inventory.redundant_indexes(db)
     flagged = {entry["name"]: entry["covered_by"] for entry in redundant}
     assert flagged.get("idx_test_prefix") == "idx_backup_records_created"
     assert "idx_test_unique" not in flagged
@@ -88,7 +88,7 @@ def test_index_inventory_and_redundancy(db: Database) -> None:
 
 def test_table_sizes(db: Database) -> None:
     make_customer(db)
-    sizes = db_maintenance.table_sizes(db)
+    sizes = db_inventory.table_sizes(db)
     by_table = {entry["table"]: entry for entry in sizes}
     assert by_table["customers"]["rows"] == 1
     assert by_table["customers"]["bytes"] > 0
@@ -97,14 +97,14 @@ def test_table_sizes(db: Database) -> None:
 
 
 def test_recommendations_and_summary(db: Database) -> None:
-    advice = db_maintenance.recommendations(db)
+    advice = db_inventory.recommendations(db)
     kinds = {entry["kind"] for entry in advice}
     # No ANALYZE has run on a fresh database, so that advice appears.
     assert "analyse" in kinds
     db_maintenance.analyse(db, ACTOR, "M-1")
-    advice_after = db_maintenance.recommendations(db)
+    advice_after = db_inventory.recommendations(db)
     assert "analyse" not in {entry["kind"] for entry in advice_after}
-    summary = db_maintenance.maintenance_summary(db)
+    summary = db_inventory.maintenance_summary(db)
     assert summary["db_bytes"] > 0
     assert summary["fragmentation_bps"] >= 0
     assert summary["last_ops"]["analyse"]["code"] == "M-1"

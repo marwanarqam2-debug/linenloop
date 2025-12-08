@@ -27,11 +27,8 @@ from linenloop import validation as v
 from linenloop.errors import ValidationError
 from linenloop.sim_core import (
     RngStreams,
-    confidence_interval_milli,
-    mean_milli,
-    percentile,
-    summary_stats,
 )
+from linenloop.sim_stats import confidence_interval_milli, mean_milli, percentile, summary_stats
 
 MAX_TRIALS = 200000
 # Cap on total Bernoulli draws so a mistyped piece count cannot hang

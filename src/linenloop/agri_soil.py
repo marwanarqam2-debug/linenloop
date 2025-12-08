@@ -17,12 +17,8 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.agri_common import (
     allocate_exact,
-    audit,
     bps_share,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_bps,
     require_cents,
     require_count,
@@ -32,7 +28,16 @@ from linenloop.agri_common import (
 from linenloop.agri_holdings import get_site
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import check_transition, list_child_rows, move_status, require_active_row
+from linenloop.records import (
+    audit_row,
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 GRADES = ("light", "moderate", "heavy", "grease", "chemical", "biohazard")
 CHARGE_STATUSES = ("draft", "assessed", "approved", "waived")
@@ -60,7 +65,7 @@ def add_charge(
     code = v.require_code(code, "soil charge code")
     site = get_site(db, site_code)
     require_active_row(site, "site", site_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_soil_charges",
@@ -79,7 +84,7 @@ def add_charge(
 
 
 def _charge_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "soil charge")
+    return fetch_coded_row(db, _SELECT, code, "soil charge")
 
 
 def charge_lines(db: Database, charge_id: int, limit: int = 10000) -> list[Row]:
@@ -99,7 +104,7 @@ def list_charges(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CHARGE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.code",
@@ -146,7 +151,7 @@ def add_line(
             "base_cents": count * rate,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "agri_soil_charge.line_add",

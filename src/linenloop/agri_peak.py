@@ -17,11 +17,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.agri_common import (
     allocate_exact,
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_count,
     require_second_person,
@@ -30,7 +26,16 @@ from linenloop.agri_common import (
 from linenloop.agri_holdings import get_holding
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, list_child_rows, move_status, require_active_row
+from linenloop.records import (
+    audit_row,
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 PLAN_STATUSES = ("draft", "approved", "active", "completed", "cancelled")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -72,7 +77,7 @@ def add_plan(
         )
     holding = get_holding(db, holding_code)
     require_active_row(holding, "holding", holding_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_peak_plans",
@@ -98,7 +103,7 @@ def add_plan(
 
 
 def _plan_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "peak plan")
+    return fetch_coded_row(db, _SELECT, code, "peak plan")
 
 
 def plan_lines(db: Database, plan_id: int, limit: int = 10000) -> list[Row]:
@@ -118,7 +123,7 @@ def list_plans(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PLAN_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.period_start, x.code",
@@ -157,7 +162,7 @@ def add_line(
         "UPDATE agri_peak_plans SET forecast_pieces = forecast_pieces + ? WHERE id = ?",
         (forecast, plan["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "agri_peak_plan.line_add",

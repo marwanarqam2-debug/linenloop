@@ -16,9 +16,6 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.agri_cohorts import GARMENT_KINDS
 from linenloop.agri_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     require_bps,
     require_cents,
     require_count,
@@ -27,7 +24,13 @@ from linenloop.agri_common import (
 from linenloop.agri_holdings import get_site, require_site_capacity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ValidationError
-from linenloop.records import move_status, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 # Minimum garment changes per wearer per day, by hygiene zone.
 ZONE_MINIMUM_CHANGES = {
@@ -89,7 +92,7 @@ def add_programme(
     site = get_site(db, site_code)
     require_active_row(site, "site", site_code)
     require_site_capacity(site, people, "programme wearers")
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_hygiene_programmes",
@@ -121,7 +124,7 @@ def add_programme(
 
 
 def get_programme(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "hygiene programme")
+    return fetch_coded_row(db, _SELECT, code, "hygiene programme")
 
 
 def list_programmes(
@@ -131,7 +134,7 @@ def list_programmes(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PROGRAMME_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "s.code, x.zone_kind, x.code",

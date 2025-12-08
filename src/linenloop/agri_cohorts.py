@@ -12,11 +12,17 @@ against it is closed.
 from __future__ import annotations
 
 from linenloop import validation as v
-from linenloop.agri_common import create_row, fetch_coded, list_rows, require_count, stamp
+from linenloop.agri_common import require_count, stamp
 from linenloop.agri_holdings import get_site, require_site_capacity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import move_status, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 GARMENT_KINDS = (
     "overalls",
@@ -71,7 +77,7 @@ def add_cohort(
             f"site {site_code} already has cohort {overlap['code']} overlapping"
             f" {start}..{end} in that season"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_cohorts",
@@ -94,7 +100,7 @@ def add_cohort(
 
 
 def get_cohort(db: Database, code: str) -> Row:
-    return fetch_coded(db, _COHORT_SELECT, code, "cohort")
+    return fetch_coded_row(db, _COHORT_SELECT, code, "cohort")
 
 
 def list_cohorts(
@@ -104,7 +110,7 @@ def list_cohorts(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, COHORT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _COHORT_SELECT,
         "x.starts_on, x.code",

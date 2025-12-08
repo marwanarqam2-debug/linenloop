@@ -23,7 +23,7 @@ from linenloop import validation as v
 from linenloop.errors import ValidationError
 from linenloop.items import WASH_PROGRAMS
 from linenloop.plant_sim import DEFAULT_CYCLE_MINUTES
-from linenloop.sim_core import bps_of, ceil_div
+from linenloop.sim_stats import bps_of, ceil_div
 
 
 @dataclass(frozen=True)

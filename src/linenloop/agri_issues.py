@@ -15,11 +15,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.agri_cohorts import GARMENT_KINDS, get_cohort
 from linenloop.agri_common import (
-    audit,
     bps_share,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_bps,
     require_cents,
     require_count,
@@ -28,7 +24,16 @@ from linenloop.agri_common import (
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, move_status, require_active_row, sum_query
+from linenloop.records import (
+    audit_row,
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+    sum_query,
+)
 
 ISSUE_STATUSES = ("issued", "part_returned", "returned", "closed")
 _ISSUE_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -82,7 +87,7 @@ def add_issue(
             f" {cohort_code} allowance {allowance}"
             f" ({cohort['headcount']} workers x {cohort['sets_per_worker']} sets)"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_garment_issues",
@@ -106,7 +111,7 @@ def add_issue(
 
 
 def get_issue(db: Database, code: str) -> Row:
-    return fetch_coded(db, _ISSUE_SELECT, code, "garment issue")
+    return fetch_coded_row(db, _ISSUE_SELECT, code, "garment issue")
 
 
 def list_issues(
@@ -116,7 +121,7 @@ def list_issues(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, ISSUE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _ISSUE_SELECT,
         "x.issued_on, x.code",
@@ -160,7 +165,7 @@ def record_return(
         " lost_charge_cents = ?, status = ? WHERE id = ?",
         (total_returned, total_lost, charge, status, issue["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "agri_garment_issue.return",

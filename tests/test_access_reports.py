@@ -12,6 +12,7 @@ from linenloop import (
     rate_limit,
     roles,
     users,
+    webhook_deliveries,
     webhooks,
 )
 from linenloop.db import Database
@@ -166,9 +167,11 @@ def test_health_flags_dead_deliveries_and_disabled_key_owners(db: Database) -> N
     webhooks.create_subscription(
         db, ACTOR, "HOOK-1", "https://hooks.example.com/x", "delivery.completed"
     )
-    delivery = webhooks.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, "2027-03-01T09:00")[0]
+    delivery = webhook_deliveries.enqueue(
+        db, ACTOR, "delivery.completed", "D-1", {}, "2027-03-01T09:00"
+    )[0]
     for _ in range(5):
-        webhooks.attempt_delivery(
+        webhook_deliveries.attempt_delivery(
             db, ACTOR, int(delivery["id"]), lambda u, b, h: 500, "2027-03-01T09:00"
         )
     checks = {

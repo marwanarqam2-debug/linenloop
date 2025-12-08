@@ -7,7 +7,15 @@ import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING, Any
 
-from linenloop import access_reports, api_routes, api_server, openapi, rate_limit, webhooks
+from linenloop import (
+    access_reports,
+    api_routes,
+    api_server,
+    openapi,
+    rate_limit,
+    webhook_deliveries,
+    webhooks,
+)
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -41,19 +49,21 @@ def _webhook_enqueue(db: Database, a: Args) -> Result:
         raise ValidationError("--payload must be a JSON object") from None
     if not isinstance(payload, dict):
         raise ValidationError("--payload must be a JSON object")
-    return webhooks.enqueue(db, c.actor_from(a), a.event, a.entity, payload, a.at), 0
+    return webhook_deliveries.enqueue(db, c.actor_from(a), a.event, a.entity, payload, a.at), 0
 
 
-_webhook_deliveries = c.call_handler(webhooks.list_deliveries, "subscription", "status", "limit")
+_webhook_deliveries = c.call_handler(
+    webhook_deliveries.list_deliveries, "subscription", "status", "limit"
+)
 
 
 def _webhook_due(db: Database, a: Args) -> Result:
-    rows = webhooks.retry_due(db, a.at, a.limit)
+    rows = webhook_deliveries.retry_due(db, a.at, a.limit)
     return rows, 1 if rows else 0
 
 
 def _webhook_report(db: Database, a: Args) -> Result:
-    rows = webhooks.delivery_report(db, a.period_start, a.period_end)
+    rows = webhook_deliveries.delivery_report(db, a.period_start, a.period_end)
     dead = sum(int(row["deliveries"]) for row in rows if row["status"] == "dead")
     return rows, 1 if dead else 0
 
@@ -72,7 +82,9 @@ def _http_transport(url: str, body: str, headers: dict[str, str]) -> int:
 
 
 def _webhook_attempt(db: Database, a: Args) -> Result:
-    result = webhooks.attempt_delivery(db, c.actor_from(a), a.delivery_id, _http_transport, a.at)
+    result = webhook_deliveries.attempt_delivery(
+        db, c.actor_from(a), a.delivery_id, _http_transport, a.at
+    )
     return result, 0 if result["status"] == "sent" else 1
 
 

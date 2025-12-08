@@ -12,6 +12,8 @@ from linenloop.sim_core import (
     Resource,
     RngStreams,
     Simulation,
+)
+from linenloop.sim_stats import (
     bps_of,
     ceil_div,
     confidence_interval_milli,

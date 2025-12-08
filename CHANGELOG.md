@@ -4,6 +4,16 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.68.0]
+
+### Changed
+
+- Consolidation X: agri and depot commons drop their wrapper aliases
+  for the shared records shapes; simulation summary statistics,
+  database inventory, webhook deliveries, data-quality runs and
+  purchase plan line edits split into their own modules. Behaviour
+  is preserved; no schema or export change.
+
 ## [0.67.0]
 
 ### Added

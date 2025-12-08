@@ -9,7 +9,7 @@ import json
 import pytest
 
 from conftest import ACTOR
-from linenloop import webhooks
+from linenloop import webhook_deliveries, webhooks
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
 
@@ -83,7 +83,9 @@ def test_enqueue_fans_out_to_matching_active_only(db: Database) -> None:
     subscribe(db, "HOOK-3", "invoice.issued")
     subscribe(db, "HOOK-4", "delivery.completed")
     webhooks.disable_subscription(db, ACTOR, "HOOK-4")
-    created = webhooks.enqueue(db, ACTOR, "delivery.completed", "D-1", {"pieces": 100}, AT)
+    created = webhook_deliveries.enqueue(
+        db, ACTOR, "delivery.completed", "D-1", {"pieces": 100}, AT
+    )
     assert [row["subscription_code"] for row in created] == ["HOOK-1", "HOOK-2"]
     delivery = created[0]
     assert delivery["status"] == "pending"
@@ -97,25 +99,25 @@ def test_enqueue_fans_out_to_matching_active_only(db: Database) -> None:
         "occurred_at": "2027-03-01T09:00:00",
     }
     assert delivery["signature"] == webhooks.sign_payload(SIGNING, str(delivery["payload"]))
-    assert webhooks.enqueue(db, ACTOR, "payment.received", "INV-1", {}, AT) == [
+    assert webhook_deliveries.enqueue(db, ACTOR, "payment.received", "INV-1", {}, AT) == [
         row
-        for row in webhooks.list_deliveries(db)
+        for row in webhook_deliveries.list_deliveries(db)
         if row["subscription_code"] == "HOOK-2" and row["event_kind"] == "payment.received"
     ]
     with pytest.raises(ValidationError, match="unknown event kind"):
-        webhooks.enqueue(db, ACTOR, "nope", "D-1", {}, AT)
+        webhook_deliveries.enqueue(db, ACTOR, "nope", "D-1", {}, AT)
 
 
 def test_attempt_success_sends_signed_headers(db: Database) -> None:
     subscribe(db)
-    delivery = webhooks.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]
+    delivery = webhook_deliveries.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]
     seen: dict[str, object] = {}
 
     def transport(url: str, body: str, headers: dict[str, str]) -> int:
         seen.update(url=url, body=body, headers=headers)
         return 204
 
-    result = webhooks.attempt_delivery(db, ACTOR, int(delivery["id"]), transport, AT)
+    result = webhook_deliveries.attempt_delivery(db, ACTOR, int(delivery["id"]), transport, AT)
     assert result["status"] == "sent"
     assert result["attempts"] == 1
     assert result["sent_at"] == "2027-03-01T09:00:00"
@@ -126,12 +128,14 @@ def test_attempt_success_sends_signed_headers(db: Database) -> None:
     assert headers["X-Linenloop-Event"] == "delivery.completed"
     assert headers["X-Linenloop-Signature"] == delivery["signature"]
     with pytest.raises(StateError, match="only pending or failed"):
-        webhooks.attempt_delivery(db, ACTOR, int(delivery["id"]), transport, AT)
+        webhook_deliveries.attempt_delivery(db, ACTOR, int(delivery["id"]), transport, AT)
 
 
 def test_attempt_backoff_schedule_and_death(db: Database) -> None:
     subscribe(db)
-    delivery_id = int(webhooks.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]["id"])
+    delivery_id = int(
+        webhook_deliveries.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]["id"]
+    )
 
     def failing(url: str, body: str, headers: dict[str, str]) -> int:
         return 500
@@ -143,42 +147,46 @@ def test_attempt_backoff_schedule_and_death(db: Database) -> None:
         "2027-03-01T10:00:00",
     ]
     for index, next_at in enumerate(expected_next, start=1):
-        result = webhooks.attempt_delivery(db, ACTOR, delivery_id, failing, AT)
+        result = webhook_deliveries.attempt_delivery(db, ACTOR, delivery_id, failing, AT)
         assert result["status"] == "failed"
         assert result["attempts"] == index
         assert result["last_error"] == "HTTP 500"
         assert result["next_attempt_at"] == next_at
-    result = webhooks.attempt_delivery(db, ACTOR, delivery_id, failing, AT)
+    result = webhook_deliveries.attempt_delivery(db, ACTOR, delivery_id, failing, AT)
     assert result["status"] == "dead"
     assert result["attempts"] == 5
     assert result["next_attempt_at"] == ""
     with pytest.raises(StateError, match="dead"):
-        webhooks.attempt_delivery(db, ACTOR, delivery_id, failing, AT)
+        webhook_deliveries.attempt_delivery(db, ACTOR, delivery_id, failing, AT)
 
 
 def test_attempt_transport_exception_is_recorded(db: Database) -> None:
     subscribe(db)
-    delivery_id = int(webhooks.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]["id"])
+    delivery_id = int(
+        webhook_deliveries.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]["id"]
+    )
 
     def exploding(url: str, body: str, headers: dict[str, str]) -> int:
         raise ConnectionError("refused")
 
-    result = webhooks.attempt_delivery(db, ACTOR, delivery_id, exploding, AT)
+    result = webhook_deliveries.attempt_delivery(db, ACTOR, delivery_id, exploding, AT)
     assert result["status"] == "failed"
     assert result["last_error"] == "ConnectionError: refused"
 
 
 def test_retry_due_and_report(db: Database) -> None:
     subscribe(db)
-    first = webhooks.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]
-    webhooks.enqueue(db, ACTOR, "delivery.completed", "D-2", {}, "2027-03-01T12:00")
-    due = webhooks.retry_due(db, "2027-03-01T10:00")
+    first = webhook_deliveries.enqueue(db, ACTOR, "delivery.completed", "D-1", {}, AT)[0]
+    webhook_deliveries.enqueue(db, ACTOR, "delivery.completed", "D-2", {}, "2027-03-01T12:00")
+    due = webhook_deliveries.retry_due(db, "2027-03-01T10:00")
     assert [row["id"] for row in due] == [first["id"]]
     assert due[0]["subscription_url"] == "https://hooks.example.com/x"
-    webhooks.attempt_delivery(db, ACTOR, int(first["id"]), lambda u, b, h: 200, AT)
-    assert webhooks.retry_due(db, "2027-03-01T10:00") == []
-    assert [row["id"] for row in webhooks.list_deliveries(db, status="sent")] == [first["id"]]
-    report = webhooks.delivery_report(db, "2020-01-01", "2030-01-01")
+    webhook_deliveries.attempt_delivery(db, ACTOR, int(first["id"]), lambda u, b, h: 200, AT)
+    assert webhook_deliveries.retry_due(db, "2027-03-01T10:00") == []
+    assert [row["id"] for row in webhook_deliveries.list_deliveries(db, status="sent")] == [
+        first["id"]
+    ]
+    report = webhook_deliveries.delivery_report(db, "2020-01-01", "2030-01-01")
     by_status = {row["status"]: row["deliveries"] for row in report}
     assert by_status == {"pending": 1, "sent": 1}
     with pytest.raises(StateError, match="already disabled"):

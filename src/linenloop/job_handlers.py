@@ -25,7 +25,7 @@ from linenloop.outbox import outbox_summary
 from linenloop.platform_common import check_keys, refuse_control_characters
 from linenloop.plugin_hooks import apply_plugin_hook
 from linenloop.plugin_transforms import validate_record
-from linenloop.webhooks import retry_due
+from linenloop.webhook_deliveries import retry_due
 
 # handler kind -> (parameter keys, description)
 HANDLERS: dict[str, tuple[tuple[str, ...], str]] = {

@@ -15,9 +15,6 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.agri_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
     require_second_person,
@@ -26,7 +23,14 @@ from linenloop.agri_common import (
 from linenloop.agri_hygiene import get_programme
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, move_status, require_active_row
+from linenloop.records import (
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 AUDIT_STATUSES = ("recorded", "corrective", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -90,7 +94,7 @@ def record_audit(
         due = due_date.isoformat()
     elif corrective_due_on:
         raise ValidationError("a passed audit takes no corrective due date")
-    create_row(
+    create_coded(
         db,
         actor,
         "agri_hygiene_audits",
@@ -117,7 +121,7 @@ def record_audit(
 
 
 def get_audit(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "hygiene audit")
+    return fetch_coded_row(db, _SELECT, code, "hygiene audit")
 
 
 def list_audits(
@@ -127,7 +131,7 @@ def list_audits(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, AUDIT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.audited_on, x.code",

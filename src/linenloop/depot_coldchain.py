@@ -19,13 +19,8 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.depot_common import (
-    audit,
-    create_row,
-    fetch_coded,
     garment_code,
     insert_child_row,
-    list_rows,
-    move_row_status,
     require_bps,
     require_cents,
     require_count,
@@ -33,7 +28,14 @@ from linenloop.depot_common import (
 )
 from linenloop.depot_sites import require_active_depot
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 ZONE_KINDS = ("chilled", "frozen", "deep_frozen")
 # zone -> (coldest possible band floor, warmest possible band ceiling,
@@ -100,7 +102,7 @@ def add_programme(
             f" {required_clo} under-rates the zone"
         )
     depot = require_active_depot(db, depot_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "depot_cold_programmes",
@@ -129,7 +131,7 @@ def add_programme(
 
 
 def programme_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "cold-chain programme")
+    return fetch_coded_row(db, _SELECT, code, "cold-chain programme")
 
 
 def get_programme(db: Database, code: str) -> Row:
@@ -155,7 +157,7 @@ def list_programmes(
     db: Database, depot_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, COLD_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "d.code, x.zone_kind, x.code",
@@ -211,7 +213,7 @@ def add_garment(
         "UPDATE depot_cold_programmes SET total_clo_milli = total_clo_milli + ? WHERE id = ?",
         (clo, programme["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "depot_cold_programme.garment_add",
@@ -233,7 +235,7 @@ def set_programme_status(db: Database, actor: str, code: str, status: str) -> Ro
             f" against a {programme['required_clo_milli']} requirement;"
             " add insulation before activating"
         )
-    move_row_status(
+    move_status(
         db,
         actor,
         "depot_cold_programmes",
