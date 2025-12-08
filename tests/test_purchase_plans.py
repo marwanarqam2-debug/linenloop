@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import pytest
 
 from conftest import ACTOR, make_consumable, make_plant, make_supplier_offer
-from linenloop import consumables, purchase_orders, purchase_plans, suppliers
+from linenloop import consumables, purchase_orders, purchase_plan_lines, purchase_plans, suppliers
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 
@@ -76,7 +76,7 @@ def test_generate_skips_covered_stock(db: Database) -> None:
     plan = generate(db)
     assert plan["lines"] == 0
     with pytest.raises(ConflictError):
-        purchase_plans.approve_plan(db, "pat", "PLAN-1")
+        purchase_plan_lines.approve_plan(db, "pat", "PLAN-1")
 
 
 def test_generate_names_unsourced_consumable(db: Database) -> None:
@@ -147,35 +147,35 @@ def test_adjust_and_add_line(db: Database) -> None:
         min_order_quantity=2,
     )
     generate(db)
-    adjusted = purchase_plans.adjust_plan_line(db, ACTOR, "PLAN-1", "DET-ALK", 5)
+    adjusted = purchase_plan_lines.adjust_plan_line(db, ACTOR, "PLAN-1", "DET-ALK", 5)
     assert adjusted["packs"] == 5
     assert adjusted["estimated_cost_cents"] == 2000
-    skipped = purchase_plans.adjust_plan_line(db, ACTOR, "PLAN-1", "DET-ALK", 0)
+    skipped = purchase_plan_lines.adjust_plan_line(db, ACTOR, "PLAN-1", "DET-ALK", 0)
     assert skipped["status"] == "skipped"
     with pytest.raises(ConflictError):
-        purchase_plans.add_plan_line(db, ACTOR, "PLAN-1", "DET-ACID", 1)
-    added = purchase_plans.add_plan_line(db, ACTOR, "PLAN-1", "DET-ACID", 2)
+        purchase_plan_lines.add_plan_line(db, ACTOR, "PLAN-1", "DET-ACID", 1)
+    added = purchase_plan_lines.add_plan_line(db, ACTOR, "PLAN-1", "DET-ACID", 2)
     assert added["estimated_cost_cents"] == 1200
     with pytest.raises(ConflictError):
-        purchase_plans.add_plan_line(db, ACTOR, "PLAN-1", "DET-ACID", 2)
+        purchase_plan_lines.add_plan_line(db, ACTOR, "PLAN-1", "DET-ACID", 2)
 
 
 def test_approve_needs_second_person(db: Database) -> None:
     seed_detergent(db)
     generate(db)
     with pytest.raises(ConflictError):
-        purchase_plans.approve_plan(db, ACTOR, "PLAN-1")
-    plan = purchase_plans.approve_plan(db, "pat", "PLAN-1")
+        purchase_plan_lines.approve_plan(db, ACTOR, "PLAN-1")
+    plan = purchase_plan_lines.approve_plan(db, "pat", "PLAN-1")
     assert plan["status"] == "approved"
     assert plan["approved_by"] == "pat"
     with pytest.raises(StateError):
-        purchase_plans.adjust_plan_line(db, ACTOR, "PLAN-1", "DET-ALK", 1)
+        purchase_plan_lines.adjust_plan_line(db, ACTOR, "PLAN-1", "DET-ALK", 1)
 
 
 def test_convert_drafts_purchase_orders(db: Database) -> None:
     seed_detergent(db)
     generate(db)
-    purchase_plans.approve_plan(db, "pat", "PLAN-1")
+    purchase_plan_lines.approve_plan(db, "pat", "PLAN-1")
     result = purchase_plans.convert_plan(db, ACTOR, "PLAN-1", "PO-PLAN", ordered_on=TODAY)
     assert result["status"] == "converted"
     assert result["skipped_lines"] == 0
@@ -197,7 +197,7 @@ def test_convert_skips_unsourced_lines(db: Database) -> None:
         db, ACTOR, "PKG-BAG", "Bags", "packaging", unit="piece", reorder_level=10
     )
     generate(db)
-    purchase_plans.approve_plan(db, "pat", "PLAN-1")
+    purchase_plan_lines.approve_plan(db, "pat", "PLAN-1")
     result = purchase_plans.convert_plan(db, ACTOR, "PLAN-1", "PO-PLAN")
     assert result["status"] == "approved"  # partial: one line unsourced
     assert result["skipped_lines"] == 1
@@ -208,7 +208,7 @@ def test_convert_skips_unsourced_lines(db: Database) -> None:
 def test_cancel_and_overdue(db: Database) -> None:
     seed_detergent(db)
     generate(db)
-    purchase_plans.approve_plan(db, "pat", "PLAN-1")
+    purchase_plan_lines.approve_plan(db, "pat", "PLAN-1")
     overdue = purchase_plans.overdue_plan_lines(db, TODAY)
     assert len(overdue) == 1
     assert overdue[0]["days_overdue"] == 4
