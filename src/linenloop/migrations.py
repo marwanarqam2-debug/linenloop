@@ -15,6 +15,7 @@ from linenloop.migrations_agri import AGRI_MIGRATIONS
 from linenloop.migrations_analytics import ANALYTICS_MIGRATIONS
 from linenloop.migrations_capital import CAPITAL_MIGRATIONS
 from linenloop.migrations_careedu import CAREEDU_MIGRATIONS
+from linenloop.migrations_civic import CIVIC_MIGRATIONS
 from linenloop.migrations_commercial import COMMERCIAL_MIGRATIONS
 from linenloop.migrations_construction import CONSTRUCTION_MIGRATIONS
 from linenloop.migrations_customer import CUSTOMER_MIGRATIONS
@@ -402,4 +403,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + CAPITAL_MIGRATIONS
     + AGRI_MIGRATIONS
     + DEPOT_MIGRATIONS
+    + CIVIC_MIGRATIONS
 )

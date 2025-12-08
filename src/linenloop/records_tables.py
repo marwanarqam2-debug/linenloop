@@ -435,5 +435,17 @@ CODED_TABLES = frozenset(
         "depot_welfare_counts",
         "depot_peak_plans",
         "depot_charge_runs",
+        "civic_budget_years",
+        "civic_frameworks",
+        "civic_calloffs",
+        "civic_housing_programmes",
+        "civic_voids",
+        "civic_tenancy_packs",
+        "civic_lots",
+        "civic_bids",
+        "civic_kpis",
+        "civic_kpi_periods",
+        "civic_disclosures",
+        "civic_spend_entries",
     }
 )
