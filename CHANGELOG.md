@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.69.0]
+
+### Added
+
+- Council frameworks and call-offs, social housing linen programmes with voids and tenancy packs, procurement lots, bids and scored awards, public KPI periods with service credits, disclosure packs and budget-year spend tracking; CLI leaves under `civic`, schema v65, export v60.
+
 ## [0.68.0]
 
 ### Changed
