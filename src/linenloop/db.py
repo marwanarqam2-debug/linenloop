@@ -33,7 +33,7 @@ logger = get_logger("db")
 # Latest schema version this build knows. Kept as a literal so an
 # up-to-date database never imports the migration scripts; guarded
 # against MIGRATIONS by tests/test_db.py.
-SCHEMA_VERSION = 65
+SCHEMA_VERSION = 66
 
 Row = dict[str, Any]
 

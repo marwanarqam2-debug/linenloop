@@ -48,6 +48,7 @@ from linenloop import (
     export_spec_simulation,
     export_spec_smartplant,
     export_spec_sourcing,
+    export_spec_spc,
     export_spec_success,
     export_spec_supply,
     export_spec_sustainability,
@@ -250,10 +251,11 @@ TABLES.update(export_spec_capital.TABLES)
 TABLES.update(export_spec_agri.TABLES)
 TABLES.update(export_spec_depot.TABLES)
 TABLES.update(export_spec_civic.TABLES)
+TABLES.update(export_spec_spc.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 60
+EXPORT_VERSION = 61
