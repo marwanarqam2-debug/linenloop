@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.70.0]
+
+### Added
+
+- Statistical process control charts with run rules and signals, process capability studies, gauge repeatability and reproducibility, bias and linearity studies, supplier quality audits and scorecards, calibration linkage and nonconformance trending, all in exact integer arithmetic; CLI leaves under `spc`, schema v66, export v61.
+
 ## [0.69.0]
 
 ### Added
