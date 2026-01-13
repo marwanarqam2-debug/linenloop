@@ -447,5 +447,14 @@ CODED_TABLES = frozenset(
         "civic_kpi_periods",
         "civic_disclosures",
         "civic_spend_entries",
+        "spc_gauges",
+        "spc_calibrations",
+        "spc_charts",
+        "spc_capability_studies",
+        "spc_msa_studies",
+        "spc_bias_studies",
+        "spc_supplier_audits",
+        "spc_scorecards",
+        "spc_ncrs",
     }
 )
