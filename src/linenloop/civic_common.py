@@ -24,13 +24,13 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, bps_share, ratio_bps, round_div
 from linenloop.db import Database, Row
-from linenloop.errors import ConflictError
 from linenloop.records import (
     audit_row,
     child_inserter,
     create_coded,
     fetch_coded_row,
     list_select,
+    require_second_person,
     stamp,
 )
 from linenloop.tenders_common import allocate_exact, parse_pairs
@@ -82,12 +82,6 @@ def property_code(value: str) -> str:
 def reference_code(value: str, field: str) -> str:
     """Any other external reference (tenancy, bidder, document)."""
     return v.require_code(value, field)
-
-
-def require_second_person(actor: str, other: str, what: str) -> None:
-    """Segregation of duties: the decider is never the originator."""
-    if actor.strip().lower() == other.strip().lower():
-        raise ConflictError(f"{what} needs a second person; {actor} originated it")
 
 
 def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:

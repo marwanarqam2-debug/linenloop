@@ -21,7 +21,7 @@ from linenloop import validation as v
 from linenloop.arithmetic import bps_share, ratio_bps, round_fraction
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
-from linenloop.errors import ConflictError, ValidationError
+from linenloop.errors import ValidationError
 from linenloop.items import get_item
 from linenloop.plants import get_plant, require_active_plant
 from linenloop.records import (
@@ -32,6 +32,7 @@ from linenloop.records import (
     list_select,
     move_status,
     require_active_row,
+    require_second_person,
     row_by_id,
     stamp,
 )
@@ -169,15 +170,6 @@ def move_row_status(
         extra=extra,
         allowed=CODED_TABLES,
     )
-
-
-def require_second_person(actor: str, first: str, what: str) -> None:
-    """Segregation of duties: ``actor`` must differ from ``first``."""
-    if first and actor.strip().lower() == first.strip().lower():
-        raise ConflictError(
-            f"segregation of duties: {what} must be done by a second person;"
-            f" {first} already acted on this record"
-        )
 
 
 def effective_range(effective_from: str, effective_to: str | None) -> tuple[date, date | None]:

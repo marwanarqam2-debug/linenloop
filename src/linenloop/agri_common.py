@@ -17,8 +17,7 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, bps_share, ratio_bps, round_div
-from linenloop.errors import ConflictError
-from linenloop.records import child_inserter, stamp
+from linenloop.records import child_inserter, require_second_person, stamp
 from linenloop.tenders_common import allocate_exact
 from linenloop.validation import bps_checker, cents_checker, count_checker
 
@@ -54,12 +53,6 @@ require_ratio_bps = bps_checker(MAX_RATIO_BPS)
 def customer_code(value: str) -> str:
     """A customer reference as a coded string, validated in domain."""
     return v.require_code(value, "customer code")
-
-
-def require_second_person(actor: str, other: str, what: str) -> None:
-    """Segregation of duties: the decider is never the originator."""
-    if actor.strip().lower() == other.strip().lower():
-        raise ConflictError(f"{what} needs a second person; {actor} originated it")
 
 
 insert_child_row = child_inserter(CHILD_TABLES)

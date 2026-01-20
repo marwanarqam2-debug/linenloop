@@ -25,13 +25,14 @@ from typing import Any
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div, round_fraction
 from linenloop.db import Database, Row
-from linenloop.errors import ConflictError, ValidationError
+from linenloop.errors import ValidationError
 from linenloop.records import (
     audit_row,
     child_inserter,
     create_coded,
     fetch_coded_row,
     list_select,
+    require_second_person,
     stamp,
 )
 from linenloop.tenders_common import allocate_exact
@@ -101,12 +102,6 @@ def process_code(value: str) -> str:
 def supplier_code(value: str) -> str:
     """A supplier reference as a coded string, validated in domain."""
     return v.require_code(value, "supplier code")
-
-
-def require_second_person(actor: str, other: str, what: str) -> None:
-    """Segregation of duties: the approver is never the originator."""
-    if actor.strip().lower() == other.strip().lower():
-        raise ConflictError(f"{what} needs a second person; {actor} originated it")
 
 
 def parse_readings(text: str, field: str = "readings") -> list[int]:
