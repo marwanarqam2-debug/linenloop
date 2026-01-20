@@ -20,9 +20,6 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.civic_common import (
     bps_share,
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_bps,
     require_cents,
@@ -34,7 +31,7 @@ from linenloop.civic_common import (
 from linenloop.civic_frameworks import require_framework
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 METRIC_KINDS = ("on_time", "fill_rate", "quality", "turnaround", "complaints")
 PERIOD_STATUSES = ("recorded", "credited", "waived")
@@ -82,7 +79,7 @@ def add_kpi(
     if maximum == 0:
         raise ValidationError("max credit bps must be at least 1: a breach must cost something")
     framework = require_framework(db, framework_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_kpis",
@@ -100,7 +97,7 @@ def add_kpi(
             "created_at": stamp(),
         },
     )
-    return fetch_coded(db, _KPI_SELECT, code, "KPI")
+    return fetch_coded_row(db, _KPI_SELECT, code, "KPI")
 
 
 def credit_share_bps(
@@ -148,7 +145,7 @@ def record_period(
         raise ValidationError(
             f"KPI period recorded {recorded} before it ends {end}; measure it whole"
         )
-    kpi = fetch_coded(db, _KPI_SELECT, kpi_code, "KPI")
+    kpi = fetch_coded_row(db, _KPI_SELECT, kpi_code, "KPI")
     if kpi["status"] != "active":
         raise StateError(f"KPI {kpi_code} is {kpi['status']}; periods need an active KPI")
     duplicate = db.query_one(
@@ -166,7 +163,7 @@ def record_period(
     share = credit_share_bps(
         measured, int(kpi["target_bps"]), int(kpi["floor_bps"]), int(kpi["max_credit_bps"])
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_kpi_periods",
@@ -194,7 +191,7 @@ def record_period(
 
 
 def get_period(db: Database, code: str) -> Row:
-    period = fetch_coded(db, _PERIOD_SELECT, code, "KPI period")
+    period = fetch_coded_row(db, _PERIOD_SELECT, code, "KPI period")
     period["breached"] = int(period["measured_bps"]) < int(period["target_bps"])
     return period
 
@@ -206,7 +203,7 @@ def list_periods(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PERIOD_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _PERIOD_SELECT,
         "x.period_end, x.code",

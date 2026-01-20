@@ -18,11 +18,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.civic_budgets import get_budget_year
 from linenloop.civic_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     reference_code,
     require_cents,
@@ -32,7 +28,15 @@ from linenloop.civic_common import (
 from linenloop.civic_frameworks import recompute_committed, require_framework, require_within_term
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import check_transition, list_child_rows, move_status
+from linenloop.records import (
+    audit_row,
+    check_transition,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 SERVICE_KINDS = ("rental", "laundry", "tenancy_packs", "void_services", "mixed")
 CALLOFF_STATUSES = ("draft", "active", "completed", "cancelled")
@@ -78,7 +82,7 @@ def add_calloff(
                 f" {budget['starts_on']}..{budget['ends_on']}"
             )
         budget_id = int(budget["id"])
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_calloffs",
@@ -101,7 +105,7 @@ def add_calloff(
 
 
 def _calloff_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "call-off")
+    return fetch_coded_row(db, _SELECT, code, "call-off")
 
 
 def calloff_lines(db: Database, calloff_id: int, limit: int = 10000) -> list[Row]:
@@ -127,7 +131,7 @@ def list_calloffs(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CALLOFF_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "f.code, x.code",
@@ -174,7 +178,7 @@ def add_calloff_line(
             "line_cents": line_cents,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "civic_calloff.line_add",
@@ -233,7 +237,7 @@ def _deliver(
         "UPDATE civic_calloffs SET delivered_cents = ? WHERE id = ?",
         (delivered, calloff["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "civic_calloff.deliver",
