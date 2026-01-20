@@ -26,13 +26,10 @@ from fractions import Fraction
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_charts import get_chart
 from linenloop.spc_common import (
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     mean_frac,
     pooled_var_frac,
     process_code,
@@ -127,7 +124,7 @@ def _record(
     groups: list[list[int]],
 ) -> Row:
     indices = capability_indices(groups, lsl_milli, usl_milli)
-    study_id = create_row(
+    study_id = create_coded(
         db,
         actor,
         "spc_capability_studies",
@@ -245,7 +242,7 @@ def add_capability_from_chart(
 
 
 def get_study(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "capability study")
+    return fetch_coded_row(db, _SELECT, code, "capability study")
 
 
 def list_studies(
@@ -255,7 +252,7 @@ def list_studies(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CAPABILITY_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.studied_on, x.code",

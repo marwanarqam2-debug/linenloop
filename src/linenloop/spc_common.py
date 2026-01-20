@@ -17,21 +17,15 @@ requested a thing is never who approves or closes it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from fractions import Fraction
 from math import isqrt
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div, round_fraction
-from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
 from linenloop.records import (
-    audit_row,
     child_inserter,
-    create_coded,
-    fetch_coded_row,
-    list_select,
     require_second_person,
     stamp,
 )
@@ -42,13 +36,9 @@ __all__ = [
     "BPS_WHOLE",
     "CHILD_TABLES",
     "allocate_exact",
-    "audit",
-    "create_row",
-    "fetch_coded",
     "floor_scaled_sqrt",
     "grade_for_bps",
     "insert_child_row",
-    "list_rows",
     "mean_frac",
     "parse_readings",
     "pooled_var_frac",
@@ -217,37 +207,4 @@ def grade_for_bps(score_bps: int) -> str:
     return "D"
 
 
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
 insert_child_row = child_inserter(CHILD_TABLES)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)

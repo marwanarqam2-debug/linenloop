@@ -30,13 +30,10 @@ from typing import cast
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_common import (
-    create_row,
-    fetch_coded,
     floor_scaled_sqrt,
     insert_child_row,
-    list_rows,
     require_count,
     require_milli,
     require_second_person,
@@ -137,7 +134,7 @@ def add_msa_study(
     code = v.require_code(code, "MSA study code")
     day = v.parse_date(studied_on, "studied on").isoformat()
     gauge = require_usable_gauge(db, gauge_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_msa_studies",
@@ -158,12 +155,12 @@ def add_msa_study(
 
 
 def get_msa_study(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "gauge R&R study")
+    return fetch_coded_row(db, _SELECT, code, "gauge R&R study")
 
 
 def list_msa_studies(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, MSA_STATUSES)
-    return list_rows(db, _SELECT, "x.studied_on, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.studied_on, x.code", limit, ("x.status", cleaned))
 
 
 @mutation

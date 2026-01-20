@@ -17,12 +17,8 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_common import (
-    audit,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_cents,
     require_milli,
     stamp,
@@ -62,7 +58,7 @@ def add_gauge(
             f"resolution {resolution} milli cannot discriminate a {tolerance} milli"
             " tolerance; the 10:1 rule needs resolution at most a tenth of tolerance"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_gauges",
@@ -83,12 +79,12 @@ def add_gauge(
 
 
 def get_gauge(db: Database, code: str) -> Row:
-    return fetch_coded(db, _GAUGE_SELECT, code, "gauge")
+    return fetch_coded_row(db, _GAUGE_SELECT, code, "gauge")
 
 
 def list_gauges(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, GAUGE_STATUSES)
-    return list_rows(db, _GAUGE_SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _GAUGE_SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -149,7 +145,7 @@ def add_calibration(
             raise ValidationError(
                 f"MSA study {msa_study_code} qualified a different gauge than {gauge_code}"
             )
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_calibrations",
@@ -182,12 +178,12 @@ def add_calibration(
 
 
 def get_calibration(db: Database, code: str) -> Row:
-    return fetch_coded(db, _CAL_SELECT, code, "calibration certificate")
+    return fetch_coded_row(db, _CAL_SELECT, code, "calibration certificate")
 
 
 def list_calibrations(db: Database, gauge_code: str | None = None, limit: int = 500) -> list[Row]:
     v.check_listing(limit)
-    return list_rows(db, _CAL_SELECT, "x.due_on, x.code", limit, ("g.code", gauge_code or None))
+    return list_select(db, _CAL_SELECT, "x.due_on, x.code", limit, ("g.code", gauge_code or None))
 
 
 def latest_calibration(db: Database, gauge_id: int) -> Row | None:
@@ -244,7 +240,7 @@ def void_calibration(db: Database, actor: str, code: str, reason: str) -> Row:
     if cert["status"] != "recorded":
         raise StateError(f"calibration {code} is {cert['status']}; it cannot be voided")
     db.execute("UPDATE spc_calibrations SET status = 'void' WHERE id = ?", (cert["id"],))
-    audit(
+    audit_row(
         db,
         actor,
         "spc_calibration.void",

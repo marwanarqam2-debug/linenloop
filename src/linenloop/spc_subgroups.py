@@ -16,10 +16,9 @@ from fractions import Fraction
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, move_status
 from linenloop.spc_charts import MIN_BASELINE_SUBGROUPS, TRANSITIONS, get_chart
 from linenloop.spc_common import (
-    audit,
     insert_child_row,
     pooled_var_frac,
     ratio_bps,
@@ -75,7 +74,7 @@ def _record_subgroup(
             **values,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "spc_chart.subgroup",
