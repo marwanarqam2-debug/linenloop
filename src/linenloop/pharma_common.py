@@ -21,7 +21,6 @@ from linenloop import validation as v
 from linenloop.arithmetic import bps_share, ratio_bps, round_fraction
 from linenloop.customers import get_customer
 from linenloop.db import Database, Row
-from linenloop.errors import ValidationError
 from linenloop.items import get_item
 from linenloop.plants import get_plant, require_active_plant
 from linenloop.records import (
@@ -36,6 +35,7 @@ from linenloop.records import (
     row_by_id,
     stamp,
 )
+from linenloop.validation import effective_range
 
 __all__ = [
     "CHILD_TABLES",
@@ -46,6 +46,7 @@ __all__ = [
     "bps_share",
     "create_row",
     "customer_row",
+    "effective_range",
     "fetch_coded",
     "insert_audited_child",
     "insert_child_row",
@@ -170,14 +171,6 @@ def move_row_status(
         extra=extra,
         allowed=CODED_TABLES,
     )
-
-
-def effective_range(effective_from: str, effective_to: str | None) -> tuple[date, date | None]:
-    start = v.parse_date(effective_from, "effective from")
-    end = v.parse_date(effective_to, "effective to") if effective_to else None
-    if end is not None and end < start:
-        raise ValidationError("effective to must not be before effective from")
-    return start, end
 
 
 def row_date(row: Row, column: str) -> date | None:

@@ -33,6 +33,7 @@ from linenloop.records import create_coded as create_row
 from linenloop.records import fetch_coded_row as fetch_coded
 from linenloop.records import list_select as list_rows
 from linenloop.sites import get_site
+from linenloop.validation import effective_range, ranges_overlap
 
 add_days = v.add_days
 
@@ -53,6 +54,7 @@ __all__ = [
     "insert_child_row",
     "list_rows",
     "parse_moment_text",
+    "ranges_overlap",
     "ratio_bps",
     "require_access",
     "require_active_account",
@@ -202,21 +204,6 @@ def require_access(db: Database, account: Row, site_id: int | None, level: str, 
             f"{granted or 'no'} access {where}; {action} needs {level}"
         )
     return granted
-
-
-def effective_range(effective_from: str, effective_to: str | None) -> tuple[date, date | None]:
-    start = v.parse_date(effective_from, "effective from")
-    end = v.parse_date(effective_to, "effective to") if effective_to else None
-    if end is not None and end < start:
-        raise ValidationError("effective to must not be before effective from")
-    return start, end
-
-
-def ranges_overlap(a_from: date, a_to: date | None, b_from: str, b_to: str | None) -> bool:
-    """Inclusive date-range overlap; an open end reaches forever."""
-    other_from = date.fromisoformat(b_from)
-    other_to = date.fromisoformat(b_to) if b_to else date.max
-    return a_from <= other_to and other_from <= (a_to or date.max)
 
 
 def parse_moment_text(value: str, field: str = "placed at") -> tuple[date, str]:

@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from linenloop.arithmetic import ceil_div, round_div
 from linenloop.errors import ValidationError
 from linenloop.finance2_common import require_cents
-from linenloop.validation import parse_date, parse_period, require_int
+from linenloop.validation import add_months, parse_date, parse_period, require_int
 
 __all__ = [
     "add_months",
@@ -64,22 +64,6 @@ def month_period(period_start: str, period_end: str) -> tuple[date, date, int]:
             f"period must be a whole calendar month: {period_start}..{period_end}"
         )
     return start, end, days
-
-
-def add_months(day: date, months: int) -> date:
-    """``day`` shifted by whole months, clamped to the month's last day.
-
-    The clamp is the calendar's, not a silent default: 31 Jan plus one
-    month is 28/29 Feb because February has no 31st. Renewal terms are
-    computed as ``add_months(start, term) - 1 day`` so a 12-month term
-    starting 1 Jan ends 31 Dec.
-    """
-    require_int(months, "months", -1200, 1200)
-    total = (day.year * 12 + day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def allocate_cumulative(total_cents: int, weights: list[int]) -> list[int]:

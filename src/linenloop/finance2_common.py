@@ -187,12 +187,3 @@ def month_bounds(day: date) -> tuple[date, date]:
     else:
         next_first = first.replace(month=first.month + 1)
     return first, date.fromordinal(next_first.toordinal() - 1)
-
-
-def add_months(day: date, months: int) -> date:
-    """``day`` shifted by whole months, clamped to the month's last day."""
-    index = (day.year * 12 + day.month - 1) + months
-    year, month = divmod(index, 12)
-    first = date(year, month + 1, 1)
-    _, last = month_bounds(first)
-    return date(year, month + 1, min(day.day, last.day))

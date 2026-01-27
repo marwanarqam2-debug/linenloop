@@ -34,6 +34,7 @@ from linenloop.records import (
     stamp,
 )
 from linenloop.records import list_select as list_rows
+from linenloop.validation import effective_range
 
 __all__ = [
     "CHILD_TABLES",
@@ -41,6 +42,7 @@ __all__ = [
     "audit",
     "create_row",
     "duty_cents",
+    "effective_range",
     "get_row",
     "insert_line",
     "language_tag",
@@ -147,17 +149,6 @@ def duty_cents(
 def overlaps(start_a: date, end_a: date | None, start_b: date, end_b: date | None) -> bool:
     """Inclusive effective-range overlap; ``None`` is open-ended."""
     return start_a <= (end_b or OPEN_END) and start_b <= (end_a or OPEN_END)
-
-
-def effective_range(effective_from: str, effective_to: str) -> tuple[date, date | None]:
-    """Validate an effective-dated range; '' end means open-ended."""
-    start = v.parse_date(effective_from, "effective from")
-    if not effective_to.strip():
-        return start, None
-    end = v.parse_date(effective_to, "effective to")
-    if end < start:
-        raise ValidationError("effective to must not be before effective from")
-    return start, end
 
 
 def insert_line(db: Database, table: str, values: Mapping[str, Any]) -> int:
