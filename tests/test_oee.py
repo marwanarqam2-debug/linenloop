@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_machine, make_plant
-from linenloop import oee_events, oee_loss_reports, oee_losses, oee_reports
+from linenloop import oee_events, oee_loss_reports, oee_losses, oee_period, oee_reports
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.maintenance import record_downtime
@@ -167,15 +167,15 @@ def test_loss_tree_rollup_reconciles(db: Database) -> None:
 
 def test_period_pareto_and_report(db: Database) -> None:
     seed_shift(db)
-    pareto = oee_reports.period_pareto(db, "2027-01-04", "2027-01-04", plant_code="NORTH")
+    pareto = oee_period.period_pareto(db, "2027-01-04", "2027-01-04", plant_code="NORTH")
     assert pareto[0]["category_code"] == "performance_loss"
     assert pareto[-1]["cumulative_bps"] == 10000
-    report = oee_reports.period_report(db, "2027-01-04", "2027-01-04", plant_code="NORTH")
+    report = oee_period.period_report(db, "2027-01-04", "2027-01-04", plant_code="NORTH")
     assert report["worst_machine"] == "W-1"
     assert report["machines"][0]["oee_bps"] == 7389
     assert report["total"] is not None
     assert report["total"]["oee_bps"] == 7389
-    empty = oee_reports.period_report(db, "2027-02-01", "2027-02-02")
+    empty = oee_period.period_report(db, "2027-02-01", "2027-02-02")
     assert empty["machines"] == []
     assert empty["total"] is None
 

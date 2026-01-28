@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import oee_events, oee_loss_reports, oee_losses, oee_reports
+from linenloop import oee_events, oee_loss_reports, oee_losses, oee_period, oee_reports
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -75,7 +75,7 @@ def _oee_finalise(db: Database, a: Args) -> Result:
 
 
 def _oee_report(db: Database, a: Args) -> Result:
-    report = oee_reports.period_report(
+    report = oee_period.period_report(
         db, a.period_start, a.period_end, a.plant, a.include_maintenance
     )
     below = any(int(m["oee_bps"]) < a.target_bps for m in report["machines"])
@@ -83,7 +83,7 @@ def _oee_report(db: Database, a: Args) -> Result:
 
 
 def _oee_pareto(db: Database, a: Args) -> Result:
-    rows = oee_reports.period_pareto(
+    rows = oee_period.period_pareto(
         db,
         a.period_start,
         a.period_end,
