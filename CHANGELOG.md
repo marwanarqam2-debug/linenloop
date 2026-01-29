@@ -4,6 +4,19 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.71.0]
+
+### Changed
+
+- Consolidation XI: civic and SPC commons call the shared records
+  shapes directly (wrapper aliases deleted); one second-person rule
+  in `records` replaces six per-vertical copies; shared
+  `add_months`/`effective_range`/`ranges_overlap` in `validation`
+  replace seven copies; abatement curve arithmetic, zone
+  classification, OEE period aggregation and onboarding lifecycle
+  split at real seams for file-size health. No schema or export
+  change.
+
 ## [0.70.0]
 
 ### Added
