@@ -10,6 +10,7 @@ from linenloop import (
     health_success,
     migrations_success,
     onboarding,
+    onboarding_lifecycle,
     onboarding_plans,
     qbr_packs,
     references,
@@ -69,7 +70,7 @@ def test_plan_summary(db: Database) -> None:
     onboarding.add_template_task(db, ACTOR, "STD", 20, "Welcome", "success", 0)
     onboarding_plans.instantiate_plan(db, ACTOR, "OB-1", "HTL-01", "2027-02-01")
     onboarding_plans.set_task_status(db, ACTOR, "OB-1", 20, "blocked")
-    summary = onboarding_plans.plan_summary(db, "2027-02-03")
+    summary = onboarding_lifecycle.plan_summary(db, "2027-02-03")
     assert summary["plans_by_status"] == {"active": 1}
     assert summary["overdue_tasks"] == 2
     assert summary["overdue_gate_tasks"] == 1

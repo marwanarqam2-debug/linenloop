@@ -15,16 +15,20 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.civic_common import (
     authority_code,
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_cents,
     stamp,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status, require_active_row, sum_query
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+    sum_query,
+)
 
 AUTHORITY_KINDS = (
     "council",
@@ -68,7 +72,7 @@ def add_framework(
 ) -> Row:
     code = v.require_code(code, "framework code")
     start, end = v.parse_period(starts_on, ends_on)
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_frameworks",
@@ -90,7 +94,7 @@ def add_framework(
 
 
 def get_framework(db: Database, code: str) -> Row:
-    return _with_headroom(fetch_coded(db, _SELECT, code, "framework agreement"))
+    return _with_headroom(fetch_coded_row(db, _SELECT, code, "framework agreement"))
 
 
 def list_frameworks(
@@ -100,7 +104,7 @@ def list_frameworks(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, FRAMEWORK_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _SELECT,
         "x.authority_code, x.code",

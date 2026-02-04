@@ -7,6 +7,7 @@ clamps, defaults, or skips: bad input fails loudly at the boundary.
 
 from __future__ import annotations
 
+import calendar
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -319,3 +320,37 @@ def check_listing(
     if status is None:
         return None
     return require_choice(status, statuses, "status")
+
+
+def add_months(day: date, months: int) -> date:
+    """``day`` shifted by whole months, clamped to the month's last day.
+
+    The clamp is the calendar's, not a silent default: 31 Jan plus
+    one month is 28/29 Feb because February has no 31st. Terms are
+    computed as ``add_months(start, term) - 1 day`` so a 12-month
+    term starting 1 Jan ends 31 Dec.
+    """
+    require_int(months, "months", -1200, 1200)
+    total = (day.year * 12 + day.month - 1) + months
+    year, month = divmod(total, 12)
+    month += 1
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last))
+
+
+def effective_range(effective_from: str, effective_to: str | None) -> tuple[date, date | None]:
+    """Validate an effective-dated range; blank end means open-ended."""
+    start = parse_date(effective_from, "effective from")
+    if effective_to is None or not effective_to.strip():
+        return start, None
+    end = parse_date(effective_to, "effective to")
+    if end < start:
+        raise ValidationError("effective to must not be before effective from")
+    return start, end
+
+
+def ranges_overlap(a_from: date, a_to: date | None, b_from: str, b_to: str | None) -> bool:
+    """Inclusive date-range overlap; an open end reaches forever."""
+    other_from = date.fromisoformat(b_from)
+    other_to = date.fromisoformat(b_to) if b_to else date.max
+    return a_from <= other_to and other_from <= (a_to or date.max)

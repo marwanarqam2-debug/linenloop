@@ -19,11 +19,8 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     process_code,
     require_count,
     require_milli,
@@ -75,7 +72,7 @@ def add_chart(
     gauge_id: int | None = None
     if gauge_code:
         gauge_id = int(require_usable_gauge(db, gauge_code)["id"])
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_charts",
@@ -102,7 +99,7 @@ def add_chart(
 
 
 def get_chart(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "control chart")
+    return fetch_coded_row(db, _SELECT, code, "control chart")
 
 
 def list_charts(
@@ -112,7 +109,7 @@ def list_charts(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CHART_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.process_code, x.code",

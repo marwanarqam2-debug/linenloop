@@ -15,10 +15,7 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.civic_common import (
-    audit,
     bps_share,
-    create_row,
-    fetch_coded,
     property_code,
     reference_code,
     require_bps,
@@ -29,7 +26,7 @@ from linenloop.civic_common import (
 from linenloop.civic_housing import recompute_programme, require_active_programme
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, move_status
 
 VOID_STATUSES = ("notified", "in_progress", "ready", "relet", "cancelled")
 _VOID_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -80,7 +77,7 @@ def add_void(
         raise ConflictError(
             f"property {prop} already has live void {live['code']} under programme {programme_code}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_voids",
@@ -96,7 +93,7 @@ def add_void(
             "created_at": stamp(),
         },
     )
-    return fetch_coded(db, _VOID_SELECT, code, "void")
+    return fetch_coded_row(db, _VOID_SELECT, code, "void")
 
 
 @mutation
@@ -104,7 +101,7 @@ def move_void(db: Database, actor: str, code: str, kind: str, on: str) -> Row:
     """Start, ready, relet or cancel one void, dates explicit."""
     move = v.require_choice(kind, VOID_MOVE_KINDS, "void move kind")
     day = v.parse_date(on, "move date")
-    void = fetch_coded(db, _VOID_SELECT, code, "void")
+    void = fetch_coded_row(db, _VOID_SELECT, code, "void")
     if day.isoformat() < str(void["void_on"]):
         raise ValidationError(f"void {code} cannot move on {day}, before it fell void")
     target = {"start": "in_progress", "ready": "ready", "relet": "relet", "cancel": "cancelled"}[
@@ -136,7 +133,7 @@ def move_void(db: Database, actor: str, code: str, kind: str, on: str) -> Row:
         extra=extra,
     )
     recompute_programme(db, int(void["programme_id"]))
-    return fetch_coded(db, _VOID_SELECT, code, "void")
+    return fetch_coded_row(db, _VOID_SELECT, code, "void")
 
 
 @mutation
@@ -171,7 +168,7 @@ def issue_pack(
             f"tenancy {tenancy} already holds issued pack {live['code']}"
             f" under programme {programme_code}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_tenancy_packs",
@@ -190,7 +187,7 @@ def issue_pack(
         },
     )
     recompute_programme(db, int(programme["id"]))
-    return fetch_coded(db, _PACK_SELECT, code, "tenancy pack")
+    return fetch_coded_row(db, _PACK_SELECT, code, "tenancy pack")
 
 
 @mutation
@@ -206,7 +203,7 @@ def move_pack(
     move = v.require_choice(kind, PACK_MOVE_KINDS, "pack move kind")
     day = v.parse_date(on, "move date")
     refund_share = require_bps(refund_bps, "refund bps")
-    pack = fetch_coded(db, _PACK_SELECT, code, "tenancy pack")
+    pack = fetch_coded_row(db, _PACK_SELECT, code, "tenancy pack")
     if pack["status"] != "issued":
         raise StateError(f"tenancy pack {code} is {pack['status']}; it is already closed")
     if day.isoformat() < str(pack["issued_on"]):
@@ -224,7 +221,7 @@ def move_pack(
         " closed_on = ?, closed_by = ? WHERE id = ?",
         (status, refund, day.isoformat(), actor, pack["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         f"civic_tenancy_pack.{move}",
@@ -233,4 +230,4 @@ def move_pack(
         {"code": code, "refund_cents": refund, "on": day.isoformat()},
     )
     recompute_programme(db, int(pack["programme_id"]))
-    return fetch_coded(db, _PACK_SELECT, code, "tenancy pack")
+    return fetch_coded_row(db, _PACK_SELECT, code, "tenancy pack")

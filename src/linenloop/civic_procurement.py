@@ -20,10 +20,7 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.civic_common import (
-    audit,
     authority_code,
-    create_row,
-    fetch_coded,
     ratio_bps,
     reference_code,
     require_bps,
@@ -35,7 +32,7 @@ from linenloop.civic_common import (
 from linenloop.civic_frameworks import optional_framework_id
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows, move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_child_rows, move_status
 
 LOT_STATUSES = ("draft", "open", "evaluating", "awarded", "cancelled")
 _LOT_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -91,7 +88,7 @@ def add_lot(
             f"lot weights sum to {price_w + quality_w + social_w} bps, not 10000;"
             " state the whole evaluation"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_lots",
@@ -116,7 +113,7 @@ def add_lot(
 
 
 def _lot_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "procurement lot")
+    return fetch_coded_row(db, _SELECT, code, "procurement lot")
 
 
 def lot_bids(db: Database, lot_id: int) -> list[Row]:
@@ -187,7 +184,7 @@ def _evaluate(db: Database, actor: str, lot: Row, code: str, day: str) -> None:
         )
     else:
         db.execute("UPDATE civic_lots SET evaluated_on = ? WHERE id = ?", (day, lot["id"]))
-        audit(
+        audit_row(
             db,
             actor,
             "civic_lot.evaluate",
@@ -253,7 +250,7 @@ def add_bid(
         raise ConflictError(
             f"bidder {bidder} already has live bid {live['code']} on lot {lot_code}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_bids",
@@ -272,20 +269,20 @@ def add_bid(
             "created_at": stamp(),
         },
     )
-    return fetch_coded(db, _BID_SELECT, code, "bid")
+    return fetch_coded_row(db, _BID_SELECT, code, "bid")
 
 
 @mutation
 def move_bid(db: Database, actor: str, code: str, status: str) -> Row:
     """Mark a bid compliant, non-compliant or withdrawn (lot open)."""
-    bid = fetch_coded(db, _BID_SELECT, code, "bid")
+    bid = fetch_coded_row(db, _BID_SELECT, code, "bid")
     lot = _lot_row(db, str(bid["lot_code"]))
     if lot["status"] != "open":
         raise StateError(
             f"lot {bid['lot_code']} is {lot['status']}; bid compliance is settled before evaluation"
         )
     move_status(db, actor, "civic_bids", "civic_bid", "bid", bid, status, _BID_TRANSITIONS)
-    return fetch_coded(db, _BID_SELECT, code, "bid")
+    return fetch_coded_row(db, _BID_SELECT, code, "bid")
 
 
 @mutation
@@ -296,7 +293,7 @@ def award_lot(db: Database, actor: str, code: str, bid_code: str, on: str) -> Ro
     if lot["status"] != "evaluating":
         raise StateError(f"lot {code} is {lot['status']}; award needs an evaluated lot")
     require_second_person(actor, str(lot["created_by"]), f"lot {code} award")
-    bid = fetch_coded(db, _BID_SELECT, bid_code, "bid")
+    bid = fetch_coded_row(db, _BID_SELECT, bid_code, "bid")
     if int(bid["lot_id"]) != int(lot["id"]):
         raise ValidationError(f"bid {bid_code} does not belong to lot {code}")
     if bid["status"] != "compliant" or int(bid["rank_no"]) != 1:

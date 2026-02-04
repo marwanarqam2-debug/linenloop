@@ -24,12 +24,9 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_common import (
     allocate_exact,
-    create_row,
-    fetch_coded,
-    list_rows,
     process_code,
     require_cents,
     require_count,
@@ -76,7 +73,7 @@ def add_ncr(
         raise ValidationError("NCR due date precedes its opening date")
     if not supplier and not process:
         raise ValidationError("an NCR belongs to a supplier, a process, or both")
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_ncrs",
@@ -102,7 +99,7 @@ def add_ncr(
 
 
 def get_ncr(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "nonconformance record")
+    return fetch_coded_row(db, _SELECT, code, "nonconformance record")
 
 
 def list_ncrs(
@@ -113,7 +110,7 @@ def list_ncrs(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, NCR_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.opened_on, x.code",

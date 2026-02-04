@@ -10,7 +10,6 @@ external rule -- obligations are described generically by the operator.
 
 from __future__ import annotations
 
-import calendar
 import re
 from datetime import date, timedelta
 
@@ -19,6 +18,7 @@ from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.plants import optional_plant_id as _optional_plant_id
 from linenloop.staff import get_staff
+from linenloop.validation import add_months
 
 optional_plant_id = _optional_plant_id
 
@@ -47,15 +47,6 @@ def band(value: int) -> str:
     if value >= 6:
         return "medium"
     return "low"
-
-
-def add_months(day: date, months: int) -> date:
-    """``day`` shifted by whole months, clamping to the month's last day."""
-    total = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(total, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def advance(day: date, frequency: str, steps: int = 1) -> date:

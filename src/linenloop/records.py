@@ -55,6 +55,7 @@ __all__ = [
     "optional_where",
     "record_status_change",
     "require_active_row",
+    "require_second_person",
     "row_by_id",
     "stamp",
     "sum_query",
@@ -336,3 +337,16 @@ def require_active_row(row: Row, label: str, code: str) -> None:
     """Refuse work against a coded row that is not active."""
     if str(row["status"]) != "active":
         raise ConflictError(f"{label} {code} is {row['status']}, not active")
+
+
+def require_second_person(actor: str, other: str, what: str) -> None:
+    """Segregation of duties: the decider is never the originator.
+
+    Comparison is case- and whitespace-insensitive, matching how
+    actor names are recorded. A blank ``other`` means nobody has
+    acted yet, so there is no originator to conflict with.
+    """
+    if other and actor.strip().lower() == other.strip().lower():
+        raise ConflictError(
+            f"segregation of duties: {what} needs a second person; {other} originated it"
+        )

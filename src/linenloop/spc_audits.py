@@ -16,14 +16,10 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_common import (
-    audit,
-    create_row,
-    fetch_coded,
     grade_for_bps,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_count,
     require_second_person,
@@ -63,7 +59,7 @@ def add_audit(
     audited_on: str,
 ) -> Row:
     code = v.require_code(code, "audit code")
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_supplier_audits",
@@ -83,7 +79,7 @@ def add_audit(
 
 
 def get_audit(db: Database, code: str) -> Row:
-    return fetch_coded(db, _AUDIT_SELECT, code, "supplier audit")
+    return fetch_coded_row(db, _AUDIT_SELECT, code, "supplier audit")
 
 
 def audit_detail(db: Database, code: str) -> Row:
@@ -103,7 +99,7 @@ def list_audits(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, AUDIT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _AUDIT_SELECT,
         "x.audited_on, x.code",
@@ -167,7 +163,7 @@ def add_audit_section(
             _AUDIT_TRANSITIONS,
         )
     else:
-        audit(
+        audit_row(
             db,
             actor,
             "spc_supplier_audit.section",

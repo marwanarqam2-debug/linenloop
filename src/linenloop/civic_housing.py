@@ -15,8 +15,6 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.civic_common import (
-    create_row,
-    fetch_coded,
     reference_code,
     require_cents,
     require_count,
@@ -25,7 +23,7 @@ from linenloop.civic_common import (
 from linenloop.civic_frameworks import optional_framework_id
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
-from linenloop.records import list_child_rows, move_status, sum_query
+from linenloop.records import create_coded, fetch_coded_row, list_child_rows, move_status, sum_query
 
 PROGRAMME_STATUSES = ("draft", "active", "completed", "cancelled")
 _PROGRAMME_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -57,7 +55,7 @@ def add_programme(
 ) -> Row:
     code = v.require_code(code, "housing programme code")
     start, end = v.parse_period(starts_on, ends_on)
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_housing_programmes",
@@ -81,7 +79,7 @@ def add_programme(
 
 
 def programme_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "housing programme")
+    return fetch_coded_row(db, _SELECT, code, "housing programme")
 
 
 def get_programme(db: Database, code: str) -> Row:

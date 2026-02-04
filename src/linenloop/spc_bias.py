@@ -23,10 +23,8 @@ from fractions import Fraction
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, move_status
 from linenloop.spc_common import (
-    create_row,
-    fetch_coded,
     insert_child_row,
     mean_frac,
     require_count,
@@ -109,7 +107,7 @@ def add_bias_study(
     code = v.require_code(code, "bias study code")
     day = v.parse_date(studied_on, "studied on").isoformat()
     gauge = require_usable_gauge(db, gauge_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_bias_studies",
@@ -130,7 +128,7 @@ def add_bias_study(
 
 
 def get_bias_study(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "bias study")
+    return fetch_coded_row(db, _SELECT, code, "bias study")
 
 
 @mutation

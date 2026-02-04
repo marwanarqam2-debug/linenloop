@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import onboarding, onboarding_plans
+from linenloop import onboarding, onboarding_lifecycle, onboarding_plans
 from linenloop.cli import common as c
 from linenloop.cli import success_health
 from linenloop.cli.common import Args, Result
@@ -85,12 +85,12 @@ def _task_status(status: str) -> c.Handler:
 
 
 _readiness = c.call_handler(
-    onboarding_plans.readiness, "plan", "as_of", negative_unless_key="ready"
+    onboarding_lifecycle.readiness, "plan", "as_of", negative_unless_key="ready"
 )
 
 
 _plan_summary = c.call_handler(
-    onboarding_plans.plan_summary, "as_of", negative_key="overdue_gate_tasks"
+    onboarding_lifecycle.plan_summary, "as_of", negative_key="overdue_gate_tasks"
 )
 
 
@@ -190,22 +190,22 @@ def _register_onboard(groups: SubParsers) -> None:
             ),
             "overdue": (
                 "overdue tasks with escalation (exit 1 when any)",
-                lambda db, a: c.negative(onboarding_plans.overdue_tasks(db, a.as_of, a.limit)),
+                lambda db, a: c.negative(onboarding_lifecycle.overdue_tasks(db, a.as_of, a.limit)),
                 c.spec("as-of @limit"),
             ),
             "plan-hold": (
                 "put a plan on hold",
-                c.status_handler(onboarding_plans.set_plan_status, "on_hold"),
+                c.status_handler(onboarding_lifecycle.set_plan_status, "on_hold"),
                 c.spec("=code"),
             ),
             "plan-resume": (
                 "resume a held plan",
-                c.status_handler(onboarding_plans.set_plan_status, "active"),
+                c.status_handler(onboarding_lifecycle.set_plan_status, "active"),
                 c.spec("=code"),
             ),
             "plan-complete": (
                 "complete a plan through its gate",
-                c.status_handler(onboarding_plans.set_plan_status, "completed"),
+                c.status_handler(onboarding_lifecycle.set_plan_status, "completed"),
                 c.spec("=code"),
             ),
             "summary": (
@@ -215,7 +215,7 @@ def _register_onboard(groups: SubParsers) -> None:
             ),
             "plan-cancel": (
                 "cancel a plan",
-                c.status_handler(onboarding_plans.set_plan_status, "cancelled"),
+                c.status_handler(onboarding_lifecycle.set_plan_status, "cancelled"),
                 c.spec("=code"),
             ),
         },

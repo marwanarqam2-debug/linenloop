@@ -18,12 +18,8 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.civic_common import (
-    audit,
     authority_code,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     reference_code,
     require_count,
@@ -32,7 +28,14 @@ from linenloop.civic_common import (
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows, move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 DISCLOSURE_STATUSES = ("received", "gathering", "review", "released", "refused")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -64,7 +67,7 @@ def add_disclosure(
     due = v.parse_date(due_on, "due date")
     if due < received:
         raise ValidationError(f"disclosure due {due} before it was received {received}")
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_disclosures",
@@ -85,7 +88,7 @@ def add_disclosure(
 
 
 def _disclosure_row(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "disclosure")
+    return fetch_coded_row(db, _SELECT, code, "disclosure")
 
 
 def disclosure_items(db: Database, disclosure_id: int) -> list[Row]:
@@ -106,7 +109,7 @@ def list_disclosures(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, DISCLOSURE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.due_on, x.code",
@@ -179,7 +182,7 @@ def add_disclosure_item(
         },
     )
     _recompute_pages(db, int(disclosure["id"]))
-    audit(
+    audit_row(
         db,
         actor,
         "civic_disclosure.item_add",

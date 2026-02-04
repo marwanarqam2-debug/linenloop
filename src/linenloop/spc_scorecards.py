@@ -15,13 +15,10 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 from linenloop.spc_audits import get_audit
 from linenloop.spc_common import (
-    create_row,
-    fetch_coded,
     grade_for_bps,
-    list_rows,
     ratio_bps,
     require_cents,
     require_count,
@@ -118,7 +115,7 @@ def add_scorecard(
         deliveries_on_time,
         audit_bps,
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "spc_scorecards",
@@ -146,7 +143,7 @@ def add_scorecard(
 
 
 def get_scorecard(db: Database, code: str) -> Row:
-    return fetch_coded(db, _CARD_SELECT, code, "supplier scorecard")
+    return fetch_coded_row(db, _CARD_SELECT, code, "supplier scorecard")
 
 
 def list_scorecards(
@@ -156,7 +153,7 @@ def list_scorecards(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SCORECARD_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _CARD_SELECT,
         "x.period_end, x.code",

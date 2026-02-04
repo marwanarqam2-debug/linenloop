@@ -19,10 +19,7 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.civic_common import (
     allocate_exact,
-    audit,
     authority_code,
-    create_row,
-    fetch_coded,
     insert_child_row,
     parse_pairs,
     ratio_bps,
@@ -34,7 +31,14 @@ from linenloop.civic_common import (
 from linenloop.civic_frameworks import optional_framework_id
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import list_child_rows, move_status, sum_query
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    move_status,
+    sum_query,
+)
 
 BUDGET_STATUSES = ("draft", "active", "closed")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -80,7 +84,7 @@ def add_budget_year(
             f"authority {authority} already has budget year {overlap['code']}"
             f" overlapping {start}..{end}; one budget per authority per period"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_budget_years",
@@ -101,7 +105,7 @@ def add_budget_year(
 
 
 def get_budget_year(db: Database, code: str) -> Row:
-    return _with_forecast(fetch_coded(db, _SELECT, code, "budget year"))
+    return _with_forecast(fetch_coded_row(db, _SELECT, code, "budget year"))
 
 
 @mutation
@@ -160,7 +164,7 @@ def allocate_budget(db: Database, actor: str, code: str, allocation_spec: str) -
                 "allocated_cents": amounts[category],
             },
         )
-    audit(
+    audit_row(
         db,
         actor,
         "civic_budget_year.allocate",
@@ -245,7 +249,7 @@ def add_spend_entry(
             f"credit {amount} cents exceeds the {budget['spent_cents']} cents"
             f" spent in budget year {budget_code}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "civic_spend_entries",

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_contract, make_customer, make_item
-from linenloop import onboarding, onboarding_plans
+from linenloop import onboarding, onboarding_lifecycle, onboarding_plans
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError, StateError, ValidationError
 
@@ -136,24 +136,24 @@ def test_plan_scope_guards(db: Database, template: None) -> None:
 
 
 def test_readiness_gate(db: Database, plan: None) -> None:
-    gate = onboarding_plans.readiness(db, "OB-1", "2027-02-01")
+    gate = onboarding_lifecycle.readiness(db, "OB-1", "2027-02-01")
     assert gate["ready"] is False
     assert [blocker["seq"] for blocker in gate["blockers"]] == [10, 20, 30]  # type: ignore[index]
     onboarding_plans.set_task_status(db, ACTOR, "OB-1", 10, "done", on="2027-01-20")
     # Skipping a gate task is recorded but does not open the gate.
     onboarding_plans.set_task_status(db, ACTOR, "OB-1", 20, "skipped", on="2027-02-01")
     onboarding_plans.set_task_status(db, ACTOR, "OB-1", 30, "skipped", on="2027-02-01")
-    gate = onboarding_plans.readiness(db, "OB-1", "2027-02-01")
+    gate = onboarding_lifecycle.readiness(db, "OB-1", "2027-02-01")
     assert gate["ready"] is False
     assert len(gate["blockers"]) == 1  # type: ignore[arg-type]
     assert gate["blockers"][0]["reason"] == "gate task is skipped"  # type: ignore[index]
     with pytest.raises(StateError, match="not go-live ready"):
-        onboarding_plans.set_plan_status(db, ACTOR, "OB-1", "completed")
+        onboarding_lifecycle.set_plan_status(db, ACTOR, "OB-1", "completed")
     onboarding_plans.set_task_status(db, ACTOR, "OB-1", 20, "done", on="2027-02-02")
-    gate = onboarding_plans.readiness(db, "OB-1", "2027-02-02")
+    gate = onboarding_lifecycle.readiness(db, "OB-1", "2027-02-02")
     assert gate["ready"] is True
     assert gate["progress"]["percent_complete"] == 100.0  # type: ignore[index]
-    done = onboarding_plans.set_plan_status(db, ACTOR, "OB-1", "completed", on="2027-02-03")
+    done = onboarding_lifecycle.set_plan_status(db, ACTOR, "OB-1", "completed", on="2027-02-03")
     assert done["status"] == "completed"
     assert done["completed_on"] == "2027-02-03"
     with pytest.raises(StateError, match="frozen"):
@@ -169,27 +169,27 @@ def test_task_status_guards(db: Database, plan: None) -> None:
     row = onboarding_plans.assign_task(db, ACTOR, "OB-1", 30, "jo")
     assert row["tasks"][2]["owner"] == "jo"
     assert row["tasks"][2]["note"] == "no access"
-    onboarding_plans.set_plan_status(db, ACTOR, "OB-1", "on_hold")
+    onboarding_lifecycle.set_plan_status(db, ACTOR, "OB-1", "on_hold")
     with pytest.raises(StateError, match="on hold"):
         onboarding_plans.set_task_status(db, ACTOR, "OB-1", 10, "done")
-    onboarding_plans.set_plan_status(db, ACTOR, "OB-1", "active")
-    onboarding_plans.set_plan_status(db, ACTOR, "OB-1", "cancelled")
+    onboarding_lifecycle.set_plan_status(db, ACTOR, "OB-1", "active")
+    onboarding_lifecycle.set_plan_status(db, ACTOR, "OB-1", "cancelled")
     with pytest.raises(StateError, match="cannot move"):
-        onboarding_plans.set_plan_status(db, ACTOR, "OB-1", "active")
+        onboarding_lifecycle.set_plan_status(db, ACTOR, "OB-1", "active")
 
 
 def test_overdue_escalation(db: Database, plan: None) -> None:
-    rows = onboarding_plans.overdue_tasks(db, "2027-01-20")
+    rows = onboarding_lifecycle.overdue_tasks(db, "2027-01-20")
     # Seq 10 due 2027-01-18, gate: 2 days overdue escalates to manager.
     assert len(rows) == 1
     assert rows[0]["seq"] == 10
     assert rows[0]["days_overdue"] == 2
     assert rows[0]["escalation"] == "manager"
-    rows = onboarding_plans.overdue_tasks(db, "2027-02-05")
+    rows = onboarding_lifecycle.overdue_tasks(db, "2027-02-05")
     by_seq = {row["seq"]: row for row in rows}
     assert by_seq[30]["escalation"] == "manager"  # 4 days, not a gate task
     assert by_seq[10]["escalation"] == "executive"
     onboarding_plans.set_task_status(db, ACTOR, "OB-1", 10, "done", on="2027-02-05")
-    assert all(row["seq"] != 10 for row in onboarding_plans.overdue_tasks(db, "2027-02-05"))
+    assert all(row["seq"] != 10 for row in onboarding_lifecycle.overdue_tasks(db, "2027-02-05"))
     assert onboarding_plans.list_plans(db, customer_code="HTL-01")[0]["code"] == "OB-1"
     assert onboarding_plans.list_plans(db, status="completed") == []

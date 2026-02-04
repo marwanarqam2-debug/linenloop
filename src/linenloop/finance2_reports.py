@@ -14,8 +14,9 @@ from typing import Any
 
 from linenloop import validation as v
 from linenloop.db import Database, Row
-from linenloop.finance2_common import add_months, month_bounds
+from linenloop.finance2_common import month_bounds
 from linenloop.treasury import cash_position, get_bank_account
+from linenloop.validation import add_months
 
 
 def stale_fx_rates(db: Database, as_of: str, max_age_days: int) -> dict[str, Any]:
