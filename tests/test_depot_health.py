@@ -69,7 +69,7 @@ def test_health_clean_then_catches_corruption(db: Database) -> None:
 
 
 def test_export_spec_covers_depot_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 61
+    assert EXPORT_VERSION == 62
     depot_tables = {
         "depot_sites",
         "depot_shift_patterns",

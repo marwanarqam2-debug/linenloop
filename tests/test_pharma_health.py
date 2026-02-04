@@ -81,7 +81,7 @@ def test_health_warns_on_quarantine(db: Database) -> None:
 
 
 def test_export_spec_covers_pharma_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 61
+    assert EXPORT_VERSION == 62
     assert set(TABLES) >= PHARMA_TABLES
     for table in PHARMA_TABLES:
         columns = {str(row["name"]) for row in db.query(f"PRAGMA table_info({table})")}

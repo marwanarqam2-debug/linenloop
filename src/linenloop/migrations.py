@@ -34,6 +34,7 @@ from linenloop.migrations_healthcare import HEALTHCARE_MIGRATIONS
 from linenloop.migrations_hospitality import HOSPITALITY_MIGRATIONS
 from linenloop.migrations_intl import INTL_MIGRATIONS
 from linenloop.migrations_late import LATER_MIGRATIONS
+from linenloop.migrations_leisure import LEISURE_MIGRATIONS
 from linenloop.migrations_logistics import LOGISTICS_MIGRATIONS
 from linenloop.migrations_maritime import MARITIME_MIGRATIONS
 from linenloop.migrations_market import MARKET_MIGRATIONS
@@ -406,4 +407,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + DEPOT_MIGRATIONS
     + CIVIC_MIGRATIONS
     + SPC_MIGRATIONS
+    + LEISURE_MIGRATIONS
 )
