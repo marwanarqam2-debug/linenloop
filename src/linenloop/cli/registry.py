@@ -278,6 +278,7 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "statistical process control, measurement systems and supplier quality",
     ),
+    "leisure": ("leisure", "register", "leisure and sport: stadiums, gyms, spa towel programmes"),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),

@@ -203,7 +203,7 @@ def test_peak_soil_accommodation_and_overview_exits(
 
 def test_export_spec_health_and_json(cli: Cli, capsys: pytest.CaptureFixture[str]) -> None:
     seed(cli)
-    assert EXPORT_VERSION == 61
+    assert EXPORT_VERSION == 62
     for table in (
         "agri_holdings",
         "agri_sites",
