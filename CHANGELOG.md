@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.72.0]
+
+### Added
+
+- Stadiums and venues with fixture calendars, gym chains and sites with membership tiers, towel programmes with exchange counts and loss, spa treatment linen and sessions, matchday turnaround jobs, exact charge runs, season passes and peak demand plans; CLI leaves under `leisure`, schema v67, export v62.
+
 ## [0.71.0]
 
 ### Changed
