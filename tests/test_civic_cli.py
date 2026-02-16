@@ -358,7 +358,7 @@ def test_health_civic_checks(db: Database) -> None:
 
 
 def test_export_spec_covers_civic_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 62
+    assert EXPORT_VERSION == 63
     civic_tables = {
         "civic_budget_years",
         "civic_frameworks",
