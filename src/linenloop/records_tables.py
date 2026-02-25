@@ -470,5 +470,18 @@ CODED_TABLES = frozenset(
         "leisure_charge_runs",
         "leisure_season_passes",
         "leisure_peak_plans",
+        "factory_plants",
+        "factory_lines",
+        "factory_shifts",
+        "factory_programmes",
+        "factory_workers",
+        "factory_lockers",
+        "factory_garments",
+        "factory_issues",
+        "factory_paint_batches",
+        "factory_esd_tests",
+        "factory_repairs",
+        "factory_charge_runs",
+        "factory_audits",
     }
 )

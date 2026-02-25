@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.73.0]
+
+### Added
+
+- Factory plants, lines and shifts; per-role workwear programmes with paint-shop lint-free and ESD regimes, coded workers with lockers and changeover, garment issues with repair/loss rules, paint contamination batches with second-person validation, ESD resistance testing in exact ohms, repair-or-replace thresholds, exact charge runs apportioned by line and shift, and compliance audits; CLI leaves under `factory`, schema v68, export v63.
+
 ## [0.72.0]
 
 ### Added
