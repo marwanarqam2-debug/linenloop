@@ -14,15 +14,13 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leisure_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_cents,
     require_count,
     stamp,
 )
 from linenloop.leisure_venues import require_active_venue
+from linenloop.records import create_coded, fetch_coded_row, list_select
 
 TREATMENT_VENUE_KINDS = ("spa", "leisure_centre", "gym")
 TREATMENT_STATUSES = ("active", "retired")
@@ -74,7 +72,7 @@ def add_treatment(
     }
     if not any(pieces.values()):
         raise ValidationError("a treatment recipe must use at least one piece of linen")
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_spa_treatments",
@@ -96,7 +94,7 @@ def add_treatment(
 
 
 def get_treatment(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _SELECT, code, "spa treatment")
+    row = fetch_coded_row(db, _SELECT, code, "spa treatment")
     row["pieces_per_session"] = (
         int(row["towels_per_session"])
         + int(row["robes_per_session"])
@@ -108,7 +106,7 @@ def get_treatment(db: Database, code: str) -> Row:
 
 def list_treatments(db: Database, venue_code: str | None = None, limit: int = 500) -> list[Row]:
     v.check_listing(limit)
-    return list_rows(db, _SELECT, "x.code", limit, ("vn.code", venue_code or None))
+    return list_select(db, _SELECT, "x.code", limit, ("vn.code", venue_code or None))
 
 
 @mutation
@@ -127,7 +125,7 @@ def add_sessions(
     treatment = get_treatment(db, treatment_code)
     if treatment["status"] != "active":
         raise StateError(f"treatment {treatment_code} is {treatment['status']}")
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_spa_sessions",
@@ -146,7 +144,7 @@ def add_sessions(
             "created_at": stamp(),
         },
     )
-    return fetch_coded(db, _SESSION_SELECT, code, "spa session record")
+    return fetch_coded_row(db, _SESSION_SELECT, code, "spa session record")
 
 
 def spa_report(db: Database, period_start: str, period_end: str) -> list[Row]:

@@ -17,9 +17,6 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leisure_common import (
     ceil_div,
-    create_row,
-    fetch_coded,
-    list_rows,
     moment,
     ratio_bps,
     require_bps,
@@ -27,7 +24,7 @@ from linenloop.leisure_common import (
     stamp,
 )
 from linenloop.leisure_venues import require_active_venue
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 FIXTURE_KINDS = ("match", "tournament", "concert", "class", "exhibition", "other")
 FIXTURE_STATUSES = ("scheduled", "confirmed", "postponed", "completed", "cancelled")
@@ -94,7 +91,7 @@ def add_fixture(
             f"fixture {clash['code']} already occupies venue {venue_code}"
             f" across {starts_text}..{ends_text}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_fixtures",
@@ -118,7 +115,7 @@ def add_fixture(
 
 
 def get_fixture(db: Database, code: str) -> Row:
-    return _with_fill(fetch_coded(db, _SELECT, code, "fixture"))
+    return _with_fill(fetch_coded_row(db, _SELECT, code, "fixture"))
 
 
 def list_fixtures(
@@ -128,7 +125,7 @@ def list_fixtures(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, FIXTURE_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _SELECT,
         "x.starts_at, x.code",

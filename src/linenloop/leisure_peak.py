@@ -17,12 +17,8 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leisure_common import (
-    audit,
     ceil_div,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_bps,
     require_count,
@@ -30,7 +26,14 @@ from linenloop.leisure_common import (
     stamp,
 )
 from linenloop.leisure_venues import require_active_venue
-from linenloop.records import list_child_rows, move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 PLAN_STATUSES = ("draft", "approved", "superseded")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -78,7 +81,7 @@ def add_peak_plan(
     buffer = require_bps(buffer_bps, "buffer bps")
     venue = require_active_venue(db, venue_code)
     required = required_stock(baseline, multiplier, buffer)
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_peak_plans",
@@ -104,7 +107,7 @@ def add_peak_plan(
 
 
 def get_peak_plan(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _SELECT, code, "peak plan")
+    row = fetch_coded_row(db, _SELECT, code, "peak plan")
     row["days"] = list_child_rows(db, "leisure_peak_days", "plan_id", int(row["id"]), 10000)
     row["peak_day_towels"] = max((int(day["expected_towels"]) for day in row["days"]), default=0)
     row["coverage_bps"] = ratio_bps(int(row["planned_stock"]), int(row["required_stock"]))
@@ -119,7 +122,7 @@ def list_peak_plans(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PLAN_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _SELECT,
         "x.period_start, x.code",
@@ -166,7 +169,7 @@ def add_peak_day(
             "expected_towels": ceil_div(visitors * rate, 10000),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "leisure_peak_plan.day_add",
