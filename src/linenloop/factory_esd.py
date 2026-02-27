@@ -20,14 +20,12 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
 from linenloop.factory_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     require_ohms,
     stamp,
 )
 from linenloop.factory_garments import get_garment
 from linenloop.factory_programmes import get_programme
+from linenloop.records import create_coded, fetch_coded_row, list_select
 
 ESD_STATUSES = ("recorded", "void")
 
@@ -59,7 +57,7 @@ def add_esd_test(
     low, high = int(programme["esd_min_ohms"]), int(programme["esd_max_ohms"])
     verdict = "pass" if low <= resistance <= high else "fail"
     next_due = tested + timedelta(days=int(programme["esd_interval_days"]))
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_esd_tests",
@@ -93,14 +91,14 @@ def add_esd_test(
 
 
 def get_esd_test(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "ESD test")
+    return fetch_coded_row(db, _SELECT, code, "ESD test")
 
 
 def list_esd_tests(
     db: Database, garment_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, ESD_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.tested_on, x.code",

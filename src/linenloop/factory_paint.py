@@ -20,11 +20,7 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
 from linenloop.factory_common import (
     PAINT_PARTICLE_LIMITS,
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_count,
     require_second_person,
@@ -32,6 +28,7 @@ from linenloop.factory_common import (
     stamp,
 )
 from linenloop.factory_plants import get_line, require_active_plant
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select
 
 PAINT_STATUSES = ("recorded", "validated", "rejected")
 
@@ -74,7 +71,7 @@ def add_paint_batch(
     klass = str(line["zone_class"])
     limit = PAINT_PARTICLE_LIMITS[klass]
     worst = max(readings)
-    batch_id = create_row(
+    batch_id = create_coded(
         db,
         actor,
         "factory_paint_batches",
@@ -107,7 +104,7 @@ def add_paint_batch(
 
 
 def get_paint_batch(db: Database, code: str) -> Row:
-    batch = fetch_coded(db, _SELECT, code, "paint batch")
+    batch = fetch_coded_row(db, _SELECT, code, "paint batch")
     batch["readings"] = [
         int(row["particles"])
         for row in db.query(
@@ -123,7 +120,7 @@ def list_paint_batches(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PAINT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.washed_on, x.code",
@@ -136,7 +133,7 @@ def list_paint_batches(
 @mutation
 def validate_paint_batch(db: Database, actor: str, code: str, on: str) -> Row:
     """Second-person validation: pass validates, fail rejects."""
-    batch = fetch_coded(db, _SELECT, code, "paint batch")
+    batch = fetch_coded_row(db, _SELECT, code, "paint batch")
     if batch["status"] != "recorded":
         raise StateError(f"paint batch {code} is {batch['status']}; it cannot be validated")
     require_second_person(actor, str(batch["created_by"]), f"paint batch {code} validation")
@@ -149,7 +146,7 @@ def validate_paint_batch(db: Database, actor: str, code: str, on: str) -> Row:
         " WHERE id = ?",
         (status, actor, day.isoformat(), batch["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_paint_batch.validate",

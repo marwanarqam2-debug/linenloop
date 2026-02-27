@@ -18,11 +18,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.factory_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_count,
     role_code,
     stamp,
@@ -34,7 +30,7 @@ from linenloop.factory_plants import (
     require_shift_at_plant,
 )
 from linenloop.factory_programmes import active_programme_for_role
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 
 WORKER_STATUSES = ("active", "suspended", "left")
 _WORKER_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -79,7 +75,7 @@ def add_worker(
     shift_id = (
         int(require_shift_at_plant(db, shift_code, plant_id)["id"]) if shift_code.strip() else None
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_workers",
@@ -100,14 +96,14 @@ def add_worker(
 
 
 def get_worker(db: Database, code: str) -> Row:
-    return fetch_coded(db, _WORKER_SELECT, code, "worker")
+    return fetch_coded_row(db, _WORKER_SELECT, code, "worker")
 
 
 def list_workers(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, WORKER_STATUSES)
-    return list_rows(
+    return list_select(
         db, _WORKER_SELECT, "x.code", limit, ("p.code", plant_code or None), ("x.status", cleaned)
     )
 
@@ -146,7 +142,7 @@ def add_locker(
 ) -> Row:
     code = v.require_code(code, "locker code")
     plant = require_active_plant(db, plant_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_lockers",
@@ -165,14 +161,14 @@ def add_locker(
 
 
 def get_locker(db: Database, code: str) -> Row:
-    return fetch_coded(db, _LOCKER_SELECT, code, "locker")
+    return fetch_coded_row(db, _LOCKER_SELECT, code, "locker")
 
 
 def list_lockers(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, LOCKER_STATUSES)
-    return list_rows(
+    return list_select(
         db, _LOCKER_SELECT, "x.code", limit, ("p.code", plant_code or None), ("x.status", cleaned)
     )
 
@@ -239,7 +235,7 @@ def locker_changeover(
             "created_at": stamp(),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_locker.changeover",

@@ -17,10 +17,11 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.factory_common import audit, create_row, fetch_coded, list_rows, stamp
+from linenloop.factory_common import stamp
 from linenloop.factory_garments import get_garment, record_wash
 from linenloop.factory_people import get_worker
 from linenloop.factory_programmes import get_programme
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select
 
 ISSUE_STATUSES = ("issued", "returned", "lost")
 CONDITIONS = ("good", "soiled", "damaged")
@@ -79,7 +80,7 @@ def add_issue(
             f"worker {worker} already holds {held['n']} garment(s);"
             f" programme {programme['code']} allows {programme['sets_per_worker']} set(s)"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_issues",
@@ -101,14 +102,14 @@ def add_issue(
 
 
 def get_issue(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "issue")
+    return fetch_coded_row(db, _SELECT, code, "issue")
 
 
 def list_issues(
     db: Database, worker: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, ISSUE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.due_back_on, x.code",
@@ -145,7 +146,7 @@ def return_issue(
         " WHERE id = ?",
         (returned.isoformat(), condition, issue["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_issue.return",
@@ -172,7 +173,7 @@ def lose_issue(db: Database, actor: str, code: str, on: str) -> Row:
         (lost_on.isoformat(), charge, issue["id"]),
     )
     db.execute("UPDATE factory_garments SET status = 'lost' WHERE id = ?", (garment["id"],))
-    audit(
+    audit_row(
         db,
         actor,
         "factory_issue.lost",

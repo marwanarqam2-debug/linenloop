@@ -18,12 +18,8 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.factory_common import (
-    audit,
-    create_row,
-    fetch_coded,
     grade_for_bps,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_count,
     require_second_person,
@@ -33,6 +29,7 @@ from linenloop.factory_common import (
 from linenloop.factory_esd import esd_due
 from linenloop.factory_issues import overdue_issues
 from linenloop.factory_plants import get_plant, require_active_plant
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select
 
 AUDIT_KINDS = ("paint", "esd", "workwear", "locker")
 AUDIT_STATUSES = ("planned", "conducted", "closed")
@@ -63,7 +60,7 @@ def add_audit(
 ) -> Row:
     code = v.require_code(code, "audit code")
     plant = require_active_plant(db, plant_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_audits",
@@ -83,14 +80,14 @@ def add_audit(
 
 
 def get_audit(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "audit")
+    return fetch_coded_row(db, _SELECT, code, "audit")
 
 
 def list_audits(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, AUDIT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.audited_on, x.code",
@@ -138,7 +135,7 @@ def add_audit_section(
         "UPDATE factory_audits SET score_bps = ?, grade = ?, status = 'conducted' WHERE id = ?",
         (score, grade_for_bps(score), record["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_audit.section_add",
@@ -190,7 +187,7 @@ def close_audit(
             record["id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_audit.close",

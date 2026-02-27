@@ -18,17 +18,14 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.factory_common import (
-    audit,
     bps_share,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_bps,
     require_cents,
     require_second_person,
     stamp,
 )
 from linenloop.factory_garments import get_garment
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select
 
 REPAIR_STATUSES = ("open", "approved", "completed", "rejected")
 FAULT_KINDS = ("tear", "seam", "fastener", "contamination", "esd_damage", "wear")
@@ -67,7 +64,7 @@ def add_repair(
         raise ConflictError(f"garment {garment_code} already has open repair {open_repair['code']}")
     replacement = int(garment["replacement_cents"])
     decision = "repair" if cost <= bps_share(replacement, threshold) else "replace"
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_repairs",
@@ -92,14 +89,14 @@ def add_repair(
 
 
 def get_repair(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "repair")
+    return fetch_coded_row(db, _SELECT, code, "repair")
 
 
 def list_repairs(
     db: Database, garment_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, REPAIR_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.opened_on, x.code",
@@ -129,7 +126,7 @@ def approve_repair(db: Database, actor: str, code: str, on: str, approve: bool =
             "UPDATE factory_garments SET status = 'quarantined' WHERE id = ?",
             (repair["garment_id"],),
         )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_repair.decide",
@@ -157,7 +154,7 @@ def complete_repair(db: Database, actor: str, code: str, on: str) -> Row:
         "UPDATE factory_garments SET status = ? WHERE id = ?",
         (garment_status, repair["garment_id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_repair.complete",
