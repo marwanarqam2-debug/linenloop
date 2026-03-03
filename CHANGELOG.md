@@ -4,6 +4,16 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.74.0]
+
+### Changed
+
+- Consolidation XII: leisure and factory commons call the shared
+  records shapes directly (wrapper aliases and local second-person
+  copies deleted); one grade-band helper in `arithmetic` replaces
+  the SPC/factory copies; report-schedule execution and spare
+  optimisation split at real seams. No schema or export change.
+
 ## [0.73.0]
 
 ### Added
