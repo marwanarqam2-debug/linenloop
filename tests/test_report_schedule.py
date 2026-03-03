@@ -10,6 +10,7 @@ import pytest
 from conftest import ACTOR
 from linenloop import report_builder as rb
 from linenloop import report_schedule as rs
+from linenloop import report_schedule_runs
 from linenloop.customers import add_customer
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
@@ -110,7 +111,7 @@ def test_create_schedule_and_due(db: Database) -> None:
 def test_run_due_writes_file_and_advances(db: Database, tmp_path: Path) -> None:
     _seed(db)
     rs.create_schedule(db, ACTOR, "S-DAILY", "BY-KIND", "daily", hour=6, now="2027-01-01T00:00:00")
-    results = rs.run_due(db, ACTOR, "2027-01-01T06:00:00", tmp_path)
+    results = report_schedule_runs.run_due(db, ACTOR, "2027-01-01T06:00:00", tmp_path)
     assert len(results) == 1
     run = results[0]
     assert run["status"] == "ok"
@@ -123,8 +124,8 @@ def test_run_due_writes_file_and_advances(db: Database, tmp_path: Path) -> None:
     assert schedule["last_run_at"] == "2027-01-01T06:00:00"
     assert schedule["next_run_at"] == "2027-01-02T06:00:00"
     # Not due again at the same moment; history names the run.
-    assert rs.run_due(db, ACTOR, "2027-01-01T06:00:00", tmp_path) == []
-    history = rs.list_runs(db, definition_code="BY-KIND")
+    assert report_schedule_runs.run_due(db, ACTOR, "2027-01-01T06:00:00", tmp_path) == []
+    history = report_schedule_runs.list_runs(db, definition_code="BY-KIND")
     assert [row["code"] for row in history] == [run["code"]]
     assert history[0]["schedule_code"] == "S-DAILY"
 
@@ -138,7 +139,7 @@ def test_run_due_records_failure_and_continues(db: Database, tmp_path: Path) -> 
     # guard prevents, forced raw to prove run_due records, not raises.
     with db.write():
         db.execute("UPDATE report_definitions SET status = 'retired' WHERE code = 'OTHER'")
-    results = rs.run_due(db, ACTOR, "2027-01-01T06:00:00", tmp_path)
+    results = report_schedule_runs.run_due(db, ACTOR, "2027-01-01T06:00:00", tmp_path)
     by_code = {row["schedule_code"]: row for row in results}
     assert by_code["S-OK"]["status"] == "ok"
     assert by_code["S-BROKEN"]["status"] == "failed"
@@ -146,7 +147,7 @@ def test_run_due_records_failure_and_continues(db: Database, tmp_path: Path) -> 
     assert by_code["S-BROKEN"]["output_path"] == ""
     # Both schedules advanced; the broken one does not retry at once.
     assert rs.get_schedule(db, "S-BROKEN")["next_run_at"] == "2027-01-02T06:00:00"
-    failed = rs.list_runs(db, status="failed")
+    failed = report_schedule_runs.list_runs(db, status="failed")
     assert [row["schedule_code"] for row in failed] == ["S-BROKEN"]
 
 
