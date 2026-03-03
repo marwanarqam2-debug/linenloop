@@ -18,7 +18,14 @@ is never who validates, approves or finalises it.
 from __future__ import annotations
 
 from linenloop import validation as v
-from linenloop.arithmetic import BPS_WHOLE, bps_share, ratio_bps, round_div, round_fraction
+from linenloop.arithmetic import (
+    BPS_WHOLE,
+    bps_share,
+    grade_for_bps,
+    ratio_bps,
+    round_div,
+    round_fraction,
+)
 from linenloop.errors import ValidationError
 from linenloop.records import (
     child_inserter,
@@ -109,17 +116,6 @@ def parse_particles(text: str, field: str = "particles") -> list[int]:
     if not counts:
         raise ValidationError(f"{field} must name at least one reading")
     return counts
-
-
-def grade_for_bps(score_bps: int) -> str:
-    """Compliance audit grade bands, shared by audits and reports."""
-    if score_bps >= 9000:
-        return "A"
-    if score_bps >= 8000:
-        return "B"
-    if score_bps >= 7000:
-        return "C"
-    return "D"
 
 
 insert_child_row = child_inserter(CHILD_TABLES)

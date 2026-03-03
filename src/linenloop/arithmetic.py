@@ -92,3 +92,14 @@ def round_fraction(value: Fraction) -> int:
     rounding, shared instead of re-derived per vertical.
     """
     return round_div(value.numerator, value.denominator)
+
+
+def grade_for_bps(score_bps: int) -> str:
+    """Letter grade bands for a basis-point score (A/B/C/D)."""
+    if score_bps >= 9000:
+        return "A"
+    if score_bps >= 8000:
+        return "B"
+    if score_bps >= 7000:
+        return "C"
+    return "D"
