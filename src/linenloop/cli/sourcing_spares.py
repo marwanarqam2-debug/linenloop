@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import spares
+from linenloop import spares, spares_optimisation
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -37,11 +37,11 @@ _spare_list = c.call_handler(spares.list_profiles, "criticality")
 _spare_show = c.call_handler(spares.get_profile, "consumable")
 
 
-_spare_matrix = c.call_handler(spares.criticality_matrix, "as_of")
+_spare_matrix = c.call_handler(spares_optimisation.criticality_matrix, "as_of")
 
 
 _spare_recommend = c.call_handler(
-    spares.recommend_min_max,
+    spares_optimisation.recommend_min_max,
     "consumable",
     "as_of",
     "window_days",
@@ -50,20 +50,20 @@ _spare_recommend = c.call_handler(
 
 
 _spare_apply = c.call_handler(
-    spares.apply_min_max, "consumable", "as_of", "window_days", actor=True
+    spares_optimisation.apply_min_max, "consumable", "as_of", "window_days", actor=True
 )
 
 
 def _spare_optimise(db: Database, a: Args) -> Result:
-    rows = spares.optimisation_report(db, a.as_of, a.window_days)
+    rows = spares_optimisation.optimisation_report(db, a.as_of, a.window_days)
     return rows, 1 if any(int(row["saving_cents_per_year"]) > 0 for row in rows) else 0
 
 
 def _spare_unprofiled(db: Database, a: Args) -> Result:
-    return c.negative(spares.unprofiled_spares(db))
+    return c.negative(spares_optimisation.unprofiled_spares(db))
 
 
-_spare_suggest_cost = c.call_handler(spares.suggest_profile_cost, "consumable")
+_spare_suggest_cost = c.call_handler(spares_optimisation.suggest_profile_cost, "consumable")
 
 
 def _register_spares(groups: SubParsers) -> None:
