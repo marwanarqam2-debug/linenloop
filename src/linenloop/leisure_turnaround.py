@@ -18,12 +18,8 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
 from linenloop.leisure_common import (
     BPS_WHOLE,
-    audit,
     bps_share,
     ceil_div,
-    create_row,
-    fetch_coded,
-    list_rows,
     moment,
     ratio_bps,
     require_bps,
@@ -34,7 +30,7 @@ from linenloop.leisure_common import (
 )
 from linenloop.leisure_fixtures import get_fixture
 from linenloop.leisure_venues import require_active_venue
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 
 JOB_STATUSES = ("collected", "washing", "ready", "delivered", "cancelled")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -88,7 +84,7 @@ def add_job(
                 f" end {fixture['ends_at']}"
             )
         fixture_id = int(fixture["id"])
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_turnaround_jobs",
@@ -112,7 +108,7 @@ def add_job(
 
 
 def get_job(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _SELECT, code, "turnaround job")
+    row = fetch_coded_row(db, _SELECT, code, "turnaround job")
     collected, _ = moment(str(row["collected_at"]), "collection moment")
     due, _ = moment(str(row["due_at"]), "due moment")
     row["promised_minutes"] = int((due - collected).total_seconds()) // 60
@@ -127,7 +123,7 @@ def list_jobs(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, JOB_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _SELECT,
         "x.due_at, x.code",
@@ -194,7 +190,7 @@ def move_job(
         },
     )
     if penalty:
-        audit(
+        audit_row(
             db,
             actor,
             "leisure_turnaround_job.penalty",

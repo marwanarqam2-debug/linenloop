@@ -19,20 +19,13 @@ plan is never who finalises or approves it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import datetime
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, bps_share, ceil_div, ratio_bps, round_div
-from linenloop.db import Database, Row
-from linenloop.errors import ConflictError
 from linenloop.records import (
-    audit_row,
     child_inserter,
-    create_coded,
-    fetch_coded_row,
-    list_select,
+    require_second_person,
     stamp,
 )
 from linenloop.tenders_common import allocate_exact, parse_pairs
@@ -42,13 +35,9 @@ __all__ = [
     "BPS_WHOLE",
     "CHILD_TABLES",
     "allocate_exact",
-    "audit",
     "bps_share",
     "ceil_div",
-    "create_row",
-    "fetch_coded",
     "insert_child_row",
-    "list_rows",
     "moment",
     "parse_pairs",
     "ratio_bps",
@@ -90,43 +79,4 @@ def moment(value: str, field: str) -> tuple[datetime, str]:
     return parsed, v.moment_text(parsed)
 
 
-def require_second_person(actor: str, other: str, what: str) -> None:
-    """Segregation of duties: the approver is never the originator."""
-    if actor.strip().lower() == other.strip().lower():
-        raise ConflictError(f"{what} needs a second person; {actor} originated it")
-
-
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
 insert_child_row = child_inserter(CHILD_TABLES)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)

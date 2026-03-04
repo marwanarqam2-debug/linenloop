@@ -22,7 +22,7 @@ from fractions import Fraction
 from math import isqrt
 
 from linenloop import validation as v
-from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div, round_fraction
+from linenloop.arithmetic import BPS_WHOLE, grade_for_bps, ratio_bps, round_div, round_fraction
 from linenloop.errors import ValidationError
 from linenloop.records import (
     child_inserter,
@@ -194,17 +194,6 @@ def floor_scaled_sqrt(scale: Fraction, radicand: Fraction) -> int:
     while candidate > 0 and candidate**2 * den * den > num * num * rad:
         candidate -= 1
     return candidate
-
-
-def grade_for_bps(score_bps: int) -> str:
-    """Supplier grade bands shared by audits and scorecards."""
-    if score_bps >= 9000:
-        return "A"
-    if score_bps >= 8000:
-        return "B"
-    if score_bps >= 7000:
-        return "C"
-    return "D"
 
 
 insert_child_row = child_inserter(CHILD_TABLES)

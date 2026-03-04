@@ -19,15 +19,12 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
 from linenloop.factory_common import (
     CONTAMINATION_CLASSES,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_cents,
     require_count,
     stamp,
 )
 from linenloop.factory_programmes import GARMENT_KINDS, get_programme
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 GARMENT_STATUSES = (
     "in_stock",
@@ -97,7 +94,7 @@ def add_garment(
             f"programme {programme_code} {'requires' if programme['requires_esd'] else 'forbids'}"
             " ESD-rated garments"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_garments",
@@ -120,7 +117,7 @@ def add_garment(
 
 
 def get_garment(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "garment")
+    return fetch_coded_row(db, _SELECT, code, "garment")
 
 
 def garment_detail(db: Database, code: str) -> Row:
@@ -144,7 +141,7 @@ def list_garments(
     db: Database, programme_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, GARMENT_STATUSES)
-    return list_rows(
+    return list_select(
         db, _SELECT, "x.code", limit, ("p.code", programme_code or None), ("x.status", cleaned)
     )
 

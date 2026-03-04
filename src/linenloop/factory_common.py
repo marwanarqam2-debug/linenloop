@@ -17,19 +17,19 @@ is never who validates, approves or finalises it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
-
 from linenloop import validation as v
-from linenloop.arithmetic import BPS_WHOLE, bps_share, ratio_bps, round_div, round_fraction
-from linenloop.db import Database, Row
-from linenloop.errors import ConflictError, ValidationError
+from linenloop.arithmetic import (
+    BPS_WHOLE,
+    bps_share,
+    grade_for_bps,
+    ratio_bps,
+    round_div,
+    round_fraction,
+)
+from linenloop.errors import ValidationError
 from linenloop.records import (
-    audit_row,
     child_inserter,
-    create_coded,
-    fetch_coded_row,
-    list_select,
+    require_second_person,
     stamp,
 )
 from linenloop.tenders_common import allocate_exact
@@ -41,13 +41,9 @@ __all__ = [
     "CONTAMINATION_CLASSES",
     "PAINT_PARTICLE_LIMITS",
     "allocate_exact",
-    "audit",
     "bps_share",
-    "create_row",
-    "fetch_coded",
     "grade_for_bps",
     "insert_child_row",
-    "list_rows",
     "parse_particles",
     "ratio_bps",
     "require_bps",
@@ -103,12 +99,6 @@ def role_code(value: str) -> str:
     return v.require_code(value, "role code")
 
 
-def require_second_person(actor: str, other: str, what: str) -> None:
-    """Segregation of duties: the approver is never the originator."""
-    if actor.strip().lower() == other.strip().lower():
-        raise ConflictError(f"{what} needs a second person; {actor} originated it")
-
-
 def parse_particles(text: str, field: str = "particles") -> list[int]:
     """Comma-separated particle counts from the command line."""
     counts: list[int] = []
@@ -128,48 +118,4 @@ def parse_particles(text: str, field: str = "particles") -> list[int]:
     return counts
 
 
-def grade_for_bps(score_bps: int) -> str:
-    """Compliance audit grade bands, shared by audits and reports."""
-    if score_bps >= 9000:
-        return "A"
-    if score_bps >= 8000:
-        return "B"
-    if score_bps >= 7000:
-        return "C"
-    return "D"
-
-
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
 insert_child_row = child_inserter(CHILD_TABLES)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)

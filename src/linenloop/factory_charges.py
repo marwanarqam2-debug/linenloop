@@ -19,16 +19,13 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.factory_common import (
     allocate_exact,
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_cents,
     require_second_person,
     stamp,
 )
 from linenloop.factory_plants import require_active_plant
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select
 
 CHARGE_STATUSES = ("draft", "finalised")
 
@@ -88,7 +85,7 @@ def add_charge_run(
         if pool
         else dict.fromkeys(keys, 0)
     )
-    run_id = create_row(
+    run_id = create_coded(
         db,
         actor,
         "factory_charge_runs",
@@ -127,7 +124,7 @@ def add_charge_run(
 
 
 def get_charge_run(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "charge run")
+    return fetch_coded_row(db, _SELECT, code, "charge run")
 
 
 def charge_detail(db: Database, code: str) -> Row:
@@ -148,7 +145,7 @@ def list_charge_runs(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CHARGE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.period_end, x.code",
@@ -172,7 +169,7 @@ def finalise_charge_run(db: Database, actor: str, code: str, on: str) -> Row:
         " finalised_on = ? WHERE id = ?",
         (actor, day.isoformat(), run["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_charge_run.finalise",

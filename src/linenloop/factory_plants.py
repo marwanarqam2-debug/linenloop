@@ -18,13 +18,16 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
 from linenloop.factory_common import (
     CONTAMINATION_CLASSES,
-    create_row,
-    fetch_coded,
-    list_rows,
     require_count,
     stamp,
 )
-from linenloop.records import move_status, require_active_row
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_active_row,
+)
 
 PLANT_KINDS = ("auto_assembly", "component", "paint_only", "general_mfg")
 PLANT_STATUSES = ("active", "suspended", "closed")
@@ -56,7 +59,7 @@ _SHIFT_SELECT = (
 @mutation
 def add_plant(db: Database, actor: str, code: str, name: str, plant_kind: str) -> Row:
     code = v.require_code(code, "plant code")
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_plants",
@@ -74,12 +77,12 @@ def add_plant(db: Database, actor: str, code: str, name: str, plant_kind: str) -
 
 
 def get_plant(db: Database, code: str) -> Row:
-    return fetch_coded(db, _PLANT_SELECT, code, "plant")
+    return fetch_coded_row(db, _PLANT_SELECT, code, "plant")
 
 
 def list_plants(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, PLANT_STATUSES)
-    return list_rows(db, _PLANT_SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _PLANT_SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -116,7 +119,7 @@ def add_line(
     if kind != "paint" and zone != "none":
         raise ValidationError(f"only a paint line carries a zone class; {kind} lines do not")
     plant = require_active_plant(db, plant_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_lines",
@@ -136,14 +139,14 @@ def add_line(
 
 
 def get_line(db: Database, code: str) -> Row:
-    return fetch_coded(db, _LINE_SELECT, code, "line")
+    return fetch_coded_row(db, _LINE_SELECT, code, "line")
 
 
 def list_lines(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, LINE_STATUSES)
-    return list_rows(
+    return list_select(
         db, _LINE_SELECT, "x.code", limit, ("p.code", plant_code or None), ("x.status", cleaned)
     )
 
@@ -182,7 +185,7 @@ def add_shift(
     if starts == ends:
         raise ValidationError("a shift cannot start and end at the same minute")
     plant = require_active_plant(db, plant_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_shifts",
@@ -203,14 +206,14 @@ def add_shift(
 
 
 def get_shift(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SHIFT_SELECT, code, "shift")
+    return fetch_coded_row(db, _SHIFT_SELECT, code, "shift")
 
 
 def list_shifts(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SHIFT_STATUSES)
-    return list_rows(
+    return list_select(
         db, _SHIFT_SELECT, "x.code", limit, ("p.code", plant_code or None), ("x.status", cleaned)
     )
 

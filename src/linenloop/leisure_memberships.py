@@ -17,9 +17,6 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leisure_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     reference_code,
     require_cents,
@@ -27,7 +24,7 @@ from linenloop.leisure_common import (
     stamp,
 )
 from linenloop.leisure_gyms import get_site, require_active_chain, require_active_site
-from linenloop.records import move_status, sum_query
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status, sum_query
 
 TIER_STATUSES = ("active", "retired")
 MEMBERSHIP_STATUSES = ("active", "frozen", "cancelled", "expired")
@@ -74,7 +71,7 @@ def add_tier(
         raise ConflictError(
             f"chain {chain_code} already has a tier named {tier_name} ({clash['code']})"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_membership_tiers",
@@ -96,7 +93,7 @@ def add_tier(
 
 
 def get_tier(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _TIER_SELECT, code, "membership tier")
+    row = fetch_coded_row(db, _TIER_SELECT, code, "membership tier")
     row["active_members"] = sum_query(
         db,
         "SELECT COUNT(*) AS total FROM leisure_memberships WHERE tier_id = ? AND status = 'active'",
@@ -107,7 +104,7 @@ def get_tier(db: Database, code: str) -> Row:
 
 def list_tiers(db: Database, chain_code: str | None = None, limit: int = 500) -> list[Row]:
     v.check_listing(limit)
-    return list_rows(
+    return list_select(
         db, _TIER_SELECT, "x.monthly_fee_cents, x.code", limit, ("ch.code", chain_code or None)
     )
 
@@ -157,7 +154,7 @@ def add_membership(
             f"site {site_code} is full: {held} live memberships"
             f" against capacity {site['member_capacity']}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_memberships",
@@ -179,7 +176,7 @@ def add_membership(
 
 
 def get_membership(db: Database, code: str) -> Row:
-    return fetch_coded(db, _MEMBER_SELECT, code, "membership")
+    return fetch_coded_row(db, _MEMBER_SELECT, code, "membership")
 
 
 def list_memberships(
@@ -189,7 +186,7 @@ def list_memberships(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, MEMBERSHIP_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _MEMBER_SELECT,
         "x.started_on, x.code",

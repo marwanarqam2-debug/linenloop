@@ -16,11 +16,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leisure_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     reference_code,
     require_cents,
@@ -30,7 +26,14 @@ from linenloop.leisure_common import (
 )
 from linenloop.leisure_fixtures import get_fixture
 from linenloop.leisure_venues import require_active_venue
-from linenloop.records import list_child_rows, move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 PASS_STATUSES = ("active", "suspended", "expired", "refunded")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -82,7 +85,7 @@ def add_pass(
         raise ConflictError(
             f"holder {holder} already holds pass {clash['code']} for {season_label} at {venue_code}"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_season_passes",
@@ -105,7 +108,7 @@ def add_pass(
 
 
 def get_pass(db: Database, code: str) -> Row:
-    row = _with_value(fetch_coded(db, _SELECT, code, "season pass"))
+    row = _with_value(fetch_coded_row(db, _SELECT, code, "season pass"))
     admissions = db.query(
         "SELECT a.*, fx.code AS fixture_code FROM leisure_pass_admissions a"
         " JOIN leisure_fixtures fx ON fx.id = a.fixture_id"
@@ -123,7 +126,7 @@ def list_passes(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PASS_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _SELECT,
         "x.ends_on, x.code",
@@ -190,7 +193,7 @@ def redeem_pass(db: Database, actor: str, code: str, fixture_code: str, admitted
         "UPDATE leisure_season_passes SET used_count = used_count + 1 WHERE id = ?",
         (season_pass["id"],),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "leisure_season_pass.redeem",

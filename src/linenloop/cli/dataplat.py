@@ -18,6 +18,7 @@ from linenloop import (
     report_outputs,
     report_runner,
     report_schedule,
+    report_schedule_runs,
 )
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
@@ -154,12 +155,12 @@ def _schedules_due(db: Database, a: Args) -> Result:
 
 
 def _schedules_run_due(db: Database, a: Args) -> Result:
-    rows = report_schedule.run_due(db, c.actor_from(a), a.at, a.output_dir)
+    rows = report_schedule_runs.run_due(db, c.actor_from(a), a.at, a.output_dir)
     return rows, 1 if any(row["status"] == "failed" for row in rows) else 0
 
 
 _schedule_history = c.call_handler(
-    report_schedule.list_runs, "definition", "schedule", "status", "limit"
+    report_schedule_runs.list_runs, "definition", "schedule", "status", "limit"
 )
 
 

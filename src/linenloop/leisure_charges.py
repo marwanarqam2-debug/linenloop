@@ -19,15 +19,18 @@ from linenloop.errors import ConflictError, StateError
 from linenloop.leisure_common import (
     BPS_WHOLE,
     allocate_exact,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_cents,
     require_second_person,
     stamp,
 )
-from linenloop.records import list_child_rows, move_status
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+)
 
 DRIVER_KINDS = ("towel_issued", "attendance", "spa_sessions")
 RUN_STATUSES = ("draft", "finalised", "void")
@@ -104,7 +107,7 @@ def add_charge_run(
     ]
     cents = allocate_exact(pool, quantities)
     shares = allocate_exact(BPS_WHOLE, quantities)
-    run_id = create_row(
+    run_id = create_coded(
         db,
         actor,
         "leisure_charge_runs",
@@ -141,7 +144,7 @@ def add_charge_run(
 
 
 def get_charge_run(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _SELECT, code, "charge run")
+    row = fetch_coded_row(db, _SELECT, code, "charge run")
     row["lines"] = list_child_rows(db, "leisure_charge_lines", "run_id", int(row["id"]), 10000)
     row["lines"].sort(key=lambda line: (-int(line["allocated_cents"]), str(line["subject_code"])))
     return row
@@ -149,7 +152,7 @@ def get_charge_run(db: Database, code: str) -> Row:
 
 def list_charge_runs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, RUN_STATUSES)
-    return list_rows(db, _SELECT, "x.period_end, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.period_end, x.code", limit, ("x.status", cleaned))
 
 
 @mutation

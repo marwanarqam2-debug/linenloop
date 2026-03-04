@@ -14,16 +14,20 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.leisure_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_count,
     stamp,
 )
-from linenloop.records import list_child_rows, move_status, sum_query
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_child_rows,
+    list_select,
+    move_status,
+    sum_query,
+)
 
 VENUE_KINDS = ("stadium", "arena", "gym", "spa", "leisure_centre")
 VENUE_STATUSES = ("active", "refurbishment", "closed")
@@ -54,7 +58,7 @@ def add_venue(
     hospitality = require_count(hospitality_capacity, "hospitality capacity")
     if hospitality > seats:
         raise ValidationError(f"hospitality capacity {hospitality} exceeds venue capacity {seats}")
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_venues",
@@ -76,7 +80,7 @@ def add_venue(
 
 
 def get_venue(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _SELECT, code, "venue")
+    row = fetch_coded_row(db, _SELECT, code, "venue")
     row["hospitality_bps"] = ratio_bps(int(row["hospitality_capacity"]), int(row["capacity"]))
     row["zones"] = list_child_rows(db, "leisure_venue_zones", "venue_id", int(row["id"]), 10000)
     row["zone_capacity"] = sum(int(zone["capacity"]) for zone in row["zones"])
@@ -91,7 +95,7 @@ def list_venues(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, VENUE_STATUSES)
     kind = v.require_choice(venue_kind, VENUE_KINDS, "venue kind") if venue_kind else None
-    return list_rows(db, _SELECT, "x.code", limit, ("x.venue_kind", kind), ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.venue_kind", kind), ("x.status", cleaned))
 
 
 def require_active_venue(db: Database, code: str) -> Row:
@@ -153,7 +157,7 @@ def add_zone(
             "towel_points": require_count(towel_points, "towel points"),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "leisure_venue.zone_add",

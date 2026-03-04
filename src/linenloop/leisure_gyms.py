@@ -13,14 +13,11 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError
 from linenloop.leisure_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
     stamp,
 )
-from linenloop.records import move_status
+from linenloop.records import create_coded, fetch_coded_row, list_select, move_status
 
 CHAIN_STATUSES = ("active", "closed")
 SITE_STATUSES = ("active", "refurbishment", "closed")
@@ -40,7 +37,7 @@ _SITE_SELECT = (
 @mutation
 def add_chain(db: Database, actor: str, code: str, name: str, region: str = "") -> Row:
     code = v.require_code(code, "gym chain code")
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_gym_chains",
@@ -58,7 +55,7 @@ def add_chain(db: Database, actor: str, code: str, name: str, region: str = "") 
 
 
 def get_chain(db: Database, code: str) -> Row:
-    row = fetch_coded(db, _CHAIN_SELECT, code, "gym chain")
+    row = fetch_coded_row(db, _CHAIN_SELECT, code, "gym chain")
     totals = db.query_one(
         "SELECT COUNT(*) AS sites,"
         " COALESCE(SUM(member_capacity), 0) AS member_capacity"
@@ -90,7 +87,7 @@ def add_site(
 ) -> Row:
     code = v.require_code(code, "gym site code")
     chain = require_active_chain(db, chain_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "leisure_gym_sites",
@@ -125,7 +122,7 @@ def _with_members(db: Database, row: Row) -> Row:
 
 
 def get_site(db: Database, code: str) -> Row:
-    return _with_members(db, fetch_coded(db, _SITE_SELECT, code, "gym site"))
+    return _with_members(db, fetch_coded_row(db, _SITE_SELECT, code, "gym site"))
 
 
 def list_sites(
@@ -135,7 +132,7 @@ def list_sites(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SITE_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db,
         _SITE_SELECT,
         "x.code",

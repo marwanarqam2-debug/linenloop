@@ -22,11 +22,7 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.factory_common import (
     CONTAMINATION_CLASSES,
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_cents,
     require_count,
     require_ohms,
@@ -34,7 +30,7 @@ from linenloop.factory_common import (
     stamp,
 )
 from linenloop.factory_plants import require_active_plant
-from linenloop.records import move_status
+from linenloop.records import audit_row, create_coded, fetch_coded_row, list_select, move_status
 
 GARMENT_KINDS = ("coverall", "jacket_trouser", "coat", "smock", "apron_set")
 PROGRAMME_STATUSES = ("draft", "active", "retired")
@@ -83,7 +79,7 @@ def add_programme(
             raise ValidationError("ESD limits need an ESD programme; this one is not")
         low = high = interval = 0
     plant = require_active_plant(db, plant_code)
-    create_row(
+    create_coded(
         db,
         actor,
         "factory_programmes",
@@ -111,7 +107,7 @@ def add_programme(
 
 
 def get_programme(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "programme")
+    return fetch_coded_row(db, _SELECT, code, "programme")
 
 
 def programme_detail(db: Database, code: str) -> Row:
@@ -132,7 +128,7 @@ def list_programmes(
     db: Database, plant_code: str | None = None, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PROGRAMME_STATUSES)
-    return list_rows(
+    return list_select(
         db, _SELECT, "x.code", limit, ("p.code", plant_code or None), ("x.status", cleaned)
     )
 
@@ -192,7 +188,7 @@ def add_programme_item(
             "unit_rate_cents": require_cents(unit_rate_cents, "unit rate cents"),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "factory_programme.item_add",

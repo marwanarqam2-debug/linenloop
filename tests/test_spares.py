@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from conftest import ACTOR, make_consumable, make_plant
-from linenloop import consumables, spares, suppliers
+from linenloop import consumables, spares, spares_optimisation, suppliers
 from linenloop.db import Database
 from linenloop.errors import ConflictError, NotFoundError
 
@@ -51,7 +51,7 @@ def test_profile_defaults_from_matrix(db: Database) -> None:
 def test_profile_upsert_keeps_band(db: Database) -> None:
     seed_seal(db)
     profile_seal(db)
-    spares.apply_min_max(db, ACTOR, "SEAL-01", TODAY, window_days=10)
+    spares_optimisation.apply_min_max(db, ACTOR, "SEAL-01", TODAY, window_days=10)
     updated = spares.set_profile(
         db,
         ACTOR,
@@ -72,7 +72,7 @@ def test_profile_upsert_keeps_band(db: Database) -> None:
 def test_recommend_min_max_exact(db: Database) -> None:
     seed_seal(db)  # issued 20 today; 10-day window: mean 2, stddev 6
     profile_seal(db)
-    rec = spares.recommend_min_max(db, "SEAL-01", TODAY, window_days=10)
+    rec = spares_optimisation.recommend_min_max(db, "SEAL-01", TODAY, window_days=10)
     assert rec["daily_mean_milli"] == 2000
     assert rec["daily_stddev_milli"] == 6000
     assert rec["lead_time_demand"] == 18
@@ -86,7 +86,7 @@ def test_recommend_min_max_exact(db: Database) -> None:
 def test_apply_min_max_writes_consumable_levels(db: Database) -> None:
     seed_seal(db)
     profile_seal(db)
-    applied = spares.apply_min_max(db, ACTOR, "SEAL-01", TODAY, window_days=10)
+    applied = spares_optimisation.apply_min_max(db, ACTOR, "SEAL-01", TODAY, window_days=10)
     assert applied["min_quantity"] == 48
     assert applied["max_quantity"] == 108
     consumable = consumables.get_consumable(db, "SEAL-01")
@@ -101,7 +101,9 @@ def test_criticality_matrix_cells(db: Database) -> None:
     consumables.issue_consumable(db, ACTOR, "BELT-01", 1, plant_code="NORTH")
     profile_seal(db)
     spares.set_profile(db, ACTOR, "BELT-01", "D", unit_cost_cents=100)
-    rows = {row["consumable_code"]: row for row in spares.criticality_matrix(db, TODAY)}
+    rows = {
+        row["consumable_code"]: row for row in spares_optimisation.criticality_matrix(db, TODAY)
+    }
     assert rows["SEAL-01"]["cell"] == "AV"
     assert rows["SEAL-01"]["annual_value_cents"] == 20000
     assert rows["BELT-01"]["criticality"] == "D"
@@ -111,7 +113,7 @@ def test_criticality_matrix_cells(db: Database) -> None:
 def test_optimisation_report_prices_both_bands(db: Database) -> None:
     seed_seal(db)
     profile_seal(db)
-    (row,) = spares.optimisation_report(db, TODAY, window_days=10)
+    (row,) = spares_optimisation.optimisation_report(db, TODAY, window_days=10)
     assert row["current_min"] == 0
     assert row["recommended_min"] == 48
     assert row["recommended_max"] == 108
@@ -127,18 +129,20 @@ def test_optimisation_report_prices_both_bands(db: Database) -> None:
 def test_optimisation_after_apply_saving_vanishes(db: Database) -> None:
     seed_seal(db)
     profile_seal(db)
-    spares.apply_min_max(db, ACTOR, "SEAL-01", TODAY, window_days=10)
-    (row,) = spares.optimisation_report(db, TODAY, window_days=10)
+    spares_optimisation.apply_min_max(db, ACTOR, "SEAL-01", TODAY, window_days=10)
+    (row,) = spares_optimisation.optimisation_report(db, TODAY, window_days=10)
     assert row["saving_cents_per_year"] == 0
 
 
 def test_unprofiled_and_missing_profile(db: Database) -> None:
     seed_seal(db)
-    assert [row["consumable_code"] for row in spares.unprofiled_spares(db)] == ["SEAL-01"]
+    assert [row["consumable_code"] for row in spares_optimisation.unprofiled_spares(db)] == [
+        "SEAL-01"
+    ]
     with pytest.raises(NotFoundError):
         spares.get_profile(db, "SEAL-01")
     profile_seal(db)
-    assert spares.unprofiled_spares(db) == []
+    assert spares_optimisation.unprofiled_spares(db) == []
 
 
 def test_suggest_profile_cost(db: Database) -> None:
@@ -154,9 +158,9 @@ def test_suggest_profile_cost(db: Database) -> None:
         consumable_code="SEAL-01",
         pack_quantity=10,
     )
-    suggestion = spares.suggest_profile_cost(db, "SEAL-01")
+    suggestion = spares_optimisation.suggest_profile_cost(db, "SEAL-01")
     assert suggestion["unit_cost_cents"] == 950
     assert suggestion["lead_time_days"] == 9
     consumables.add_consumable(db, ACTOR, "BELT-01", "Belt", "spare_part", unit="piece")
     with pytest.raises(ConflictError):
-        spares.suggest_profile_cost(db, "BELT-01")
+        spares_optimisation.suggest_profile_cost(db, "BELT-01")
