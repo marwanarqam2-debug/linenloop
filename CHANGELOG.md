@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.75.0]
+
+### Added
+
+- Apprenticeship programmes with cohorts, mentors, milestones and assessments; wellbeing programmes, initiatives and surveys with exact scoring and absence linkage; shift-pattern templates with fatigue and rotation rules, pattern optimisation under coverage/rest/fairness constraints, and overtime allocation fairness; CLI leaves under `people2`, schema v69, export v64.
+
 ## [0.74.0]
 
 ### Changed

@@ -483,5 +483,18 @@ CODED_TABLES = frozenset(
         "factory_repairs",
         "factory_charge_runs",
         "factory_audits",
+        "people2_programmes",
+        "people2_milestones",
+        "people2_cohorts",
+        "people2_mentors",
+        "people2_apprentices",
+        "people2_assessments",
+        "people2_wellbeing_programmes",
+        "people2_initiatives",
+        "people2_surveys",
+        "people2_absence_snapshots",
+        "people2_shift_patterns",
+        "people2_optimisation_runs",
+        "people2_overtime_rounds",
     }
 )
