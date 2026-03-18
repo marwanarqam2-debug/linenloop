@@ -496,5 +496,13 @@ CODED_TABLES = frozenset(
         "people2_shift_patterns",
         "people2_optimisation_runs",
         "people2_overtime_rounds",
+        "warehouse_targets",
+        "warehouse_jobs",
+        "warehouse_runs",
+        "warehouse_dimensions",
+        "warehouse_metrics",
+        "warehouse_contracts",
+        "warehouse_contract_versions",
+        "warehouse_breaches",
     }
 )

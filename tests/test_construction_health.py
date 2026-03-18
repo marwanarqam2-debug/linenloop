@@ -125,7 +125,7 @@ def test_health_catches_self_settled_batch(db: Database) -> None:
 
 
 def test_export_spec_covers_construction_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 64
+    assert EXPORT_VERSION == 65
     assert set(TABLES) >= CONSTRUCTION_TABLES
     for table in CONSTRUCTION_TABLES:
         columns = {str(row["name"]) for row in db.query(f"PRAGMA table_info({table})")}

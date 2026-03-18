@@ -59,6 +59,7 @@ from linenloop import (
     export_spec_tenancy,
     export_spec_tenders,
     export_spec_textile,
+    export_spec_warehouse,
     export_spec_workflow,
     export_spec_workforce,
     export_spec_workwear,
@@ -258,10 +259,11 @@ TABLES.update(export_spec_spc.TABLES)
 TABLES.update(export_spec_leisure.TABLES)
 TABLES.update(export_spec_factory.TABLES)
 TABLES.update(export_spec_people2.TABLES)
+TABLES.update(export_spec_warehouse.TABLES)
 TABLES.update(
     {
         "audit_log": ("id", "actor", "action", "entity", "entity_id", "detail", "created_at"),
     }
 )
 EXPORT_FORMAT = "linenloop-export"
-EXPORT_VERSION = 64
+EXPORT_VERSION = 65
