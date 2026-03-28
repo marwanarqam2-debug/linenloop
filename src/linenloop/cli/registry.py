@@ -289,6 +289,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "apprenticeships, wellbeing, shift patterns and fair overtime",
     ),
+    "warehouse": (
+        "warehouse",
+        "register",
+        "warehouse exports, BI semantic layer and data contracts",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
