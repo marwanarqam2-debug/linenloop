@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.76.0]
+
+### Added
+
+- Warehouse export targets, jobs and run ledger with watermarks, row counts and checksums; BI semantic layer dimensions and metrics with certification and usage tracking; data contracts with schema versions, breaking-change compatibility checks, freshness/completeness SLAs and breach records; CLI leaves under `warehouse`, schema v70, export v65.
+
 ## [0.75.0]
 
 ### Added
