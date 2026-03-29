@@ -23,12 +23,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.people2_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    move_row_status,
     require_cents,
     require_count,
     round_div,
@@ -36,6 +31,13 @@ from linenloop.people2_common import (
     stamp,
     variance_milli,
     worker_code,
+)
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
 )
 
 ROUND_STATUSES = ("draft", "allocated", "closed")
@@ -104,7 +106,7 @@ def add_overtime_round(
         cleaned.append((worker, eligible, cap, prior, rate))
     if capacity < total:
         raise ConflictError(f"eligible caps total {capacity} minutes; the pool is {total}")
-    round_id = create_row(
+    round_id = create_coded(
         db,
         actor,
         "people2_overtime_rounds",
@@ -137,12 +139,12 @@ def add_overtime_round(
 
 
 def get_overtime_round(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "overtime round")
+    return fetch_coded_row(db, _SELECT, code, "overtime round")
 
 
 def list_overtime_rounds(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, ROUND_STATUSES)
-    return list_rows(db, _SELECT, "x.period_start, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.period_start, x.code", limit, ("x.status", cleaned))
 
 
 def round_entries(db: Database, round_id: int) -> list[Row]:
@@ -202,7 +204,7 @@ def allocate_overtime(db: Database, actor: str, code: str) -> Row:
             " cost_cents = ? WHERE id = ?",
             (minutes, cost, entry["id"]),
         )
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_overtime_rounds",
@@ -231,7 +233,7 @@ def overtime_detail(db: Database, code: str) -> Row:
 @mutation
 def close_overtime_round(db: Database, actor: str, code: str) -> Row:
     round_row = get_overtime_round(db, code)
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_overtime_rounds",
@@ -241,7 +243,7 @@ def close_overtime_round(db: Database, actor: str, code: str) -> Row:
         "closed",
         TRANSITIONS,
     )
-    audit(
+    audit_row(
         db,
         actor,
         "people2_overtime_round.close",

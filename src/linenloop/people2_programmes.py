@@ -18,13 +18,15 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.people2_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
-    move_row_status,
     require_bps,
     require_count,
     stamp,
+)
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
 )
 
 PROGRAMME_STATUSES = ("draft", "active", "closed")
@@ -55,7 +57,7 @@ def add_programme(
     mentor_ratio_max: int = 4,
     pass_mark_bps: int = 5000,
 ) -> Row:
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_programmes",
@@ -78,14 +80,14 @@ def add_programme(
 
 
 def get_programme(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "apprenticeship programme")
+    return fetch_coded_row(db, _SELECT, code, "apprenticeship programme")
 
 
 def list_programmes(
     db: Database, status: str | None = None, trade: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PROGRAMME_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.code",
@@ -123,7 +125,7 @@ def set_programme_status(db: Database, actor: str, code: str, status: str) -> Ro
         )
         if row and int(row["n"]) > 0:
             raise ConflictError(f"programme {code} still has {row['n']} apprentice(s) in training")
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_programmes",
@@ -168,7 +170,7 @@ def add_milestone(
     )
     if duplicate:
         raise ConflictError(f"programme {programme_code} already has a milestone at sequence {seq}")
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_milestones",
@@ -190,7 +192,7 @@ def add_milestone(
 
 
 def get_milestone(db: Database, code: str) -> Row:
-    return fetch_coded(db, _MILESTONE_SELECT, code, "milestone")
+    return fetch_coded_row(db, _MILESTONE_SELECT, code, "milestone")
 
 
 def list_milestones(db: Database, programme_code: str, limit: int = 500) -> list[Row]:

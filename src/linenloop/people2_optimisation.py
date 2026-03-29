@@ -26,18 +26,20 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.people2_common import (
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    move_row_status,
     parse_int_list,
     require_count,
-    require_second_person,
     stamp,
     variance_milli,
 )
 from linenloop.people2_patterns import Slot, get_pattern, pattern_slots
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_second_person,
+)
 
 EXACT_LIMIT = 60000
 _SELECT = (
@@ -192,7 +194,7 @@ def run_optimisation(
         )
     if not patterns:
         raise ConflictError("no active shift patterns to optimise over")
-    run_id = create_row(
+    run_id = create_coded(
         db,
         actor,
         "people2_optimisation_runs",
@@ -274,12 +276,12 @@ def run_optimisation(
 
 
 def get_run(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "optimisation run")
+    return fetch_coded_row(db, _SELECT, code, "optimisation run")
 
 
 def list_runs(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, ("draft", "completed", "adopted"))
-    return list_rows(db, _SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 def optimisation_detail(db: Database, code: str) -> Row:
@@ -307,7 +309,7 @@ def adopt_run(db: Database, actor: str, code: str, on: str) -> Row:
         )
     require_second_person(actor, str(run["created_by"]), "adopting an optimisation run")
     day = v.parse_date(on, "adopted on")
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_optimisation_runs",

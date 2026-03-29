@@ -20,9 +20,6 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError
 from linenloop.people2_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
     round_div,
@@ -30,6 +27,11 @@ from linenloop.people2_common import (
     worker_code,
 )
 from linenloop.people2_wellbeing import get_wellbeing_programme
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+)
 
 _SELECT = "SELECT x.* FROM people2_absence_snapshots x"
 
@@ -64,7 +66,7 @@ def add_absence_snapshot(
         raise ConflictError(
             f"worker {worker} already has snapshot {existing['code']} for this period"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_absence_snapshots",
@@ -86,14 +88,14 @@ def add_absence_snapshot(
 
 
 def get_absence_snapshot(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "absence snapshot")
+    return fetch_coded_row(db, _SELECT, code, "absence snapshot")
 
 
 def list_absence_snapshots(
     db: Database, period_start: str | None = None, limit: int = 500
 ) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "x.period_start, x.worker_code",

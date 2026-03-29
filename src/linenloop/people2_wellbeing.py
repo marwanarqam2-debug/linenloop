@@ -18,12 +18,7 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError
 from linenloop.people2_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    move_row_status,
     ratio_bps,
     require_active_row,
     require_cents,
@@ -31,6 +26,13 @@ from linenloop.people2_common import (
     round_div,
     stamp,
     worker_code,
+)
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
 )
 
 PROGRAMME_KINDS = ("sleep", "musculoskeletal", "mental_health", "financial", "general")
@@ -66,7 +68,7 @@ def add_wellbeing_programme(
     end = v.parse_date(ends_on, "ends on")
     if end < start:
         raise ConflictError(f"programme ends {end} before it starts {start}")
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_wellbeing_programmes",
@@ -90,20 +92,20 @@ def add_wellbeing_programme(
 
 
 def get_wellbeing_programme(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "wellbeing programme")
+    return fetch_coded_row(db, _SELECT, code, "wellbeing programme")
 
 
 def list_wellbeing_programmes(
     db: Database, status: str | None = None, limit: int = 500
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PROGRAMME_STATUSES)
-    return list_rows(db, _SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
 def set_wellbeing_status(db: Database, actor: str, code: str, status: str) -> Row:
     programme = get_wellbeing_programme(db, code)
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_wellbeing_programmes",
@@ -151,7 +153,7 @@ def add_initiative(
         raise ConflictError(
             f"initiative would take programme {programme_code} over its budget of {budget} cents"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_initiatives",
@@ -173,14 +175,14 @@ def add_initiative(
 
 
 def get_initiative(db: Database, code: str) -> Row:
-    return fetch_coded(db, _INITIATIVE_SELECT, code, "initiative")
+    return fetch_coded_row(db, _INITIATIVE_SELECT, code, "initiative")
 
 
 def list_initiatives(
     db: Database, programme_code: str | None = None, limit: int = 500
 ) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
-    return list_rows(
+    return list_select(
         db,
         _INITIATIVE_SELECT,
         "x.scheduled_on, x.code",
@@ -238,7 +240,7 @@ def record_participation(
             "UPDATE people2_initiatives SET status = 'held' WHERE id = ?",
             (initiative["id"],),
         )
-    audit(
+    audit_row(
         db,
         actor,
         "people2_initiative.participation",

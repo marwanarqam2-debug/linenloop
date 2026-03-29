@@ -21,19 +21,21 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.people2_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    move_row_status,
     require_count,
-    require_second_person,
     round_fraction,
     stamp,
     worker_code,
 )
 from linenloop.people2_wellbeing import get_wellbeing_programme
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_second_person,
+)
 
 SURVEY_STATUSES = ("draft", "open", "closed")
 TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -66,7 +68,7 @@ def add_survey(
     programme_id: int | None = None
     if programme_code:
         programme_id = int(get_wellbeing_programme(db, programme_code)["id"])
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_surveys",
@@ -87,12 +89,12 @@ def add_survey(
 
 
 def get_survey(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "survey")
+    return fetch_coded_row(db, _SELECT, code, "survey")
 
 
 def list_surveys(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, SURVEY_STATUSES)
-    return list_rows(db, _SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -132,7 +134,7 @@ def add_question(
             "weight": require_count(weight, "weight", 1, 100),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "people2_survey.question",
@@ -163,7 +165,7 @@ def set_survey_status(db: Database, actor: str, code: str, status: str) -> Row:
         raise ConflictError(f"survey {code} has no questions to open with")
     if status.strip().lower() == "closed":
         raise ConflictError("close a survey with close_survey so scores are frozen")
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_surveys",
@@ -238,7 +240,7 @@ def add_response(
             "people2_survey_answers",
             {"response_id": response_id, "question_id": int(question["id"]), "value": int(value)},
         )
-    audit(
+    audit_row(
         db,
         actor,
         "people2_survey.response",
@@ -300,7 +302,7 @@ def close_survey(db: Database, actor: str, code: str, on: str) -> Row:
             },
         )
     mean_bps = round_fraction(Fraction(sum(int(r["total_bps"]) for r in responses), len(responses)))
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_surveys",
