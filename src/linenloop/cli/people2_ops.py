@@ -19,6 +19,7 @@ from linenloop import (
     people2_overtime,
     people2_overview,
     people2_patterns,
+    people2_survey_responses,
     people2_surveys,
     people2_wellbeing,
 )
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
 
 call = c.call_handler
 wb, sv, ab = people2_wellbeing, people2_surveys, people2_absence
+sr = people2_survey_responses
 pt, op, ot, ov = (
     people2_patterns,
     people2_optimisation,
@@ -67,7 +69,7 @@ def _question(db: Database, a: Args) -> Result:
 
 
 def _response(db: Database, a: Args) -> Result:
-    result = sv.add_response(
+    result = sr.add_response(
         db,
         c.actor_from(a),
         a.survey,
@@ -79,7 +81,7 @@ def _response(db: Database, a: Args) -> Result:
 
 
 def _survey_close(db: Database, a: Args) -> Result:
-    result = sv.close_survey(db, c.actor_from(a), a.code, a.on)
+    result = sr.close_survey(db, c.actor_from(a), a.code, a.on)
     return result, 0 if int(result["mean_bps"]) >= 5000 else 1
 
 

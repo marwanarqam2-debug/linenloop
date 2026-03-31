@@ -5,7 +5,12 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
-from linenloop import people2_absence, people2_surveys, people2_wellbeing
+from linenloop import (
+    people2_absence,
+    people2_survey_responses,
+    people2_surveys,
+    people2_wellbeing,
+)
 from linenloop.db import Database
 from linenloop.errors import ConflictError, ValidationError
 from people2_seed import SECOND, wellbeing_world
@@ -26,7 +31,7 @@ def test_summary_exact(db: Database) -> None:
 
 def test_survey_scoring_exact(db: Database) -> None:
     wellbeing_world(db)
-    detail = people2_surveys.survey_detail(db, "SUR-1")
+    detail = people2_survey_responses.survey_detail(db, "SUR-1")
     assert detail["status"] == "closed"
     assert detail["respondent_count"] == 2
     assert detail["mean_bps"] == 6875
@@ -81,15 +86,15 @@ def test_survey_rules(db: Database) -> None:
     people2_surveys.add_question(db, ACTOR, "SUR-X", 1, "energy", "Rested?")
     people2_surveys.set_survey_status(db, ACTOR, "SUR-X", "open")
     with pytest.raises(ValidationError, match="1 questions; 2 answers"):
-        people2_surveys.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-10", [3, 3])
+        people2_survey_responses.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-10", [3, 3])
     with pytest.raises(ValidationError):
-        people2_surveys.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-10", [9])
-    people2_surveys.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-10", [5])
+        people2_survey_responses.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-10", [9])
+    people2_survey_responses.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-10", [5])
     with pytest.raises(ConflictError, match="already responded"):
-        people2_surveys.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-11", [4])
+        people2_survey_responses.add_response(db, ACTOR, "SUR-X", "W-1", "2027-02-11", [4])
     with pytest.raises(ConflictError, match="second person"):
-        people2_surveys.close_survey(db, ACTOR, "SUR-X", "2027-03-01")
-    closed = people2_surveys.close_survey(db, SECOND, "SUR-X", "2027-03-01")
+        people2_survey_responses.close_survey(db, ACTOR, "SUR-X", "2027-03-01")
+    closed = people2_survey_responses.close_survey(db, SECOND, "SUR-X", "2027-03-01")
     assert closed["mean_bps"] == 10000
 
 
