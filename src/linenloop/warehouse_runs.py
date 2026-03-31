@@ -20,14 +20,16 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+)
 from linenloop.warehouse_common import (
-    audit,
     checksum_text,
     coerce_value,
-    create_row,
     dataset_or_refuse,
-    fetch_coded,
-    list_rows,
     render_payload,
     require_count,
     stamp,
@@ -137,7 +139,7 @@ def _ledger(
     watermark_to: str = "",
     error_text: str = "",
 ) -> Row:
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_runs",
@@ -224,7 +226,7 @@ def _execute(
             "UPDATE warehouse_jobs SET watermark_value = ? WHERE id = ?",
             (watermark_to, job["id"]),
         )
-        audit(
+        audit_row(
             db,
             actor,
             "warehouse_job.watermark_advance",
@@ -276,7 +278,7 @@ def retry_run(
 
 
 def get_run(db: Database, code: str) -> Row:
-    return fetch_coded(db, _RUN_SELECT, code, "export run")
+    return fetch_coded_row(db, _RUN_SELECT, code, "export run")
 
 
 def list_runs(
@@ -286,7 +288,7 @@ def list_runs(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, RUN_STATUSES)
-    rows = list_rows(
+    rows = list_select(
         db, _RUN_SELECT, "x.id", limit, ("j.code", job_code or None), ("x.status", cleaned)
     )
     for row in rows:

@@ -11,9 +11,11 @@ integer cents or milli-units, never as a float of dollars.
 Rendering is deterministic -- mapping order, ``\\n`` line endings,
 minimal CSV quoting, compact JSON lines -- and the checksum is
 SHA-256 over the exact payload bytes, so the same source rows
-always ledger the same run. Segregation of duties is one helper:
-whoever drafted a metric or a contract version is never who
-certifies or publishes it.
+always ledger the same run. Segregation of duties is the shared
+:func:`linenloop.records.require_second_person`: whoever drafted
+a metric or a contract version is never who certifies or
+publishes it. Coded-entity writes, listings and audit go
+through the shared records shapes directly.
 """
 
 from __future__ import annotations
@@ -25,20 +27,11 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div
-from linenloop.db import Database, Row
-from linenloop.errors import ConflictError, ValidationError
-from linenloop.records import (
-    audit_row,
-    child_inserter,
-    create_coded,
-    fetch_coded_row,
-    list_select,
-    stamp,
-)
+from linenloop.errors import ValidationError
+from linenloop.records import child_inserter, require_second_person, stamp
 from linenloop.report_datasets import DATASETS, Dataset
 from linenloop.validation import bps_checker, cents_checker, count_checker
 
@@ -47,14 +40,10 @@ __all__ = [
     "CHILD_TABLES",
     "COERCIONS",
     "TARGET_TYPES",
-    "audit",
     "checksum_text",
     "coerce_value",
-    "create_row",
     "dataset_or_refuse",
-    "fetch_coded",
     "insert_child_row",
-    "list_rows",
     "party_code",
     "ratio_bps",
     "render_payload",
@@ -105,12 +94,6 @@ require_bps = bps_checker(BPS_WHOLE)
 def party_code(value: str, field: str) -> str:
     """A producer/consumer/owner reference as a coded string."""
     return v.require_code(value, field)
-
-
-def require_second_person(actor: str, other: str, what: str) -> None:
-    """Segregation of duties: the approver is never the originator."""
-    if actor.strip().lower() == other.strip().lower():
-        raise ConflictError(f"{what} needs a second person; {actor} originated it")
 
 
 def require_identifier(value: str, field: str) -> str:
@@ -227,37 +210,4 @@ def checksum_text(payload: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
 insert_child_row = child_inserter(CHILD_TABLES)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)

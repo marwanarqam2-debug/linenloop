@@ -19,14 +19,16 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+)
 from linenloop.warehouse_common import (
-    audit,
-    create_row,
     dataset_or_refuse,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     party_code,
     require_count,
     require_identifier,
@@ -80,7 +82,7 @@ def add_job(
                 f"watermark column {watermark} is {kind};"
                 " only a number or date column can order an incremental load"
             )
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_jobs",
@@ -103,7 +105,7 @@ def add_job(
 
 
 def get_job(db: Database, code: str) -> Row:
-    return fetch_coded(db, _JOB_SELECT, code, "export job")
+    return fetch_coded_row(db, _JOB_SELECT, code, "export job")
 
 
 def job_detail(db: Database, code: str) -> Row:
@@ -128,7 +130,9 @@ def list_jobs(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, JOB_STATUSES)
     ds_key = dataset_or_refuse(dataset).key if dataset else None
-    return list_rows(db, _JOB_SELECT, "x.code", limit, ("x.status", cleaned), ("x.dataset", ds_key))
+    return list_select(
+        db, _JOB_SELECT, "x.code", limit, ("x.status", cleaned), ("x.dataset", ds_key)
+    )
 
 
 @mutation
@@ -181,7 +185,7 @@ def add_job_column(
             "default_value": default,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_job.column_add",
@@ -235,7 +239,7 @@ def reset_watermark(db: Database, actor: str, code: str, value: str = "") -> Row
         else:
             cleaned = v.parse_date(cleaned, "watermark value").isoformat()
     db.execute("UPDATE warehouse_jobs SET watermark_value = ? WHERE id = ?", (cleaned, job["id"]))
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_job.watermark_reset",

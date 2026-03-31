@@ -17,14 +17,16 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+)
 from linenloop.warehouse_common import (
-    audit,
-    create_row,
     dataset_or_refuse,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     party_code,
     require_bps,
     require_count,
@@ -67,7 +69,7 @@ def add_contract(
     consumer = party_code(consumer, "consumer code")
     if producer.lower() == consumer.lower():
         raise ValidationError("a data contract needs distinct producer and consumer")
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_contracts",
@@ -97,7 +99,7 @@ def _refuse_zero_completeness() -> int:
 
 
 def get_contract(db: Database, code: str) -> Row:
-    return fetch_coded(db, _CONTRACT_SELECT, code, "data contract")
+    return fetch_coded_row(db, _CONTRACT_SELECT, code, "data contract")
 
 
 def contract_detail(db: Database, code: str) -> Row:
@@ -127,7 +129,7 @@ def list_contracts(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CONTRACT_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _CONTRACT_SELECT,
         "x.code",
@@ -183,7 +185,7 @@ def add_contract_version(
         raise ConflictError(
             f"data contract {contract_code} already has version {major}.{minor} ({clash['code']})"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_contract_versions",
@@ -202,7 +204,7 @@ def add_contract_version(
 
 
 def get_version(db: Database, code: str) -> Row:
-    return fetch_coded(db, _VERSION_SELECT, code, "contract version")
+    return fetch_coded_row(db, _VERSION_SELECT, code, "contract version")
 
 
 def version_columns(db: Database, version_id: int) -> list[Row]:
@@ -259,7 +261,7 @@ def add_contract_column(
             "is_key": 1 if is_key else 0,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_contract_version.column_add",

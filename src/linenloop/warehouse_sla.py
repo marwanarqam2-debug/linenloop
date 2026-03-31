@@ -17,16 +17,18 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_second_person,
+)
 from linenloop.warehouse_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     ratio_bps,
     require_count,
-    require_second_person,
     stamp,
 )
 from linenloop.warehouse_contracts import get_contract
@@ -59,7 +61,7 @@ def open_breach(
     """Open one breach with a derived sequential code (``BR-<n>``)."""
     count = db.query_one("SELECT COUNT(*) AS n FROM warehouse_breaches")
     code = f"BR-{(int(count['n']) if count else 0) + 1}"
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_breaches",
@@ -167,7 +169,7 @@ def evaluate_contract(
         )
         for kind, observed, threshold, detail in failures
     ]
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_contract.evaluate",
@@ -201,7 +203,7 @@ def list_checks(db: Database, contract_code: str, limit: int = 500) -> list[Row]
 
 
 def get_breach(db: Database, code: str) -> Row:
-    return fetch_coded(db, _BREACH_SELECT, code, "contract breach")
+    return fetch_coded_row(db, _BREACH_SELECT, code, "contract breach")
 
 
 def list_breaches(
@@ -213,7 +215,7 @@ def list_breaches(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, BREACH_STATUSES)
     kind_cleaned = v.require_choice(kind, BREACH_KINDS, "breach kind") if kind else None
-    return list_rows(
+    return list_select(
         db,
         _BREACH_SELECT,
         "x.id",
