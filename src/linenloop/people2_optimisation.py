@@ -19,9 +19,6 @@ template; rostering still assigns named staff to shifts.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from math import comb
-
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
@@ -30,9 +27,9 @@ from linenloop.people2_common import (
     parse_int_list,
     require_count,
     stamp,
-    variance_milli,
 )
-from linenloop.people2_patterns import Slot, get_pattern, pattern_slots
+from linenloop.people2_optimisation_search import search_offsets
+from linenloop.people2_patterns import get_pattern, pattern_slots
 from linenloop.records import (
     create_coded,
     fetch_coded_row,
@@ -41,125 +38,10 @@ from linenloop.records import (
     require_second_person,
 )
 
-EXACT_LIMIT = 60000
 _SELECT = (
     "SELECT x.*, p.code AS best_pattern_code FROM people2_optimisation_runs x"
     " LEFT JOIN people2_shift_patterns p ON p.id = x.best_pattern_id"
 )
-
-
-def _coverage(slots: list[Slot], offsets: list[int], horizon: int) -> list[dict[str, int]]:
-    cycle = len(slots)
-    days: list[dict[str, int]] = [{"early": 0, "late": 0, "night": 0} for _ in range(horizon)]
-    for offset, count in enumerate(offsets):
-        if not count:
-            continue
-        for day in range(horizon):
-            kind = slots[(day + offset) % cycle][0]
-            if kind != "rest":
-                days[day][kind] += count
-    return days
-
-
-def _worker_loads(
-    slots: list[Slot], offsets: list[int], horizon: int, anchor: int
-) -> tuple[list[int], list[int]]:
-    cycle = len(slots)
-    nights: list[int] = []
-    weekends: list[int] = []
-    for offset, count in enumerate(offsets):
-        if not count:
-            continue
-        night_count = sum(
-            1 for day in range(horizon) if slots[(day + offset) % cycle][0] == "night"
-        )
-        weekend_count = sum(
-            1
-            for day in range(horizon)
-            if slots[(day + offset) % cycle][0] != "rest" and (anchor + day) % 7 >= 5
-        )
-        nights.extend([night_count] * count)
-        weekends.extend([weekend_count] * count)
-    return nights, weekends
-
-
-def _score(
-    slots: list[Slot],
-    offsets: list[int],
-    horizon: int,
-    anchor: int,
-    demand: dict[str, int],
-    fatigue: int,
-) -> Row:
-    shortfall = surplus = 0
-    for day in _coverage(slots, offsets, horizon):
-        for kind, wanted in demand.items():
-            shortfall += max(0, wanted - day[kind])
-            surplus += max(0, day[kind] - wanted)
-    nights, weekends = _worker_loads(slots, offsets, horizon, anchor)
-    night_var = variance_milli(nights)
-    weekend_var = variance_milli(weekends)
-    objective = shortfall * 100000 + surplus * 1000 + night_var // 10 + weekend_var // 10 + fatigue
-    return {
-        "shortfall_slots": shortfall,
-        "surplus_slots": surplus,
-        "night_variance_milli": night_var,
-        "weekend_variance_milli": weekend_var,
-        "objective_score": objective,
-        "offsets": ",".join(str(count) for count in offsets),
-    }
-
-
-def _compositions(team: int, parts: int) -> Iterator[list[int]]:
-    if parts == 1:
-        yield [team]
-        return
-    for first in range(team + 1):
-        for rest in _compositions(team - first, parts - 1):
-            yield [first, *rest]
-
-
-def _search(
-    slots: list[Slot],
-    team: int,
-    horizon: int,
-    anchor: int,
-    demand: dict[str, int],
-    fatigue: int,
-) -> tuple[str, Row]:
-    cycle = len(slots)
-    if comb(team + cycle - 1, cycle - 1) <= EXACT_LIMIT:
-        best: Row | None = None
-        for offsets in _compositions(team, cycle):
-            scored = _score(slots, offsets, horizon, anchor, demand, fatigue)
-            if best is None or int(scored["objective_score"]) < int(best["objective_score"]):
-                best = scored
-        if best is None:  # pragma: no cover - team >= 1 always yields a composition
-            raise ValidationError("no offset distribution exists")
-        return "exact", best
-    offsets = [team // cycle + (1 if i < team % cycle else 0) for i in range(cycle)]
-    best = _score(slots, offsets, horizon, anchor, demand, fatigue)
-    for _ in range(200):
-        improved: tuple[list[int], Row] | None = None
-        for source in range(cycle):
-            if offsets[source] == 0:
-                continue
-            for target in range(cycle):
-                if target == source:
-                    continue
-                trial = list(offsets)
-                trial[source] -= 1
-                trial[target] += 1
-                scored = _score(slots, trial, horizon, anchor, demand, fatigue)
-                if int(scored["objective_score"]) < int(best["objective_score"]) and (
-                    improved is None
-                    or int(scored["objective_score"]) < int(improved[1]["objective_score"])
-                ):
-                    improved = (trial, scored)
-        if improved is None:
-            break
-        offsets, best = improved
-    return "local_search", best
 
 
 @mutation
@@ -216,7 +98,7 @@ def run_optimisation(
     candidates: list[Row] = []
     for pattern in patterns:
         slots = pattern_slots(db, int(pattern["id"]))
-        method, scored = _search(
+        method, scored = search_offsets(
             slots,
             team,
             horizon,
