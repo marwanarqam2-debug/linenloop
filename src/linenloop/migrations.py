@@ -55,6 +55,7 @@ from linenloop.migrations_simulation import SIMULATION_MIGRATIONS
 from linenloop.migrations_smartplant import SMARTPLANT_MIGRATIONS
 from linenloop.migrations_sourcing import SOURCING_MIGRATIONS
 from linenloop.migrations_spc import SPC_MIGRATIONS
+from linenloop.migrations_stay import STAY_MIGRATIONS
 from linenloop.migrations_success import SUCCESS_MIGRATIONS
 from linenloop.migrations_supply import SUPPLY_MIGRATIONS
 from linenloop.migrations_sustainability import SUSTAINABILITY_MIGRATIONS
@@ -414,4 +415,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + FACTORY_MIGRATIONS
     + PEOPLE2_MIGRATIONS
     + WAREHOUSE_MIGRATIONS
+    + STAY_MIGRATIONS
 )

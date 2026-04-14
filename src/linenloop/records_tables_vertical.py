@@ -267,5 +267,15 @@ VERTICAL_CODED_TABLES = frozenset(
         "warehouse_contracts",
         "warehouse_contract_versions",
         "warehouse_breaches",
+        "stay_properties",
+        "stay_units",
+        "stay_packs",
+        "stay_seasons",
+        "stay_bookings",
+        "stay_changeovers",
+        "stay_term_contracts",
+        "stay_damage_claims",
+        "stay_charge_runs",
+        "stay_peak_plans",
     }
 )

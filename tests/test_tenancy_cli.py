@@ -300,7 +300,7 @@ def test_export_round_trip_carries_tenancy(db: Database) -> None:
     tenancy_flags.add_flag(db, ACTOR, "new-flow", "New")
     tenancy_flags.set_flag_override(db, ACTOR, "new-flow", "ACME", "on")
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == 65
+    assert snapshot["version"] == 66
     assert len(snapshot["tenants"]) == 1
     assert len(snapshot["tenant_members"]) == 1
     fresh = Database(":memory:")
