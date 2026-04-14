@@ -17,7 +17,11 @@ from datetime import timedelta
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError
-from linenloop.warehouse_common import audit, party_code, require_count
+from linenloop.records import audit_row
+from linenloop.warehouse_common import (
+    party_code,
+    require_count,
+)
 from linenloop.warehouse_metrics import get_metric, metric_detail
 
 
@@ -49,7 +53,7 @@ def record_usage(
         " rows_returned = rows_returned + excluded.rows_returned",
         (metric["id"], consumer, day, queries, returned),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_metric.usage",

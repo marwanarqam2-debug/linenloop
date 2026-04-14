@@ -26,19 +26,21 @@ from linenloop.people2_cohorts import (
     get_cohort,
 )
 from linenloop.people2_common import (
-    create_row,
-    fetch_coded,
     grade_for_bps,
-    list_rows,
-    move_row_status,
     ratio_bps,
     require_bps,
-    require_second_person,
     round_div,
     round_fraction,
     stamp,
 )
 from linenloop.people2_programmes import get_milestone, get_programme, list_milestones
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_second_person,
+)
 
 _SELECT = (
     "SELECT x.*, a.code AS apprentice_code, m.code AS milestone_code"
@@ -91,7 +93,7 @@ def add_assessment(
         (apprentice["id"], milestone["id"]),
     )
     attempt = int(row["n"]) + 1 if row else 1
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_assessments",
@@ -114,14 +116,14 @@ def add_assessment(
 
 
 def get_assessment(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "assessment")
+    return fetch_coded_row(db, _SELECT, code, "assessment")
 
 
 def list_assessments(
     db: Database, apprentice_code: str | None = None, limit: int = 500
 ) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
-    return list_rows(
+    return list_select(
         db,
         _SELECT,
         "a.code, x.assessed_on, x.code",
@@ -136,7 +138,7 @@ def void_assessment(db: Database, actor: str, code: str) -> Row:
     if assessment["status"] != "recorded":
         raise ConflictError(f"assessment {code} is already {assessment['status']}")
     require_second_person(actor, str(assessment["created_by"]), "voiding an assessment")
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_assessments",
@@ -233,7 +235,7 @@ def set_apprentice_status(db: Database, actor: str, code: str, status: str, on: 
             "completed_on": day.isoformat(),
             "grade": grade_for_bps(int(progress["weighted_score_bps"])),
         }
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_apprentices",

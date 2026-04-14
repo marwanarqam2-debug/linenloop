@@ -24,14 +24,16 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.people2_common import (
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    move_row_status,
     require_count,
     round_div,
     stamp,
+)
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
 )
 
 SHIFT_KINDS = ("early", "late", "night", "rest")
@@ -216,7 +218,7 @@ def add_pattern(
     }
     metrics = pattern_metrics(cleaned, anchor)
     violations = _violations(metrics, limits)
-    pattern_id = create_row(
+    pattern_id = create_coded(
         db,
         actor,
         "people2_shift_patterns",
@@ -249,12 +251,12 @@ def add_pattern(
 
 
 def get_pattern(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "shift pattern")
+    return fetch_coded_row(db, _SELECT, code, "shift pattern")
 
 
 def list_patterns(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, PATTERN_STATUSES)
-    return list_rows(db, _SELECT, "x.fatigue_points, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.fatigue_points, x.code", limit, ("x.status", cleaned))
 
 
 def pattern_slots(db: Database, pattern_id: int) -> list[Slot]:
@@ -287,7 +289,7 @@ def set_pattern_status(db: Database, actor: str, code: str, status: str) -> Row:
     if status.strip().lower() == "active" and int(pattern["violation_count"]) > 0:
         violations = evaluate_pattern(db, code)["violations"]
         raise ConflictError(f"pattern {code} breaks its rules: {'; '.join(violations)}")
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_shift_patterns",

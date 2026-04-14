@@ -12,13 +12,15 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError
 from linenloop.people2_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
-    move_row_status,
     require_count,
     stamp,
     worker_code,
+)
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
 )
 
 MENTOR_STATUSES = ("active", "suspended", "retired")
@@ -45,7 +47,7 @@ def add_mentor(
     existing = db.query_one("SELECT code FROM people2_mentors WHERE worker_code = ?", (worker,))
     if existing:
         raise ConflictError(f"worker {worker} is already mentor {existing['code']}")
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_mentors",
@@ -66,18 +68,18 @@ def add_mentor(
 
 
 def get_mentor(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SELECT, code, "mentor")
+    return fetch_coded_row(db, _SELECT, code, "mentor")
 
 
 def list_mentors(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, MENTOR_STATUSES)
-    return list_rows(db, _SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
 def set_mentor_status(db: Database, actor: str, code: str, status: str) -> Row:
     mentor = get_mentor(db, code)
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_mentors",

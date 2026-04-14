@@ -15,14 +15,16 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+)
 from linenloop.warehouse_common import (
-    audit,
-    create_row,
     dataset_or_refuse,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     party_code,
     require_count,
     stamp,
@@ -61,7 +63,7 @@ def add_dimension(
     )
     if clash:
         raise ConflictError(f"dimension {clash['code']} already governs {ds.key}.{column}")
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_dimensions",
@@ -82,7 +84,7 @@ def add_dimension(
 
 
 def get_dimension(db: Database, code: str) -> Row:
-    return fetch_coded(db, _DIMENSION_SELECT, code, "dimension")
+    return fetch_coded_row(db, _DIMENSION_SELECT, code, "dimension")
 
 
 def list_dimensions(
@@ -93,7 +95,7 @@ def list_dimensions(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, DIMENSION_STATUSES)
     ds_key = dataset_or_refuse(dataset).key if dataset else None
-    return list_rows(
+    return list_select(
         db,
         _DIMENSION_SELECT,
         "x.code",
@@ -146,7 +148,7 @@ def link_metric_dimension(db: Database, actor: str, metric_code: str, dimension_
         "warehouse_metric_dimensions",
         {"metric_id": int(metric["id"]), "dimension_id": int(dimension["id"])},
     )
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_metric.dimension_link",

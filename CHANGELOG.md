@@ -4,6 +4,18 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.77.0]
+
+### Changed
+
+- Consolidation XIII: people2 and warehouse commons call the shared
+  records shapes directly (wrapper aliases and local second-person
+  copies deleted); the coded-table allowlist splits into core and
+  vertical halves (no file over 500 lines); survey responses, the
+  pure offset search, textile vocabulary/trends and the people2 and
+  textile CLI leaf tables split at real seams. No schema or export
+  change.
+
 ## [0.76.0]
 
 ### Added

@@ -17,16 +17,18 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
-from linenloop.records import move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_second_person,
+)
 from linenloop.warehouse_common import (
-    audit,
-    create_row,
     dataset_or_refuse,
-    fetch_coded,
-    list_rows,
     party_code,
     ratio_bps,
-    require_second_person,
     round_div,
     stamp,
 )
@@ -88,7 +90,7 @@ def add_metric(
     ds_key, kind, measure, denominator = _validate_formula(
         dataset, formula_kind, measure, denominator_measure
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_metrics",
@@ -112,7 +114,7 @@ def add_metric(
 
 
 def get_metric(db: Database, code: str) -> Row:
-    return fetch_coded(db, _METRIC_SELECT, code, "metric")
+    return fetch_coded_row(db, _METRIC_SELECT, code, "metric")
 
 
 def metric_detail(db: Database, code: str) -> Row:
@@ -145,7 +147,7 @@ def list_metrics(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, METRIC_STATUSES)
     ds_key = dataset_or_refuse(dataset).key if dataset else None
-    return list_rows(
+    return list_select(
         db,
         _METRIC_SELECT,
         "x.code",
@@ -193,7 +195,7 @@ def update_metric(
             metric["id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_metric.update",

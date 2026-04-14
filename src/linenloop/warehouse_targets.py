@@ -15,11 +15,13 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError
-from linenloop.records import move_status
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+)
 from linenloop.warehouse_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     party_code,
     require_count,
     stamp,
@@ -49,7 +51,7 @@ def add_target(
     retention_days: int = 365,
 ) -> Row:
     code = v.require_code(code, "target code")
-    create_row(
+    create_coded(
         db,
         actor,
         "warehouse_targets",
@@ -71,12 +73,12 @@ def add_target(
 
 
 def get_target(db: Database, code: str) -> Row:
-    return fetch_coded(db, _TARGET_SELECT, code, "export target")
+    return fetch_coded_row(db, _TARGET_SELECT, code, "export target")
 
 
 def list_targets(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, TARGET_STATUSES)
-    return list_rows(db, _TARGET_SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _TARGET_SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation

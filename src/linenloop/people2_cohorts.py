@@ -18,11 +18,6 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError
 from linenloop.people2_common import (
-    audit,
-    create_row,
-    fetch_coded,
-    list_rows,
-    move_row_status,
     require_active_row,
     require_count,
     stamp,
@@ -30,6 +25,13 @@ from linenloop.people2_common import (
 )
 from linenloop.people2_mentors import get_mentor, mentor_load
 from linenloop.people2_programmes import get_programme
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+)
 
 COHORT_STATUSES = ("planned", "recruiting", "running", "completed", "cancelled")
 COHORT_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -77,7 +79,7 @@ def add_cohort(
     end = v.parse_date(ends_on, "ends on")
     if end < start:
         raise ConflictError(f"cohort ends {end} before it starts {start}")
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_cohorts",
@@ -98,12 +100,12 @@ def add_cohort(
 
 
 def get_cohort(db: Database, code: str) -> Row:
-    return fetch_coded(db, _COHORT_SELECT, code, "cohort")
+    return fetch_coded_row(db, _COHORT_SELECT, code, "cohort")
 
 
 def list_cohorts(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, COHORT_STATUSES)
-    return list_rows(db, _COHORT_SELECT, "x.starts_on, x.code", limit, ("x.status", cleaned))
+    return list_select(db, _COHORT_SELECT, "x.starts_on, x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -117,7 +119,7 @@ def set_cohort_status(db: Database, actor: str, code: str, status: str) -> Row:
         )
         if row and int(row["n"]) > 0:
             raise ConflictError(f"cohort {code} still has {row['n']} apprentice(s) in training")
-    move_row_status(
+    move_status(
         db,
         actor,
         "people2_cohorts",
@@ -160,7 +162,7 @@ def enrol_apprentice(
     if row and int(row["n"]) >= int(cohort["capacity"]):
         raise ConflictError(f"cohort {cohort_code} is at capacity {cohort['capacity']}")
     expected_end = start + timedelta(weeks=int(programme["duration_weeks"]))
-    create_row(
+    create_coded(
         db,
         actor,
         "people2_apprentices",
@@ -183,7 +185,7 @@ def enrol_apprentice(
 
 
 def get_apprentice(db: Database, code: str) -> Row:
-    return fetch_coded(db, _APPRENTICE_SELECT, code, "apprentice")
+    return fetch_coded_row(db, _APPRENTICE_SELECT, code, "apprentice")
 
 
 def list_apprentices(
@@ -193,7 +195,7 @@ def list_apprentices(
     limit: int = 500,
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, APPRENTICE_STATUSES)
-    return list_rows(
+    return list_select(
         db,
         _APPRENTICE_SELECT,
         "x.code",
@@ -231,7 +233,7 @@ def assign_mentor(db: Database, actor: str, apprentice_code: str, mentor_code: s
         "UPDATE people2_apprentices SET mentor_id = ? WHERE id = ?",
         (mentor["id"], apprentice["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "people2_apprentice.mentor",
@@ -258,7 +260,7 @@ def log_hours(
         " on_job_minutes = on_job_minutes + ? WHERE id = ?",
         (off, on, apprentice["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "people2_apprentice.hours",

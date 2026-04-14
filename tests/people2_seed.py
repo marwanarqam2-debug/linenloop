@@ -22,6 +22,7 @@ from linenloop import (
     people2_overtime,
     people2_patterns,
     people2_programmes,
+    people2_survey_responses,
     people2_surveys,
     people2_wellbeing,
 )
@@ -109,9 +110,9 @@ def wellbeing_world(db: Database) -> None:
     )
     people2_surveys.add_question(db, ACTOR, "SUR-1", 3, "sleep", "I sleep well", weight=2)
     people2_surveys.set_survey_status(db, ACTOR, "SUR-1", "open")
-    people2_surveys.add_response(db, ACTOR, "SUR-1", "W-1", "2027-03-10", [5, 1, 4])
-    people2_surveys.add_response(db, ACTOR, "SUR-1", "W-2", "2027-03-11", [3, 3, 3])
-    people2_surveys.close_survey(db, SECOND, "SUR-1", "2027-04-01")
+    people2_survey_responses.add_response(db, ACTOR, "SUR-1", "W-1", "2027-03-10", [5, 1, 4])
+    people2_survey_responses.add_response(db, ACTOR, "SUR-1", "W-2", "2027-03-11", [3, 3, 3])
+    people2_survey_responses.close_survey(db, SECOND, "SUR-1", "2027-04-01")
     snapshots = (
         ("ABS-1", "W-1", 2, 1),
         ("ABS-2", "W-2", 4, 2),

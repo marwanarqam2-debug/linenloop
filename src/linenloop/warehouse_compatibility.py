@@ -22,11 +22,13 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    require_second_person,
+)
 from linenloop.warehouse_common import (
-    audit,
     checksum_text,
     insert_child_row,
-    require_second_person,
 )
 from linenloop.warehouse_contracts import get_version, version_columns, version_detail
 
@@ -214,7 +216,7 @@ def publish_version(db: Database, actor: str, code: str, on: str) -> Row:
             version["id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "warehouse_contract_version.publish",
