@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.78.0]
+
+### Added
+
+- Serviced apartments, holiday parks and student halls: properties and units with kind-fit rules, linen packs at exact par with second-person activation, seasons with peak uplift, bookings and changeovers with unit/crew conflict checks, student term contracts, damage claims, charge runs with exact apportionment and peak plans; 39 CLI leaves under `stay`, schema v71, export v66.
+
 ## [0.77.0]
 
 ### Changed

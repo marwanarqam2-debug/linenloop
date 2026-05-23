@@ -322,7 +322,7 @@ def test_health_market_checks(db: Database) -> None:
 
 
 def test_export_spec_covers_market_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 65
+    assert EXPORT_VERSION == 66
     market_tables = {
         "market_price_rules",
         "market_demand_signals",
