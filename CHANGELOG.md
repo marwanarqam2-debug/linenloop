@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.79.0]
+
+### Added
+
+- Dental and vet practices, ambulance services and care-at-home: sites/units/programmes with closed kind-compatibility, sterile packs with shelf-life expiry, exchange ledger with exact outstanding reconciliation, infection-flagged quarantine and decon, wearer uniforms and home visits, charge runs apportioned to the cent and compliance evaluation; 40 CLI leaves under `clinic`, schema v72, export v67.
+
 ## [0.78.0]
 
 ### Added
