@@ -300,6 +300,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "serviced apartments, holiday parks and student halls: units,"
         " packs, bookings, changeovers and charges",
     ),
+    "clinic": (
+        "clinic",
+        "register",
+        "dental and vet practices, ambulance services and care-at-home linen",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
