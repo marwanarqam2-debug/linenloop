@@ -117,7 +117,8 @@ def test_domain_never_imports_cli_or_prints() -> None:
             continue  # the entry point exists to import the CLI
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("linenloop.cli"):
+            module = node.module or "" if isinstance(node, ast.ImportFrom) else ""
+            if module == "linenloop.cli" or module.startswith("linenloop.cli."):
                 offenders.append(f"{path.name}: imports {node.module}")
             if (
                 isinstance(node, ast.Call)

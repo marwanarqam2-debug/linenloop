@@ -277,5 +277,15 @@ VERTICAL_CODED_TABLES = frozenset(
         "stay_damage_claims",
         "stay_charge_runs",
         "stay_peak_plans",
+        "clinic_sites",
+        "clinic_units",
+        "clinic_programmes",
+        "clinic_packs",
+        "clinic_exchanges",
+        "clinic_quarantines",
+        "clinic_wearers",
+        "clinic_visits",
+        "clinic_charge_runs",
+        "clinic_compliance_checks",
     }
 )
