@@ -1,10 +1,9 @@
-"""Roles and the permission catalogue.
+"""Roles: operator compositions of the permission catalogue.
 
-Permissions are code, not data: the catalogue below is the closed set
-the software knows how to check, named ``area.action`` after the
-existing domains. Roles are data -- operators compose them from the
-catalogue -- and users collect permissions through every active role
-they hold. Two guards keep the system administrable: a role with
+Permissions are code, not data (see :mod:`linenloop.permissions`,
+whose public names are re-exported here); roles are data -- operators
+compose them from the catalogue -- and users collect permissions
+through every active role they hold. Two guards keep the system administrable: a role with
 users cannot be deleted, and the last active holder of
 ``admin.users`` cannot lose it by revoke, unassign or role deletion
 paths, because an access system nobody can administer is a lockout
@@ -13,101 +12,49 @@ with extra steps.
 
 from __future__ import annotations
 
-from typing import Any
-
 from linenloop import validation as v
 from linenloop.db import Database, Row, mutation, utc_now
-from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.errors import ConflictError, StateError
+from linenloop.permissions import (
+    ADMIN_PERMISSION,
+    DEFAULT_ROLES,
+    PERMISSIONS,
+    effective_permissions,
+    has_permission,
+    permission_catalogue,
+    require_permission,
+    require_permission_name,
+)
 from linenloop.records import ensure_new_code, fetch_by_code, list_coded
 from linenloop.users import get_user
 
-PERMISSIONS: tuple[str, ...] = (
-    "customers.read",
-    "customers.write",
-    "items.read",
-    "items.write",
-    "contracts.read",
-    "contracts.write",
-    "deliveries.read",
-    "deliveries.write",
-    "invoices.read",
-    "invoices.write",
-    "purchasing.read",
-    "purchasing.write",
-    "people.read",
-    "people.write",
-    "plants.read",
-    "plants.write",
-    "inventory.read",
-    "inventory.write",
-    "finance.read",
-    "finance.write",
-    "reports.read",
-    "admin.users",
-    "admin.api_keys",
-    "admin.webhooks",
-    "admin.roles",
-)
-ADMIN_PERMISSION = "admin.users"
+# Catalogue and permission-check names are re-exported from permissions
+# so ``linenloop.roles`` remains the single import path for callers.
+__all__ = [
+    "ADMIN_PERMISSION",
+    "DEFAULT_ROLES",
+    "PERMISSIONS",
+    "ROLE_STATUSES",
+    "assign_role",
+    "create_role",
+    "delete_role",
+    "effective_permissions",
+    "get_role",
+    "grant_permission",
+    "has_permission",
+    "list_roles",
+    "permission_catalogue",
+    "require_permission",
+    "require_permission_name",
+    "revoke_permission",
+    "role_permissions",
+    "seed_default_roles",
+    "set_role_status",
+    "unassign_role",
+    "user_role_codes",
+]
+
 ROLE_STATUSES = ("active", "disabled")
-
-_READ = tuple(permission for permission in PERMISSIONS if permission.endswith(".read"))
-
-
-def _areas(*names: str, write: bool = True) -> tuple[str, ...]:
-    """Read (and optionally write) permissions for whole areas."""
-    suffixes = ("read", "write") if write else ("read",)
-    return tuple(f"{name}.{suffix}" for name in names for suffix in suffixes)
-
-
-DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
-    "admin": ("Administrator", "Every permission, including access administration", PERMISSIONS),
-    "operator": (
-        "Operator",
-        "Day-to-day plant and customer operations",
-        (
-            *_areas("customers", "items", "contracts", "deliveries", "inventory", "plants"),
-            "reports.read",
-        ),
-    ),
-    "viewer": ("Viewer", "Read-only across operational areas", _READ),
-    "finance": (
-        "Finance",
-        "Invoicing, purchasing and the ledger",
-        (
-            *_areas("invoices", "purchasing", "finance"),
-            "customers.read",
-            "contracts.read",
-            "reports.read",
-        ),
-    ),
-    "driver": (
-        "Driver",
-        "Route work: see and complete deliveries",
-        ("deliveries.read", "deliveries.write", "customers.read", "items.read"),
-    ),
-}
-
-
-def require_permission_name(permission: str) -> str:
-    cleaned = permission.strip().lower()
-    if cleaned not in PERMISSIONS:
-        raise ValidationError(
-            f"unknown permission: {permission!r} (catalogue: {', '.join(PERMISSIONS)})"
-        )
-    return cleaned
-
-
-def permission_catalogue() -> list[dict[str, Any]]:
-    """The catalogue as rows, grouped by area, for CLI and docs."""
-    return [
-        {
-            "permission": permission,
-            "area": permission.split(".")[0],
-            "action": permission.split(".")[1],
-        }
-        for permission in PERMISSIONS
-    ]
 
 
 @mutation
@@ -308,36 +255,6 @@ def set_role_status(db: Database, actor: str, code: str, status: str) -> Row:
     db.execute("UPDATE roles SET status = ? WHERE id = ?", (status, role["id"]))
     db.audit(actor, "role.status", "role", int(role["id"]), {"from": role["status"], "to": status})
     return get_role(db, code)
-
-
-def effective_permissions(db: Database, user_code: str) -> list[str]:
-    """Sorted permissions from every active role the user holds.
-
-    A disabled user has no effective permissions whatever roles they
-    hold: disabling is the kill switch and must not need role edits.
-    """
-    user = get_user(db, user_code)
-    if user["status"] != "active":
-        return []
-    rows = db.query(
-        "SELECT DISTINCT rp.permission FROM user_roles ur"
-        " JOIN roles r ON r.id = ur.role_id AND r.status = 'active'"
-        " JOIN role_permissions rp ON rp.role_id = r.id"
-        " WHERE ur.user_id = ? ORDER BY rp.permission",
-        (user["id"],),
-    )
-    return [str(row["permission"]) for row in rows]
-
-
-def has_permission(db: Database, user_code: str, permission: str) -> bool:
-    return require_permission_name(permission) in effective_permissions(db, user_code)
-
-
-def require_permission(db: Database, user_code: str, permission: str) -> None:
-    """Raise unless the user effectively holds ``permission``."""
-    permission = require_permission_name(permission)
-    if permission not in effective_permissions(db, user_code):
-        raise StateError(f"user {user_code} lacks permission {permission}")
 
 
 @mutation
