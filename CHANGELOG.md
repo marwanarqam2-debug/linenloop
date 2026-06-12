@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.80.0]
+
+### Changed
+
+- Consolidation XIV: split eight of the largest modules into cohesive submodules (permission catalogue, ABC cost pools, health score configs, tender competitors, telemetry meters, and the logistics fleet, piece scan and tender margin CLI leaves), public APIs preserved via re-exports, no behaviour change.
+
 ## [0.79.0]
 
 ### Added
