@@ -68,7 +68,7 @@ def test_health_warns_on_infeasible_plan(db: Database) -> None:
 
 
 def test_export_spec_covers_efleet_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 67
+    assert EXPORT_VERSION == 68
     assert set(TABLES) >= EFLEET_TABLES
     for table in EFLEET_TABLES:
         columns = {str(row["name"]) for row in db.query(f"PRAGMA table_info({table})")}

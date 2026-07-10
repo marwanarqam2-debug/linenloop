@@ -287,5 +287,14 @@ VERTICAL_CODED_TABLES = frozenset(
         "clinic_visits",
         "clinic_charge_runs",
         "clinic_compliance_checks",
+        "flow_networks",
+        "flow_nodes",
+        "flow_demand_profiles",
+        "flow_scenarios",
+        "flow_plans",
+        "flow_bottleneck_runs",
+        "flow_toc_cycles",
+        "flow_dbr_policies",
+        "flow_throughput_periods",
     }
 )

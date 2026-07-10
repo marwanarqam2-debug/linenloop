@@ -305,6 +305,11 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "register",
         "dental and vet practices, ambulance services and care-at-home linen",
     ),
+    "flow": (
+        "flow",
+        "register",
+        "flow networks, load balancing, bottlenecks and theory of constraints",
+    ),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
