@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.81.0]
+
+### Added
+
+- Multi-site load balancing with exact integer allocation across capacity and link ceilings, bottleneck analysis with exact-rational queue waits, theory-of-constraints cycles and constraint history, drum-buffer-rope policies, throughput accounting and capacity/outage/surge scenarios; 38 CLI leaves under `flow`, schema v73, export v68.
+
 ## [0.80.0]
 
 ### Changed
