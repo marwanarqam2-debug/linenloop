@@ -296,5 +296,13 @@ VERTICAL_CODED_TABLES = frozenset(
         "flow_toc_cycles",
         "flow_dbr_policies",
         "flow_throughput_periods",
+        "biddesk_blocks",
+        "biddesk_block_versions",
+        "biddesk_opportunities",
+        "biddesk_scorecards",
+        "biddesk_competitors",
+        "biddesk_checklists",
+        "biddesk_reviews",
+        "biddesk_lessons",
     }
 )

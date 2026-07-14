@@ -297,7 +297,7 @@ def test_health_spc_checks(db: Database) -> None:
 
 
 def test_export_spec_covers_spc_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 68
+    assert EXPORT_VERSION == 69
     spc_tables = {
         "spc_gauges",
         "spc_calibrations",
