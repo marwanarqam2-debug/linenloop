@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.82.0]
+
+### Added
+
+- Tender library with versioned, second-person-approved answer blocks and expiry guards, opportunity pipeline, bid/no-bid scorecards with weights summing to exactly 10000 bps, competitor intelligence, submission checklists, win/loss reviews with price-gap analysis and lessons feeding the library; 39 CLI leaves under `bid-desk`, schema v74, export v69.
+
 ## [0.81.0]
 
 ### Added
