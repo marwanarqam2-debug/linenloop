@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_contract, make_customer, make_item
+from linenloop import contract_variation_apply as apply_var
 from linenloop import contract_variations as var
 from linenloop import price_experiment_results as pxr
 from linenloop import price_experiments as px
@@ -186,16 +187,16 @@ def test_variation_approval_second_person_and_apply(db: Database) -> None:
         var.set_variation_status(db, "sam", "V-1", "approved")
     var.set_variation_status(db, "pat", "V-1", "approved")
     with pytest.raises(StateError, match="cannot apply on 2027-03-31"):
-        var.apply_variation(db, "pat", "V-1", as_of="2027-03-31")
-    assert [row["code"] for row in var.due_variations(db, as_of="2027-04-01")] == ["V-1"]
-    applied = var.apply_variation(db, "pat", "V-1", as_of="2027-04-01")
+        apply_var.apply_variation(db, "pat", "V-1", as_of="2027-03-31")
+    assert [row["code"] for row in apply_var.due_variations(db, as_of="2027-04-01")] == ["V-1"]
+    applied = apply_var.apply_variation(db, "pat", "V-1", as_of="2027-04-01")
     assert applied["status"] == "applied" and applied["applied_on"] == "2027-04-01"
     lines = list_contract_lines(db, "C-1")
     assert lines[0]["par_level"] == 120 and lines[0]["rental_cents"] == 170
     assert get_contract(db, "C-1")["minimum_charge_cents"] == 60000
     with pytest.raises(StateError, match="only approved apply"):
-        var.apply_variation(db, "pat", "V-1", as_of="2027-04-02")
-    history = var.variation_history(db, "C-1")
+        apply_var.apply_variation(db, "pat", "V-1", as_of="2027-04-02")
+    history = apply_var.variation_history(db, "C-1")
     assert history["applied"] == 1 and history["applied_monthly_delta_cents"] == 19000
 
 
@@ -207,7 +208,7 @@ def test_variation_par_zero_removes_line(db: Database) -> None:
     var.add_variation_line(db, "sam", "V-1", "SHT-Q", 0)
     var.set_variation_status(db, "sam", "V-1", "pending")
     var.set_variation_status(db, "pat", "V-1", "approved")
-    var.apply_variation(db, "pat", "V-1", as_of="2027-04-01")
+    apply_var.apply_variation(db, "pat", "V-1", as_of="2027-04-01")
     assert list_contract_lines(db, "C-1") == []
 
 
@@ -233,7 +234,7 @@ def test_variation_term_change_applies(db: Database) -> None:
     )
     var.set_variation_status(db, "sam", "V-9", "pending")
     var.set_variation_status(db, "pat", "V-9", "approved")
-    var.apply_variation(db, "pat", "V-9", as_of="2027-04-01")
+    apply_var.apply_variation(db, "pat", "V-9", as_of="2027-04-01")
     assert get_contract(db, "C-1")["ends_on"] == "2029-12-31"
 
 
@@ -249,7 +250,7 @@ def test_price_experiment_stop_and_list(db: Database) -> None:
 
 def test_variation_summary_and_observation_listing(db: Database) -> None:
     _variation(db)
-    summary = var.variation_summary(db)
+    summary = apply_var.variation_summary(db)
     assert summary["open_monthly_delta_cents"] == 19000
     assert summary["applied_monthly_delta_cents"] == 0
     _card(db, "CTRL", 200)
