@@ -14,16 +14,18 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_cents,
     require_count,
+)
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
     stamp,
 )
-from linenloop.records import move_status
 
 NETWORK_STATUSES = ("active", "paused", "retired")
 NODE_KINDS = ("plant", "wash_line", "finishing", "dispatch", "buffer")
@@ -56,7 +58,7 @@ def add_network(
     db: Database, actor: str, code: str, name: str, owner: str, description: str = ""
 ) -> Row:
     code = v.require_code(code, "network code")
-    create_row(
+    create_coded(
         db,
         actor,
         "flow_networks",
@@ -75,7 +77,7 @@ def add_network(
 
 
 def get_network(db: Database, code: str) -> Row:
-    return fetch_coded(db, _NETWORK_SELECT, code, "flow network")
+    return fetch_coded_row(db, _NETWORK_SELECT, code, "flow network")
 
 
 def optional_network_id(db: Database, network: str | None) -> int | None:
@@ -85,7 +87,7 @@ def optional_network_id(db: Database, network: str | None) -> int | None:
 
 def list_networks(db: Database, status: str | None = None, limit: int = 500) -> list[Row]:
     cleaned = v.check_listing(limit, status, NETWORK_STATUSES)
-    return list_rows(db, _NETWORK_SELECT, "x.code", limit, ("x.status", cleaned))
+    return list_select(db, _NETWORK_SELECT, "x.code", limit, ("x.status", cleaned))
 
 
 @mutation
@@ -151,7 +153,7 @@ def add_node(
             raise ConflictError(f"no such plant: {plant}")
         if row["status"] == "closed":
             raise StateError(f"plant {plant} is closed; a node cannot sit in it")
-    create_row(
+    create_coded(
         db,
         actor,
         "flow_nodes",
@@ -181,7 +183,7 @@ def add_node(
 
 
 def get_node(db: Database, code: str) -> Row:
-    return fetch_coded(db, _NODE_SELECT, code, "flow node")
+    return fetch_coded_row(db, _NODE_SELECT, code, "flow node")
 
 
 def list_nodes(
@@ -189,7 +191,7 @@ def list_nodes(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, NODE_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _NODE_SELECT,
         "x.code",
@@ -271,7 +273,7 @@ def add_link(
             "created_at": stamp(),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_link.create",
@@ -288,7 +290,7 @@ def add_link(
 def list_links(db: Database, network: str | None = None, limit: int = 500) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
     network_id = optional_network_id(db, network)
-    return list_rows(db, _LINK_SELECT, "f.code, t.code", limit, ("l.network_id", network_id))
+    return list_select(db, _LINK_SELECT, "f.code, t.code", limit, ("l.network_id", network_id))
 
 
 def links_in_network(db: Database, network_id: int) -> list[Row]:

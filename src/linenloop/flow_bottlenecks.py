@@ -13,12 +13,8 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError
 from linenloop.flow_common import (
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     queue_wait_milli_minutes,
-    stamp,
     utilisation_bps,
 )
 from linenloop.flow_demand import require_active_profile
@@ -28,6 +24,12 @@ from linenloop.flow_networks import (
     require_network,
 )
 from linenloop.flow_plans import get_plan
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    stamp,
+)
 
 CONSTRAINT_HISTORY_THRESHOLD_BPS = 8500
 _RUN_SELECT = (
@@ -44,7 +46,7 @@ _LINE_SELECT = (
 
 
 def get_run(db: Database, code: str) -> Row:
-    return fetch_coded(db, _RUN_SELECT, code, "bottleneck run")
+    return fetch_coded_row(db, _RUN_SELECT, code, "bottleneck run")
 
 
 def run_detail(db: Database, code: str) -> Row:
@@ -58,7 +60,7 @@ def run_detail(db: Database, code: str) -> Row:
 def list_runs(db: Database, network: str | None = None, limit: int = 500) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db, _RUN_SELECT, "x.analysed_on DESC, x.code", limit, ("x.network_id", network_id)
     )
 
@@ -117,7 +119,7 @@ def analyse_bottleneck(
     constraint_bps = (
         utilisation_bps(load[constraint.node_id], constraint.capacity_grams) if constraint else 0
     )
-    run_id = create_row(
+    run_id = create_coded(
         db,
         actor,
         "flow_bottleneck_runs",

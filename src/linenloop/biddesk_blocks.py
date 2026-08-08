@@ -22,16 +22,18 @@ from datetime import date, timedelta
 
 from linenloop import validation as v
 from linenloop.biddesk_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
-    move,
     party_code,
     sector,
-    stamp,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    stamp,
+)
 
 CATEGORIES = (
     "capability",
@@ -63,7 +65,7 @@ def add_block(
     sector_name: str = "all",
 ) -> Row:
     code = v.require_code(code, "block code")
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_blocks",
@@ -83,7 +85,7 @@ def add_block(
 
 
 def get_block(db: Database, code: str) -> Row:
-    return fetch_coded(db, _BLOCK_SELECT, code, "library block")
+    return fetch_coded_row(db, _BLOCK_SELECT, code, "library block")
 
 
 def list_blocks(
@@ -96,7 +98,7 @@ def list_blocks(
     cleaned = v.check_listing(limit, status, BLOCK_STATUSES)
     cat = v.require_choice(category, CATEGORIES, "category") if category else None
     sec = sector(sector_name, allow_all=True) if sector_name else None
-    return list_rows(
+    return list_select(
         db,
         _BLOCK_SELECT,
         "x.code",
@@ -153,7 +155,7 @@ def set_block_status(db: Database, actor: str, code: str, status: str) -> Row:
                 f"library block {code} is on {live['n']} open checklist item(s);"
                 " finish or repoint those submissions first"
             )
-    move(
+    move_status(
         db,
         actor,
         "biddesk_blocks",

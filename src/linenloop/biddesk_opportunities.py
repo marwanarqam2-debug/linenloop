@@ -25,21 +25,23 @@ from linenloop.arithmetic import bps_amount, round_div
 from linenloop.biddesk_common import (
     OPEN_STAGES,
     STAGES,
-    create_row,
-    fetch_coded,
-    list_rows,
-    move,
     party_code,
     require_bps,
     require_cents,
     require_count,
     require_date_order,
     sector,
-    stamp,
     value_band,
 )
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import StateError
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    stamp,
+)
 
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "spotted": ("qualifying", "no_bid", "withdrawn"),
@@ -88,7 +90,7 @@ def add_opportunity(
     deadline = v.parse_date(deadline_on, "deadline date")
     discovered = v.parse_date(discovered_on, "discovered date")
     require_date_order(discovered, deadline, "discovered date", "deadline date")
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_opportunities",
@@ -116,7 +118,7 @@ def add_opportunity(
 
 
 def get_opportunity(db: Database, code: str) -> Row:
-    return _decorate(fetch_coded(db, _OPP_SELECT, code, "opportunity"))
+    return _decorate(fetch_coded_row(db, _OPP_SELECT, code, "opportunity"))
 
 
 def list_opportunities(
@@ -129,7 +131,7 @@ def list_opportunities(
     cleaned = v.check_listing(limit, status, STAGES)
     sec = sector(sector_name) if sector_name else None
     own = party_code(owner, "owner code") if owner else None
-    rows = list_rows(
+    rows = list_select(
         db,
         _OPP_SELECT,
         "x.deadline_on, x.code",
@@ -216,7 +218,7 @@ def move_opportunity(
         extra["win_probability_bps"] = require_bps(win_probability_bps, "win probability bps")
     if target in ("no_bid", "withdrawn"):
         extra["win_probability_bps"] = 0
-    move(
+    move_status(
         db,
         actor,
         "biddesk_opportunities",

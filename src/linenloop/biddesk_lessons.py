@@ -20,18 +20,20 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.biddesk_blocks import get_block
 from linenloop.biddesk_common import (
-    audit,
-    create_row,
-    fetch_coded,
-    list_rows,
     party_code,
     require_date_order,
-    stamp,
 )
 from linenloop.biddesk_library import get_version
 from linenloop.biddesk_reviews import get_review
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    stamp,
+)
 
 ACTION_KINDS = ("update_block", "new_block", "pricing", "process", "training")
 LESSON_STATUSES = ("open", "in_progress", "done", "dropped")
@@ -75,7 +77,7 @@ def add_lesson(
         block_id = int(get_block(db, block_code)["id"])
     elif block_code.strip():
         raise ValidationError("only update_block lessons name a block at creation")
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_lessons",
@@ -98,7 +100,7 @@ def add_lesson(
 
 
 def get_lesson(db: Database, code: str) -> Row:
-    return fetch_coded(db, _LESSON_SELECT, code, "lesson")
+    return fetch_coded_row(db, _LESSON_SELECT, code, "lesson")
 
 
 def list_lessons(
@@ -111,7 +113,7 @@ def list_lessons(
     cleaned = v.check_listing(limit, status, LESSON_STATUSES)
     kind = v.require_choice(action_kind, ACTION_KINDS, "action kind") if action_kind else None
     own = party_code(owner, "owner code") if owner else None
-    return list_rows(
+    return list_select(
         db,
         _LESSON_SELECT,
         "x.due_on, x.code",
@@ -191,7 +193,7 @@ def move_lesson(
         f"UPDATE biddesk_lessons SET status = ?{assignments} WHERE id = ?",  # noqa: S608
         (target, *extra.values(), lesson["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_lesson.status",

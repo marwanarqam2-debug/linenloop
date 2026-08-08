@@ -25,18 +25,20 @@ from linenloop import validation as v
 from linenloop.biddesk_common import (
     CRITERIA,
     MANDATORY_CRITERIA,
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_bps,
-    stamp,
     weighted_score_bps,
 )
 from linenloop.biddesk_opportunities import get_opportunity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    stamp,
+)
 
 CARD_STATUSES = ("draft", "scored", "decided", "void")
 DECISIONS = ("bid", "conditional", "no_bid")
@@ -60,7 +62,7 @@ def add_scorecard(
             f"opportunity {opportunity_code} is {opportunity['status']};"
             " scorecards open while qualifying or scoring"
         )
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_scorecards",
@@ -82,7 +84,7 @@ def add_scorecard(
 
 
 def get_scorecard(db: Database, code: str) -> Row:
-    return fetch_coded(db, _CARD_SELECT, code, "scorecard")
+    return fetch_coded_row(db, _CARD_SELECT, code, "scorecard")
 
 
 def list_scorecards(
@@ -93,7 +95,7 @@ def list_scorecards(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CARD_STATUSES)
     opportunity = v.require_code(opportunity_code, "opportunity code") if opportunity_code else None
-    return list_rows(
+    return list_select(
         db,
         _CARD_SELECT,
         "x.code",
@@ -154,7 +156,7 @@ def add_criterion(
             "evidence": v.require_text(evidence, "evidence", 500),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_scorecard.criterion",
@@ -205,7 +207,7 @@ def score_scorecard(db: Database, actor: str, code: str) -> Row:
         " recommendation = ? WHERE id = ?",
         (total, recommendation, card["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_scorecard.score",

@@ -22,19 +22,21 @@ from linenloop import validation as v
 from linenloop.arithmetic import round_div
 from linenloop.biddesk_common import (
     REASONS,
-    create_row,
-    fetch_coded,
-    list_rows,
     price_gap,
     require_bps,
     require_cents,
     require_date_order,
-    stamp,
 )
 from linenloop.biddesk_competitors import get_competitor
 from linenloop.biddesk_opportunities import apply_outcome, get_opportunity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    stamp,
+)
 
 OUTCOMES = ("won", "lost")
 _REVIEW_SELECT = (
@@ -102,7 +104,7 @@ def add_review(
         if winning_competitor_code.strip():
             competitor_id = int(get_competitor(db, winning_competitor_code)["id"])
     gap_cents, gap_bps = price_gap(our_price, winning_price)
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_reviews",
@@ -135,7 +137,7 @@ def add_review(
 
 
 def get_review(db: Database, code: str) -> Row:
-    return fetch_coded(db, _REVIEW_SELECT, code, "win/loss review")
+    return fetch_coded_row(db, _REVIEW_SELECT, code, "win/loss review")
 
 
 def list_reviews(
@@ -150,7 +152,7 @@ def list_reviews(
     from linenloop.biddesk_common import sector
 
     sec = sector(sector_name) if sector_name else None
-    return list_rows(
+    return list_select(
         db,
         _REVIEW_SELECT,
         "x.reviewed_on, x.code",

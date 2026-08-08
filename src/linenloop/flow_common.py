@@ -12,42 +12,28 @@ identical allocations.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from fractions import Fraction
-from typing import Any
 
 from linenloop.arithmetic import BPS_WHOLE, ceil_div, ratio_bps, round_div, round_fraction
-from linenloop.db import Database, Row
 from linenloop.errors import ValidationError
 from linenloop.records import (
-    audit_row,
     child_inserter,
-    create_coded,
-    fetch_coded_row,
-    list_select,
-    require_second_person,
-    stamp,
 )
 from linenloop.validation import bps_checker, cents_checker, count_checker
 
 __all__ = [
     "BPS_WHOLE",
     "CHILD_TABLES",
-    "audit",
     "capacity_over_period",
-    "create_row",
-    "fetch_coded",
     "insert_child_row",
     "largest_remainder",
-    "list_rows",
     "queue_wait_milli_minutes",
     "ratio_bps",
     "require_bps",
     "require_cents",
     "require_count",
-    "require_second_person",
     "round_div",
-    "stamp",
     "transport_cents",
     "utilisation_bps",
 ]
@@ -155,37 +141,4 @@ def buffer_grams(capacity_grams_per_hour: int, minutes: int) -> int:
     return ceil_div(capacity_grams_per_hour * minutes, 60)
 
 
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
 insert_child_row = child_inserter(CHILD_TABLES)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)
