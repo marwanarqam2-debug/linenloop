@@ -17,13 +17,7 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_balance import STRATEGIES, AllocationResult, allocate
 from linenloop.flow_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    require_second_person,
-    stamp,
     utilisation_bps,
 )
 from linenloop.flow_demand import require_active_profile
@@ -35,6 +29,14 @@ from linenloop.flow_networks import (
     require_network,
 )
 from linenloop.flow_plans import build_plan, get_plan
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    require_second_person,
+    stamp,
+)
 
 SCENARIO_KINDS = ("capacity_uplift", "node_outage", "demand_surge", "transport_shock")
 SCENARIO_STATUSES = ("draft", "evaluated", "adopted", "rejected")
@@ -52,7 +54,7 @@ _LINE_SELECT = (
 
 
 def get_scenario(db: Database, code: str) -> Row:
-    return fetch_coded(db, _SCENARIO_SELECT, code, "flow scenario")
+    return fetch_coded_row(db, _SCENARIO_SELECT, code, "flow scenario")
 
 
 def scenario_detail(db: Database, code: str) -> Row:
@@ -68,7 +70,7 @@ def list_scenarios(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, SCENARIO_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _SCENARIO_SELECT,
         "x.code",
@@ -113,7 +115,7 @@ def add_scenario(
         raise ConflictError("a transport shock needs a non-zero delta")
     if chosen == "node_outage" and delta_bps != 0:
         raise ConflictError("a node outage is total; its delta is zero")
-    create_row(
+    create_coded(
         db,
         actor,
         "flow_scenarios",
@@ -214,7 +216,7 @@ def evaluate_scenario(
             scenario["id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_scenario.evaluate",
@@ -247,7 +249,7 @@ def decide_scenario(
             " decided_on = ? WHERE id = ?",
             (actor, day.isoformat(), scenario["id"]),
         )
-        audit(
+        audit_row(
             db, actor, "flow_scenario.reject", "flow_scenario", int(scenario["id"]), {"code": code}
         )
         return get_scenario(db, code)
@@ -287,7 +289,7 @@ def decide_scenario(
         " decided_by = ?, decided_on = ? WHERE id = ?",
         (plan["code"], actor, day.isoformat(), scenario["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_scenario.adopt",

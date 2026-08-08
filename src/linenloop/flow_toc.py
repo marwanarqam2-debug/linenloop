@@ -15,15 +15,17 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_bps,
-    stamp,
 )
 from linenloop.flow_networks import get_node, optional_network_id, require_network
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    stamp,
+)
 
 TOC_STEPS = ("identify", "exploit", "subordinate", "elevate", "repeat")
 CYCLE_STATUSES = ("open", "completed", "abandoned")
@@ -40,7 +42,7 @@ _HISTORY_SELECT = (
 
 
 def get_cycle(db: Database, code: str) -> Row:
-    return fetch_coded(db, _CYCLE_SELECT, code, "TOC cycle")
+    return fetch_coded_row(db, _CYCLE_SELECT, code, "TOC cycle")
 
 
 def cycle_detail(db: Database, code: str) -> Row:
@@ -61,7 +63,7 @@ def list_cycles(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CYCLE_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _CYCLE_SELECT,
         "x.code",
@@ -101,7 +103,7 @@ def add_cycle(
         )
     start = v.parse_date(started_on, "cycle start date")
     v.require_int(step_days, "step days", 1, 365)
-    cycle_id = create_row(
+    cycle_id = create_coded(
         db,
         actor,
         "flow_toc_cycles",
@@ -187,7 +189,7 @@ def complete_step(db: Database, actor: str, code: str, step: str, on: str, outco
             "UPDATE flow_toc_cycles SET current_step = ? WHERE id = ?",
             (TOC_STEPS[position + 1], cycle["id"]),
         )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_toc_step.complete",
@@ -209,7 +211,7 @@ def abandon_cycle(db: Database, actor: str, code: str, on: str, reason: str) -> 
         "UPDATE flow_toc_cycles SET status = 'abandoned', completed_on = ? WHERE id = ?",
         (day.isoformat(), cycle["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_toc_cycle.abandon",
@@ -257,7 +259,7 @@ def record_constraint(
             "created_at": stamp(),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_constraint.record",
@@ -276,6 +278,6 @@ def list_constraint_history(
 ) -> list[Row]:
     v.require_int(limit, "limit", 1, 10000)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db, _HISTORY_SELECT, "h.identified_on, h.id", limit, ("h.network_id", network_id)
     )

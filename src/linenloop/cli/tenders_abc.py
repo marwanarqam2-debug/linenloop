@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import abc_costing, abc_reports, contract_variations
+from linenloop import abc_costing, abc_reports, contract_variation_apply, contract_variations
 from linenloop.cli import common as c
 from linenloop.money import parse_cents
 
@@ -129,25 +129,28 @@ def register_variations(groups: SubParsers) -> None:
         (
             "apply",
             "apply an approved variation",
-            lambda db, a: (var.apply_variation(db, c.actor_from(a), a.code, a.as_of), 0),
+            lambda db, a: (
+                contract_variation_apply.apply_variation(db, c.actor_from(a), a.code, a.as_of),
+                0,
+            ),
             ("code", "--as-of"),
         ),
         (
             "due",
             "approved variations due to apply (exit 1 when any)",
-            lambda db, a: c.negative(var.due_variations(db, a.as_of)),
+            lambda db, a: c.negative(contract_variation_apply.due_variations(db, a.as_of)),
             ("--as-of",),
         ),
         (
             "summary",
             "variation pipeline by status",
-            lambda db, a: (var.variation_summary(db), 0),
+            lambda db, a: (contract_variation_apply.variation_summary(db), 0),
             (),
         ),
         (
             "history",
             "variation totals for a contract",
-            lambda db, a: (var.variation_history(db, a.contract), 0),
+            lambda db, a: (contract_variation_apply.variation_history(db, a.contract), 0),
             (req("--contract"),),
         ),
     )

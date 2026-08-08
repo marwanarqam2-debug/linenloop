@@ -26,7 +26,7 @@ from linenloop.db import Database
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, num = c.required, c.integer
+call = c.call_handler
 
 
 def _simulate(db: Database, a: Namespace) -> tuple[Any, int]:
@@ -67,305 +67,227 @@ def _curve(db: Database, a: Namespace) -> tuple[Any, int]:
 
 
 def register_into(group: SubParsers) -> None:
-    c.leaves(
+    c.register_table(
         group,
-        (
-            "tank-add",
-            "add a rinse-water reclaim tank",
-            lambda db, a: (
-                water_reuse.add_tank(
-                    db,
-                    c.actor_from(a),
-                    a.code,
-                    a.name,
-                    a.capacity_litres,
-                    a.reclaim_bps,
-                    a.max_conc,
-                    a.removal_bps,
-                    a.plant,
+        {
+            "tank-add": (
+                "add a rinse-water reclaim tank",
+                call(
+                    water_reuse.add_tank,
+                    "code",
+                    "name",
+                    "capacity_litres",
+                    "reclaim_bps",
+                    "max_conc",
+                    "removal_bps",
+                    "plant",
+                    actor=True,
                 ),
-                0,
-            ),
-            (
-                req("--code"),
-                req("--name"),
-                num("--capacity-litres"),
-                num("--reclaim-bps"),
-                num("--max-conc"),
-                num("--removal-bps", 0),
-                "--plant",
-            ),
-        ),
-        (
-            "tank-show",
-            "show one reclaim tank",
-            lambda db, a: (water_reuse.get_tank(db, a.code), 0),
-            ("code",),
-        ),
-        (
-            "water-simulate",
-            "simulate a reclaim loop (exit 1 on overflow/blowdown)",
-            _simulate,
-            (
-                req("--code"),
-                req("--tank"),
-                num("--days"),
-                num("--rinse-litres"),
-                num("--demand-litres"),
-                num("--inflow-conc", 0),
-                num("--initial-level", 0),
-            ),
-        ),
-        (
-            "water-show",
-            "show one water reuse run with its days",
-            lambda db, a: (water_reuse.get_reuse_run(db, a.code), 0),
-            ("code",),
-        ),
-        (
-            "dr-create",
-            "create a demand-response event",
-            lambda db, a: (
-                demand_response.create_event(
-                    db,
-                    c.actor_from(a),
-                    a.code,
-                    a.window_start,
-                    a.window_end,
-                    a.committed_milli_kw,
-                    a.incentive_millicents,
-                    a.penalty_millicents,
-                    a.plant,
-                    a.meter,
+                c.spec(
+                    "code! name! capacity-litres:int! reclaim-bps:int!",
+                    "max-conc:int! removal-bps:int=0 plant",
                 ),
-                0,
             ),
-            (
-                req("--code"),
-                req("--window-start"),
-                req("--window-end"),
-                num("--committed-milli-kw"),
-                num("--incentive-millicents"),
-                num("--penalty-millicents"),
-                "--plant",
-                "--meter",
+            "tank-show": (
+                "show one reclaim tank",
+                call(water_reuse.get_tank, "code"),
+                c.spec("=code"),
             ),
-        ),
-        (
-            "dr-show",
-            "show one demand-response event",
-            lambda db, a: (demand_response.get_event(db, a.code), 0),
-            ("code",),
-        ),
-        (
-            "dr-settle",
-            "settle an active event (exit 1 if short of commitment)",
-            _settle,
-            (
-                "code",
-                ("--baseline-milli-kwh", {"type": int}),
-                ("--actual-milli-kwh", {"type": int}),
-                num("--baseline-days", 7),
+            "tank-list": (
+                "list reclaim tanks",
+                call(water_reuse.list_tanks, "status", "limit"),
+                c.spec("status @limit"),
             ),
-        ),
-        (
-            "dr-report",
-            "settled demand-response totals for a period",
-            lambda db, a: (demand_response.event_report(db, a.period_start, a.period_end), 0),
-            (req("--period-start"), req("--period-end")),
-        ),
-        (
-            "measure-add",
-            "add a carbon abatement measure",
-            lambda db, a: (
-                abatement.add_measure(
-                    db,
-                    c.actor_from(a),
-                    a.code,
-                    a.name,
-                    a.category,
-                    a.capex_cents,
-                    a.lifetime_years,
-                    a.abatement_kg,
-                    a.annual_opex_cents,
-                    a.energy_saved_milli_kwh,
-                    a.plant,
+            "water-simulate": (
+                "simulate a reclaim loop (exit 1 on overflow/blowdown)",
+                _simulate,
+                c.spec(
+                    "code! tank! days:int! rinse-litres:int!",
+                    "demand-litres:int! inflow-conc:int=0 initial-level:int=0",
                 ),
-                0,
             ),
-            (
-                req("--code"),
-                req("--name"),
-                req("--category"),
-                num("--capex-cents"),
-                num("--lifetime-years"),
-                num("--abatement-kg"),
-                num("--annual-opex-cents", 0),
-                num("--energy-saved-milli-kwh", 0),
-                "--plant",
+            "water-show": (
+                "show one water reuse run with its days",
+                call(water_reuse.get_reuse_run, "code"),
+                c.spec("=code"),
             ),
-        ),
-        (
-            "measure-show",
-            "show one abatement measure",
-            lambda db, a: (abatement.get_measure(db, a.code), 0),
-            ("code",),
-        ),
-        (
-            "curve",
-            "build an abatement cost curve (exit 1 if target missed)",
-            _curve,
-            (
-                req("--code"),
-                num("--discount-bps", 800),
-                num("--energy-millicents", 15000),
-                ("--target-kg", {"type": int}),
+            "water-list": (
+                "list water reuse runs",
+                call(water_reuse.list_reuse_runs, "limit"),
+                c.spec("@limit"),
             ),
-        ),
-        (
-            "curve-show",
-            "show one abatement curve run with its lines",
-            lambda db, a: (abatement.get_curve_run(db, a.code), 0),
-            ("code",),
-        ),
-        (
-            "dr-capacity",
-            "committed demand-response capacity",
-            lambda db, a: (demand_response.committed_capacity(db, a.plant), 0),
-            ("--plant",),
-        ),
-        (
-            "measure-categories",
-            "abatement measures by category",
-            lambda db, a: (abatement.category_summary(db), 0),
-            (),
-        ),
-        (
-            "plant-report",
-            "energy record for one plant",
-            lambda db, a: (energy_reports.plant_energy_report(db, a.plant), 0),
-            (req("--plant"),),
-        ),
-        (
-            "profile",
-            "hour-of-week load profile for a meter",
-            lambda db, a: (load_profile.profile_report(db, a.meter, a.start, a.end), 0),
-            (req("--meter"), req("--start"), req("--end")),
-        ),
-        (
-            "forecast",
-            "replay historical load shape as a forecast",
-            lambda db, a: (load_profile.forecast_week(db, a.meter, a.start, a.end, a.weeks), 0),
-            (req("--meter"), req("--start"), req("--end"), num("--weeks", 1)),
-        ),
-        ("audit", "energy findings from recorded data (exit 1 on warn/fail)", _audit, ()),
-        (
-            "batch-costs",
-            "metered utility cost by wash programme",
-            lambda db, a: (energy_audit.batch_energy_costs(db, a.period_start, a.period_end), 0),
-            (req("--period-start"), req("--period-end")),
-        ),
-        (
-            "scenario",
-            "annualised rollup of named runs",
-            lambda db, a: (
-                energy_scenarios.scenario(
-                    db, a.shift_plans, a.heat_runs, a.water_runs, a.dr_events, a.operating_days
+            "dr-create": (
+                "create a demand-response event",
+                call(
+                    demand_response.create_event,
+                    "code",
+                    "window_start",
+                    "window_end",
+                    "committed_milli_kw",
+                    "incentive_millicents",
+                    "penalty_millicents",
+                    "plant",
+                    "meter",
+                    actor=True,
                 ),
-                0,
+                c.spec(
+                    "code! window-start! window-end! committed-milli-kw:int!",
+                    "incentive-millicents:int! penalty-millicents:int! plant meter",
+                ),
             ),
-            (
-                c.defaulted("--shift-plans", ""),
-                c.defaulted("--heat-runs", ""),
-                c.defaulted("--water-runs", ""),
-                c.defaulted("--dr-events", ""),
-                num("--operating-days", 300),
+            "dr-show": (
+                "show one demand-response event",
+                call(demand_response.get_event, "code"),
+                c.spec("=code"),
             ),
-        ),
+            "dr-list": (
+                "list demand-response events",
+                call(demand_response.list_events, "status", "limit"),
+                c.spec("status @limit"),
+            ),
+            "dr-settle": (
+                "settle an active event (exit 1 if short of commitment)",
+                _settle,
+                c.spec(
+                    "=code baseline-milli-kwh:int actual-milli-kwh:int",
+                    "baseline-days:int=7",
+                ),
+            ),
+            "dr-report": (
+                "settled demand-response totals for a period",
+                call(demand_response.event_report, "period_start", "period_end"),
+                c.spec("@period"),
+            ),
+            "dr-capacity": (
+                "committed demand-response capacity",
+                call(demand_response.committed_capacity, "plant"),
+                c.spec("plant"),
+            ),
+            "measure-add": (
+                "add a carbon abatement measure",
+                call(
+                    abatement.add_measure,
+                    "code",
+                    "name",
+                    "category",
+                    "capex_cents",
+                    "lifetime_years",
+                    "abatement_kg",
+                    "annual_opex_cents",
+                    "energy_saved_milli_kwh",
+                    "plant",
+                    actor=True,
+                ),
+                c.spec(
+                    "code! name! category! capex-cents:int! lifetime-years:int!",
+                    "abatement-kg:int! annual-opex-cents:int=0",
+                    "energy-saved-milli-kwh:int=0 plant",
+                ),
+            ),
+            "measure-show": (
+                "show one abatement measure",
+                call(abatement.get_measure, "code"),
+                c.spec("=code"),
+            ),
+            "measure-list": (
+                "list abatement measures",
+                call(abatement.list_measures, "status", "limit"),
+                c.spec("status @limit"),
+            ),
+            "measure-categories": (
+                "abatement measures by category",
+                call(abatement.category_summary),
+                c.spec(),
+            ),
+            "curve": (
+                "build an abatement cost curve (exit 1 if target missed)",
+                _curve,
+                c.spec(
+                    "code! discount-bps:int=800 energy-millicents:int=15000",
+                    "target-kg:int",
+                ),
+            ),
+            "curve-show": (
+                "show one abatement curve run with its lines",
+                call(abatement.get_curve_run, "code"),
+                c.spec("=code"),
+            ),
+            "curve-list": (
+                "list abatement curve runs",
+                call(abatement.list_curve_runs, "limit"),
+                c.spec("@limit"),
+            ),
+            "plant-report": (
+                "energy record for one plant",
+                call(energy_reports.plant_energy_report, "plant"),
+                c.spec("plant!"),
+            ),
+            "profile": (
+                "hour-of-week load profile for a meter",
+                call(load_profile.profile_report, "meter", "start", "end"),
+                c.spec("meter! start! end!"),
+            ),
+            "forecast": (
+                "replay historical load shape as a forecast",
+                call(load_profile.forecast_week, "meter", "start", "end", "weeks"),
+                c.spec("meter! start! end! weeks:int=1"),
+            ),
+            "audit": (
+                "energy findings from recorded data (exit 1 on warn/fail)",
+                _audit,
+                c.spec(),
+            ),
+            "batch-costs": (
+                "metered utility cost by wash programme",
+                call(energy_audit.batch_energy_costs, "period_start", "period_end"),
+                c.spec("@period"),
+            ),
+            "scenario": (
+                "annualised rollup of named runs",
+                call(
+                    energy_scenarios.scenario,
+                    "shift_plans",
+                    "heat_runs",
+                    "water_runs",
+                    "dr_events",
+                    "operating_days",
+                ),
+                c.spec(
+                    "shift-plans:default= heat-runs:default= water-runs:default=",
+                    "dr-events:default= operating-days:int=300",
+                ),
+            ),
+            "summary": (
+                "energy headline counts and recorded savings",
+                call(energy_reports.energy_summary),
+                c.spec(),
+            ),
+            "savings": (
+                "recorded savings created in a period",
+                call(energy_reports.savings_report, "period_start", "period_end"),
+                c.spec("@period"),
+            ),
+        },
+    )
+    c.register_status_verbs(
+        group,
+        "reclaim tank",
+        (("tank-approve", "approved"), ("tank-install", "installed"), ("tank-retire", "retired")),
+        water_reuse.set_tank_status,
+    )
+    c.register_status_verbs(
+        group,
+        "demand-response event",
+        (("dr-notify", "notified"), ("dr-activate", "active"), ("dr-cancel", "cancelled")),
+        demand_response.set_event_status,
+    )
+    c.register_status_verbs(
+        group,
+        "abatement measure",
         (
-            "summary",
-            "energy headline counts and recorded savings",
-            lambda db, a: (energy_reports.energy_summary(db), 0),
-            (),
+            ("measure-approve", "approved"),
+            ("measure-implement", "implemented"),
+            ("measure-reject", "rejected"),
         ),
-        (
-            "savings",
-            "recorded savings created in a period",
-            lambda db, a: (energy_reports.savings_report(db, a.period_start, a.period_end), 0),
-            (req("--period-start"), req("--period-end")),
-        ),
-    )
-    for verb, status in (
-        ("tank-approve", "approved"),
-        ("tank-install", "installed"),
-        ("tank-retire", "retired"),
-    ):
-        c.leaf(
-            group,
-            verb,
-            f"mark a reclaim tank {status}",
-            c.status_handler(water_reuse.set_tank_status, status),
-            "code",
-        )
-    for verb, status in (
-        ("dr-notify", "notified"),
-        ("dr-activate", "active"),
-        ("dr-cancel", "cancelled"),
-    ):
-        c.leaf(
-            group,
-            verb,
-            f"mark a demand-response event {status}",
-            c.status_handler(demand_response.set_event_status, status),
-            "code",
-        )
-    for verb, status in (
-        ("measure-approve", "approved"),
-        ("measure-implement", "implemented"),
-        ("measure-reject", "rejected"),
-    ):
-        c.leaf(
-            group,
-            verb,
-            f"mark a abatement measure {status}",
-            c.status_handler(abatement.set_measure_status, status),
-            "code",
-        )
-    c.leaf(
-        group,
-        "tank-list",
-        "list reclaim tanks",
-        lambda db, a: (water_reuse.list_tanks(db, a.status, a.limit), 0),
-        "--status",
-        num("--limit", 500),
-    )
-    c.leaf(
-        group,
-        "water-list",
-        "list water reuse runs",
-        lambda db, a: (water_reuse.list_reuse_runs(db, a.limit), 0),
-        num("--limit", 500),
-    )
-    c.leaf(
-        group,
-        "dr-list",
-        "list demand-response events",
-        lambda db, a: (demand_response.list_events(db, a.status, a.limit), 0),
-        "--status",
-        num("--limit", 500),
-    )
-    c.leaf(
-        group,
-        "measure-list",
-        "list abatement measures",
-        lambda db, a: (abatement.list_measures(db, a.status, a.limit), 0),
-        "--status",
-        num("--limit", 500),
-    )
-    c.leaf(
-        group,
-        "curve-list",
-        "list abatement curve runs",
-        lambda db, a: (abatement.list_curve_runs(db, a.limit), 0),
-        num("--limit", 500),
+        abatement.set_measure_status,
     )

@@ -21,20 +21,22 @@ from datetime import date
 from linenloop import validation as v
 from linenloop.biddesk_blocks import get_block
 from linenloop.biddesk_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_date_order,
     require_fresh,
-    require_second_person,
-    stamp,
     word_count,
 )
 from linenloop.biddesk_opportunities import get_opportunity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    require_second_person,
+    stamp,
+)
 
 VERSION_STATUSES = ("draft", "approved", "superseded", "rejected")
 _VERSION_SELECT = (
@@ -76,7 +78,7 @@ def add_version(
         "SELECT COALESCE(MAX(version_no), 0) AS n FROM biddesk_block_versions WHERE block_id = ?",
         (block["id"],),
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_block_versions",
@@ -100,7 +102,7 @@ def add_version(
 
 
 def get_version(db: Database, code: str) -> Row:
-    return fetch_coded(db, _VERSION_SELECT, code, "block version")
+    return fetch_coded_row(db, _VERSION_SELECT, code, "block version")
 
 
 def list_versions(
@@ -109,7 +111,9 @@ def list_versions(
     cleaned = v.check_listing(limit, status, VERSION_STATUSES)
     block = v.require_code(block_code, "block code") if block_code else None
     if block is None:
-        return list_rows(db, _VERSION_SELECT, "b.code, x.version_no", limit, ("x.status", cleaned))
+        return list_select(
+            db, _VERSION_SELECT, "b.code, x.version_no", limit, ("x.status", cleaned)
+        )
     return db.query(
         _VERSION_SELECT + " WHERE b.code = ? AND (? IS NULL OR x.status = ?)"
         " ORDER BY x.version_no LIMIT ?",
@@ -151,7 +155,7 @@ def approve_version(db: Database, actor: str, code: str, on: str) -> Row:
             version["block_id"],
         ),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_block_version.approve",
@@ -173,7 +177,7 @@ def reject_version(db: Database, actor: str, code: str, reason: str) -> Row:
         "UPDATE biddesk_block_versions SET status = 'rejected' WHERE id = ?",
         (version["id"],),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_block_version.reject",
@@ -238,7 +242,7 @@ def record_usage(
             "used_by": actor,
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_block_usage.record",

@@ -15,12 +15,7 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_balance import STRATEGIES, AllocationResult, allocate
 from linenloop.flow_common import (
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    require_second_person,
-    stamp,
     utilisation_bps,
 )
 from linenloop.flow_demand import require_active_profile
@@ -30,7 +25,14 @@ from linenloop.flow_networks import (
     optional_network_id,
     require_network,
 )
-from linenloop.records import move_status
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    require_second_person,
+    stamp,
+)
 
 PLAN_STATUSES = ("draft", "approved", "adopted", "superseded", "rejected")
 _PLAN_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -53,7 +55,7 @@ ALLOCATION_SELECT = (
 
 
 def get_plan(db: Database, code: str) -> Row:
-    return fetch_coded(db, _PLAN_SELECT, code, "flow plan")
+    return fetch_coded_row(db, _PLAN_SELECT, code, "flow plan")
 
 
 def plan_detail(db: Database, code: str) -> Row:
@@ -69,7 +71,7 @@ def list_plans(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PLAN_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _PLAN_SELECT,
         "x.code",
@@ -121,7 +123,7 @@ def build_plan(
     plan here means the caller already enforced second-person
     adoption of the scenario it came from.
     """
-    plan_id = create_row(
+    plan_id = create_coded(
         db,
         actor,
         "flow_plans",

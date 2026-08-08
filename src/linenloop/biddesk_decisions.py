@@ -13,11 +13,15 @@ record instead of deleting the judgement.
 from __future__ import annotations
 
 from linenloop import validation as v
-from linenloop.biddesk_common import audit, require_date_order, require_second_person
+from linenloop.biddesk_common import require_date_order
 from linenloop.biddesk_opportunities import get_opportunity
 from linenloop.biddesk_scorecards import DECISIONS, get_scorecard, scorecard_detail
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    require_second_person,
+)
 
 
 @mutation
@@ -83,7 +87,7 @@ def decide_scorecard(
             " THEN 0 ELSE win_probability_bps END WHERE id = ?",
             (target_stage, chosen, opportunity["id"]),
         )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_scorecard.decide",
@@ -101,7 +105,7 @@ def void_scorecard(db: Database, actor: str, code: str, reason: str) -> Row:
     if card["status"] not in ("draft", "scored"):
         raise StateError(f"scorecard {code} is {card['status']}; it cannot be voided")
     db.execute("UPDATE biddesk_scorecards SET status = 'void' WHERE id = ?", (card["id"],))
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_scorecard.void",

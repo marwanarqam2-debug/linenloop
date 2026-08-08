@@ -22,15 +22,17 @@ from linenloop.biddesk_checklists import (
     items_of,
 )
 from linenloop.biddesk_common import (
-    audit,
     insert_child_row,
     require_date_order,
-    require_second_person,
 )
 from linenloop.biddesk_library import require_usable_version
 from linenloop.biddesk_opportunities import get_opportunity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    require_second_person,
+)
 
 
 def _require_ready(checklist: Row, items: list[Row], code: str) -> None:
@@ -102,7 +104,7 @@ def move_checklist(db: Database, actor: str, code: str, status: str, on: str = "
     if assignments:
         sql += f", {assignments}"
     db.execute(sql + " WHERE id = ?", (target, *extra.values(), checklist["id"]))
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_checklist.status",
@@ -167,7 +169,7 @@ def submit_checklist(
                         "used_by": actor,
                     },
                 )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_checklist.submit",

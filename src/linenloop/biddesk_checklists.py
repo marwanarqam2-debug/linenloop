@@ -22,19 +22,21 @@ from __future__ import annotations
 
 from linenloop import validation as v
 from linenloop.biddesk_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     party_code,
     ratio_bps,
-    stamp,
 )
 from linenloop.biddesk_library import require_usable_version
 from linenloop.biddesk_opportunities import get_opportunity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    stamp,
+)
 
 CHECKLIST_STATUSES = ("draft", "in_progress", "ready", "submitted", "failed")
 ITEM_KINDS = ("document", "pricing", "compliance", "signature", "portal", "library")
@@ -73,7 +75,7 @@ def add_checklist(
         "SELECT COALESCE(MAX(version_no), 0) AS n FROM biddesk_checklists WHERE opportunity_id = ?",
         (opportunity["id"],),
     )
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_checklists",
@@ -94,7 +96,7 @@ def add_checklist(
 
 
 def get_checklist(db: Database, code: str) -> Row:
-    return fetch_coded(db, _LIST_SELECT, code, "checklist")
+    return fetch_coded_row(db, _LIST_SELECT, code, "checklist")
 
 
 def list_checklists(
@@ -105,7 +107,7 @@ def list_checklists(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, CHECKLIST_STATUSES)
     opportunity = v.require_code(opportunity_code, "opportunity code") if opportunity_code else None
-    return list_rows(
+    return list_select(
         db,
         _LIST_SELECT,
         "x.deadline_on, x.code",
@@ -195,7 +197,7 @@ def add_item(
             "due_on": due.isoformat(),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_checklist.item",
@@ -262,7 +264,7 @@ def move_item(
         " completed_on = ?, evidence = ? WHERE id = ?",
         (target, completed_by, completed_on, cleaned_evidence, item["id"]),
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_checklist.item_status",

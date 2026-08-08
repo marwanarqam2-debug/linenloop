@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.83.0]
+
+### Changed
+
+- Consolidation XV: founding migrations move to `migrations_early` (registry content identical), CLI handler adapters split into `cli.handlers`, energy ops leaves converted to the compact spec table (leaf set and help unchanged), contract variation application split from drafting, and flow/biddesk common wrapper aliases retired in favour of the shared records shapes; no behaviour change, schema v74, export v69.
+
 ## [0.82.0]
 
 ### Added

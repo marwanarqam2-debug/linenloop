@@ -10,7 +10,6 @@ from __future__ import annotations
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_common import (
-    audit,
     insert_child_row,
     require_count,
     transport_cents,
@@ -20,6 +19,9 @@ from linenloop.flow_demand import get_profile
 from linenloop.flow_inputs import link_terms, network_inputs, period_capacities
 from linenloop.flow_networks import get_node, links_in_network
 from linenloop.flow_plans import ALLOCATION_SELECT, get_plan
+from linenloop.records import (
+    audit_row,
+)
 
 
 def _recompute_totals(db: Database, plan: Row) -> None:
@@ -150,7 +152,7 @@ def add_allocation(
         },
     )
     _recompute_totals(db, parent)
-    audit(
+    audit_row(
         db,
         actor,
         "flow_allocation.create",

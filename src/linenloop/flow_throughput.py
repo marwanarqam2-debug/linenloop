@@ -15,16 +15,18 @@ from linenloop.arithmetic import round_fraction
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_common import (
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_cents,
+)
+from linenloop.flow_networks import get_network, get_node, optional_network_id, require_network
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
     require_second_person,
     stamp,
 )
-from linenloop.flow_networks import get_network, get_node, optional_network_id, require_network
-from linenloop.records import move_status
 
 PERIOD_STATUSES = ("draft", "finalised")
 _PERIOD_TRANSITIONS: dict[str, tuple[str, ...]] = {"draft": ("finalised",), "finalised": ()}
@@ -36,7 +38,7 @@ _PERIOD_SELECT = (
 
 
 def get_period(db: Database, code: str) -> Row:
-    return fetch_coded(db, _PERIOD_SELECT, code, "throughput period")
+    return fetch_coded_row(db, _PERIOD_SELECT, code, "throughput period")
 
 
 def list_periods(
@@ -44,7 +46,7 @@ def list_periods(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PERIOD_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _PERIOD_SELECT,
         "x.period_start, x.code",
@@ -92,7 +94,7 @@ def add_period(
         constraint_minutes = int(constraint["operating_minutes_per_day"]) * days
         # Milli-cents per constraint hour, exact: T over hours.
         per_hour_milli = round_fraction(Fraction(throughput * 1000 * 60, constraint_minutes))
-    create_row(
+    create_coded(
         db,
         actor,
         "flow_throughput_periods",

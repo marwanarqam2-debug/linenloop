@@ -12,15 +12,17 @@ from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_common import (
     buffer_grams,
-    create_row,
-    fetch_coded,
-    list_rows,
     ratio_bps,
     require_count,
-    stamp,
 )
 from linenloop.flow_networks import get_node, optional_network_id, require_network
-from linenloop.records import move_status
+from linenloop.records import (
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    stamp,
+)
 
 DBR_STATUSES = ("active", "retired")
 _DBR_TRANSITIONS: dict[str, tuple[str, ...]] = {"active": ("retired",), "retired": ()}
@@ -37,7 +39,7 @@ def effective_grams_per_hour(node: Row) -> int:
 
 
 def get_policy(db: Database, code: str) -> Row:
-    return fetch_coded(db, _POLICY_SELECT, code, "DBR policy")
+    return fetch_coded_row(db, _POLICY_SELECT, code, "DBR policy")
 
 
 def list_policies(
@@ -45,7 +47,7 @@ def list_policies(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, DBR_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _POLICY_SELECT,
         "x.code",
@@ -92,7 +94,7 @@ def add_policy(
             f"network {network} already runs DBR policy {existing['code']}; retire it first"
         )
     rate = effective_grams_per_hour(drum)
-    create_row(
+    create_coded(
         db,
         actor,
         "flow_dbr_policies",

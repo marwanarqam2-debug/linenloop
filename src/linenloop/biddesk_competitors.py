@@ -21,21 +21,23 @@ from __future__ import annotations
 from linenloop import validation as v
 from linenloop.arithmetic import round_div
 from linenloop.biddesk_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
-    move,
     price_gap,
     require_bps,
     require_cents,
     sector,
-    stamp,
 )
 from linenloop.biddesk_opportunities import get_opportunity
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError, ValidationError
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    stamp,
+)
 
 COMPETITOR_STATUSES = ("active", "watch", "retired")
 INTEL_KINDS = ("pricing", "capability", "relationship", "capacity", "incumbency")
@@ -66,7 +68,7 @@ def add_competitor(
     weaknesses: str = "",
 ) -> Row:
     code = v.require_code(code, "competitor code")
-    create_row(
+    create_coded(
         db,
         actor,
         "biddesk_competitors",
@@ -87,7 +89,7 @@ def add_competitor(
 
 
 def get_competitor(db: Database, code: str) -> Row:
-    return fetch_coded(db, _COMP_SELECT, code, "competitor")
+    return fetch_coded_row(db, _COMP_SELECT, code, "competitor")
 
 
 def list_competitors(
@@ -95,7 +97,7 @@ def list_competitors(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, COMPETITOR_STATUSES)
     focus = sector(sector_focus, allow_all=True) if sector_focus else None
-    return list_rows(
+    return list_select(
         db, _COMP_SELECT, "x.code", limit, ("x.status", cleaned), ("x.sector_focus", focus)
     )
 
@@ -114,7 +116,7 @@ def set_competitor_status(db: Database, actor: str, code: str, status: str) -> R
                 f"competitor {code} is incumbent on {live['n']} open"
                 " opportunity(ies); retire them first"
             )
-    move(
+    move_status(
         db,
         actor,
         "biddesk_competitors",
@@ -188,7 +190,7 @@ def add_intel(
             "created_at": stamp(),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "biddesk_competitor_intel.record",

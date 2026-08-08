@@ -11,17 +11,19 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, mutation
 from linenloop.errors import ConflictError, StateError
 from linenloop.flow_common import (
-    audit,
-    create_row,
-    fetch_coded,
     insert_child_row,
-    list_rows,
     require_bps,
     require_count,
-    stamp,
 )
 from linenloop.flow_networks import get_node, optional_network_id, require_network
-from linenloop.records import move_status
+from linenloop.records import (
+    audit_row,
+    create_coded,
+    fetch_coded_row,
+    list_select,
+    move_status,
+    stamp,
+)
 
 PROFILE_SOURCES = ("manual", "forecast", "contract")
 PROFILE_STATUSES = ("draft", "active", "retired")
@@ -54,7 +56,7 @@ def add_profile(
     code = v.require_code(code, "profile code")
     parent = require_network(db, network)
     start, end = v.parse_period(period_start, period_end)
-    create_row(
+    create_coded(
         db,
         actor,
         "flow_demand_profiles",
@@ -75,7 +77,7 @@ def add_profile(
 
 
 def get_profile(db: Database, code: str) -> Row:
-    return fetch_coded(db, _PROFILE_SELECT, code, "demand profile")
+    return fetch_coded_row(db, _PROFILE_SELECT, code, "demand profile")
 
 
 def list_profiles(
@@ -83,7 +85,7 @@ def list_profiles(
 ) -> list[Row]:
     cleaned = v.check_listing(limit, status, PROFILE_STATUSES)
     network_id = optional_network_id(db, network)
-    return list_rows(
+    return list_select(
         db,
         _PROFILE_SELECT,
         "x.code",
@@ -155,7 +157,7 @@ def add_demand_line(
             "priority_bps": require_bps(priority_bps, "priority basis points"),
         },
     )
-    audit(
+    audit_row(
         db,
         actor,
         "flow_demand_line.create",

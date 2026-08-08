@@ -17,24 +17,15 @@ and every date a decision depends on is explicit.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import date
 from fractions import Fraction
-from typing import Any
 
 from linenloop import validation as v
 from linenloop.arithmetic import BPS_WHOLE, ratio_bps, round_div, round_fraction
-from linenloop.db import Database, Row
+from linenloop.db import Row
 from linenloop.errors import ConflictError, ValidationError
 from linenloop.records import (
-    audit_row,
     child_inserter,
-    create_coded,
-    fetch_coded_row,
-    list_select,
-    move_status,
-    require_second_person,
-    stamp,
 )
 from linenloop.validation import bps_checker, cents_checker, count_checker
 
@@ -47,12 +38,7 @@ __all__ = [
     "SECTORS",
     "STAGES",
     "VALUE_BANDS",
-    "audit",
-    "create_row",
-    "fetch_coded",
     "insert_child_row",
-    "list_rows",
-    "move",
     "party_code",
     "price_gap",
     "ratio_bps",
@@ -60,10 +46,8 @@ __all__ = [
     "require_cents",
     "require_count",
     "require_date_order",
-    "require_second_person",
     "round_div",
     "sector",
-    "stamp",
     "value_band",
     "weighted_score_bps",
     "word_count",
@@ -193,52 +177,4 @@ def require_fresh(expires_on: str, on: date, what: str) -> None:
         raise ConflictError(f"{what} expired on {expires_on}; it cannot be used on {on}")
 
 
-def fetch_coded(db: Database, select: str, code: str, label: str) -> Row:
-    return fetch_coded_row(db, select, code, label)
-
-
-def create_row(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    values: dict[str, object],
-    detail: dict[str, object] | None = None,
-) -> int:
-    return create_coded(db, actor, table, entity, label, values, detail)
-
-
-def list_rows(
-    db: Database, select: str, order_by: str, limit: int, *filters: tuple[str, object]
-) -> list[Row]:
-    return list_select(db, select, order_by, limit, *filters)
-
-
 insert_child_row = child_inserter(CHILD_TABLES)
-
-
-def audit(
-    db: Database,
-    actor: str,
-    action: str,
-    entity: str,
-    row_id: int | None,
-    detail: Mapping[str, Any],
-) -> None:
-    audit_row(db, actor, action, entity, row_id, detail)
-
-
-def move(
-    db: Database,
-    actor: str,
-    table: str,
-    entity: str,
-    label: str,
-    row: Row,
-    status: str,
-    transitions: dict[str, tuple[str, ...]],
-    extra: Mapping[str, object] | None = None,
-) -> None:
-    """Validate and apply one status move, audited (shared shape)."""
-    move_status(db, actor, table, entity, label, row, status, transitions, extra=extra)
