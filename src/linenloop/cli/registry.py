@@ -311,6 +311,7 @@ GROUPS: dict[str, tuple[str, str, str]] = {
         "flow networks, load balancing, bottlenecks and theory of constraints",
     ),
     "bid-desk": ("biddesk", "register", "tender library, bid/no-bid scoring and win/loss analysis"),
+    "campus": ("campus", "register", "universities, halls, sports kits and student credit"),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
