@@ -304,5 +304,15 @@ VERTICAL_CODED_TABLES = frozenset(
         "biddesk_checklists",
         "biddesk_reviews",
         "biddesk_lessons",
+        "campus_institutions",
+        "campus_terms",
+        "campus_halls",
+        "campus_teams",
+        "campus_fittings",
+        "campus_credit_accounts",
+        "campus_lost_property",
+        "campus_waves",
+        "campus_fixtures",
+        "campus_charge_runs",
     }
 )
