@@ -61,7 +61,7 @@ def test_health_catches_corrupt_rows(db: Database) -> None:
 
 
 def test_export_spec_covers_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 70
+    assert EXPORT_VERSION == 71
     assert set(TABLES) >= CAMPUS_TABLES
     for table in CAMPUS_TABLES:
         columns = {str(row["name"]) for row in db.query(f"PRAGMA table_info({table})")}

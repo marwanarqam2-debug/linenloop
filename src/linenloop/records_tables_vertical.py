@@ -314,5 +314,15 @@ VERTICAL_CODED_TABLES = frozenset(
         "campus_waves",
         "campus_fixtures",
         "campus_charge_runs",
+        "attire_garments",
+        "attire_ensembles",
+        "attire_members",
+        "attire_seasons",
+        "attire_wearers",
+        "attire_bookings",
+        "attire_damage",
+        "attire_fittings",
+        "attire_alterations",
+        "attire_cleaning",
     }
 )
