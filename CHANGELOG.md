@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.84.0]
+
+### Added
+
+- Universities, boarding schools and sports academies: institutions with term calendars and shared crew capacity, halls with occupancy-derived par, changeover waves with crew-conflict checks, teams and fixtures with exact kit accounting, fitting sessions, student credit ledger, lost property, charge runs apportioned exactly and peak plans; 40 CLI leaves under `campus`, schema v75, export v70.
+
 ## [0.83.0]
 
 ### Changed
