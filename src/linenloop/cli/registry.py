@@ -312,6 +312,7 @@ GROUPS: dict[str, tuple[str, str, str]] = {
     ),
     "bid-desk": ("biddesk", "register", "tender library, bid/no-bid scoring and win/loss analysis"),
     "campus": ("campus", "register", "universities, halls, sports kits and student credit"),
+    "attire": ("attire", "register", "fashion rental, costume hire and fitting"),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
