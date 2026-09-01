@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.85.0]
+
+### Added
+
+- Fashion rental, costume hire and workwear retail fitting: garment catalogue and ensembles with completeness checks, bookings with cleaning-buffer conflict detection and exact price snapshots, deposit ledger, late fees capped at replacement, graded damage with second-person approval, member tiers and credits, fitting appointments and alterations, cleaning turnaround queue; 40 CLI leaves under `attire`, schema v76, export v71.
+
 ## [0.84.0]
 
 ### Added
