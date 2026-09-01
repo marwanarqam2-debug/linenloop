@@ -215,7 +215,7 @@ def test_health_factory_checks(db: Database) -> None:
 
 
 def test_export_spec_covers_factory_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 70
+    assert EXPORT_VERSION == 71
     factory_tables = {
         "factory_plants",
         "factory_lines",

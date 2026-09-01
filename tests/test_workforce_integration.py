@@ -88,7 +88,7 @@ def test_export_snapshot_carries_workforce_tables(db: Database) -> None:
     for table in WORKFORCE_TABLES:
         assert table in snapshot, table
     assert snapshot["workforce_skills"][0]["code"] == "WASH"
-    assert snapshot["version"] == 70
+    assert snapshot["version"] == 71
 
 
 def test_doctor_includes_workforce_checks(db: Database) -> None:
