@@ -1,5 +1,8 @@
 """Input validation shared by the domain modules.
 
+Numeric validators and checkers live in
+:mod:`linenloop.validation_numbers` and are re-exported here.
+
 Validators raise :class:`~linenloop.errors.ValidationError` with a message
 that names the field, and return the cleaned value. Nothing here silently
 clamps, defaults, or skips: bad input fails loudly at the boundary.
@@ -12,9 +15,55 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
-from typing import Protocol
 
 from linenloop.errors import ValidationError
+from linenloop.validation_numbers import (
+    BpsChecker,
+    CentsChecker,
+    CountChecker,
+    bps_checker,
+    cents_checker,
+    count_checker,
+    require_cents_amount,
+    require_int,
+    require_strict_int,
+)
+
+__all__ = [
+    "BpsChecker",
+    "CentsChecker",
+    "CountChecker",
+    "add_days",
+    "add_months",
+    "bps_checker",
+    "cents_checker",
+    "check_listing",
+    "count_checker",
+    "date_text",
+    "effective_range",
+    "format_weekdays",
+    "moment_text",
+    "naive_utc",
+    "optional_text",
+    "parse_date",
+    "parse_moment",
+    "parse_period",
+    "parse_weekdays",
+    "ranges_overlap",
+    "require_billing_period",
+    "require_cents_amount",
+    "require_choice",
+    "require_code",
+    "require_coordinate",
+    "require_coordinates",
+    "require_email",
+    "require_int",
+    "require_strict_int",
+    "require_text",
+    "require_time",
+    "within_expiry_window",
+]
+
 
 _CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -71,110 +120,6 @@ def require_billing_period(
     start, end = parse_period(period_start, period_end)
     require_int(tax_rate_bps, "tax rate basis points", 0, 10000)
     return checked, start, end
-
-
-def require_int(
-    value: int, field: str, minimum: int | None = None, maximum: int | None = None
-) -> int:
-    if minimum is not None and value < minimum:
-        raise ValidationError(f"{field} must be at least {minimum}: {value}")
-    if maximum is not None and value > maximum:
-        raise ValidationError(f"{field} must be at most {maximum}: {value}")
-    return value
-
-
-def require_strict_int(
-    value: int,
-    field: str,
-    minimum: int | None = None,
-    maximum: int | None = None,
-    noun: str = "whole number",
-) -> int:
-    """An int that is really an int: bool/float/str refused, not coerced.
-
-    Every vertical re-derived this boundary check; it lives here once.
-    ``noun`` keeps each caller's established error wording.
-    """
-    if type(value) is not int:
-        raise ValidationError(f"{field} must be a {noun}: {value!r}")
-    return require_int(value, field, minimum, maximum)
-
-
-def require_cents_amount(
-    value: int,
-    field: str,
-    minimum: int | None = None,
-    maximum: int | None = None,
-    ledger_bound: int | None = None,
-) -> int:
-    """Strict integer USD cents; fractional cents never enter.
-
-    ``ledger_bound`` additionally refuses amounts beyond the ledger's
-    representable range, with its established wording.
-    """
-    if type(value) is not int:
-        raise ValidationError(f"{field} must be integer cents: {value!r}")
-    if ledger_bound is not None and abs(value) > ledger_bound:
-        raise ValidationError(f"{field} is unreasonably large: {value}")
-    return require_int(value, field, minimum, maximum)
-
-
-class CentsChecker(Protocol):
-    """A vertical's bound ``require_cents`` (see :func:`cents_checker`)."""
-
-    def __call__(self, value: int, field: str, minimum: int | None = ...) -> int: ...
-
-
-def cents_checker(ledger_bound: int | None, default_minimum: int | None = None) -> CentsChecker:
-    """Bind a vertical's ledger bound into its ``require_cents``.
-
-    Each vertical re-declared the same delegation to
-    :func:`require_cents_amount` with its own bound and default
-    minimum; the bound is the only real input.
-    """
-
-    def require_cents(value: int, field: str, minimum: int | None = default_minimum) -> int:
-        return require_cents_amount(value, field, minimum, ledger_bound=ledger_bound)
-
-    return require_cents
-
-
-class CountChecker(Protocol):
-    """A vertical's bound ``require_count`` (see :func:`count_checker`)."""
-
-    def __call__(self, value: int, field: str, minimum: int = ..., maximum: int = ...) -> int: ...
-
-
-def count_checker(
-    default_minimum: int = 0, default_maximum: int = 1_000_000, noun: str = "whole number"
-) -> CountChecker:
-    """Bind a vertical's count bounds into its ``require_count``.
-
-    The bounds and the error noun are the only real inputs; the
-    strict-int boundary itself lives in :func:`require_strict_int`.
-    """
-
-    def require_count(
-        value: int, field: str, minimum: int = default_minimum, maximum: int = default_maximum
-    ) -> int:
-        return require_strict_int(value, field, minimum, maximum, noun=noun)
-
-    return require_count
-
-
-class BpsChecker(Protocol):
-    """A vertical's bound ``require_bps`` (see :func:`bps_checker`)."""
-
-    def __call__(self, value: int, field: str, maximum: int = ...) -> int: ...
-
-
-def bps_checker(default_maximum: int = 10_000, noun: str = "whole number") -> BpsChecker:
-    """Bind a vertical's basis-point cap into its ``require_bps``."""
-
-    def require_bps(value: int, field: str, maximum: int = default_maximum) -> int:
-        return require_strict_int(value, field, 0, maximum, noun=noun)
-
-    return require_bps
 
 
 def add_days(day: date, days: int) -> date:
