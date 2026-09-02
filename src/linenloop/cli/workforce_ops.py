@@ -20,39 +20,14 @@ from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
 from linenloop.errors import ValidationError
-from linenloop.money import parse_cents
 
 if TYPE_CHECKING:
     from linenloop.cli.common import SubParsers
 
-req, int_arg, dft = c.required, c.integer, c.defaulted
-PERIOD = c.PERIOD_ARGS
-
-
-def _optimise(db: Database, a: Args) -> Result:
-    result = overtime.optimise_plan(db, c.actor_from(a), a.code)
-    return result, 1 if int(result["unfilled_minutes"]) else 0
-
-
-def _allowances(a: Args) -> tuple[int, int]:
-    return (
-        parse_cents(a.night_allowance, "night allowance"),
-        parse_cents(a.weekend_allowance, "weekend allowance"),
-    )
-
-
-def _payroll_preview(db: Database, a: Args) -> Result:
-    night, weekend = _allowances(a)
-    return payroll.preview_payroll(
-        db, a.period_start, a.period_end, a.premium_bps, night, weekend
-    ), 0
-
-
-def _payroll_prepare(db: Database, a: Args) -> Result:
-    night, weekend = _allowances(a)
-    return payroll.prepare_run(
-        db, c.actor_from(a), a.code, a.period_start, a.period_end, a.premium_bps, night, weekend
-    ), 0
+call = c.call_handler
+PERIOD = c.spec("@period")
+_PAYROLL_SPEC = "@period premium-bps:int=5000 night-allowance:default=0 weekend-allowance:default=0"
+_ALLOWANCES = (("night_allowance", "night allowance"), ("weekend_allowance", "weekend allowance"))
 
 
 def _payroll_export(db: Database, a: Args) -> Result:
@@ -61,11 +36,6 @@ def _payroll_export(db: Database, a: Args) -> Result:
         key: result[key]
         for key in ("code", "status", "export_format", "export_hash", "gross_cents", "export_body")
     }, 0
-
-
-def _payroll_verify(db: Database, a: Args) -> Result:
-    result = payroll_export.verify_export(db, a.code)
-    return result, 0 if int(result["matches"]) else 1
 
 
 def _bradford(db: Database, a: Args) -> Result:
@@ -82,42 +52,25 @@ def _scenarios(db: Database, a: Args) -> Result:
     return overtime_reports.scenario_preview(db, a.code, rates), 0
 
 
-def _triggers(db: Database, a: Args) -> Result:
-    rows = absence_reports.trigger_reviews(db, a.period_start, a.period_end)
-    return rows, 1 if rows else 0
-
-
-_PAYROLL_ARGS = (
-    *PERIOD,
-    int_arg("--premium-bps", 5000),
-    dft("--night-allowance", "0"),
-    dft("--weekend-allowance", "0"),
-)
-
-
 def _register_overtime(group: SubParsers) -> None:
-    actor = c.actor_from
     c.register_table(
         group,
         {
             "plan-create": (
                 "create an overtime demand plan",
-                lambda db, a: (
-                    overtime.create_plan(
-                        db,
-                        actor(a),
-                        a.code,
-                        a.role,
-                        a.period_start,
-                        a.period_end,
-                        a.demand_minutes,
-                        a.plant,
-                        a.skill,
-                        a.min_level,
-                        a.premium_bps,
-                        a.max_overtime_minutes,
-                    ),
-                    0,
+                call(
+                    overtime.create_plan,
+                    "code",
+                    "role",
+                    "period_start",
+                    "period_end",
+                    "demand_minutes",
+                    "plant",
+                    "skill",
+                    "min_level",
+                    "premium_bps",
+                    "max_overtime_minutes",
+                    actor=True,
                 ),
                 c.spec(
                     "code! role! @period demand-minutes:int! plant skill",
@@ -126,32 +79,37 @@ def _register_overtime(group: SubParsers) -> None:
             ),
             "plans": (
                 "list overtime plans",
-                lambda db, a: (overtime.list_plans(db, a.status, a.role, a.limit), 0),
+                call(overtime.list_plans, "status", "role", "limit"),
                 c.spec("status role @limit"),
             ),
             "plan-show": (
                 "show one overtime plan",
-                lambda db, a: (overtime.get_plan(db, a.code), 0),
+                call(overtime.get_plan, "code"),
                 c.spec("=code"),
             ),
             "plan-gap": (
                 "demand versus roster for a plan",
-                lambda db, a: (overtime.demand_gap(db, a.code), 0),
+                call(overtime.demand_gap, "code"),
                 c.spec("=code"),
             ),
             "plan-optimise": (
                 "buy cheapest compliant cover (exit 1 when unfilled)",
-                _optimise,
+                call(
+                    overtime.optimise_plan,
+                    "code",
+                    actor=True,
+                    negative_key="unfilled_minutes",
+                ),
                 c.spec("=code"),
             ),
             "plan-allocations": (
                 "allocations of an optimised plan",
-                lambda db, a: (overtime.list_allocations(db, a.code), 0),
+                call(overtime.list_allocations, "code"),
                 c.spec("=code"),
             ),
             "plan-summary": (
                 "plan economics and spread",
-                lambda db, a: (overtime_reports.plan_summary(db, a.code), 0),
+                call(overtime_reports.plan_summary, "code"),
                 c.spec("=code"),
             ),
             "plan-approve": (
@@ -176,10 +134,7 @@ def _register_overtime(group: SubParsers) -> None:
             ),
             "overtime-overview": (
                 "overtime demand and premium over a period",
-                lambda db, a: (
-                    overtime_reports.overtime_overview(db, a.period_start, a.period_end),
-                    0,
-                ),
+                call(overtime_reports.overtime_overview, "period_start", "period_end"),
                 PERIOD,
             ),
         },
@@ -192,27 +147,45 @@ def _register_payroll(group: SubParsers) -> None:
         {
             "payroll-preview": (
                 "preview payroll lines without writing",
-                _payroll_preview,
-                _PAYROLL_ARGS,
+                call(
+                    payroll.preview_payroll,
+                    "period_start",
+                    "period_end",
+                    "premium_bps",
+                    "night_allowance",
+                    "weekend_allowance",
+                    money=_ALLOWANCES,
+                ),
+                c.spec(_PAYROLL_SPEC),
             ),
             "payroll-prepare": (
                 "prepare a draft payroll run",
-                _payroll_prepare,
-                (req("--code"), *_PAYROLL_ARGS),
+                call(
+                    payroll.prepare_run,
+                    "code",
+                    "period_start",
+                    "period_end",
+                    "premium_bps",
+                    "night_allowance",
+                    "weekend_allowance",
+                    actor=True,
+                    money=_ALLOWANCES,
+                ),
+                c.spec("code!", _PAYROLL_SPEC),
             ),
             "payroll-runs": (
                 "list payroll runs",
-                lambda db, a: (payroll.list_runs(db, a.status, a.limit), 0),
+                call(payroll.list_runs, "status", "limit"),
                 c.spec("status @limit"),
             ),
             "payroll-show": (
                 "show one payroll run",
-                lambda db, a: (payroll.get_run(db, a.code), 0),
+                call(payroll.get_run, "code"),
                 c.spec("=code"),
             ),
             "payroll-lines": (
                 "lines of a payroll run",
-                lambda db, a: (payroll.list_lines(db, a.code), 0),
+                call(payroll.list_lines, "code"),
                 c.spec("=code"),
             ),
             "payroll-finalise": (
@@ -232,17 +205,17 @@ def _register_payroll(group: SubParsers) -> None:
             ),
             "payroll-verify": (
                 "verify an export hash (exit 1 on mismatch)",
-                _payroll_verify,
+                call(payroll_export.verify_export, "code", negative_unless_key="matches"),
                 c.spec("=code"),
             ),
             "payroll-compare": (
                 "gross movement between two runs",
-                lambda db, a: (payroll.compare_runs(db, a.code_a, a.code_b), 0),
+                call(payroll.compare_runs, "code_a", "code_b"),
                 c.spec("code-a! code-b!"),
             ),
             "payroll-summary": (
                 "payroll totals over a period",
-                lambda db, a: (payroll.payroll_summary(db, a.period_start, a.period_end), 0),
+                call(payroll.payroll_summary, "period_start", "period_end"),
                 PERIOD,
             ),
         },
@@ -250,52 +223,42 @@ def _register_payroll(group: SubParsers) -> None:
 
 
 def _register_absence(group: SubParsers) -> None:
-    actor = c.actor_from
     c.register_table(
         group,
         {
             "absence-report": (
                 "report an absence case",
-                lambda db, a: (
-                    absence.report_absence(
-                        db,
-                        actor(a),
-                        a.code,
-                        a.staff,
-                        a.kind,
-                        a.starts,
-                        a.ends,
-                        a.scheduled_minutes,
-                        a.reason,
-                        a.leave_id,
-                    ),
-                    0,
+                call(
+                    absence.report_absence,
+                    "code",
+                    "staff",
+                    "kind",
+                    "starts",
+                    "ends",
+                    "scheduled_minutes",
+                    "reason",
+                    "leave_id",
+                    actor=True,
                 ),
-                (
-                    req("--code"),
-                    req("--staff"),
-                    req("--kind"),
-                    req("--starts"),
-                    req("--ends"),
-                    int_arg("--scheduled-minutes", 0),
-                    dft("--reason", ""),
-                    ("--leave-id", {"type": int}),
+                c.spec(
+                    "code! staff! kind! starts! ends! scheduled-minutes:int=0",
+                    "reason:default= leave-id:int",
                 ),
             ),
             "absences": (
                 "list absence cases",
-                lambda db, a: (absence.list_absences(db, a.staff, a.status, a.kind, a.limit), 0),
+                call(absence.list_absences, "staff", "status", "kind", "limit"),
                 c.spec("staff status kind @limit"),
             ),
             "absence-show": (
                 "show one absence case with costs",
-                lambda db, a: (absence.get_absence(db, a.code), 0),
+                call(absence.get_absence, "code"),
                 c.spec("=code"),
             ),
             "absence-cover": (
                 "record who covered an absence",
-                lambda db, a: (absence.assign_cover(db, actor(a), a.code, a.staff, a.minutes), 0),
-                ("code", req("--staff"), ("--minutes", {"type": int})),
+                call(absence.assign_cover, "code", "staff", "minutes", actor=True),
+                c.spec("=code staff! minutes:int"),
             ),
             "absence-uncovered": (
                 "mark an absence uncovered",
@@ -319,34 +282,37 @@ def _register_absence(group: SubParsers) -> None:
             ),
             "patterns": (
                 "absence patterns by weekday, kind and month",
-                lambda db, a: (
-                    absence_reports.absence_patterns(db, a.period_start, a.period_end),
-                    0,
-                ),
+                call(absence_reports.absence_patterns, "period_start", "period_end"),
                 PERIOD,
             ),
             "absence-costs": (
                 "cost of absence by plant and role",
-                lambda db, a: (absence_reports.absence_costs(db, a.period_start, a.period_end), 0),
+                call(absence_reports.absence_costs, "period_start", "period_end"),
                 PERIOD,
             ),
             "cover-success": (
                 "absence cover success rates",
-                lambda db, a: (absence_reports.cover_success(db, a.period_start, a.period_end), 0),
+                call(absence_reports.cover_success, "period_start", "period_end"),
                 PERIOD,
             ),
             "absence-rate": (
                 "lost minutes against contracted minutes",
-                lambda db, a: (absence_reports.absence_rate(db, a.period_start, a.period_end), 0),
+                call(absence_reports.absence_rate, "period_start", "period_end"),
                 PERIOD,
             ),
-            "triggers": ("absence review triggers (exit 1 when any)", _triggers, PERIOD),
+            "triggers": (
+                "absence review triggers (exit 1 when any)",
+                call(
+                    absence_reports.trigger_reviews,
+                    "period_start",
+                    "period_end",
+                    negative_rows=True,
+                ),
+                PERIOD,
+            ),
             "absence-overview": (
                 "absence headline figures",
-                lambda db, a: (
-                    absence_reports.absence_overview(db, a.period_start, a.period_end),
-                    0,
-                ),
+                call(absence_reports.absence_overview, "period_start", "period_end"),
                 PERIOD,
             ),
         },
