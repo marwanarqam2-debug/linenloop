@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from linenloop import connector_runs, connectors, plugin_hooks, plugins
+from linenloop import connector_runs, connectors, plugin_hooks, plugin_manifest, plugins
 from linenloop.cli import common as c
 from linenloop.cli import platform_ops
 from linenloop.cli.common import Args, Result
@@ -59,9 +59,9 @@ def _plugin_update(db: Database, a: Args) -> Result:
 
 def _plugin_catalogue(db: Database, a: Args) -> Result:
     return {
-        "api_version": plugins.PLATFORM_API_VERSION,
-        "capabilities": plugins.CAPABILITY_PERMISSIONS,
-        "permissions": list(plugins.PERMISSIONS),
+        "api_version": plugin_manifest.PLATFORM_API_VERSION,
+        "capabilities": plugin_manifest.CAPABILITY_PERMISSIONS,
+        "permissions": list(plugin_manifest.PERMISSIONS),
         "transforms": transform_catalogue(),
     }, 0
 

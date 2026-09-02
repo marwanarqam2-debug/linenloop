@@ -17,8 +17,9 @@ from linenloop import validation as v
 from linenloop.db import Database, Row, require_actor, utc_now
 from linenloop.errors import StateError, ValidationError
 from linenloop.platform_common import canonical_json, sha256_text
+from linenloop.plugin_manifest import CAPABILITY_PERMISSIONS
 from linenloop.plugin_transforms import apply_transform, validate_record
-from linenloop.plugins import CAPABILITY_PERMISSIONS, get_plugin
+from linenloop.plugins import get_plugin
 from linenloop.records import list_child_rows
 
 
