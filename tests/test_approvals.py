@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_chemco, make_customer, make_plant
-from linenloop import approvals, purchase_orders, sod, workflow_seed
+from linenloop import approval_decisions, approvals, purchase_orders, sod, workflow_seed
 from linenloop.contracts import add_contract
 from linenloop.credit import assess_credit
 from linenloop.customers import get_customer
@@ -31,26 +31,26 @@ def test_purchase_approval_applies_through_domain(db: Database) -> None:
     assert request["policy_code"] == "PUR-SMALL"
     assert request["required_approvals"] == 1
     assert request["status"] == "pending"
-    decided = approvals.decide(db, "jo", "APR-1", "approve", note="go")
+    decided = approval_decisions.decide(db, "jo", "APR-1", "approve", note="go")
     assert decided["status"] == "approved"
     assert decided["applied"] == 1
     assert decided["apply_detail"] == "purchase order PO-1 approved"
     assert purchase_orders.get_purchase_order(db, "PO-1")["status"] == "approved"
     assert purchase_orders.get_purchase_order(db, "PO-1")["approved_by"] == "jo"
     with pytest.raises(StateError, match="already approved"):
-        approvals.decide(db, "kim", "APR-1", "approve")
+        approval_decisions.decide(db, "kim", "APR-1", "approve")
 
 
 def test_quorum_needs_distinct_approvers(db: Database) -> None:
     approvals.request_approval(
         db, ACTOR, "APR-1", "general", "GEN-1", amount_cents=500, required_approvals=2
     )
-    first = approvals.decide(db, "pat", "APR-1", "approve")
+    first = approval_decisions.decide(db, "pat", "APR-1", "approve")
     assert first["status"] == "pending"
     assert first["approvals"] == 1
     with pytest.raises(ConflictError, match="already decided"):
-        approvals.decide(db, "pat", "APR-1", "approve")
-    second = approvals.decide(db, "jo", "APR-1", "approve")
+        approval_decisions.decide(db, "pat", "APR-1", "approve")
+    second = approval_decisions.decide(db, "jo", "APR-1", "approve")
     assert second["status"] == "approved"
     assert second["applied"] == 0
     assert "general approvals apply no outcome" in second["apply_detail"]
@@ -58,8 +58,8 @@ def test_quorum_needs_distinct_approvers(db: Database) -> None:
 
 def test_single_rejection_vetoes(db: Database) -> None:
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1", required_approvals=3)
-    approvals.decide(db, "pat", "APR-1", "approve")
-    rejected = approvals.decide(db, "jo", "APR-1", "reject", note="too dear")
+    approval_decisions.decide(db, "pat", "APR-1", "approve")
+    rejected = approval_decisions.decide(db, "jo", "APR-1", "reject", note="too dear")
     assert rejected["status"] == "rejected"
     assert rejected["rejections"] == 1
     assert rejected["decided_at"] is not None
@@ -68,9 +68,9 @@ def test_single_rejection_vetoes(db: Database) -> None:
 def test_requester_cannot_decide_own_in_strict_mode(db: Database) -> None:
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1")
     with pytest.raises(StateError, match="strict mode"):
-        approvals.decide(db, ACTOR, "APR-1", "approve")
+        approval_decisions.decide(db, ACTOR, "APR-1", "approve")
     sod.set_strict_actor_mode(db, ACTOR, False)
-    decided = approvals.decide(db, ACTOR, "APR-1", "approve")
+    decided = approval_decisions.decide(db, ACTOR, "APR-1", "approve")
     assert decided["status"] == "approved"
 
 
@@ -79,7 +79,7 @@ def test_order_creator_blocked_by_sod_even_when_not_requester(db: Database) -> N
     draft_order(db)
     approvals.request_approval(db, "pat", "APR-1", "purchase", "PO-1")
     with pytest.raises(StateError, match="segregation of duties"):
-        approvals.decide(db, ACTOR, "APR-1", "approve")
+        approval_decisions.decide(db, ACTOR, "APR-1", "approve")
     # No decision was recorded for the blocked attempt.
     assert approvals.get_request(db, "APR-1")["decisions"] == []
 
@@ -88,7 +88,7 @@ def test_apply_failure_recorded_not_lost(db: Database) -> None:
     draft_order(db)
     approvals.request_approval(db, "pat", "APR-1", "purchase", "PO-1")
     purchase_orders.cancel_purchase_order(db, ACTOR, "PO-1", "changed mind")
-    decided = approvals.decide(db, "jo", "APR-1", "approve")
+    decided = approval_decisions.decide(db, "jo", "APR-1", "approve")
     assert decided["status"] == "approved"
     assert decided["applied"] == 0
     assert decided["apply_detail"].startswith("apply failed:")
@@ -102,8 +102,8 @@ def test_credit_approval_applies_recommended_limit(db: Database) -> None:
     assert request["amount_cents"] == assessment["recommended_limit_cents"]
     # The assessor cannot be the applying approver (SoD block).
     with pytest.raises(StateError, match="segregation of duties"):
-        approvals.decide(db, ACTOR, "APR-1", "approve")
-    decided = approvals.decide(db, "jo", "APR-1", "approve")
+        approval_decisions.decide(db, ACTOR, "APR-1", "approve")
+    decided = approval_decisions.decide(db, "jo", "APR-1", "approve")
     assert decided["applied"] == 1
     assert (
         get_customer(db, "HTL-01")["credit_limit_cents"] == (assessment["recommended_limit_cents"])
@@ -121,8 +121,8 @@ def test_contract_approval_records_only(db: Database) -> None:
     )
     assert request["required_role"] == "supervisor"
     with pytest.raises(StateError, match="needs a supervisor"):
-        approvals.decide(db, "kim", "APR-1", "approve")
-    decided = approvals.decide(db, "jo", "APR-1", "approve")
+        approval_decisions.decide(db, "kim", "APR-1", "approve")
+    decided = approval_decisions.decide(db, "jo", "APR-1", "approve")
     assert decided["status"] == "approved"
     assert decided["applied"] == 0
     assert "recorded only" in decided["apply_detail"]
@@ -179,17 +179,17 @@ def test_request_validation(db: Database) -> None:
 def test_withdraw_and_expire(db: Database) -> None:
     request_general(db, expires_on="2027-01-10")
     with pytest.raises(StateError, match="only the requester"):
-        approvals.withdraw(db, "pat", "APR-1")
+        approval_decisions.withdraw(db, "pat", "APR-1")
     with pytest.raises(StateError, match="expired on 2027-01-10"):
-        approvals.decide(db, "pat", "APR-1", "approve", decided_at="2027-01-11T09:00")
-    sweep = approvals.expire_overdue(db, ACTOR, "2027-01-11")
+        approval_decisions.decide(db, "pat", "APR-1", "approve", decided_at="2027-01-11T09:00")
+    sweep = approval_decisions.expire_overdue(db, ACTOR, "2027-01-11")
     assert sweep == {"as_of": "2027-01-11", "expired": ["APR-1"]}
-    assert approvals.expire_overdue(db, ACTOR, "2027-01-12")["expired"] == []
+    assert approval_decisions.expire_overdue(db, ACTOR, "2027-01-12")["expired"] == []
     approvals.request_approval(db, ACTOR, "APR-2", "general", "GEN-2")
-    withdrawn = approvals.withdraw(db, ACTOR, "APR-2", "duplicate")
+    withdrawn = approval_decisions.withdraw(db, ACTOR, "APR-2", "duplicate")
     assert withdrawn["status"] == "withdrawn"
     with pytest.raises(StateError, match="already withdrawn"):
-        approvals.withdraw(db, ACTOR, "APR-2")
+        approval_decisions.withdraw(db, ACTOR, "APR-2")
 
 
 def test_list_requests_filters(db: Database) -> None:
@@ -199,7 +199,7 @@ def test_list_requests_filters(db: Database) -> None:
     approvals.request_approval(
         db, "pat", "APR-2", "general", "GEN-2", requested_at="2027-01-02T09:00"
     )
-    approvals.decide(db, "jo", "APR-1", "approve")
+    approval_decisions.decide(db, "jo", "APR-1", "approve")
     assert [r["code"] for r in approvals.list_requests(db, status="pending")] == ["APR-2"]
     assert [r["code"] for r in approvals.list_requests(db, requested_by="pat")] == ["APR-2"]
     approved = approvals.list_requests(db, status="approved")
@@ -218,7 +218,7 @@ def test_delegate_inherits_delegator_role_for_decision(db: Database) -> None:
     delegate_boss(db, scope="contract", max_amount_cents=600000)
     approvals.request_approval(db, ACTOR, "APR-1", "contract", "REN-1", amount_cents=500000)
     # Pat is not a supervisor, but exercises boss's authority.
-    decided = approvals.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
+    decided = approval_decisions.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
     assert decided["status"] == "approved"
     assert decided["decisions"][0]["on_behalf_of"] == "boss"
 
@@ -228,4 +228,4 @@ def test_delegation_cap_blocks_decision(db: Database) -> None:
     delegate_boss(db, scope="general", max_amount_cents=100)
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1", amount_cents=500)
     with pytest.raises(StateError, match="no delegation"):
-        approvals.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
+        approval_decisions.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")

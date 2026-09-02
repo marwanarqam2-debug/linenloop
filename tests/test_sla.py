@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
-from linenloop import approvals, sla, workflow_instances, workflow_seed
+from linenloop import approval_decisions, approvals, sla, workflow_instances, workflow_seed
 from linenloop.db import Database
 from linenloop.errors import NotFoundError, StateError
 
@@ -35,7 +35,7 @@ def test_ladder_levels_by_elapsed_share(db: Database) -> None:
 
 def test_decided_requests_leave_the_clock(db: Database) -> None:
     pending_request(db)
-    approvals.decide(db, "pat", "APR-1", "approve")
+    approval_decisions.decide(db, "pat", "APR-1", "approve")
     assert sla.sla_clocks(db, "2027-01-20T09:00") == []
 
 

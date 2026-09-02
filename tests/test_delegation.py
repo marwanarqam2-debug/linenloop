@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR
-from linenloop import approvals, delegation
+from linenloop import approval_decisions, approvals, delegation
 from linenloop.db import Database
 from linenloop.errors import ConflictError, StateError, ValidationError
 from linenloop.staff import add_staff
@@ -115,10 +115,10 @@ def test_decide_on_behalf_of_delegator(db: Database) -> None:
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1")
     # A contract-scoped delegation does not cover a general request.
     with pytest.raises(StateError, match="no delegation"):
-        approvals.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
+        approval_decisions.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
     delegation.revoke_delegation(db, ACTOR, "DEL-1")
     make(db, "DEL-2", "boss", "pat", scope="all", starts_on="2026-01-01", ends_on="2027-12-31")
-    decided = approvals.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
+    decided = approval_decisions.decide(db, "pat", "APR-1", "approve", on_behalf_of="boss")
     assert decided["status"] == "approved"
     assert decided["decisions"][0]["approver"] == "pat"
     assert decided["decisions"][0]["on_behalf_of"] == "boss"
