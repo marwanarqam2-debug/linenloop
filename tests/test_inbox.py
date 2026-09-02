@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from conftest import ACTOR
 from linenloop import (
+    approval_decisions,
     approvals,
     delegation,
     inbox,
@@ -27,7 +28,7 @@ def test_inbox_excludes_own_and_decided(db: Database) -> None:
     request(db, "APR-1", "GEN-1", ACTOR, "2027-01-09T09:00")
     request(db, "APR-2", "GEN-2", "pat", "2027-01-09T10:00")
     request(db, "APR-3", "GEN-3", "pat", "2027-01-08T09:00")
-    approvals.decide(db, ACTOR, "APR-3", "approve", decided_at="2027-01-09T09:00")
+    approval_decisions.decide(db, ACTOR, "APR-3", "approve", decided_at="2027-01-09T09:00")
     box = inbox.inbox_for(db, ACTOR, AS_OF)
     assert box["pending"] == 1
     assert box["items"][0]["code"] == "APR-2"
@@ -79,7 +80,7 @@ def test_workload_latency_and_rates(db: Database) -> None:
         request(db, f"APR-{index}", f"GEN-{index}", "pat", "2027-01-01T00:00")
         decided = f"2027-01-{(1 + hours // 24):02d}T{hours % 24:02d}:00"
         decision = "reject" if index == 4 else "approve"
-        approvals.decide(db, "jo", f"APR-{index}", decision, decided_at=decided)
+        approval_decisions.decide(db, "jo", f"APR-{index}", decision, decided_at=decided)
     request(db, "APR-5", "GEN-5", ACTOR, "2027-01-09T09:00")
     latency = inbox.decision_latency(db)
     assert latency["decided"] == 4
