@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from linenloop import approvals, inbox, sla, sod
+from linenloop import approval_decisions, approvals, inbox, sla, sod
 from linenloop.cli import common as c
 from linenloop.cli.common import Args, Result
 from linenloop.db import Database
@@ -34,7 +34,7 @@ def _ap_request(db: Database, a: Args) -> Result:
 
 
 _ap_decide = c.call_handler(
-    approvals.decide,
+    approval_decisions.decide,
     "code",
     "decision",
     actor=True,
@@ -42,7 +42,7 @@ _ap_decide = c.call_handler(
 )
 
 
-_ap_withdraw = c.call_handler(approvals.withdraw, "code", "reason", actor=True)
+_ap_withdraw = c.call_handler(approval_decisions.withdraw, "code", "reason", actor=True)
 
 
 _ap_show = c.call_handler(approvals.get_request, "code")
@@ -54,7 +54,9 @@ _ap_list = c.call_handler(approvals.list_requests, "status", "kind", "requested_
 _ap_inbox = c.call_handler(inbox.inbox_for, "person", "as_of")
 
 
-_ap_expire = c.call_handler(approvals.expire_overdue, "as_of", actor=True, negative_key="expired")
+_ap_expire = c.call_handler(
+    approval_decisions.expire_overdue, "as_of", actor=True, negative_key="expired"
+)
 
 
 _ap_ageing = c.call_handler(inbox.ageing_report, "as_of")

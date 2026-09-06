@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import ACTOR, make_chemco, make_plant
-from linenloop import approvals, purchase_orders, sod, workflow_seed
+from linenloop import approval_decisions, approvals, purchase_orders, sod, workflow_seed
 from linenloop.db import Database
 from linenloop.errors import StateError, ValidationError
 
@@ -84,7 +84,7 @@ def test_request_decide_pair_via_decisions_table(db: Database) -> None:
     workflow_seed.seed_workflows(db, ACTOR)
     sod.set_strict_actor_mode(db, ACTOR, False)
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1", required_approvals=2)
-    approvals.decide(db, ACTOR, "APR-1", "approve")  # allowed, non-strict
+    approval_decisions.decide(db, ACTOR, "APR-1", "approve")  # allowed, non-strict
     # Now deciding again would conflict on both audit and decisions.
     conflicts = sod.check_sod(db, ACTOR, "general", "GEN-1", "approval.request")
     assert conflicts
@@ -95,7 +95,7 @@ def test_violations_report(db: Database) -> None:
     workflow_seed.seed_workflows(db, ACTOR)
     sod.set_strict_actor_mode(db, ACTOR, False)
     approvals.request_approval(db, ACTOR, "APR-1", "general", "GEN-1")
-    approvals.decide(db, ACTOR, "APR-1", "approve")
+    approval_decisions.decide(db, ACTOR, "APR-1", "approve")
     # Audit rows are stamped today (utc_now), so query a wide period.
     rows = sod.sod_violations(db, "2020-01-01", "2100-01-01")
     request_rows = [r for r in rows if r["rule_code"] == "SOD-REQ-DECIDE"]

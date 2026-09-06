@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.86.0]
+
+### Changed
+
+- Consolidation XVI: plugin manifest validation split from the registry, approval decisions split from requests, ledger reporting split into `gl_reports`, workforce ops leaves converted to the call-handler table (leaf set unchanged), and numeric validators split into `validation_numbers` re-exported from `validation`; campus and attire were born on the shared records shapes, so no retrofit was needed. No behaviour change, schema v76, export v71.
+
 ## [0.85.0]
 
 ### Added
