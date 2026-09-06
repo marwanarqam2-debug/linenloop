@@ -295,7 +295,7 @@ def test_health_capital_checks(db: Database) -> None:
 
 
 def test_export_spec_covers_capital_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 71
+    assert EXPORT_VERSION == 72
     capital_tables = {
         "capital_policies",
         "capital_insured_limits",
