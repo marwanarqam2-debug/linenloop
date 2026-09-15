@@ -331,5 +331,14 @@ VERTICAL_CODED_TABLES = frozenset(
         "circular_output_batches",
         "circular_epr_obligations",
         "circular_claims",
+        "addons_api_versions",
+        "addons_listings",
+        "addons_listing_versions",
+        "addons_api_changes",
+        "addons_reviews",
+        "addons_manifests",
+        "addons_installations",
+        "addons_usage",
+        "addons_revenue",
     }
 )

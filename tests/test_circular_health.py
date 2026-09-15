@@ -65,7 +65,7 @@ def test_health_catches_corrupt_rows(db: Database) -> None:
 
 
 def test_export_spec_covers_tables(db: Database) -> None:
-    assert EXPORT_VERSION == 72
+    assert EXPORT_VERSION == 73
     assert set(TABLES) >= CIRCULAR_TABLES
     for table in CIRCULAR_TABLES:
         columns = {str(row["name"]) for row in db.query(f"PRAGMA table_info({table})")}
