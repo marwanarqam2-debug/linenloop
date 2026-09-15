@@ -20,6 +20,7 @@ from linenloop.health_biddesk import biddesk_checks
 from linenloop.health_campus import campus_checks
 from linenloop.health_capital import capital_checks
 from linenloop.health_careedu import careedu_checks
+from linenloop.health_circular import circular_checks
 from linenloop.health_civic import civic_checks
 from linenloop.health_clinic import clinic_checks
 from linenloop.health_common import check as _check
@@ -173,6 +174,7 @@ def health_report(db: Database) -> dict[str, Any]:
     checks.extend(biddesk_checks(db, table_set))
     checks.extend(campus_checks(db, table_set))
     checks.extend(attire_checks(db, table_set))
+    checks.extend(circular_checks(db, table_set))
 
     # One UNION ALL instead of a query per table (500+ round trips).
     # Table names come from sqlite_master, never from user input, and

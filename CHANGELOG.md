@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.87.0]
+
+### Added
+
+- Textile recycling partners, fibre-to-fibre tracking and EPR depth: end-of-life lots with composition summing to exactly 10000 bps, sorting mass balance to the gram, partner capacity and accepted-fibre caps, chain-of-custody shipments, recycled output batches with yield and contamination, verified recycled-content claims, EPR obligations with exact fee accrual and settlement; 40 CLI leaves under `circular`, schema v77, export v72.
+
 ## [0.86.0]
 
 ### Changed

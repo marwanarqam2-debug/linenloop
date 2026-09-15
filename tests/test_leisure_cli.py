@@ -333,7 +333,7 @@ def test_spa_and_programme_creation(cli: Cli, capsys: pytest.CaptureFixture[str]
 
 def test_export_version_and_health_wiring(cli: Cli) -> None:
     seed(cli)
-    assert EXPORT_VERSION == 71
+    assert EXPORT_VERSION == 72
     assert "leisure_venues" in TABLES
     assert "leisure_peak_days" in TABLES
     db = Database(cli.path)

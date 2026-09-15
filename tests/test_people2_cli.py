@@ -194,7 +194,7 @@ def test_health_and_export_shape(cli: Cli) -> None:
     checks = people2_checks(db, table_names(db))
     failures = [check for check in checks if check["status"] == "fail"]
     assert failures == []
-    assert EXPORT_VERSION == 71
+    assert EXPORT_VERSION == 72
     people2_tables = [name for name in TABLES if name.startswith("people2_")]
     assert len(people2_tables) == 21
     db.close()

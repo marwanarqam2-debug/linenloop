@@ -251,14 +251,14 @@ def test_export_spec_matches_schema_and_round_trips(db: Database) -> None:
     seed_programme(db)
     lab.record_lab_test(db, ACTOR, "LAB-1", "SPEC-1", "tensile", "2027-02-05", tensile_newtons=300)
     add_proposal(db)
-    assert EXPORT_VERSION == 71
+    assert EXPORT_VERSION == 72
     for table, columns in TABLES.items():
         if not table.startswith("textile"):
             continue
         actual = tuple(r["name"] for r in db.query(f"PRAGMA table_info({table})"))
         assert columns == actual, table
     snapshot = export_snapshot(db)
-    assert snapshot["version"] == 71
+    assert snapshot["version"] == 72
     assert snapshot["textile_specs"][0]["code"] == "SPEC-1"
     fresh = Database(":memory:")
     fresh.migrate()

@@ -324,5 +324,12 @@ VERTICAL_CODED_TABLES = frozenset(
         "attire_fittings",
         "attire_alterations",
         "attire_cleaning",
+        "circular_partners",
+        "circular_lots",
+        "circular_sorting_runs",
+        "circular_shipments",
+        "circular_output_batches",
+        "circular_epr_obligations",
+        "circular_claims",
     }
 )
