@@ -4,6 +4,12 @@ All notable changes to Linenloop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.88.0]
+
+### Added
+
+- Plugin marketplace definitions, extension sandboxing rules and API versioning depth: listings with semver versions and compatibility ranges, second-person review pipeline, sandbox permission manifests with risk scoring against tier ceilings, pinned installations with breaking-upgrade guards, API lifecycle with deprecation notice enforcement, compatibility matrix, usage metering and exact revenue-share splits; 39 CLI leaves under `addons`, schema v78, export v73.
+
 ## [0.87.0]
 
 ### Added
