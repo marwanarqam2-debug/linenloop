@@ -314,6 +314,7 @@ GROUPS: dict[str, tuple[str, str, str]] = {
     "campus": ("campus", "register", "universities, halls, sports kits and student credit"),
     "attire": ("attire", "register", "fashion rental, costume hire and fitting"),
     "circular": ("circular", "register", "recycling partners, textile lots, EPR and claims"),
+    "addons": ("addons", "register", "plugin marketplace, sandbox governance and API versions"),
     "report": ("system", "register_reports", "operational reports"),
     "audit": ("system", "register_reports", "the audit trail"),
     "data": ("system", "register_reports", "import, export, backup, restore"),
